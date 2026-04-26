@@ -43,7 +43,73 @@
 
 ---
 
-## 📋 GIAI ĐOẠN 3 — CATALOG & INVENTORY CLEANUP (~7 giờ)
+## 🔌 STATE THẬT (verified SSH 27/4) — Opus mới KHÔNG cần re-query
+
+### CSDL (databases table)
+- ✅ `VUA AN TOÀN 2026` — active
+- 🗄 2 CSDL khác đã `is_active=false` (archive sẵn)
+→ **Bước 2 phần CSDL: KHÔNG cần làm gì**
+
+### Branches (7 rows, schema KHÔNG có cột `code`)
+Cột thật: `id, tenant_id, database_id, name, address, phone, city, is_active, settings, company_id, branch_type, deleted_at`
+
+`branch_type` enum: `STORE | FACTORY | TRAINING_CENTER | WAREHOUSE_HUB`
+
+| Name | is_active | Action |
+|------|-----------|--------|
+| Chi Nhánh Cần Thơ | t | ✅ Giữ (STORE) |
+| Chi Nhánh Đà Nẵng | t | ✅ Giữ (STORE) |
+| Chi Nhánh Hà Nội | t | ✅ Giữ (STORE) |
+| Chi Nhánh HCM | t | ✅ Giữ (STORE) |
+| Nhà Máy Vua An Toàn – Xã Bà Điểm | t | ✅ Giữ (FACTORY) |
+| NHÀ MÁY VUA AN TOÀN | f | 🗄 Đã archive sẵn |
+| TRUNG TÂM ĐÀO TẠO PASSION LINK | f | 🗄 Đã archive sẵn |
+
+→ **Bước 2 phần chi nhánh: KHÔNG cần làm gì** (5 active đã đúng spec Letri)
+
+→ Verify thêm: `branch_type` của 4 chi nhánh = `STORE`, NMVAT = `FACTORY`. Nếu sai → update.
+
+---
+
+## 🔧 SSH WHITELIST — Read commands ĐƯỢC PHÉP
+
+(memory `feedback_ssh_production_read_allowed.md` chi tiết)
+
+```bash
+# Process + logs
+ssh root@157.10.199.124 "pm2 list"
+ssh root@157.10.199.124 "pm2 logs pos-api --lines 20 --nostream --err"
+
+# DB SELECT (không UPDATE/INSERT/DELETE)
+ssh root@157.10.199.124 "sudo -u postgres psql pos_db -c \"SELECT * FROM branches;\""
+ssh root@157.10.199.124 "sudo -u postgres psql -d pos_db -c '\\d products'"
+
+# File listing + grep
+ssh root@157.10.199.124 "ls /opt/pos-system/apps/api/src/modules/"
+ssh root@157.10.199.124 "grep -rn 'pattern' /opt/pos-system/apps/api/src/"
+
+# System
+ssh root@157.10.199.124 "crontab -l"
+ssh root@157.10.199.124 "df -h /opt"
+
+# Public
+curl -sw 'HTTP %{http_code}\n' https://erp.wecha.vn/api/health -o /dev/null
+```
+
+### 🚨 WRITE commands PHẢI XIN LETRI OK RÕ
+```bash
+scp file.sql root@VPS:/tmp/                      # rsync code
+sudo -u postgres psql -f /tmp/import.sql         # write DB
+pm2 restart pos-api                              # restart
+mv /opt/pos-system /opt/...                      # move folder
+echo X >> /opt/pos-system/apps/api/.env          # edit env
+bash scripts/safe-deploy.sh                      # deploy production
+```
+→ Letri OK = câu rõ "OK deploy"/"OK import"/"YES DEPLOY". Mơ hồ "lên luôn"/"chạy đi" → HỎI lại.
+
+---
+
+## 📋 GIAI ĐOẠN 3 — CATALOG & INVENTORY CLEANUP (~6 giờ — đã rút bước 2)
 
 ### Bước 1 — Backup (5 phút) ⭐ BẮT BUỘC
 ```bash
