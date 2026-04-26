@@ -77,6 +77,10 @@ beforeEach(async () => {
 
 ## Unit test patterns
 
+> 📎 **Cross-ref:** AAA pattern quy tắc đặt tên test (naming convention ngắn gọn + ví dụ) xem [rules/06-testing.md](../../rules/06-testing.md#3-test-naming--aaa-pattern)
+
+> 📎 **Cross-ref:** Security tests bắt buộc (cross-tenant 404, SQL injection 422, rate limit 429) xem [rules/06-testing.md](../../rules/06-testing.md#-security-tests-bắt-buộc)
+
 ### Service test (mock repository)
 
 ```typescript

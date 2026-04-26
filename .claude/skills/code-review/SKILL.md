@@ -19,6 +19,9 @@
 - [ ] Rollback được nếu fail
 
 ### Security (15)
+
+> 📎 **Cross-ref:** Security self-check checklist 12 items (commit-time perspective) xem [rules/01-security.md](../../rules/01-security.md#self-check-trước-commit-)
+
 - [ ] Input validation (Zod) cho mọi data từ user
 - [ ] Không hardcode secret
 - [ ] Auth guard cho mọi endpoint (trừ public whitelist)

@@ -313,6 +313,9 @@ for (const pattern of breakingChanges) {
 ```
 
 **Pre-deploy checklist:**
+
+> 📎 **Cross-ref:** Pre-deploy migration safety checklist chi tiết (expand-contract, down.sql, staging test) xem [rules/03-database-drizzle.md](./03-database-drizzle.md#34-migration-safety)
+
 1. Backup DB
 2. Test migration on staging với production-like data
 3. Có rollback script (`.down.sql`)

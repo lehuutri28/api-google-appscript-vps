@@ -255,6 +255,8 @@ SELECT COUNT(*) FROM orders;  -- 0 rows (không set tenant)
 
 ## Test bắt buộc 🔴
 
+> 📎 **Cross-ref:** Test cross-tenant (security perspective — 404 vs 403, IDOR) xem [rules/01-security.md](./01-security.md#a01--broken-access-control-)
+
 ```typescript
 describe('Multi-tenant isolation', () => {
   it('Tenant A KHÔNG đọc được dữ liệu Tenant B (mọi bảng)', async () => {

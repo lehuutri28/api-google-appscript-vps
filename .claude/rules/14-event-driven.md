@@ -215,6 +215,8 @@ export class InventoryEventHandlers {
 
 ## 6. Cross-bounded-context communication
 
+> 📎 **Cross-ref:** Port/adapter pattern tổng quát (bounded contexts, DI token, forbidden direct import) xem [rules/00-supreme-principles.md](./00-supreme-principles.md#cross-bounded-context)
+
 ```typescript
 // ❌ CẤM — manufacturing import trực tiếp file của hr
 import { HrEmployeesService } from '../../hr/hr-employees/services/hr-employees.service';
