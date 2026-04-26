@@ -150,7 +150,8 @@ if [ "$DRY_RUN" = true ]; then
   echo "[DRY-RUN] rsync -az --delete --exclude='.git/' --exclude='node_modules/' \\"
   echo "          --exclude='.next/' --exclude='dist/' --exclude='.turbo/' \\"
   echo "          --exclude='pgdata/' --exclude='.env' --exclude='.env.local' \\"
-  echo "          --exclude='.env.production' --exclude='*.tsbuildinfo' \\"
+  echo "          --exclude='*.tsbuildinfo' \\"
+  echo "          # NOTE: .env.production INCLUDED (cách B — track git)"
   echo "          ${LOCAL_SRC}/ ${VPS}:${REMOTE_DIR}-new/"
 else
   rsync -az --delete \

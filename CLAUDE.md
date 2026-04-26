@@ -157,6 +157,16 @@ Mọi đoạn code Claude viết PHẢI tuân thủ. Nếu có mâu thuẫn gi�
 | Build AI agent | `rules/13` + `skills/ai-agent-design/` |
 | Tạo PR | `rules/07` + `skills/code-review/` |
 | Orchestrate CEO con / multi-agent | `orchestrator-ceo/SKILL.md` + `orchestrator-ceo/MANDATE-*.md` |
+| **File upload** (image, PDF, attachment) | `rules/01,17` + `skills/api-development/` |
+| **WebSocket realtime** (POS kitchen, order status) | `rules/02,18` + `skills/api-development/` |
+| **Background job / queue** (pg-boss) | `rules/14,19` + `skills/n8n-workflow/` |
+| **Sync e-commerce** (Shopee/Lazada/Tiki) | `rules/01,14` + `skills/ecommerce-sync/` |
+| **Threat model feature mới** (auth/payment/AI) | `skills/threat-modeling/` + `rules/01` |
+| **Deploy production VPS** | `scripts/safe-deploy.sh` (5-step + verify env + auto-rollback) |
+| Trước task tương tự task cũ | `grep` `docs/lessons-learned/<domain>/` |
+| Sau khi mắc lỗi / bug / rollback | Tạo NGAY `docs/lessons-learned/<domain>/YYYY-MM-DD-NN-<slug>.md` |
+| Memory rule project share team | `docs/memory-rules/` (KHÔNG `~/.claude/`) |
+| Archive file cũ | IA Section F + `docs/memory-rules/no-delete-archive-only.md` |
 
 ---
 
@@ -175,6 +185,7 @@ Mọi đoạn code Claude viết PHẢI tuân thủ. Nếu có mâu thuẫn gi�
 
 | Version | Date | Author | Changes |
 |---|---|---|---|
+| 3.2 | 2026-04-26 | Trí + Opus | Add 3 rules (17 file-upload, 18 websocket, 19 queue-pgboss) + 2 skills (ecommerce-sync, threat-modeling). 14 cross-link Phase 1. Safe-deploy script + 2 hooks pre-deploy. ADR 0005 inheritance. RLS rollout plan 20 bảng. Cách B (.env.production track git). |
 | 3.0 | 2026-04-26 | Trí + Claude | Tách module: CLAUDE.md mục lục + 17 rules + 14 skills. Thêm TT 99/2025, manufacturing F&B, máy móc CMMS, LMS public, franchise. |
 | 2.0 | 2026-04-26 | Trí + Claude | Single CLAUDE.md ~5200 dòng (deprecated, replaced by 3.0) |
 | 1.0 | 2026-04-26 | Trí + Claude | Initial CLAUDE.md + 11 skills (deprecated) |
