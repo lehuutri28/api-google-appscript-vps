@@ -6,6 +6,8 @@
 
 ## 1. Trước khi bắt đầu mọi task
 
+> 📎 **Cross-ref:** Chi tiết đầy đủ pre-code checklist xem [rules/00-supreme-principles.md](./00-supreme-principles.md#pre-code-checklist)
+
 ```
 □ Đọc CLAUDE.md (file gốc)
 □ Đọc rule(s) liên quan
@@ -94,6 +96,8 @@
 ---
 
 ## 5. Quy trình review code (cho PR)
+
+> 📎 **Cross-ref:** Full 90+ checklist review PR xem [skills/code-review/SKILL.md](../skills/code-review/SKILL.md)
 
 ```
 1. Đọc PR description — hiểu vấn đề + giải pháp

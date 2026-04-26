@@ -62,6 +62,8 @@ export class InsufficientStockError extends DomainError {
 
 ### Bước 4: Repository (Drizzle queries)
 
+> 📎 **Cross-ref:** Cursor pagination code đầy đủ (findMany +1 trick, hasMore, nextCursor) xem [rules/03-database-drizzle.md](../../rules/03-database-drizzle.md#cursor-pagination)
+
 ```typescript
 // modules/orders/repositories/orders.repository.ts
 @Injectable()
