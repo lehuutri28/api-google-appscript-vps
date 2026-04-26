@@ -1,0 +1,265 @@
+#!/usr/bin/env bash
+# safe-deploy.sh — Production deploy enforcement
+# Enforces 5-step mandatory template. See feedback_deploy_must_backup.md.
+#
+# Usage:
+#   ./scripts/safe-deploy.sh [--dry-run] [<branch>]
+#
+# Flags:
+#   --dry-run   Print each step, do NOT execute. Safe to test locally.
+#
+# Pre-flight checks (run BEFORE any SSH):
+#   1. Block if local .env.local has localhost in NEXT_PUBLIC_*
+#   2. Verify SSH access to VPS
+#   3. Require explicit "YES DEPLOY" confirmation (unless --dry-run)
+#
+# 5-Step deploy (on VPS):
+#   1. tar backup  — real snapshot (NOT cp -al hard-link)
+#   2. mv old folder — preserve .env + node_modules for fast rollback
+#   3. rsync new code — EXCLUDING all .env* files
+#   4. copy env from old + VERIFY no localhost in production env
+#   5. atomic swap + pnpm install + rm cache + build + pm2 restart
+#
+# Verify:
+#   /api/health 200, /login 200, NO "localhost:4000" embedded in JS bundle
+#   Auto-rollback if any check fails.
+#
+# Lessons encoded:
+#   - 2026-04-21 16:17: NEXT_PUBLIC_API_URL=localhost embed bug
+#   - 2026-04-26: rsync direct without 5-step, tsbuildinfo cache, Redis not installed
+#   - cp -al hard-link is NOT a real backup — use tar czf or mv + rsync new
+
+set -euo pipefail
+
+# ─── CONFIG ────────────────────────────────────────────────────────────────────
+VPS="root@157.10.199.124"
+REMOTE_DIR="/opt/pos-system"
+LOCAL_SRC="claude/pos-system"
+LOCAL_ENV="${LOCAL_SRC}/apps/web/.env.local"
+HEALTH_URL="https://erp.wecha.vn"
+
+# ─── FLAGS ─────────────────────────────────────────────────────────────────────
+DRY_RUN=false
+if [ "${1:-}" = "--dry-run" ]; then
+  DRY_RUN=true
+  shift
+fi
+BRANCH="${1:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'HEAD')}"
+
+# ─── HELPERS ───────────────────────────────────────────────────────────────────
+TS=$(date +%Y%m%d-%H%M%S)
+BACKUP_DIR="/opt/backup/deploy-${TS}"
+
+log()  { echo "[$(date +%H:%M:%S)] $*"; }
+info() { log "ℹ  $*"; }
+ok()   { log "✅ $*"; }
+fail() { log "❌ $*" >&2; }
+
+run_remote() {
+  # Run a command on VPS, or print it in dry-run
+  local label="$1"
+  shift
+  if [ "$DRY_RUN" = true ]; then
+    echo "[DRY-RUN] ${label}"
+  else
+    ssh "$VPS" "$@"
+  fi
+}
+
+# ─── PRE-FLIGHT 1: Local .env.local check ──────────────────────────────────────
+info "Pre-flight 1: checking local ${LOCAL_ENV} ..."
+if [ -f "$LOCAL_ENV" ]; then
+  if grep -E "NEXT_PUBLIC_.*=.*localhost" "$LOCAL_ENV" >/dev/null 2>&1; then
+    fail "ABORT: ${LOCAL_ENV} contains NEXT_PUBLIC_*=localhost"
+    fail "This would get rsync'd to VPS and break production fetch."
+    fail "Fix: ensure production .env.local has https://erp.wecha.vn URLs"
+    exit 1
+  fi
+  ok "Local .env.local has no localhost in NEXT_PUBLIC_*"
+else
+  info "Local ${LOCAL_ENV} not found — skipping local check (will verify remote env)"
+fi
+
+# ─── PRE-FLIGHT 2: SSH ─────────────────────────────────────────────────────────
+info "Pre-flight 2: testing SSH to ${VPS} ..."
+if [ "$DRY_RUN" = false ]; then
+  ssh -o ConnectTimeout=8 -o BatchMode=yes "$VPS" "echo OK_SSH" >/dev/null 2>&1 \
+    || { fail "SSH to ${VPS} failed. Check VPN/key."; exit 1; }
+fi
+ok "SSH OK"
+
+# ─── PRE-FLIGHT 3: Explicit confirmation ───────────────────────────────────────
+if [ "$DRY_RUN" = false ]; then
+  echo ""
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo "  DEPLOY ${BRANCH} → production VPS"
+  echo "  VPS : ${VPS}"
+  echo "  Dir : ${REMOTE_DIR}"
+  echo "  Time: ${TS}"
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo ""
+  read -r -p "Type exactly 'YES DEPLOY' to confirm: " CONFIRM
+  if [ "$CONFIRM" != "YES DEPLOY" ]; then
+    info "Aborted by user."
+    exit 0
+  fi
+else
+  echo ""
+  info "[DRY-RUN] Would deploy branch=${BRANCH} to ${VPS}:${REMOTE_DIR}"
+  info "[DRY-RUN] All steps printed below, NOTHING executed on VPS."
+  echo ""
+fi
+
+# ─── STEP 1: tar backup on VPS ─────────────────────────────────────────────────
+info "STEP 1: Creating tar backup on VPS (real snapshot, not cp -al) ..."
+run_remote "mkdir -p ${BACKUP_DIR} && tar czf ${BACKUP_DIR}/pos-system-before.tar.gz \
+  --exclude=${REMOTE_DIR}/node_modules \
+  --exclude=${REMOTE_DIR}/.next \
+  --exclude=${REMOTE_DIR}/.turbo \
+  --exclude=${REMOTE_DIR}/pgdata \
+  -C /opt pos-system 2>&1 | tail -3" \
+  "mkdir -p ${BACKUP_DIR} && \
+   tar czf ${BACKUP_DIR}/pos-system-before.tar.gz \
+     --exclude=node_modules --exclude=.next --exclude=.turbo --exclude=pgdata \
+     -C /opt pos-system 2>&1 | tail -3 && \
+   echo 'tar done: '$(du -sh ${BACKUP_DIR}/pos-system-before.tar.gz | cut -f1)"
+ok "STEP 1 done — backup at ${BACKUP_DIR}/pos-system-before.tar.gz"
+
+# ─── STEP 2: mv old folder (keep node_modules for fast rollback) ───────────────
+info "STEP 2: Moving ${REMOTE_DIR} → ${REMOTE_DIR}.old-${TS} ..."
+run_remote "mv ${REMOTE_DIR} ${REMOTE_DIR}.old-${TS}" \
+  "mv ${REMOTE_DIR} ${REMOTE_DIR}.old-${TS}"
+ok "STEP 2 done — old folder preserved"
+
+# ─── STEP 3: rsync NEW folder, EXCLUDE all .env* ───────────────────────────────
+info "STEP 3: rsync ${LOCAL_SRC}/ → ${VPS}:${REMOTE_DIR}-new/ ..."
+if [ "$DRY_RUN" = true ]; then
+  echo "[DRY-RUN] rsync -az --delete --exclude='.git/' --exclude='node_modules/' \\"
+  echo "          --exclude='.next/' --exclude='dist/' --exclude='.turbo/' \\"
+  echo "          --exclude='pgdata/' --exclude='.env' --exclude='.env.local' \\"
+  echo "          --exclude='.env.production' --exclude='*.tsbuildinfo' \\"
+  echo "          ${LOCAL_SRC}/ ${VPS}:${REMOTE_DIR}-new/"
+else
+  rsync -az --delete \
+    --exclude='.git/' \
+    --exclude='node_modules/' \
+    --exclude='.next/' \
+    --exclude='dist/' \
+    --exclude='.turbo/' \
+    --exclude='pgdata/' \
+    --exclude='.env' \
+    --exclude='.env.local' \
+    --exclude='.env.production' \
+    --exclude='*.tsbuildinfo' \
+    "${LOCAL_SRC}/" "${VPS}:${REMOTE_DIR}-new/"
+fi
+ok "STEP 3 done — code synced (env files excluded)"
+
+# ─── STEP 4: copy env from old folder + VERIFY no localhost ────────────────────
+info "STEP 4: Copying production env files + verifying content ..."
+run_remote "copy env + verify no localhost" \
+  "
+  set -e
+  # Copy env files from old folder (authoritative production values)
+  cp ${REMOTE_DIR}.old-${TS}/.env ${REMOTE_DIR}-new/.env 2>/dev/null || true
+  cp ${REMOTE_DIR}.old-${TS}/apps/api/.env ${REMOTE_DIR}-new/apps/api/.env 2>/dev/null || true
+  cp ${REMOTE_DIR}.old-${TS}/apps/web/.env.local ${REMOTE_DIR}-new/apps/web/.env.local 2>/dev/null || true
+  cp ${REMOTE_DIR}.old-${TS}/apps/web/.env.production ${REMOTE_DIR}-new/apps/web/.env.production 2>/dev/null || true
+
+  echo '--- ENV CONTENT CHECK ---'
+  for f in \
+    ${REMOTE_DIR}-new/apps/api/.env \
+    ${REMOTE_DIR}-new/apps/web/.env.local \
+    ${REMOTE_DIR}-new/apps/web/.env.production; do
+    if [ -f \"\$f\" ]; then
+      echo \"=== \$f ===\"
+      # Show only NEXT_PUBLIC and DATABASE lines (redact secrets)
+      grep -E '^(NEXT_PUBLIC|DATABASE_URL|NODE_ENV)' \"\$f\" || true
+    fi
+  done
+  echo '--- END ENV CHECK ---'
+
+  # BLOCK if any env has localhost in NEXT_PUBLIC_*
+  BAD=0
+  for f in \
+    ${REMOTE_DIR}-new/apps/web/.env.local \
+    ${REMOTE_DIR}-new/apps/web/.env.production; do
+    if [ -f \"\$f\" ] && grep -E 'NEXT_PUBLIC_.*=.*localhost' \"\$f\" >/dev/null 2>&1; then
+      echo \"FATAL: \$f has NEXT_PUBLIC_*=localhost — STOP\"
+      BAD=1
+    fi
+  done
+  [ \"\$BAD\" -eq 0 ] || exit 1
+  echo 'env verified OK'
+  "
+ok "STEP 4 done — env copied and verified clean"
+
+# ─── STEP 5: atomic swap + install + build (clear cache) + restart ─────────────
+info "STEP 5: Swap, install, build (clearing tsbuildinfo + .next), restart ..."
+run_remote "swap + build + restart" \
+  "
+  set -e
+  mv ${REMOTE_DIR}-new ${REMOTE_DIR}
+  cd ${REMOTE_DIR}
+  echo '[install]'
+  pnpm install --frozen-lockfile 2>&1 | tail -5
+  echo '[clear build cache]'
+  rm -rf apps/api/dist apps/api/tsconfig.tsbuildinfo apps/web/.next
+  echo '[build api]'
+  pnpm --filter api build 2>&1 | tail -8
+  echo '[build web]'
+  pnpm --filter web build 2>&1 | tail -8
+  echo '[restart pm2]'
+  pm2 restart pos-api pos-web
+  sleep 6
+  pm2 ls
+  "
+ok "STEP 5 done — processes restarted"
+
+# ─── VERIFY ────────────────────────────────────────────────────────────────────
+if [ "$DRY_RUN" = true ]; then
+  info "[DRY-RUN] Would verify: /api/health 200, /login 200, no localhost:4000 in bundle"
+  echo ""
+  ok "DRY-RUN COMPLETE — no changes made"
+  echo "Run without --dry-run to execute for real."
+  exit 0
+fi
+
+info "Verifying production health ..."
+API_HEALTH=$(curl -sw '%{http_code}' -o /dev/null --max-time 15 "${HEALTH_URL}/api/health" 2>/dev/null || echo "000")
+WEB_LOGIN=$(curl -sw '%{http_code}' -o /dev/null --max-time 15 "${HEALTH_URL}/login" 2>/dev/null || echo "000")
+# Check if localhost:4000 is embedded in the page (JS bundle URL bug)
+EMBED_LOCALHOST=$(curl -s --max-time 15 "${HEALTH_URL}/login" | grep -c 'localhost:4000' 2>/dev/null || true)
+
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "  /api/health : ${API_HEALTH}"
+echo "  /login      : ${WEB_LOGIN}"
+echo "  localhost:4000 in page: ${EMBED_LOCALHOST}"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+FAIL=false
+[ "$API_HEALTH" != "200" ]   && { fail "/api/health returned ${API_HEALTH} (expected 200)"; FAIL=true; }
+[ "$WEB_LOGIN"  != "200" ]   && { fail "/login returned ${WEB_LOGIN} (expected 200)";       FAIL=true; }
+[ "$EMBED_LOCALHOST" != "0" ] && { fail "localhost:4000 found in /login page — env bug!";   FAIL=true; }
+
+if [ "$FAIL" = false ]; then
+  echo ""
+  ok "DEPLOY SUCCESS — production healthy"
+  echo ""
+  echo "Rollback command (if needed later):"
+  echo "  ssh ${VPS} 'mv ${REMOTE_DIR} ${REMOTE_DIR}.broken-${TS} && mv ${REMOTE_DIR}.old-${TS} ${REMOTE_DIR} && pm2 restart pos-api pos-web'"
+  echo ""
+  echo "Tar backup retained at: ${BACKUP_DIR}/pos-system-before.tar.gz (keep >= 48h)"
+else
+  echo ""
+  fail "HEALTH CHECK FAILED — auto rollback"
+  ssh "$VPS" "
+    mv ${REMOTE_DIR} ${REMOTE_DIR}.broken-${TS} && \
+    mv ${REMOTE_DIR}.old-${TS} ${REMOTE_DIR} && \
+    pm2 restart pos-api pos-web && \
+    echo 'Rollback complete'
+  "
+  fail "Rolled back to pre-deploy state. Check logs above."
+  exit 1
+fi
