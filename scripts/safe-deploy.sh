@@ -35,7 +35,7 @@ set -euo pipefail
 VPS="root@157.10.199.124"
 REMOTE_DIR="/opt/pos-system"
 LOCAL_SRC="claude/pos-system"
-LOCAL_ENV="${LOCAL_SRC}/apps/web/.env.local"
+LOCAL_ENV_PROD="${LOCAL_SRC}/apps/web/.env.production"
 HEALTH_URL="https://erp.wecha.vn"
 
 # ─── FLAGS ─────────────────────────────────────────────────────────────────────
@@ -66,18 +66,31 @@ run_remote() {
   fi
 }
 
-# ─── PRE-FLIGHT 1: Local .env.local check ──────────────────────────────────────
-info "Pre-flight 1: checking local ${LOCAL_ENV} ..."
-if [ -f "$LOCAL_ENV" ]; then
-  if grep -E "NEXT_PUBLIC_.*=.*localhost" "$LOCAL_ENV" >/dev/null 2>&1; then
-    fail "ABORT: ${LOCAL_ENV} contains NEXT_PUBLIC_*=localhost"
-    fail "This would get rsync'd to VPS and break production fetch."
-    fail "Fix: ensure production .env.local has https://erp.wecha.vn URLs"
-    exit 1
-  fi
-  ok "Local .env.local has no localhost in NEXT_PUBLIC_*"
-else
-  info "Local ${LOCAL_ENV} not found — skipping local check (will verify remote env)"
+# ─── PRE-FLIGHT 1: Local .env.production check (cách B chuẩn Next.js) ──────────
+# .env.local (dev localhost) vẫn được rsync EXCLUDE — không cần check.
+# .env.production (production URL) PHẢI có và KHÔNG được chứa localhost.
+info "Pre-flight 1: checking ${LOCAL_ENV_PROD} ..."
+if [ ! -f "$LOCAL_ENV_PROD" ]; then
+  fail "ABORT: ${LOCAL_ENV_PROD} không tồn tại"
+  fail "Theo cách B (chuẩn Next.js): .env.production PHẢI track git với NEXT_PUBLIC_API_URL production"
+  fail "Tạo file: echo 'NEXT_PUBLIC_API_URL=https://erp.wecha.vn/api' > ${LOCAL_ENV_PROD}"
+  exit 1
+fi
+if grep -E "NEXT_PUBLIC_.*=.*localhost" "$LOCAL_ENV_PROD" >/dev/null 2>&1; then
+  fail "ABORT: ${LOCAL_ENV_PROD} có NEXT_PUBLIC_*=localhost — sẽ break production"
+  fail "Sửa: NEXT_PUBLIC_API_URL=https://erp.wecha.vn/api"
+  exit 1
+fi
+if ! grep -E "NEXT_PUBLIC_API_URL=https?://" "$LOCAL_ENV_PROD" >/dev/null 2>&1; then
+  fail "ABORT: ${LOCAL_ENV_PROD} thiếu NEXT_PUBLIC_API_URL với https://"
+  exit 1
+fi
+ok ".env.production có URL production hợp lệ"
+
+# Cảnh báo .env.local (chỉ warn, không block — sẽ exclude khi rsync)
+LOCAL_ENV_LOCAL="${LOCAL_SRC}/apps/web/.env.local"
+if [ -f "$LOCAL_ENV_LOCAL" ] && grep -E "NEXT_PUBLIC_.*=.*localhost" "$LOCAL_ENV_LOCAL" >/dev/null 2>&1; then
+  info "(.env.local có localhost — OK cho dev, sẽ EXCLUDE khi rsync)"
 fi
 
 # ─── PRE-FLIGHT 2: SSH ─────────────────────────────────────────────────────────
@@ -149,22 +162,22 @@ else
     --exclude='pgdata/' \
     --exclude='.env' \
     --exclude='.env.local' \
-    --exclude='.env.production' \
     --exclude='*.tsbuildinfo' \
     "${LOCAL_SRC}/" "${VPS}:${REMOTE_DIR}-new/"
+  # NOTE: .env.production INCLUDED (track git, là source of truth cho production NEXT_PUBLIC URL)
 fi
-ok "STEP 3 done — code synced (env files excluded)"
+ok "STEP 3 done — code synced (env+env.local excluded, .env.production INCLUDED từ git)"
 
 # ─── STEP 4: copy env from old folder + VERIFY no localhost ────────────────────
 info "STEP 4: Copying production env files + verifying content ..."
 run_remote "copy env + verify no localhost" \
   "
   set -e
-  # Copy env files from old folder (authoritative production values)
+  # Copy SECRET env files from old folder (authoritative production values, NOT in git)
   cp ${REMOTE_DIR}.old-${TS}/.env ${REMOTE_DIR}-new/.env 2>/dev/null || true
   cp ${REMOTE_DIR}.old-${TS}/apps/api/.env ${REMOTE_DIR}-new/apps/api/.env 2>/dev/null || true
   cp ${REMOTE_DIR}.old-${TS}/apps/web/.env.local ${REMOTE_DIR}-new/apps/web/.env.local 2>/dev/null || true
-  cp ${REMOTE_DIR}.old-${TS}/apps/web/.env.production ${REMOTE_DIR}-new/apps/web/.env.production 2>/dev/null || true
+  # NOTE: .env.production KHÔNG copy từ backup — dùng version từ git (rsync đã mang lên)
 
   echo '--- ENV CONTENT CHECK ---'
   for f in \

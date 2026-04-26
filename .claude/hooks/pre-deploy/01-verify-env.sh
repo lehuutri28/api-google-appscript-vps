@@ -14,13 +14,16 @@
 
 set -euo pipefail
 
-ENV_FILE="${1:-claude/pos-system/apps/web/.env.local}"
+# Cách B chuẩn Next.js: check .env.production (track git, source of truth) thay vì .env.local
+ENV_FILE="${1:-claude/pos-system/apps/web/.env.production}"
 
 echo "[pre-deploy/01] Verifying env: ${ENV_FILE}"
 
 if [ ! -f "$ENV_FILE" ]; then
-  echo "[pre-deploy/01] File not found: ${ENV_FILE} — skipping (remote env checked in step 4)"
-  exit 0
+  echo "❌ [pre-deploy/01] File not found: ${ENV_FILE}"
+  echo "   Theo cách B: .env.production PHẢI track git với production NEXT_PUBLIC_* values"
+  echo "   Tạo: echo 'NEXT_PUBLIC_API_URL=https://erp.wecha.vn/api' > ${ENV_FILE}"
+  exit 1
 fi
 
 VIOLATIONS=0
