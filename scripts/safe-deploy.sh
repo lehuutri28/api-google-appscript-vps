@@ -217,15 +217,28 @@ run_remote "swap + build + restart" \
   cd ${REMOTE_DIR}
   echo '[install]'
   pnpm install --frozen-lockfile 2>&1 | tail -5
-  echo '[clear build cache]'
-  rm -rf apps/api/dist apps/api/tsconfig.tsbuildinfo apps/web/.next
-  echo '[build api]'
+  echo '[clear build cache — fix tsbuildinfo + .next stale]'
+  rm -rf apps/api/dist apps/api/tsconfig.tsbuildinfo apps/web/.next apps/web/tsconfig.tsbuildinfo
+  echo '[build api — wait until done]'
   pnpm --filter api build 2>&1 | tail -8
-  echo '[build web]'
+  if [ ! -f apps/api/dist/main.js ]; then
+    echo 'ERR: api build did NOT produce dist/main.js — abort'
+    exit 1
+  fi
+  echo '[build web — wait until BUILD_ID exists]'
   pnpm --filter web build 2>&1 | tail -8
+  if [ ! -f apps/web/.next/BUILD_ID ]; then
+    echo 'ERR: web build did NOT produce .next/BUILD_ID — abort'
+    exit 1
+  fi
+  echo '[verify dist has Wave features — helmet must appear in main.js]'
+  if ! grep -q 'helmet' apps/api/dist/main.js 2>/dev/null; then
+    echo 'WARN: dist/main.js does NOT contain helmet — build may have used stale source'
+    # not aborting (might be intentional minor commit), but flag it
+  fi
   echo '[restart pm2]'
-  pm2 restart pos-api pos-web
-  sleep 6
+  pm2 restart pos-api pos-web --wait-ready 2>&1 | head -5
+  sleep 8
   pm2 ls
   "
 ok "STEP 5 done — processes restarted"
