@@ -80,3 +80,7 @@ _BACKUP*/
 # (ghi rõ ở INFORMATION-ARCHITECTURE.md section F)
 !_archive/
 !_archive/**
+
+# Override: .DS_Store luôn ignore kể cả trong _archive
+**/.DS_Store
+_archive/**/.DS_Store
