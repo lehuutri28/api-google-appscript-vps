@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>QC Chất lượng · Màn 13 · Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-sx-all.jsx"></script>
+<script type="text/babel" src="v3-qc.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="inprocess" title="Màn 13A — QC Inprocess (theo bước SX)" subtitle="5 bước timeline · checklist thông số mỗi bước · HOLD action khi fail · nhập kết quả cuối lô">
+          <DCArtboard id="inprocess-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><QcInprocess/></div>
+          </DCArtboard>
+        </DCSection>
+        <DCSection id="fp" title="Màn 13B — QC Thành phẩm" subtitle="Danh sách lô · 6 chỉ tiêu (pH/Brix/vi sinh/mùi/màu/độ sánh) · Release/Reject lô · in phiếu QC">
+          <DCArtboard id="fp-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><QcFp/></div>
+          </DCArtboard>
+        </DCSection>
+        <DCSection id="capa" title="Màn 13C — CAPA (hành động khắc phục)" subtitle="Vấn đề → Nguyên nhân gốc rễ → Hành động · timeline xử lý · phân công · deadline · xác nhận KSV">
+          <DCArtboard id="capa-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><QcCapa/></div>
+          </DCArtboard>
+        </DCSection>
+        <DCSection id="trends" title="Màn 13D — QC Trends (30 ngày)" subtitle="pH trend · Brix trend · Pass rate heatmap 30 lô · cảnh báo ngoài spec · KPI tháng">
+          <DCArtboard id="trends-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><QcTrends/></div>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

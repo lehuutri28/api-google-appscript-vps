@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Kế hoạch SX · Màn 10 · Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-ke-hoach-sx.jsx"></script>
+<script type="text/babel">
+  // Re-use SxMiniSide from v3-sx-all if available, else stub
+  if (!window.SxMiniSide) {
+    window.SxMiniSide = function({active}) {
+      return (
+        <aside style={{width:56,flexShrink:0,padding:'14px 6px',background:'linear-gradient(180deg,rgba(255,252,245,0.78),rgba(245,239,226,0.6))',backdropFilter:'blur(24px)',borderRight:'1px solid rgba(255,255,255,0.8)',display:'flex',flexDirection:'column',gap:6,alignItems:'center'}}>
+          <div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg,${V3.TEA},${V3.TEA_DK})`,color:V3.CREAM,display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700,marginBottom:4}}>🏭</div>
+          {['▦','◈','⌬','▢','⚐','⚙','₫','▨'].map((ic,i)=>(
+            <div key={i} style={{width:36,height:36,borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,color:i===active?V3.TEA_DK:V3.INK_SOFT,background:i===active?`${V3.TEA_DK}18`:'transparent',cursor:'pointer'}}>{ic}</div>
+          ))}
+        </aside>
+      );
+    };
+  }
+
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="weekly" title="Màn 10A — Kế hoạch SX · Tuần" subtitle="Weekly Gantt 5 ngày × 4 line · capacity bar · click lệnh để duyệt · cảnh báo tải">
+          <DCArtboard id="weekly-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><KhWeekly/></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="monthly" title="Màn 10B — Kế hoạch SX · Tháng" subtitle="Monthly calendar · click ngày xem lệnh · tổng kết tháng · thêm lệnh trực tiếp từ calendar">
+          <DCArtboard id="monthly-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><KhMonthly/></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="demand" title="Màn 10C — Import đơn hàng → Lệnh SX" subtitle="3-step flow: đơn hàng BH → tạo lệnh nháp → bulk approve · cảnh báo NVL thiếu · gợi ý hệ thống">
+          <DCArtboard id="demand-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><KhDemandImport/></div>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

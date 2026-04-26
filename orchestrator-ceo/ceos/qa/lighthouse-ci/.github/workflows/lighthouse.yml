@@ -1,0 +1,66 @@
+# Lighthouse CI — performance regression gate
+# Trigger: pull_request to main
+# Copy file này sang .github/workflows/ trong repo thật trước khi dùng.
+
+name: Lighthouse CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Lighthouse CI CLI
+        run: npm install -g @lhci/cli@0.14.x
+
+      - name: Run Lighthouse CI
+        run: lhci autorun
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+      - name: Upload Lighthouse report artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 14
+
+      # Comment kết quả lên PR — dùng action peter-evans/create-or-update-comment
+      - name: Find Lighthouse report URL
+        if: always()
+        id: lhci_url
+        run: |
+          REPORT_URL=$(cat .lighthouseci/links.json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(list(d.values())[-1])" 2>/dev/null || echo "N/A")
+          echo "report_url=$REPORT_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Comment Lighthouse result on PR
+        if: always()
+        uses: peter-evans/create-or-update-comment@v4
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body: |
+            ## Lighthouse CI Result
+
+            | Category | Budget | Status |
+            |---|---|---|
+            | Performance | ≥ 80 | see report |
+            | Accessibility | ≥ 95 | see report |
+            | Best Practices | ≥ 90 | see report |
+            | SEO | ≥ 80 | see report |
+
+            Report: ${{ steps.lhci_url.outputs.report_url }}
+
+            > Pages checked: `/login`, `/admin/dashboard`, `/admin/products`, `/admin/reports/online`

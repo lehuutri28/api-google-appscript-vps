@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Màn 17 · Máy móc thiết bị · Passion Link ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  html, body { margin:0; padding:0; background:#e8e2d6; font-family:'Inter',sans-serif; }
+  .pos-ab { border-radius:14px; overflow:hidden; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-sx-all.jsx"></script>
+<script type="text/babel" src="v3-may-moc.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="s17a" title="17A · Danh sách máy móc" subtitle="Grid card + List view · filter theo line / trạng thái · KPI bar 6 chỉ số · khấu hao bar · OEE ring">
+          <DCArtboard id="17a-grid" label="Grid view (mặc định)" width={1440} height={920}>
+            <div className="pos-ab" style={{width:'100%',height:'100%'}}><V3MayMocList/></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="s17b" title="17B · Chi tiết máy" subtitle="Sidebar chọn máy · Hero card · 4 tab: Tổng quan / Thông số / Lịch sử BT / Chi phí & khấu hao · Alert lỗi/cảnh báo">
+          <DCArtboard id="17b-detail" label="Detail — Bồn ủ #2 (đang lỗi)" width={1440} height={920}>
+            <div className="pos-ab" style={{width:'100%',height:'100%'}}><V3MayMocDetail/></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="s17c" title="17C · QR Code Tag" subtitle="Tag in 10×7cm dán lên máy · App scan QR → xem trạng thái + báo sự cố tức thì">
+          <DCArtboard id="17c-tag" label="QR Tag in (nhãn chịu nhiệt)" width={1440} height={920}>
+            <div className="pos-ab" style={{width:'100%',height:'100%'}}><V3MayMocQR/></div>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Phiếu nhập/xuất SX · Màn 16 · Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-sx-all.jsx"></script>
+<script type="text/babel" src="v3-phieu-nx.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="list" title="Màn 16A — Danh sách & nội dung phiếu" subtitle="3 loại (Xuất NVL / Nhập TP / Trả NVL) · tab Nội dung + Duyệt · cảnh báo NVL thiếu · duyệt 2 bước">
+          <DCArtboard id="list-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><PxList/></div>
+          </DCArtboard>
+        </DCSection>
+        <DCSection id="print" title="Màn 16B — Preview phiếu in (PDF-like)" subtitle="A4 white paper · header + QR · bảng NVL · 3 ô ký tên · logo Passion Link · nút in PDF">
+          <DCArtboard id="print-ab" label="Desktop 1440×900" width={1440} height={900}>
+            <div style={{width:'100%',height:'100%',borderRadius:14,overflow:'hidden'}}><PxPrint/></div>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

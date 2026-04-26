@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>POS V3 Tea Garden · Full Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; background:#f0eee9; font-family:'Inter',-apple-system,sans-serif; }
+  .pos-ab { border-radius:14px; overflow:hidden; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="pos-v3-tea.jsx"></script>
+<script type="text/babel" src="v3-checkout.jsx"></script>
+<script type="text/babel" src="v3-combo.jsx"></script>
+<script type="text/babel" src="v3-bill.jsx"></script>
+<script type="text/babel" src="v3-inventory.jsx"></script>
+<script type="text/babel" src="v3-return.jsx"></script>
+<script type="text/babel" src="v3-history.jsx"></script>
+<script type="text/babel" src="v3-devices.jsx"></script>
+
+<script type="text/babel">
+  const W = 1440, H = 860;
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="main-flow" title="POS V3 Tea Garden — Full Flow" subtitle="6 màn chính của luồng bán hàng, desktop 1440×860">
+          <DCArtboard id="s0-pos" label="0 · POS chính (đã chọn)" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}>
+              <PosV3 brand="Passion Link" branch="Hồ Chí Minh" user="Minh Toàn" />
+            </div>
+          </DCArtboard>
+          <DCArtboard id="s1-combo" label="1 · Topping & Combo upsell" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Combo /></div>
+          </DCArtboard>
+          <DCArtboard id="s2-checkout" label="2 · Thanh toán · nhập tiền · thối" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Checkout /></div>
+          </DCArtboard>
+          <DCArtboard id="s3-bill" label="3 · Preview bill · in / gửi" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Bill /></div>
+          </DCArtboard>
+          <DCArtboard id="s4-history" label="4 · Lịch sử đơn hàng" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3History /></div>
+          </DCArtboard>
+          <DCArtboard id="s5-return" label="5 · Đổi trả / Huỷ đơn" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Return /></div>
+          </DCArtboard>
+          <DCArtboard id="s6-inventory" label="6 · Tồn kho chi tiết" width={W} height={H}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Inventory /></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="devices" title="Tablet & Mobile staff" subtitle="Phiên bản cho iPad ngang và điện thoại nhân viên">
+          <DCArtboard id="d1-tablet" label="Tablet POS · iPad ngang 1180×820" width={1180} height={820}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Tablet /></div>
+          </DCArtboard>
+          <DCArtboard id="d2-mobile" label="Mobile staff · 390×844" width={390} height={844}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3Mobile /></div>
+          </DCArtboard>
+        </DCSection>
+
+        <DCPostIt x={40} y={40} width={300}>
+          <div style={{fontWeight:700, marginBottom:6}}>Luồng bán hàng V3 Tea Garden</div>
+          <div style={{fontSize:11.5, lineHeight:1.55}}>
+            6 màn chính theo thứ tự thao tác:<br/>
+            <b>0→1→2→3</b> là flow bán hàng thuận.<br/>
+            <b>4,5,6</b> là màn quản lý.<br/><br/>
+            Placeholder "ẢNH SP" sẽ thay bằng ảnh thật khi bạn upload.<br/><br/>
+            Tablet tối ưu cho cầm tay · Mobile staff cho nhân viên xem KPI và đơn đang xử lý.
+          </div>
+        </DCPostIt>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

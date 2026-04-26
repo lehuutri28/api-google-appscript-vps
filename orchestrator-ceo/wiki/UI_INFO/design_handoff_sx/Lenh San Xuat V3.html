@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lệnh sản xuất · V3 Tea Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}.pos-ab{border-radius:14px;overflow:hidden}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-mfg-orders.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="mo" title="Lệnh sản xuất — V3 Tea Garden" subtitle="Danh sách MO + chi tiết lệnh (BOM, quy trình công đoạn, HACCP, truy xuất, giá thành)">
+          <DCArtboard id="mo-1440" label="Desktop 1440×960" width={1440} height={960}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3MfgOrders /></div>
+          </DCArtboard>
+        </DCSection>
+        <DCPostIt x={40} y={40} width={320}>
+          <div style={{fontWeight:700, marginBottom:6}}>Master-detail layout</div>
+          <div style={{fontSize:11, lineHeight:1.55}}>
+            <b>Trái:</b> tabs (Tất cả / Đang chạy / Kế hoạch / Hoàn tất) + toggle view (Bảng/Gantt/Kanban) + danh sách MO card<br/><br/>
+            <b>Phải — chi tiết MO đang chọn:</b><br/>
+            • Tiến độ lớn + 3 nút (Tạm dừng / Báo sự cố / Ghi nhận SX)<br/>
+            • BOM định mức vs thực tế (🔒 ẩn NCC)<br/>
+            • Quy trình công đoạn (timeline step-by-step, đang chạy có pulse)<br/>
+            • HACCP (nhiệt độ, pH, Brix, độ ẩm) vs ngưỡng<br/>
+            • Truy xuất lô + số công bố + QUATEST + QR<br/>
+            • Giá thành dự kiến so với định mức
+          </div>
+        </DCPostIt>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

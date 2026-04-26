@@ -1,0 +1,82 @@
+# ============================================
+# erp-project ROOT .gitignore
+# Phương án A: track rules+docs, ignore code lớn
+# ============================================
+
+# ============ Dependencies ============
+node_modules/
+.pnpm-store/
+
+# ============ Build outputs ============
+dist/
+build/
+.next/
+.turbo/
+.cache/
+out/
+
+# ============ Environment ============
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+
+# ============ Test coverage ============
+coverage/
+.nyc_output/
+
+# ============ Logs ============
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ============ OS ============
+.DS_Store
+Thumbs.db
+
+# ============ IDE ============
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# ============ Claude runtime ============
+.claude/cache/
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+
+# ============ NESTED REPOS + CODE LỚN (Phương án A) ============
+# Toàn bộ claude/ — chứa pos-system (git riêng) + project con khác
+# File vẫn còn trên disk, chỉ KHÔNG track trong root git repo
+# Nếu cần track file MD cụ thể → add by exception bên dưới
+claude/
+
+# Exception: nếu sau này cần track file rules trong claude/ (vd CLAUDE.md root của subproject)
+# !claude/<subproject>/CLAUDE.md
+
+# ============ Agent runtime (lớn, không cần version) ============
+orchestrator-ceo/agents/
+orchestrator-ceo/antigravity-queue/
+orchestrator-ceo/dispatches/
+
+# ============ Throwaway / Temp ============
+_temp/
+.tmp/
+*.bak
+*.tmp
+
+# ============ Excel lock files ============
+~$*.xlsx
+~$*.xls
+
+# ============ Backups (KHÔNG track vào git, nhưng KHÁC _archive/) ============
+_BACKUP*/
+*-FULL-BACKUP-*/
+
+# ============ KHÔNG ignore _archive/ ============
+# _archive/ PHẢI track — chứa file kế thừa cần xem lại
+# (ghi rõ ở INFORMATION-ARCHITECTURE.md section F)
+!_archive/
+!_archive/**

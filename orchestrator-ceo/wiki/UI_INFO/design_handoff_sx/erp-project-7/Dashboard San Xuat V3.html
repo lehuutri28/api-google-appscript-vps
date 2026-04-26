@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard Sản xuất · V3 Tea Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; background:#f0eee9; font-family:'Inter',sans-serif; }
+  .pos-ab { border-radius:14px; overflow:hidden; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-mfg-dashboard.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="mfg" title="Dashboard Sản xuất — V3 Tea Garden" subtitle="Syrup · Trà ướp hương · Bột pha chế · Đóng gói · Kiểm nghiệm công bố">
+          <DCArtboard id="mfg-1440" label="Desktop 1440×1000" width={1440} height={1000}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3MfgDashboard /></div>
+          </DCArtboard>
+        </DCSection>
+        <DCPostIt x={40} y={40} width={320}>
+          <div style={{fontWeight:700, marginBottom:6}}>Các mục MỚI bổ sung (sidebar có badge MỚI)</div>
+          <div style={{fontSize:11, lineHeight:1.55}}>
+            <b>Vận hành:</b> Lịch trình máy/ca (Gantt)<br/>
+            <b>Công thức:</b> Định mức tiêu hao · SOP video · R&D công thức mới<br/>
+            <b>NVL & WIP:</b> Kho NVL bảo mật 🔒 · Tồn bán thành phẩm · MRP · Phiếu nhập/xuất SX<br/>
+            <b>Chất lượng:</b> HACCP checkpoints (quan trọng với kiểm nghiệm công bố!)<br/>
+            <b>Máy & Nhân công:</b> Bảo trì CMMS · Ca / tổ SX<br/>
+            <b>Kết quả:</b> Giá thành SX (nối Kế toán)<br/><br/>
+            Dashboard có panel riêng cho: Dây chuyền live · MRP NVL · Lô chờ công bố QUATEST · Giá thành · Bảo trì · HACCP cảnh báo.<br/><br/>
+            <b>🔒 Kho NVL bảo mật</b> — chỉ hiện tên nội bộ (RM-***-7), ẩn NCC; chỉ 4 quản lý được xem đầy đủ.
+          </div>
+        </DCPostIt>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

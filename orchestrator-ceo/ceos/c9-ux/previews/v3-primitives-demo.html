@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="tea-garden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V3 Tea Garden — Primitives Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Design Tokens ── */
+    :root {
+      --tg-tea:        #6b8e4e;
+      --tg-tea-dk:     #4a6b35;
+      --tg-clay:       #c77b5a;
+      --tg-clay-dk:    #a56043;
+      --tg-ink:        #2d2a1e;
+      --tg-ink-soft:   rgba(45,42,30,0.65);
+      --tg-ink-mute:   rgba(45,42,30,0.45);
+      --tg-cream:      #f5efe2;
+      --tg-cream-dk:   #e8dcc6;
+      --tg-warn:       #c89838;
+
+      --tg-glass-bg:           linear-gradient(135deg, rgba(255,255,255,0.55) 0%, rgba(255,250,235,0.3) 100%);
+      --tg-glass-blur:         blur(20px);
+      --tg-glass-border:       1px solid rgba(255,255,255,0.7);
+      --tg-glass-shadow:       0 8px 32px rgba(90,70,30,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+      --tg-glass-fallback-bg:  rgba(245,239,226,0.88);
+
+      --tg-sh-card:     0 6px 20px rgba(90,70,30,0.06);
+      --tg-sh-hover:    0 12px 32px rgba(90,70,30,0.12);
+      --tg-sh-cta-tea:  0 6px 18px rgba(107,142,78,0.45);
+      --tg-sh-cta-clay: 0 6px 18px rgba(199,123,90,0.40);
+
+      --tg-r-sm:  7px;
+      --tg-r-md:  11px;
+      --tg-r-lg:  15px;
+      --tg-r-xl:  20px;
+      --tg-r-pill: 20px;
+
+      --tg-font-family: 'Inter', -apple-system, sans-serif;
+    }
+
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--tg-font-family);
+      color: var(--tg-ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 20% 15%, #d8e4cc 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 85%, #e8d9c4 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, #f0e8d8 0%, transparent 60%),
+        linear-gradient(135deg, #f5efe2 0%, #e8dcc6 100%);
+      padding: 32px 24px 48px;
+    }
+
+    /* ── Demo Layout ── */
+    .demo-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .demo-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--tg-ink);
+    }
+    .demo-header p {
+      font-size: 12px;
+      color: var(--tg-ink-soft);
+      margin-top: 6px;
+    }
+    .demo-header .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 12px;
+      background: rgba(107,142,78,0.15);
+      color: var(--tg-tea-dk);
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 20px;
+    }
+
+    .primitive-section {
+      margin-bottom: 36px;
+    }
+    .primitive-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tg-ink-mute);
+      margin-bottom: 4px;
+    }
+    .primitive-note {
+      font-size: 10px;
+      color: var(--tg-ink-mute);
+      margin-bottom: 12px;
+    }
+    .variant-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .variant-label {
+      font-size: 9.5px;
+      color: var(--tg-ink-mute);
+      margin-top: 6px;
+      text-align: center;
+    }
+    .variant-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 1: GlassCard
+       ════════════════════════════════════ */
+    .glass-card {
+      background: var(--tg-glass-bg);
+      backdrop-filter: var(--tg-glass-blur);
+      -webkit-backdrop-filter: var(--tg-glass-blur);
+      border: var(--tg-glass-border);
+      box-shadow: var(--tg-glass-shadow);
+      border-radius: var(--tg-r-lg);
+      padding: 16px;
+      transition: box-shadow 150ms ease, transform 150ms ease;
+    }
+    @supports not (backdrop-filter: blur(1px)) {
+      .glass-card { background: var(--tg-glass-fallback-bg); }
+    }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--tg-sh-hover);
+    }
+
+    /* variant: highlight */
+    .glass-card--highlight {
+      background: linear-gradient(135deg, rgba(255,255,255,0.65) 0%, rgba(255,250,235,0.4) 100%);
+      border-color: rgba(107,142,78,0.35);
+      box-shadow: var(--tg-sh-hover);
+    }
+    /* variant: active */
+    .glass-card--active {
+      background: linear-gradient(135deg, rgba(74,107,53,0.08) 0%, rgba(107,142,78,0.04) 100%);
+      border: 1.5px solid var(--tg-tea-dk);
+      box-shadow: var(--tg-sh-hover), 0 0 0 1px rgba(74,107,53,0.12);
+    }
+    .glass-card--active .card-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--tg-tea-dk);
+      background: rgba(107,142,78,0.15);
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+      width: fit-content;
+    }
+
+    .card-demo-inner {
+      min-width: 160px;
+    }
+    .card-title { font-size: 12px; font-weight: 700; color: var(--tg-ink); margin-bottom: 4px; }
+    .card-sub   { font-size: 10px; color: var(--tg-ink-soft); }
+    .card-value { font-size: 16px; font-weight: 800; color: var(--tg-tea-dk); margin-top: 6px; letter-spacing: -0.02em; }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 2: KpiTile
+       ════════════════════════════════════ */
+    .kpi-tile {
+      background: var(--tg-glass-bg);
+      backdrop-filter: var(--tg-glass-blur);
+      -webkit-backdrop-filter: var(--tg-glass-blur);
+      border: var(--tg-glass-border);
+      box-shadow: var(--tg-sh-card);
+      border-radius: var(--tg-r-lg);
+      padding: 12px 16px;
+      min-width: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-tile--sm { padding: 10px 12px; min-width: 100px; }
+
+    .kpi-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .kpi-tile--sm .kpi-value { font-size: 18px; }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tg-ink-soft);
+    }
+    .kpi-tile--sm .kpi-label { font-size: 9.5px; }
+    .kpi-sub {
+      font-size: 9.5px;
+      color: var(--tg-ink-mute);
+    }
+
+    /* KPI color variants */
+    .kpi--tea    .kpi-icon { background: rgba(107,142,78,0.12); }
+    .kpi--tea    .kpi-value, .kpi--tea    .kpi-icon { color: var(--tg-tea); }
+    .kpi--clay   .kpi-icon { background: rgba(199,123,90,0.12); }
+    .kpi--clay   .kpi-value, .kpi--clay   .kpi-icon { color: var(--tg-clay); }
+    .kpi--tea-dk .kpi-icon { background: rgba(74,107,53,0.12); }
+    .kpi--tea-dk .kpi-value, .kpi--tea-dk .kpi-icon { color: var(--tg-tea-dk); }
+    .kpi--warn   .kpi-icon { background: rgba(200,152,56,0.12); }
+    .kpi--warn   .kpi-value, .kpi--warn   .kpi-icon { color: var(--tg-warn); }
+    .kpi--ink-soft .kpi-icon { background: rgba(45,42,30,0.08); }
+    .kpi--ink-soft .kpi-value, .kpi--ink-soft .kpi-icon { color: var(--tg-ink-soft); }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 3: StatusPill
+       ════════════════════════════════════ */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: var(--tg-r-pill);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .status-pill--md { padding: 3px 10px; font-size: 11px; }
+
+    .status-pill--active    { color: var(--tg-status-active-text, #4a6b35);   background: rgba(107,142,78,0.15); }
+    .status-pill--inactive  { color: rgba(45,42,30,0.45);                     background: rgba(45,42,30,0.06); }
+    .status-pill--warning   { color: var(--tg-warn);                           background: rgba(200,152,56,0.15); }
+    .status-pill--returned  { color: var(--tg-warn);                           background: rgba(200,152,56,0.15); }
+    .status-pill--cancelled { color: var(--tg-clay-dk);                        background: rgba(165,96,67,0.12); }
+
+    @keyframes tg-pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+    .tg-pulse-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: tg-pulse 2s infinite;
+    }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 4: CategoryChip
+       ════════════════════════════════════ */
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: var(--tg-r-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms ease;
+      border: none;
+      outline: none;
+    }
+    .cat-chip:focus-visible { box-shadow: 0 0 0 2px var(--tg-tea-dk); }
+
+    .cat-chip--default {
+      background: rgba(255,255,255,0.45);
+      color: var(--tg-ink-soft);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    .cat-chip--default:hover { background: rgba(255,255,255,0.6); color: var(--tg-ink); }
+    .cat-chip--active {
+      background: var(--tg-tea-dk);
+      color: var(--tg-cream);
+      border: 1px solid transparent;
+    }
+
+    .cat-chip__count {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 20px;
+      line-height: 1.4;
+    }
+    .cat-chip--default .cat-chip__count { background: rgba(45,42,30,0.15); color: var(--tg-ink-soft); }
+    .cat-chip--active  .cat-chip__count { background: rgba(255,255,255,0.2); color: var(--tg-cream); }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 5: QtyStepper
+       ════════════════════════════════════ */
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: 20px;
+      padding: 3px 4px;
+      box-shadow: 0 2px 8px rgba(90,70,30,0.06);
+    }
+    .qty-stepper--disabled { opacity: 0.45; pointer-events: none; }
+
+    .qty-btn {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--tg-tea-dk);
+      color: var(--tg-cream);
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 100ms ease, opacity 150ms ease;
+      flex-shrink: 0;
+    }
+    .qty-btn:active { transform: scale(0.9); }
+    .qty-btn:disabled { opacity: 0.35; pointer-events: none; }
+    .qty-btn:focus-visible { box-shadow: 0 0 0 2px var(--tg-tea-dk); }
+
+    .qty-stepper--md .qty-btn { width: 24px; height: 24px; font-size: 15px; }
+
+    .qty-value {
+      min-width: 26px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--tg-ink);
+      padding: 0 4px;
+    }
+    .qty-stepper--md .qty-value { font-size: 13px; min-width: 30px; }
+
+    /* ════════════════════════════════════
+       PRIMITIVE 6: GradientButton
+       ════════════════════════════════════ */
+    .grad-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      cursor: pointer;
+      border-radius: var(--tg-r-md);
+      font-family: var(--tg-font-family);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: transform 100ms ease, box-shadow 150ms ease, opacity 150ms ease;
+      outline: none;
+    }
+    .grad-btn:focus-visible { box-shadow: 0 0 0 2px var(--tg-tea-dk); }
+    .grad-btn:active  { transform: scale(0.97); }
+    .grad-btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    /* variants */
+    .grad-btn--primary {
+      background: linear-gradient(135deg, var(--tg-tea) 0%, var(--tg-tea-dk) 100%);
+      color: var(--tg-cream);
+      box-shadow: var(--tg-sh-cta-tea);
+    }
+    .grad-btn--primary:hover { box-shadow: 0 8px 24px rgba(107,142,78,0.55); transform: translateY(-1px); }
+
+    .grad-btn--secondary {
+      background: linear-gradient(135deg, var(--tg-clay) 0%, var(--tg-clay-dk) 100%);
+      color: var(--tg-cream);
+      box-shadow: var(--tg-sh-cta-clay);
+    }
+    .grad-btn--secondary:hover { box-shadow: 0 8px 24px rgba(199,123,90,0.55); transform: translateY(-1px); }
+
+    .grad-btn--outline {
+      background: rgba(255,255,255,0.45);
+      color: var(--tg-tea-dk);
+      border: 1.5px solid var(--tg-tea-dk);
+      box-shadow: var(--tg-sh-card);
+    }
+    .grad-btn--outline:hover { background: rgba(74,107,53,0.06); box-shadow: var(--tg-sh-hover); transform: translateY(-1px); }
+
+    /* sizes */
+    .grad-btn--sm { height: 30px; padding: 0 12px; font-size: 11px; }
+    .grad-btn--md { height: 38px; padding: 0 16px; font-size: 12px; }
+    .grad-btn--lg { height: 46px; padding: 0 20px; font-size: 13px; }
+
+    /* loading state */
+    .grad-btn--loading { opacity: 0.75; pointer-events: none; }
+    .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Divider ── */
+    .demo-divider {
+      border: none;
+      border-top: 1px solid rgba(45,42,30,0.08);
+      margin: 40px 0;
+    }
+
+    /* ── Section heading ── */
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .section-heading h2 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--tg-ink);
+    }
+    .section-heading .mono {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      color: var(--tg-ink-mute);
+      background: rgba(45,42,30,0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Demo Header ── -->
+  <div class="demo-header">
+    <h1>V3 Tea Garden — Primitives Demo</h1>
+    <p>6 reusable primitives · tất cả variants · theme Tea Garden (Light only)</p>
+    <span class="badge">Wave 0 — C9 UX Spec · 2026-04-24</span>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 1: GlassCard
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>GlassCard</h2>
+      <span class="mono">variant: default | highlight | active</span>
+    </div>
+    <div class="primitive-note">Container chính cho card sản phẩm, panel, sidebar, widget. Hover = lift 2px.</div>
+    <div class="variant-row">
+      <div class="variant-col">
+        <div class="glass-card" style="min-width:180px">
+          <div class="card-demo-inner">
+            <div class="card-title">3Q Caramel 2kg</div>
+            <div class="card-sub">SKU ···5279 · Trân Châu</div>
+            <div class="card-value">185.000đ</div>
+          </div>
+        </div>
+        <div class="variant-label">default</div>
+      </div>
+      <div class="variant-col">
+        <div class="glass-card glass-card--highlight" style="min-width:180px">
+          <div class="card-demo-inner">
+            <div class="card-title">3Q Dâu 2kg</div>
+            <div class="card-sub">SKU ···5447 · Trân Châu</div>
+            <div class="card-value">166.000đ</div>
+          </div>
+        </div>
+        <div class="variant-label">highlight (selected/hover)</div>
+      </div>
+      <div class="variant-col">
+        <div class="glass-card glass-card--active" style="min-width:180px">
+          <div class="card-badge">
+            <span class="tg-pulse-dot"></span>
+            ĐANG MỞ
+          </div>
+          <div class="card-demo-inner">
+            <div class="card-title">Passion Link 2026</div>
+            <div class="card-sub">PL-2026 · Thương mại</div>
+            <div class="card-value" style="font-size:13px; margin-top:2px;">6 kho · 3 chi nhánh</div>
+          </div>
+        </div>
+        <div class="variant-label">active (DB đang mở)</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 2: KpiTile
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>KpiTile</h2>
+      <span class="mono">color: tea | clay | tea-dk | warn | ink-soft · size: sm | md</span>
+    </div>
+    <div class="primitive-note">Strip KPI đầu màn History (6 tiles), Inventory (5 tiles), Data Mgmt (5 tiles). Size md = mặc định.</div>
+    <div class="variant-row" style="margin-bottom:12px;">
+      <div class="variant-col">
+        <div class="kpi-tile kpi--tea">
+          <div class="kpi-icon">✓</div>
+          <div class="kpi-value">248</div>
+          <div class="kpi-label">Đơn hoàn tất</div>
+          <div class="kpi-sub">+12% tuần trước</div>
+        </div>
+        <div class="variant-label">tea / md</div>
+      </div>
+      <div class="variant-col">
+        <div class="kpi-tile kpi--clay">
+          <div class="kpi-icon">↩</div>
+          <div class="kpi-value">14</div>
+          <div class="kpi-label">Đổi trả</div>
+          <div class="kpi-sub">5.6% tỷ lệ</div>
+        </div>
+        <div class="variant-label">clay / md</div>
+      </div>
+      <div class="variant-col">
+        <div class="kpi-tile kpi--tea-dk">
+          <div class="kpi-icon">$</div>
+          <div class="kpi-value">4,82M</div>
+          <div class="kpi-label">Doanh thu hôm nay</div>
+        </div>
+        <div class="variant-label">tea-dk / md</div>
+      </div>
+      <div class="variant-col">
+        <div class="kpi-tile kpi--warn">
+          <div class="kpi-icon">!</div>
+          <div class="kpi-value">7</div>
+          <div class="kpi-label">Sắp hết hàng</div>
+          <div class="kpi-sub">Cần nhập kho</div>
+        </div>
+        <div class="variant-label">warn / md</div>
+      </div>
+      <div class="variant-col">
+        <div class="kpi-tile kpi--ink-soft">
+          <div class="kpi-icon">—</div>
+          <div class="kpi-value">3</div>
+          <div class="kpi-label">Đã huỷ</div>
+        </div>
+        <div class="variant-label">ink-soft / md</div>
+      </div>
+    </div>
+    <div class="variant-row">
+      <div class="variant-col">
+        <div class="kpi-tile kpi--tea kpi-tile--sm">
+          <div class="kpi-value">82</div>
+          <div class="kpi-label">Tổng kho</div>
+        </div>
+        <div class="variant-label">tea / sm</div>
+      </div>
+      <div class="variant-col">
+        <div class="kpi-tile kpi--warn kpi-tile--sm">
+          <div class="kpi-value">2.4GB</div>
+          <div class="kpi-label">Dung lượng</div>
+        </div>
+        <div class="variant-label">warn / sm</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 3: StatusPill
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>StatusPill</h2>
+      <span class="mono">state: active | inactive | warning | returned | cancelled · size: sm | md</span>
+    </div>
+    <div class="primitive-note">Badge trạng thái inline. dot=true + active = animated pulse (dùng cho DB "ĐANG MỞ").</div>
+    <div class="variant-row" style="align-items:center; margin-bottom:12px;">
+      <div class="variant-col">
+        <span class="status-pill status-pill--active">
+          <span class="tg-pulse-dot"></span>
+          Hoạt động
+        </span>
+        <div class="variant-label">active + dot</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--active">Hoạt động</span>
+        <div class="variant-label">active / sm</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--inactive">Không hoạt động</span>
+        <div class="variant-label">inactive / sm</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--warning">Sắp hết</span>
+        <div class="variant-label">warning / sm</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--returned">Đổi trả</span>
+        <div class="variant-label">returned / sm</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--cancelled">Đã huỷ</span>
+        <div class="variant-label">cancelled / sm</div>
+      </div>
+    </div>
+    <div class="variant-row" style="align-items:center;">
+      <div class="variant-col">
+        <span class="status-pill status-pill--active status-pill--md">Hoạt động</span>
+        <div class="variant-label">active / md</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--cancelled status-pill--md">Hết hàng</span>
+        <div class="variant-label">cancelled / md (hết hàng)</div>
+      </div>
+      <div class="variant-col">
+        <span class="status-pill status-pill--warning status-pill--md">Cảnh báo</span>
+        <div class="variant-label">warning / md</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 4: CategoryChip
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>CategoryChip</h2>
+      <span class="mono">state: default | active · with count badge</span>
+    </div>
+    <div class="primitive-note">Horizontal pill row để lọc. Dùng ở POS (danh mục), Inventory (loại), History (trạng thái), Data Mgmt (bộ lọc).</div>
+    <div class="variant-row" style="align-items:center;">
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--default">
+          ☰ Tất cả
+          <span class="cat-chip__count">248</span>
+        </button>
+        <div class="variant-label">default</div>
+      </div>
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--active">
+          ● Trân Châu
+          <span class="cat-chip__count">38</span>
+        </button>
+        <div class="variant-label">active</div>
+      </div>
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--default">❋ Trà</button>
+        <div class="variant-label">default (no count)</div>
+      </div>
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--default">◉ Cà Phê <span class="cat-chip__count">34</span></button>
+        <div class="variant-label">default</div>
+      </div>
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--active">✓ Hoàn tất</button>
+        <div class="variant-label">active (filter status)</div>
+      </div>
+      <div class="variant-col">
+        <button class="cat-chip cat-chip--default">Đổi trả</button>
+        <div class="variant-label">default (filter status)</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 5: QtyStepper
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>QtyStepper</h2>
+      <span class="mono">bounds: min/max · disabled state · size: sm | md</span>
+    </div>
+    <div class="primitive-note">Control tăng/giảm số lượng. Dùng trong cart POS và danh sách đổi trả. At-min/max thì button tương ứng mờ đi.</div>
+    <div class="variant-row" style="align-items:center;">
+      <div class="variant-col">
+        <div class="qty-stepper">
+          <button class="qty-btn" disabled title="min reached">−</button>
+          <span class="qty-value">1</span>
+          <button class="qty-btn">+</button>
+        </div>
+        <div class="variant-label">sm · at min=1</div>
+      </div>
+      <div class="variant-col">
+        <div class="qty-stepper">
+          <button class="qty-btn">−</button>
+          <span class="qty-value">3</span>
+          <button class="qty-btn">+</button>
+        </div>
+        <div class="variant-label">sm · normal</div>
+      </div>
+      <div class="variant-col">
+        <div class="qty-stepper">
+          <button class="qty-btn">−</button>
+          <span class="qty-value">10</span>
+          <button class="qty-btn" disabled title="max reached">+</button>
+        </div>
+        <div class="variant-label">sm · at max=10</div>
+      </div>
+      <div class="variant-col">
+        <div class="qty-stepper qty-stepper--disabled">
+          <button class="qty-btn" disabled>−</button>
+          <span class="qty-value">2</span>
+          <button class="qty-btn" disabled>+</button>
+        </div>
+        <div class="variant-label">sm · disabled</div>
+      </div>
+      <div class="variant-col">
+        <div class="qty-stepper qty-stepper--md">
+          <button class="qty-btn">−</button>
+          <span class="qty-value">5</span>
+          <button class="qty-btn">+</button>
+        </div>
+        <div class="variant-label">md · normal</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ══════════════════════════════════════
+       PRIMITIVE 6: GradientButton
+       ══════════════════════════════════════ -->
+  <div class="primitive-section">
+    <div class="section-heading">
+      <h2>GradientButton</h2>
+      <span class="mono">variant: primary | secondary | outline · size: sm | md | lg</span>
+    </div>
+    <div class="primitive-note">CTA chính và action buttons. Hover = lift + shadow đậm. Press = scale(0.97). Disabled = opacity 0.45.</div>
+
+    <!-- Primary row -->
+    <div class="primitive-label" style="margin-top:8px;">primary (tea gradient)</div>
+    <div class="variant-row" style="margin-bottom:16px;">
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--primary grad-btn--sm">Nhập kho</button>
+        <div class="variant-label">sm</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--primary grad-btn--md">+ Thêm dữ liệu</button>
+        <div class="variant-label">md</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--primary grad-btn--lg">Thanh toán</button>
+        <div class="variant-label">lg (POS CTA)</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--primary grad-btn--md" disabled>Đã xử lý</button>
+        <div class="variant-label">md · disabled</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--primary grad-btn--md grad-btn--loading">
+          <span class="btn-spinner"></span>
+          Đang xử lý
+        </button>
+        <div class="variant-label">md · loading</div>
+      </div>
+    </div>
+
+    <!-- Secondary row -->
+    <div class="primitive-label">secondary (clay gradient)</div>
+    <div class="variant-row" style="margin-bottom:16px;">
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--secondary grad-btn--sm">Huỷ đơn</button>
+        <div class="variant-label">sm</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--secondary grad-btn--md">Xác nhận đổi trả</button>
+        <div class="variant-label">md</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--secondary grad-btn--lg">Thêm vào đơn</button>
+        <div class="variant-label">lg (Combo CTA)</div>
+      </div>
+    </div>
+
+    <!-- Outline row -->
+    <div class="primitive-label">outline</div>
+    <div class="variant-row">
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--outline grad-btn--sm">Xuất Excel</button>
+        <div class="variant-label">sm</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--outline grad-btn--md">In bill</button>
+        <div class="variant-label">md</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--outline grad-btn--lg">Đơn mới</button>
+        <div class="variant-label">lg</div>
+      </div>
+      <div class="variant-col">
+        <button class="grad-btn grad-btn--outline grad-btn--md" disabled>Không khả dụng</button>
+        <div class="variant-label">md · disabled</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="demo-divider" />
+
+  <!-- ── Footer note ── -->
+  <div style="text-align:center; color:var(--tg-ink-mute); font-size:10px; line-height:1.8;">
+    <p>V3 Tea Garden · Light Mode Only · Wecha Crystal Glass Dark → dark mode riêng biệt</p>
+    <p>Font: Inter · Icons: Lucide (replace emoji placeholder khi implement TSX)</p>
+    <p>C9 UX Wave 0 — Next: C1 implement TSX primitives tại <code style="font-size:9.5px; background:rgba(45,42,30,0.06); padding:1px 5px; border-radius:3px;">apps/web/src/components/ui/</code></p>
+  </div>
+
+</body>
+</html>

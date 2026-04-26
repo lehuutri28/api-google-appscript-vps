@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WECHA Crystal Glass Dark — Mock Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+<style>
+/* ── WECHA CRYSTAL GLASS DARK — chuẩn Letri 24/4 ── */
+:root {
+  --brand-green:       #3A8F00;
+  --brand-green-light: #4CAF50;
+  --brand-gold:        #D4A373;
+  --brand-gold-light:  #FFC107;
+  --brand-brown:       #8B5E3C;
+  --earthy-red:        #BC4749;
+
+  --glass-bg:     rgba(255,255,255,0.10);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+  --glass-blur:   blur(18px) saturate(160%);
+  --glass-shadow: 0 4px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+
+  --sidebar-bg:   rgba(10,18,10,0.28);
+  --sidebar-blur: blur(24px) saturate(160%);
+  --header-bg:    rgba(255,255,255,0.08);
+
+  --text-primary:   rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted:     rgba(255,255,255,0.52);
+
+  --success: rgba(74,222,128,0.9);
+  --danger:  rgba(248,113,113,0.9);
+  --warning: rgba(251,191,36,0.9);
+  --info:    rgba(96,165,250,0.9);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Be Vietnam Pro', -apple-system, sans-serif;
+  color: var(--text-primary);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Bokeh background */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -2;
+  background: url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: -1;
+  background: rgba(0,0,0,0.22);
+}
+
+/* ── LAYOUT ── */
+.layout { display: flex; min-height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 240px; flex-shrink: 0;
+  background: var(--sidebar-bg);
+  backdrop-filter: var(--sidebar-blur);
+  -webkit-backdrop-filter: var(--sidebar-blur);
+  border-right: var(--glass-border);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh;
+  overflow-y: auto;
+  padding: 0 0 16px;
+}
+.sidebar-logo {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-logo img { height: 36px; width: auto; }
+.sidebar-logo-text {
+  font-family: 'Lexend', sans-serif;
+  font-size: 15px; font-weight: 700;
+  color: var(--brand-gold-light);
+  line-height: 1.1;
+}
+.sidebar-logo-sub { font-size: 10px; color: var(--text-muted); font-weight: 400; }
+
+.nav-section-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--text-muted);
+  padding: 14px 16px 4px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 16px; margin: 1px 8px;
+  border-radius: 10px; cursor: pointer;
+  font-size: 13px; font-weight: 500;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: all 0.15s ease; text-decoration: none;
+}
+.nav-item i { font-size: 16px; opacity: 0.75; }
+.nav-item:hover {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.10);
+  color: var(--text-primary);
+  transform: translateX(2px);
+}
+.nav-item.active {
+  background: rgba(58,143,0,0.22);
+  border-color: rgba(74,222,128,0.30);
+  color: rgba(255,255,255,0.95);
+  box-shadow: 0 2px 12px rgba(58,143,0,0.18);
+}
+.nav-item.active i { color: var(--brand-green-light); opacity: 1; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── HEADER ── */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--header-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: var(--glass-border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header-left { display: flex; align-items: center; gap: 16px; }
+.breadcrumb { font-size: 12px; color: var(--text-muted); }
+.breadcrumb span { color: var(--text-secondary); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.header-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 12px; font-weight: 500; color: var(--text-secondary);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  transition: all 0.15s;
+}
+.header-chip:hover { background: rgba(255,255,255,0.10); color: var(--text-primary); }
+.header-chip i { font-size: 14px; }
+.notif-dot {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--earthy-red); font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+}
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-green), var(--brand-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.22);
+}
+
+/* ── PAGE CONTENT ── */
+.page { padding: 24px; flex: 1; overflow-y: auto; }
+
+.page-title {
+  font-family: 'Lexend', sans-serif;
+  font-size: 20px; font-weight: 700;
+  color: var(--brand-gold-light);
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 4px;
+}
+.page-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+/* ── KPI CARDS ── */
+.kpi-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  flex: 1; min-width: 140px;
+  box-shadow: var(--glass-shadow);
+  transition: transform 0.2s, box-shadow 0.2s;
+  /* Indicator bar left */
+  position: relative; overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; border-radius: 0 2px 2px 0;
+}
+.kpi-card.green::before { background: var(--brand-green-light); }
+.kpi-card.gold::before  { background: var(--brand-gold-light); }
+.kpi-card.red::before   { background: var(--earthy-red); }
+.kpi-card.blue::before  { background: rgba(96,165,250,0.9); }
+.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
+.kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 6px; }
+.kpi-value { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+.kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.kpi-trend { font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 20px; }
+.kpi-trend.up { color: var(--success); background: rgba(74,222,128,0.12); }
+.kpi-trend.down { color: var(--danger); background: rgba(248,113,113,0.12); }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; margin-bottom: 16px;
+}
+.search-wrap {
+  position: relative; flex: 1; max-width: 320px;
+}
+.search-wrap i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 15px; }
+.search-input {
+  width: 100%; padding: 8px 12px 8px 34px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: var(--glass-border);
+  border-radius: 10px; color: var(--text-primary);
+  font-size: 13px; font-family: inherit;
+  transition: all 0.15s;
+  outline: none;
+}
+.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus {
+  border-color: rgba(74,222,128,0.5);
+  background: rgba(255,255,255,0.14);
+  box-shadow: 0 0 0 3px rgba(74,222,128,0.12);
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  font-size: 13px; font-weight: 600; border: 1px solid;
+  font-family: inherit; transition: all 0.15s; white-space: nowrap;
+}
+.btn-primary {
+  background: rgba(74,222,128,0.18); border-color: rgba(74,222,128,0.40);
+  color: rgba(255,255,255,0.95);
+}
+.btn-primary:hover { background: rgba(74,222,128,0.28); }
+.btn-outline {
+  background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18);
+  color: var(--text-secondary);
+}
+.btn-outline:hover { background: rgba(255,255,255,0.12); color: var(--text-primary); }
+
+/* ── GLASS CARD CONTAINER ── */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+
+/* ── TABLE ── */
+.glass-table { width: 100%; border-collapse: collapse; }
+.glass-table thead tr {
+  background: rgba(58,143,0,0.14);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.glass-table th {
+  padding: 11px 16px;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: var(--brand-gold-light); text-align: left;
+}
+.glass-table td {
+  padding: 11px 16px;
+  font-size: 13px; color: var(--text-secondary);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.glass-table tbody tr { transition: background 0.12s; }
+.glass-table tbody tr:hover { background: rgba(139,94,60,0.10); } /* coffee mist */
+.glass-table tbody tr:nth-child(even) { background: rgba(139,94,60,0.04); } /* zebra brown silk */
+.glass-table tbody tr:nth-child(even):hover { background: rgba(139,94,60,0.10); }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+.badge-green { color: rgba(74,222,128,0.95); background: rgba(74,222,128,0.12); }
+.badge-red   { color: rgba(248,113,113,0.95); background: rgba(248,113,113,0.12); }
+.badge-gold  { color: rgba(212,163,115,0.95); background: rgba(212,163,115,0.12); }
+.badge-blue  { color: rgba(96,165,250,0.95); background: rgba(96,165,250,0.12); }
+.badge-muted { color: var(--text-muted); background: rgba(255,255,255,0.06); }
+
+/* ── CODE CHIP ── */
+.code-chip {
+  font-family: 'Courier New', monospace;
+  font-size: 10px; font-weight: 600;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 2px 7px; border-radius: 6px;
+  color: var(--brand-gold-light);
+}
+
+/* ── USER AVATAR ROW ── */
+.user-row { display: flex; align-items: center; gap: 10px; }
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #3A8F00, #D4A373);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  border: 1px solid rgba(255,255,255,0.20);
+}
+.user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.user-email { font-size: 11px; color: var(--text-muted); }
+
+/* ── ACTION BTN small ── */
+.btn-icon {
+  width: 30px; height: 30px; border-radius: 8px; border: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; transition: all 0.15s;
+}
+.btn-icon-edit { background: rgba(96,165,250,0.12); color: rgba(96,165,250,0.9); }
+.btn-icon-edit:hover { background: rgba(96,165,250,0.22); }
+.btn-icon-del { background: rgba(248,113,113,0.10); color: rgba(248,113,113,0.9); }
+.btn-icon-del:hover { background: rgba(248,113,113,0.22); }
+
+/* ── PAGINATION ── */
+.pagination { display: flex; align-items: center; gap: 6px; padding: 14px 16px; justify-content: flex-end; border-top: 1px solid rgba(255,255,255,0.07); }
+.page-btn {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.12); background: transparent; color: var(--text-secondary);
+  transition: all 0.15s;
+}
+.page-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.page-btn.active { background: rgba(58,143,0,0.22); border-color: rgba(74,222,128,0.35); color: #fff; }
+
+/* ── TOAST (corner glass) ── */
+.toast-stack { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 999; }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  background: rgba(10,18,10,0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: var(--glass-border);
+  border-radius: 12px; min-width: 260px; max-width: 360px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  border-left: 3px solid;
+  animation: toast-in 0.25s ease-out;
+}
+@keyframes toast-in { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+.toast.success { border-left-color: rgba(74,222,128,0.8); }
+.toast.error   { border-left-color: rgba(248,113,113,0.8); }
+.toast.info    { border-left-color: rgba(96,165,250,0.8); }
+.toast-icon { font-size: 18px; margin-top: 1px; }
+.toast-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.toast-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.toast-close { margin-left: auto; color: var(--text-muted); cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.toast-close:hover { color: var(--text-primary); }
+
+/* ── MOBILE ── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .kpi-row .kpi-card { min-width: calc(50% - 6px); }
+  .search-wrap { max-width: 100%; }
+  .page { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#3A8F00,#D4A373);display:flex;align-items:center;justify-content:center;">
+        <i class="mdi mdi-leaf" style="font-size:20px;color:#fff;"></i>
+      </div>
+      <div>
+        <div class="sidebar-logo-text">Wecha ERP</div>
+        <div class="sidebar-logo-sub">Passion Link</div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Tổng quan</div>
+    <a class="nav-item" href="#"><i class="mdi mdi-view-dashboard-outline"></i> Dashboard</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-chart-line"></i> Báo cáo</a>
+
+    <div class="nav-section-label">Thương mại</div>
+    <a class="nav-item" href="#"><i class="mdi mdi-cart-outline"></i> Bán hàng POS</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-package-variant"></i> Sản phẩm</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-warehouse"></i> Kho hàng</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-account-group-outline"></i> Khách hàng</a>
+
+    <div class="nav-section-label">Hệ thống</div>
+    <a class="nav-item active" href="#"><i class="mdi mdi-account-multiple-outline"></i> Nhân viên</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-shield-account-outline"></i> Vai trò & Quyền</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-office-building-outline"></i> Chi nhánh</a>
+    <a class="nav-item" href="#"><i class="mdi mdi-cog-outline"></i> Cài đặt</a>
+
+    <div style="margin-top:auto;padding:12px 16px;border-top:1px solid rgba(255,255,255,0.08);margin:auto 0 0;">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div class="avatar" style="width:34px;height:34px;font-size:13px;">L</div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-primary);">Lê Hữu Trí</div>
+          <div style="font-size:10px;color:var(--text-muted);">Admin · Cần Thơ</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="breadcrumb">Hệ thống <i class="mdi mdi-chevron-right" style="font-size:12px;"></i> <span>Nhân viên</span></div>
+      </div>
+      <div class="header-right">
+        <div class="header-chip"><i class="mdi mdi-database-outline"></i> 2026 <i class="mdi mdi-chevron-down" style="font-size:12px;"></i></div>
+        <div class="header-chip"><i class="mdi mdi-office-building-outline"></i> Cần Thơ <i class="mdi mdi-chevron-down" style="font-size:12px;"></i></div>
+        <div class="header-chip" title="Chế độ làm việc — Kế toán: xem báo cáo tài chính"><i class="mdi mdi-briefcase-outline"></i> Kế Toán <i class="mdi mdi-chevron-down" style="font-size:12px;"></i></div>
+        <div style="position:relative;cursor:pointer;">
+          <i class="mdi mdi-bell-outline" style="font-size:20px;color:var(--text-secondary);"></i>
+          <div class="notif-dot" style="position:absolute;top:-4px;right:-4px;font-size:9px;">3</div>
+        </div>
+        <div class="avatar">L</div>
+      </div>
+    </header>
+
+    <!-- PAGE -->
+    <div class="page">
+
+      <div class="page-title"><i class="mdi mdi-account-multiple-outline"></i> Quản lý nhân viên</div>
+      <div class="page-subtitle">175 nhân viên · 4 chi nhánh · cập nhật lần cuối 5 phút trước</div>
+
+      <!-- KPI -->
+      <div class="kpi-row">
+        <div class="kpi-card green">
+          <div class="kpi-label"><i class="mdi mdi-account-check-outline"></i> Đang làm việc</div>
+          <div class="kpi-value">168</div>
+          <div class="kpi-sub"><span class="kpi-trend up"><i class="mdi mdi-trending-up"></i>+5</span> so với tháng trước</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-label"><i class="mdi mdi-account-clock-outline"></i> Thử việc</div>
+          <div class="kpi-value">12</div>
+          <div class="kpi-sub">kết thúc trong 30 ngày</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label"><i class="mdi mdi-account-off-outline"></i> Đã nghỉ (tháng)</div>
+          <div class="kpi-value">3</div>
+          <div class="kpi-sub"><span class="kpi-trend down"><i class="mdi mdi-trending-down"></i>-2</span> so với tháng trước</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label"><i class="mdi mdi-domain"></i> Chi nhánh</div>
+          <div class="kpi-value">4</div>
+          <div class="kpi-sub">HCM · Cần Thơ · Hà Nội · ĐN</div>
+        </div>
+      </div>
+
+      <!-- TOOLBAR -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <i class="mdi mdi-magnify search-icon"></i>
+          <input class="search-input" type="text" placeholder="Tìm nhân viên, email, SĐT...">
+        </div>
+        <select style="padding:8px 12px;background:var(--glass-bg);border:var(--glass-border);border-radius:10px;color:var(--text-secondary);font-size:13px;font-family:inherit;backdrop-filter:blur(12px);outline:none;cursor:pointer;">
+          <option>🏢 Tất cả chi nhánh</option>
+          <option>Cần Thơ</option>
+          <option>HCM</option>
+        </select>
+        <select style="padding:8px 12px;background:var(--glass-bg);border:var(--glass-border);border-radius:10px;color:var(--text-secondary);font-size:13px;font-family:inherit;backdrop-filter:blur(12px);outline:none;cursor:pointer;">
+          <option>🎭 Tất cả vai trò</option>
+          <option>Thủ Kho</option>
+          <option>Kế Toán</option>
+        </select>
+        <button class="btn btn-primary"><i class="mdi mdi-plus"></i> Thêm nhân viên</button>
+        <button class="btn btn-outline"><i class="mdi mdi-download-outline"></i> Xuất Excel</button>
+      </div>
+
+      <!-- TABLE -->
+      <div class="glass-card">
+        <table class="glass-table">
+          <thead>
+            <tr>
+              <th>Nhân viên</th>
+              <th>Mã NV</th>
+              <th>Chi nhánh</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th>Ngày vào làm</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="user-row">
+                  <div class="user-avatar">N</div>
+                  <div><div class="user-name">Nguyễn Văn An</div><div class="user-email">nvan@wecha.vn</div></div>
+                </div>
+              </td>
+              <td><span class="code-chip">NV-001</span></td>
+              <td><span class="badge badge-blue"><i class="mdi mdi-map-marker-outline"></i> Cần Thơ</span></td>
+              <td><span class="badge badge-gold">Thủ Kho</span></td>
+              <td><span class="badge badge-green">● Hoạt động</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">01/03/2024</td>
+              <td style="white-space:nowrap;display:flex;gap:6px;">
+                <button class="btn-icon btn-icon-edit"><i class="mdi mdi-pencil-outline"></i></button>
+                <button class="btn-icon btn-icon-del"><i class="mdi mdi-delete-outline"></i></button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="user-row">
+                  <div class="user-avatar" style="background:linear-gradient(135deg,#8B5E3C,#D4A373);">T</div>
+                  <div><div class="user-name">Trần Thị Bình</div><div class="user-email">ttbinh@wecha.vn</div></div>
+                </div>
+              </td>
+              <td><span class="code-chip">NV-002</span></td>
+              <td><span class="badge badge-blue"><i class="mdi mdi-map-marker-outline"></i> HCM</span></td>
+              <td><span class="badge badge-muted">Kế Toán</span></td>
+              <td><span class="badge badge-green">● Hoạt động</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">15/07/2023</td>
+              <td style="white-space:nowrap;display:flex;gap:6px;">
+                <button class="btn-icon btn-icon-edit"><i class="mdi mdi-pencil-outline"></i></button>
+                <button class="btn-icon btn-icon-del"><i class="mdi mdi-delete-outline"></i></button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="user-row">
+                  <div class="user-avatar" style="background:linear-gradient(135deg,#1a365d,#3A8F00);">L</div>
+                  <div><div class="user-name">Lê Minh Châu</div><div class="user-email">lmchau@wecha.vn</div></div>
+                </div>
+              </td>
+              <td><span class="code-chip">NV-003</span></td>
+              <td><span class="badge badge-blue"><i class="mdi mdi-map-marker-outline"></i> Cần Thơ</span></td>
+              <td><span class="badge badge-green">Thu Ngân POS</span></td>
+              <td><span class="badge" style="color:rgba(251,191,36,.9);background:rgba(251,191,36,.12);">◑ Thử việc</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">10/04/2026</td>
+              <td style="white-space:nowrap;display:flex;gap:6px;">
+                <button class="btn-icon btn-icon-edit"><i class="mdi mdi-pencil-outline"></i></button>
+                <button class="btn-icon btn-icon-del"><i class="mdi mdi-delete-outline"></i></button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="user-row">
+                  <div class="user-avatar" style="background:linear-gradient(135deg,#BC4749,#8B5E3C);">P</div>
+                  <div><div class="user-name">Phạm Quốc Đạt</div><div class="user-email">pqdat@wecha.vn</div></div>
+                </div>
+              </td>
+              <td><span class="code-chip">NV-047</span></td>
+              <td><span class="badge badge-blue"><i class="mdi mdi-map-marker-outline"></i> Hà Nội</span></td>
+              <td><span class="badge" style="color:rgba(167,139,250,.9);background:rgba(167,139,250,.12);">Admin CN</span></td>
+              <td><span class="badge badge-red">○ Đã khoá</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">22/11/2022</td>
+              <td style="white-space:nowrap;display:flex;gap:6px;">
+                <button class="btn-icon btn-icon-edit"><i class="mdi mdi-pencil-outline"></i></button>
+                <button class="btn-icon btn-icon-del"><i class="mdi mdi-delete-outline"></i></button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="user-row">
+                  <div class="user-avatar" style="background:linear-gradient(135deg,#4CAF50,#FFC107);">H</div>
+                  <div><div class="user-name">Hoàng Thị Lan</div><div class="user-email">htlan@wecha.vn</div></div>
+                </div>
+              </td>
+              <td><span class="code-chip">NV-012</span></td>
+              <td><span class="badge badge-blue"><i class="mdi mdi-map-marker-outline"></i> Cần Thơ</span></td>
+              <td><span class="badge badge-gold">Giảng viên LMS</span></td>
+              <td><span class="badge badge-green">● Hoạt động</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">05/01/2024</td>
+              <td style="white-space:nowrap;display:flex;gap:6px;">
+                <button class="btn-icon btn-icon-edit"><i class="mdi mdi-pencil-outline"></i></button>
+                <button class="btn-icon btn-icon-del"><i class="mdi mdi-delete-outline"></i></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pagination">
+          <span style="font-size:12px;color:var(--text-muted);margin-right:8px;">Hiển thị 1–5 / 175</span>
+          <div class="page-btn"><i class="mdi mdi-chevron-left"></i></div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <span style="color:var(--text-muted);font-size:12px;">...</span>
+          <div class="page-btn">35</div>
+          <div class="page-btn"><i class="mdi mdi-chevron-right"></i></div>
+        </div>
+      </div>
+
+    </div><!-- /page -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- TOAST SAMPLE -->
+<div class="toast-stack">
+  <div class="toast success">
+    <i class="mdi mdi-check-circle-outline toast-icon" style="color:rgba(74,222,128,.9);"></i>
+    <div>
+      <div class="toast-title">Cập nhật thành công</div>
+      <div class="toast-desc">Thông tin NV-001 đã được lưu.</div>
+    </div>
+    <i class="mdi mdi-close toast-close"></i>
+  </div>
+  <div class="toast info">
+    <i class="mdi mdi-information-outline toast-icon" style="color:rgba(96,165,250,.9);"></i>
+    <div>
+      <div class="toast-title">Lệnh SX mới</div>
+      <div class="toast-desc">LSX-2026-047 vừa được tạo · Chi nhánh Cần Thơ</div>
+    </div>
+    <i class="mdi mdi-close toast-close"></i>
+  </div>
+</div>
+
+</body>
+</html>

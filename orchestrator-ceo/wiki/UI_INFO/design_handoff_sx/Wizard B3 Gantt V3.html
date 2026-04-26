@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Wizard B3 Gantt · V3</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}.pos-ab{border-radius:14px;overflow:hidden}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-mo-wizard-step3.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="b3" title="Wizard — Bước 3: Gán line / ca / tổ" subtitle="Gantt 7 ngày · 4 line · block lệnh MỚI placable + check conflict tự động">
+          <DCArtboard id="b3-1440" label="Desktop 1440×960" width={1440} height={960}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3MoWizardStep3 /></div>
+          </DCArtboard>
+        </DCSection>
+        <DCPostIt x={40} y={40} width={320}>
+          <div style={{fontWeight:700, marginBottom:6}}>Tương tác</div>
+          <div style={{fontSize:11, lineHeight:1.55}}>
+            <b>Gantt trái:</b> 4 line × 7 ngày, block màu theo tổ (A xanh · B clay · C warn · R&D xám).<br/>
+            • Line không tương thích (Line 2/3 với Syrup) được làm mờ + badge "KHÔNG PHÙ HỢP"<br/>
+            • Line 1 được gợi ý "ĐỀ XUẤT"<br/>
+            • Block <b>MỚI</b> viền dashed, shadow nổi, nhãn ★<br/>
+            • Nếu trùng chỗ → kẻ sọc đỏ + banner conflict + nút "Tự động sắp xếp"<br/>
+            • Thanh NOW đỏ chỉ thời gian hiện tại<br/>
+            • Ca đêm (18-06) shading nhẹ<br/><br/>
+            <b>Panel phải:</b> Chọn Line / Ca (ngày-đêm) / Ngày-giờ bắt đầu / Tổ (hiện % tải tuần). Đổi bất kỳ input nào, block mới di chuyển live.<br/><br/>
+            <b>Footer:</b> nút "Xác nhận" disabled khi có conflict.
+          </div>
+        </DCPostIt>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# docker-compose.override.yml — S2 Security Fix
+# Sprint 2 — C6-PLATFORM
+#
+# PURPOSE: Bind Docker service ports to 127.0.0.1 only.
+#          Currently exposed on 0.0.0.0 → reachable from internet.
+#
+# HOW TO APPLY (after Letri approval):
+#   cd /opt/  # or wherever docker-compose.yml lives on VPS
+#   docker compose -f docker-compose.yml -f /path/to/docker-compose.override.yml up -d
+#
+# NGINX already handles external traffic via reverse proxy.
+# This override only adds network restriction, NOT removes services.
+#
+# VERIFY after applying:
+#   - docker compose ps → ports show 127.0.0.1:XXXX->XXXX
+#   - From external machine: nc -zv 157.10.199.124 5432 → should FAIL
+#   - App health: curl https://erp.wecha.vn/api/health → 200
+#   - n8n UI: via nginx proxy → should still work
+
+version: "3.8"
+
+services:
+  n8n:
+    ports:
+      # Was: 0.0.0.0:5678:5678 (accessible from internet)
+      # Now: localhost only, nginx proxies n8n domain
+      - "127.0.0.1:5678:5678"
+
+  qdrant:
+    ports:
+      # Was: 0.0.0.0:6333-6334 (accessible from internet)
+      # Now: localhost only
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+
+  # postgres is root-n8n-postgres16-1 based on docker ps output
+  # Container name may differ — adjust service name to match docker-compose.yml
+  postgres:
+    ports:
+      # Was: 0.0.0.0:5432:5432 (DB accessible from internet — HIGH RISK)
+      # Now: localhost only
+      - "127.0.0.1:5432:5432"
+
+  # If postgres service is named differently (e.g., "postgres16"), duplicate block:
+  # postgres16:
+  #   ports:
+  #     - "127.0.0.1:5432:5432"

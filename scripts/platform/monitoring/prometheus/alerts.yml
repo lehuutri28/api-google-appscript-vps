@@ -1,0 +1,94 @@
+groups:
+  - name: wecha_p0_critical
+    interval: 30s
+    rules:
+      - alert: PostgresConnectionsHigh
+        expr: sum(pg_stat_database_numbackends) / pg_settings_max_connections * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Postgres connection pool > 90%"
+          description: "{{ $value }}% of max connections in use on {{ $labels.instance }}"
+
+      - alert: DiskSpaceLow
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Disk / > 85% full"
+          description: "Root disk {{ $value }}% used on {{ $labels.instance }}"
+
+      - alert: ClockDriftHigh
+        expr: abs(node_timex_offset_seconds) > 5
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Clock drift > 5s (JWT + Prometheus risk)"
+          description: "Drift {{ $value }}s on {{ $labels.instance }}"
+
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Node exporter DOWN"
+          description: "Cannot collect host metrics from {{ $labels.instance }}"
+
+      - alert: PostgresExporterDown
+        expr: up{job="postgres"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Postgres exporter DOWN"
+          description: "Cannot collect DB metrics"
+
+  - name: wecha_p1_warning
+    interval: 1m
+    rules:
+      - alert: CPUHigh
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "CPU > 85% sustained 10 phút"
+          description: "CPU {{ $value }}% on {{ $labels.instance }}"
+
+      - alert: MemoryHigh
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Memory > 90% sustained 10 phút"
+          description: "Memory {{ $value }}% on {{ $labels.instance }}"
+
+      - alert: PostgresConnectionsModerate
+        expr: sum(pg_stat_database_numbackends) / pg_settings_max_connections * 100 > 70
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Postgres connection pool > 70%"
+
+      - alert: DiskSpaceModerate
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 70
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Disk / > 70% full"

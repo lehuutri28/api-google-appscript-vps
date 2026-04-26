@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passion Link ERP — KPI Board Cá Nhân</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================
+ * PASSION LINK ERP — KPI Board Cá Nhân
+ * Crystal Glass Dark Theme
+ * ===================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --brand-green:        #3A8F00;
+  --brand-green-light:  #4CAF50;
+  --brand-green-dark:   #2F6F00;
+  --brand-brown:        #8B5E3C;
+  --brand-brown-light:  #A67C52;
+  --brand-brown-dark:   #6B4226;
+  --brand-gold:         #D4A373;
+  --brand-gold-light:   #FFC107;
+  --brand-navy:         #1a365d;
+  --earthy-red:         #BC4749;
+
+  --glass-bg:           rgba(255,255,255,0.04);
+  --glass-border:       1px solid rgba(255,255,255,0.12);
+  --sidebar-glass:      rgba(10,18,10,0.38);
+  --sidebar-blur:       blur(24px) saturate(160%);
+  --card-glass:         rgba(255,255,255,0.04);
+  --card-blur:          blur(18px) saturate(160%);
+  --header-glass:       rgba(0,0,0,0.20);
+  --header-blur:        blur(20px) saturate(180%);
+
+  --text-primary:       #ffffff;
+  --text-secondary:     #ffffff;
+  --text-muted:         rgba(255,255,255,0.75);
+  --table-row-hover:    rgba(139,94,60,0.10);
+  --table-row-zebra:    rgba(139,94,60,0.04);
+  --table-header-bg:    rgba(58,143,0,0.18);
+
+  --shadow-soft:   0 10px 40px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.15);
+  --shadow-hover:  0 20px 60px rgba(0,0,0,0.35);
+
+  --sidebar-width:  260px;
+  --header-height:  60px;
+  --radius:         14px;
+  --radius-sm:      8px;
+  --transition:     all 0.25s ease;
+
+  --font-main:    'Quicksand', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+}
+
+html, body {
+  height: 100%; font-family: var(--font-main);
+  font-weight: 600; color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  background: #0a120a url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  min-height: 100vh;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.01); z-index: 0; pointer-events: none;
+}
+
+/* ===== LAYOUT ===== */
+.app-shell { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: var(--sidebar-width); height: 100vh;
+  position: fixed; left: 0; top: 0;
+  display: flex; flex-direction: column;
+  background: var(--sidebar-glass);
+  backdrop-filter: var(--sidebar-blur); -webkit-backdrop-filter: var(--sidebar-blur);
+  border-right: 1px solid rgba(255,255,255,0.12);
+  z-index: 100; overflow: hidden;
+}
+.sidebar::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--brand-green-dark), var(--brand-green-light), var(--brand-gold));
+}
+.sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+.logo-area { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--brand-green-dark) 0%, var(--brand-green-light) 100%);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; box-shadow: 0 4px 12px rgba(58,143,0,0.35);
+}
+.logo-text h1 {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  color: var(--brand-gold-light); letter-spacing: 0.3px;
+}
+.logo-text span { font-size: 10px; color: var(--text-muted); font-weight: 400; letter-spacing: 0.5px; text-transform: uppercase; }
+
+.context-chip {
+  margin: 12px 16px 0; padding: 8px 12px;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px; display: flex; align-items: center; gap: 8px;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-green-light); box-shadow: 0 0 6px rgba(76,175,80,0.6); flex-shrink: 0; }
+.ctx-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-arrow { margin-left: auto; color: var(--text-muted); font-size: 10px; }
+
+.sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+.sidebar-nav::-webkit-scrollbar { width: 3px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+.nav-section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px;
+  color: var(--text-muted); text-transform: uppercase; padding: 14px 10px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px;
+  cursor: pointer; text-decoration: none; color: var(--text-secondary);
+  font-size: 13.5px; font-weight: 500; transition: var(--transition);
+  position: relative; margin-bottom: 2px;
+}
+.nav-item:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); backdrop-filter: blur(8px); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(58,143,0,0.35) 0%, rgba(76,175,80,0.18) 100%);
+  color: #fff; border: 1px solid rgba(76,175,80,0.30);
+  box-shadow: 0 0 12px rgba(58,143,0,0.20), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 22px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--brand-green-light), var(--brand-green-dark));
+  box-shadow: 0 0 8px rgba(76,175,80,0.5);
+}
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+
+.sidebar-footer { padding: 12px 16px 16px; border-top: 1px solid rgba(255,255,255,0.10); }
+.user-chip {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px; cursor: pointer; transition: var(--transition);
+}
+.user-chip:hover { background: rgba(255,255,255,0.12); }
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-brown-dark), var(--brand-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.user-info { flex: 1; overflow: hidden; }
+.user-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 10px; color: var(--text-muted); }
+
+/* ===== MAIN ===== */
+.main-area { margin-left: var(--sidebar-width); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ===== HEADER ===== */
+.page-header {
+  height: var(--header-height); position: sticky; top: 0; z-index: 90;
+  background: var(--header-glass); backdrop-filter: var(--header-blur);
+  -webkit-backdrop-filter: var(--header-blur);
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  display: flex; align-items: center; padding: 0 28px; gap: 16px;
+}
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.breadcrumb .sep { color: var(--text-muted); }
+.breadcrumb .current { color: var(--brand-gold-light); font-weight: 600; }
+.header-spacer { flex: 1; }
+.header-chips { display: flex; align-items: center; gap: 8px; }
+.header-chip {
+  display: flex; align-items: center; gap: 5px; padding: 5px 10px;
+  background: var(--glass-bg); border: var(--glass-border);
+  border-radius: 8px; font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.header-chip:hover { background: rgba(255,255,255,0.16); color: #fff; }
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-green-light); box-shadow: 0 0 5px rgba(76,175,80,0.5); }
+.header-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  border: 2px solid rgba(255,255,255,0.20); cursor: pointer;
+}
+
+/* ===== PAGE CONTENT ===== */
+.page-content { padding: 24px 28px; flex: 1; overflow-y: auto; }
+
+.page-title-row { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
+.page-title {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--brand-gold-light); letter-spacing: -0.3px;
+  text-shadow: 0 0 20px rgba(255,193,7,0.15);
+}
+.page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+/* ===== GLASS CARD ===== */
+.glass-card {
+  background: var(--card-glass); backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur); border: var(--glass-border);
+  border-radius: var(--radius); padding: 20px 22px;
+  box-shadow: var(--shadow-soft); margin-bottom: 18px;
+}
+.card-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--brand-gold-light); margin-bottom: 18px;
+}
+
+/* ===== SUMMARY STAT CARDS (4 ngang) ===== */
+.summary-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 14px; margin-bottom: 20px;
+}
+.summary-card {
+  position: relative; background: var(--card-glass);
+  backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur);
+  border: var(--glass-border); border-radius: var(--radius);
+  padding: 18px 18px 16px 22px; box-shadow: var(--shadow-soft);
+  transition: var(--transition); overflow: hidden;
+}
+.summary-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); background: rgba(255,255,255,0.08); }
+.summary-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: var(--radius) 0 0 var(--radius);
+}
+.summary-card.green::before  { background: linear-gradient(180deg, var(--brand-green-light), var(--brand-green-dark)); box-shadow: 2px 0 10px rgba(76,175,80,0.35); }
+.summary-card.gold::before   { background: linear-gradient(180deg, var(--brand-gold-light), var(--brand-gold));       box-shadow: 2px 0 10px rgba(255,193,7,0.35); }
+.summary-card.teal::before   { background: linear-gradient(180deg, #80cbc4, #00695c);                                  box-shadow: 2px 0 10px rgba(0,105,92,0.35); }
+.summary-card.navy::before   { background: linear-gradient(180deg, #64b5f6, #1a365d);                                  box-shadow: 2px 0 10px rgba(26,54,93,0.35); }
+
+.sc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.sc-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+}
+.sc-icon.green { background: rgba(76,175,80,0.18); }
+.sc-icon.gold  { background: rgba(255,193,7,0.15); }
+.sc-icon.teal  { background: rgba(0,105,92,0.25); }
+.sc-icon.navy  { background: rgba(26,54,93,0.35); }
+
+.sc-trend {
+  font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+}
+.sc-trend.up   { background: rgba(76,175,80,0.18); color: #81c784; border: 1px solid rgba(76,175,80,0.25); }
+.sc-trend.flat { background: rgba(255,193,7,0.15); color: var(--brand-gold-light); border: 1px solid rgba(255,193,7,0.25); }
+
+.sc-value {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700;
+  color: var(--text-primary); line-height: 1.1; letter-spacing: -0.5px;
+}
+.sc-value .unit { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 1px; }
+.sc-label { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+.sc-sub {
+  font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ===== KPI TABLE ===== */
+.table-wrap { overflow-x: auto; }
+table.kpi-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.kpi-table thead th {
+  background: var(--table-header-bg); padding: 11px 12px;
+  text-align: left; font-size: 11px; font-weight: 600;
+  color: rgba(255,255,255,0.85); letter-spacing: 0.4px; text-transform: uppercase;
+  border-bottom: 1px solid rgba(255,255,255,0.12); white-space: nowrap;
+}
+table.kpi-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.15s; }
+table.kpi-table tbody tr:nth-child(even) { background: var(--table-row-zebra); }
+table.kpi-table tbody tr:hover { background: var(--table-row-hover); }
+table.kpi-table tbody td { padding: 11px 12px; color: var(--text-secondary); vertical-align: middle; }
+table.kpi-table tbody tr.total-row {
+  background: rgba(76,175,80,0.10); border-top: 2px solid rgba(76,175,80,0.30);
+  border-bottom: none;
+}
+table.kpi-table tbody tr.total-row td { font-weight: 700; color: var(--text-primary); }
+
+td.col-num { font-weight: 700; color: var(--text-muted); text-align: center; }
+td.col-pct { font-family: var(--font-display); font-weight: 700; }
+td.pct-over { color: #81c784; }
+td.pct-warn { color: var(--brand-gold-light); }
+
+/* Salary impact column */
+td.impact-pos { color: #81c784; font-family: var(--font-display); font-weight: 700; }
+td.impact-neg { color: #e57373; font-family: var(--font-display); font-weight: 700; }
+td.impact-zero { color: rgba(255,255,255,0.40); font-family: var(--font-display); font-weight: 600; }
+
+td.note-ok   { color: #81c784; font-size: 12px; }
+td.note-warn { color: var(--brand-gold-light); font-size: 12px; }
+
+td .score-val { font-family: var(--font-display); font-weight: 700; color: var(--text-primary); }
+
+/* ===== CHART AREA ===== */
+.chart-section { display: grid; grid-template-columns: 1fr 340px; gap: 18px; margin-bottom: 18px; }
+
+/* ===== COMMENT CARD ===== */
+.comment-item {
+  padding: 14px 16px; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.10); border-radius: 10px; margin-bottom: 10px;
+}
+.comment-text { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px; }
+.comment-meta { font-size: 11px; color: var(--text-muted); }
+
+/* ===== BUTTONS ===== */
+.btn-row { display: flex; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 10px 22px;
+  border-radius: 10px; font-family: var(--font-main); font-size: 13.5px;
+  font-weight: 600; cursor: pointer; border: none; transition: var(--transition);
+}
+.btn-outline {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+  color: var(--text-secondary);
+}
+.btn-outline:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light));
+  color: #fff; box-shadow: 0 4px 14px rgba(58,143,0,0.35);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(58,143,0,0.45); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-area">
+        <div class="logo-icon">🍵</div>
+        <div class="logo-text">
+          <h1>Passion Link ERP</h1>
+          <span>Version 2.5</span>
+        </div>
+      </div>
+    </div>
+    <div class="context-chip">
+      <span class="dot"></span>
+      <span class="ctx-label">Chi nhánh Hà Nội — CN001</span>
+      <span class="ctx-arrow">▾</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Tổng Quan</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">🔔</span> Thông Báo
+      </a>
+
+      <div class="nav-section-label">Workflow</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">⚙️</span> Workflow Duyệt
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📄</span> Đơn Của Tôi
+      </a>
+
+      <div class="nav-section-label">HR</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">🏖️</span> Nghỉ Phép
+      </a>
+      <a class="nav-item active" href="#">
+        <span class="nav-icon">🎯</span> KPI Board
+      </a>
+
+      <div class="nav-section-label">Tài Chính</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">💰</span> Đề Nghị TT
+      </a>
+
+      <div class="nav-section-label">Hệ Thống</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">⚙️</span> Cài Đặt
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">VA</div>
+        <div class="user-info">
+          <div class="user-name">Nguyễn Văn An</div>
+          <div class="user-role">ND015 · Giáo Viên</div>
+        </div>
+        <span style="color:var(--text-muted);font-size:14px;">⋯</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <!-- HEADER -->
+    <header class="page-header">
+      <div class="breadcrumb">
+        <span>Passion Link ERP</span>
+        <span class="sep">/</span>
+        <span>HR</span>
+        <span class="sep">/</span>
+        <span class="current">KPI Board</span>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="header-chips">
+        <div class="header-chip"><span class="chip-dot"></span> CN001 · Hà Nội</div>
+        <div class="header-chip">📅 Tháng 4/2026</div>
+      </div>
+      <div class="header-avatar">VA</div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- Page Title -->
+      <div class="page-title-row">
+        <div>
+          <div class="page-title">🎯 Bảng KPI Cá Nhân</div>
+          <div class="page-subtitle">Tháng 4/2026 · ND015 · Nguyễn Văn An · CN001</div>
+        </div>
+      </div>
+
+      <!-- SUMMARY CARDS 4 ngang -->
+      <div class="summary-grid">
+        <!-- KPI Score -->
+        <div class="summary-card green">
+          <div class="sc-top">
+            <div class="sc-icon green">🎯</div>
+            <span class="sc-trend up">▲ +3.2 vs T3</span>
+          </div>
+          <div class="sc-value">87.5<span class="unit"> / 100</span></div>
+          <div class="sc-label">Điểm KPI</div>
+          <div class="sc-sub">Tháng 4/2026</div>
+        </div>
+
+        <!-- Lương cơ bản -->
+        <div class="summary-card gold">
+          <div class="sc-top">
+            <div class="sc-icon gold">💵</div>
+          </div>
+          <div class="sc-value">8,000,000<span class="unit">đ</span></div>
+          <div class="sc-label">Lương Cơ Bản</div>
+          <div class="sc-sub">Bậc GV chuẩn</div>
+        </div>
+
+        <!-- Hệ số KPI -->
+        <div class="summary-card teal">
+          <div class="sc-top">
+            <div class="sc-icon teal">📈</div>
+            <span class="sc-trend flat">Đạt - Tốt</span>
+          </div>
+          <div class="sc-value">×1.08</div>
+          <div class="sc-label">Hệ Số KPI</div>
+          <div class="sc-sub">Ngưỡng: 85 điểm → ×1.05+</div>
+        </div>
+
+        <!-- Lương dự kiến -->
+        <div class="summary-card navy">
+          <div class="sc-top">
+            <div class="sc-icon navy">💰</div>
+            <span class="sc-trend up">▲ +640k</span>
+          </div>
+          <div class="sc-value">8,640,000<span class="unit">đ</span></div>
+          <div class="sc-label">Lương Dự Kiến</div>
+          <div class="sc-sub">▲ +640,000 vs tháng trước</div>
+        </div>
+      </div>
+
+      <!-- KPI TABLE + CHART (2 cột) -->
+      <div class="chart-section">
+        <!-- Bảng chi tiết -->
+        <div class="glass-card" style="margin-bottom:0;">
+          <div class="card-title">📋 Chi Tiết Chỉ Tiêu Tháng 4/2026</div>
+          <div class="table-wrap">
+            <table class="kpi-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">STT</th>
+                  <th>Chỉ Tiêu</th>
+                  <th>Mục Tiêu</th>
+                  <th>Thực Hiện</th>
+                  <th>% Đạt</th>
+                  <th>Trọng Số</th>
+                  <th>Điểm Đạt</th>
+                  <th>Ảnh Hưởng Lương</th>
+                  <th>Ghi Chú</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-num">1</td>
+                  <td>Số lớp giảng dạy</td>
+                  <td>20 lớp</td>
+                  <td>21 lớp</td>
+                  <td class="col-pct pct-over">105%</td>
+                  <td>25%</td>
+                  <td><span class="score-val">26.25</span></td>
+                  <td class="impact-pos">+200,000đ</td>
+                  <td class="note-ok">✅ Vượt chỉ tiêu</td>
+                </tr>
+                <tr>
+                  <td class="col-num">2</td>
+                  <td>Tỷ lệ học viên đi học</td>
+                  <td>90%</td>
+                  <td>91%</td>
+                  <td class="col-pct pct-over">101%</td>
+                  <td>20%</td>
+                  <td><span class="score-val">20.2</span></td>
+                  <td class="impact-pos">+80,000đ</td>
+                  <td class="note-ok">✅ Đạt</td>
+                </tr>
+                <tr>
+                  <td class="col-num">3</td>
+                  <td>Điểm đánh giá GV (HV chấm)</td>
+                  <td>4.5/5</td>
+                  <td>4.6/5</td>
+                  <td class="col-pct pct-over">102%</td>
+                  <td>20%</td>
+                  <td><span class="score-val">20.4</span></td>
+                  <td class="impact-pos">+80,000đ</td>
+                  <td class="note-ok">✅ Đạt</td>
+                </tr>
+                <tr>
+                  <td class="col-num">4</td>
+                  <td>Bài tập đã chấm</td>
+                  <td>150 bài</td>
+                  <td>142 bài</td>
+                  <td class="col-pct pct-warn">95%</td>
+                  <td>15%</td>
+                  <td><span class="score-val">14.25</span></td>
+                  <td class="impact-neg">-60,000đ</td>
+                  <td class="note-warn">⚠️ Thiếu 8 bài</td>
+                </tr>
+                <tr>
+                  <td class="col-num">5</td>
+                  <td>Học viên hoàn thành khoá</td>
+                  <td>18 HV</td>
+                  <td>17 HV</td>
+                  <td class="col-pct pct-warn">94%</td>
+                  <td>10%</td>
+                  <td><span class="score-val">9.4</span></td>
+                  <td class="impact-neg">-40,000đ</td>
+                  <td class="note-warn">⚠️ -1 HV</td>
+                </tr>
+                <tr>
+                  <td class="col-num">6</td>
+                  <td>Chuyên cần nhân viên</td>
+                  <td>100%</td>
+                  <td>100%</td>
+                  <td class="col-pct pct-over">100%</td>
+                  <td>5%</td>
+                  <td><span class="score-val">5.0</span></td>
+                  <td class="impact-zero">0đ</td>
+                  <td class="note-ok">✅ Đủ</td>
+                </tr>
+                <tr>
+                  <td class="col-num">7</td>
+                  <td>Báo cáo đúng hạn</td>
+                  <td>100%</td>
+                  <td>100%</td>
+                  <td class="col-pct pct-over">100%</td>
+                  <td>3%</td>
+                  <td><span class="score-val">3.0</span></td>
+                  <td class="impact-zero">0đ</td>
+                  <td class="note-ok">✅ Đúng hạn</td>
+                </tr>
+                <tr>
+                  <td class="col-num">8</td>
+                  <td>Đánh giá nội bộ</td>
+                  <td>4.0/5</td>
+                  <td>4.2/5</td>
+                  <td class="col-pct pct-over">105%</td>
+                  <td>2%</td>
+                  <td><span class="score-val">2.0</span></td>
+                  <td class="impact-pos">+20,000đ</td>
+                  <td class="note-ok">✅</td>
+                </tr>
+                <!-- TOTAL ROW -->
+                <tr class="total-row">
+                  <td colspan="2" style="font-size:13px;">Tổng cộng</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>100%</td>
+                  <td>
+                    <span style="color:var(--text-muted);text-decoration:line-through;font-size:11px;">100.5</span>
+                    &nbsp;<span style="color:#81c784;font-family:var(--font-display);">87.5đ</span>
+                    <span style="font-size:10px;color:var(--text-muted);display:block;">capped 100</span>
+                  </td>
+                  <td class="impact-pos">+280,000đ net</td>
+                  <td style="color:#80cbc4;font-size:12px;">Hệ số: ×1.08</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- CHART -->
+        <div class="glass-card" style="margin-bottom:0;">
+          <div class="card-title">📈 Xu Hướng KPI 4 Tháng</div>
+          <!-- SVG Bar Chart -->
+          <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+            <!-- Grid lines -->
+            <line x1="40" y1="20"  x2="290" y2="20"  stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+            <line x1="40" y1="60"  x2="290" y2="60"  stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+            <line x1="40" y1="100" x2="290" y2="100" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+            <line x1="40" y1="140" x2="290" y2="140" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+            <!-- Y axis labels -->
+            <text x="32" y="24"  fill="rgba(255,255,255,0.45)" font-size="9" text-anchor="end" font-family="Quicksand,sans-serif">100</text>
+            <text x="32" y="64"  fill="rgba(255,255,255,0.45)" font-size="9" text-anchor="end" font-family="Quicksand,sans-serif">90</text>
+            <text x="32" y="104" fill="rgba(255,255,255,0.45)" font-size="9" text-anchor="end" font-family="Quicksand,sans-serif">80</text>
+            <text x="32" y="144" fill="rgba(255,255,255,0.45)" font-size="9" text-anchor="end" font-family="Quicksand,sans-serif">70</text>
+
+            <!-- T1: 82 → height = (82-70)/(100-70)*120 = 48, y = 140-48 = 92 -->
+            <rect x="55"  y="92" width="40" height="48" rx="4" fill="rgba(76,175,80,0.50)"/>
+            <text x="75"  y="88" fill="rgba(255,255,255,0.75)" font-size="10" text-anchor="middle" font-weight="600" font-family="Quicksand,sans-serif">82</text>
+            <text x="75"  y="155" fill="rgba(255,255,255,0.55)" font-size="10" text-anchor="middle" font-family="Quicksand,sans-serif">T1</text>
+
+            <!-- T2: 84 → height = (84-70)/30*120 = 56, y = 140-56 = 84 -->
+            <rect x="115" y="84" width="40" height="56" rx="4" fill="rgba(76,175,80,0.50)"/>
+            <text x="135" y="80" fill="rgba(255,255,255,0.75)" font-size="10" text-anchor="middle" font-weight="600" font-family="Quicksand,sans-serif">84</text>
+            <text x="135" y="155" fill="rgba(255,255,255,0.55)" font-size="10" text-anchor="middle" font-family="Quicksand,sans-serif">T2</text>
+
+            <!-- T3: 84.3 → height = (84.3-70)/30*120 ≈ 57.2, y ≈ 82.8 -->
+            <rect x="175" y="83" width="40" height="57" rx="4" fill="rgba(76,175,80,0.50)"/>
+            <text x="195" y="79" fill="rgba(255,255,255,0.75)" font-size="10" text-anchor="middle" font-weight="600" font-family="Quicksand,sans-serif">84.3</text>
+            <text x="195" y="155" fill="rgba(255,255,255,0.55)" font-size="10" text-anchor="middle" font-family="Quicksand,sans-serif">T3</text>
+
+            <!-- T4: 87.5 → height = (87.5-70)/30*120 = 70, y = 140-70 = 70 — HIGHLIGHT VÀNG -->
+            <rect x="235" y="70" width="40" height="70" rx="4" fill="url(#goldGrad)"/>
+            <rect x="235" y="70" width="40" height="70" rx="4" fill="none" stroke="rgba(255,193,7,0.60)" stroke-width="1.5"/>
+            <text x="255" y="66" fill="#FFC107" font-size="10" text-anchor="middle" font-weight="700" font-family="Lexend,sans-serif">87.5</text>
+            <text x="255" y="155" fill="var(--brand-gold-light,#FFC107)" font-size="10" text-anchor="middle" font-weight="700" font-family="Quicksand,sans-serif">T4</text>
+
+            <!-- Gradient definition -->
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#FFC107" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#D4A373" stop-opacity="0.60"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Trend line -->
+            <polyline points="75,92 135,84 195,83 255,70"
+              fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"
+              stroke-dasharray="4 3"/>
+          </svg>
+
+          <div style="display:flex;gap:16px;margin-top:10px;justify-content:center;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-secondary);">
+              <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(76,175,80,0.50);"></span>
+              Tháng trước
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--brand-gold-light);">
+              <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FFC107;opacity:0.85;"></span>
+              Tháng hiện tại
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NHẬN XÉT TỪ QUẢN LÝ -->
+      <div class="glass-card">
+        <div class="card-title">💬 Nhận Xét Từ Quản Lý</div>
+        <div class="comment-item">
+          <div class="comment-text">
+            "Anh An hoàn thành tốt các chỉ tiêu chính trong tháng 4. Cần chú ý số lượng bài tập chấm — tháng tới phấn đấu đạt đủ 150 bài. Nhìn chung tiến bộ rõ rệt so với quý trước."
+          </div>
+          <div class="comment-meta">— Lê Hoàng Cường (ND017) · Trưởng Nhóm GV · 20/04/2026</div>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-outline">Xem Lịch Sử KPI</button>
+          <button class="btn btn-primary">📥 Xuất PDF</button>
+        </div>
+      </div>
+
+    </div><!-- end page-content -->
+  </div><!-- end main-area -->
+</div><!-- end app-shell -->
+</body>
+</html>

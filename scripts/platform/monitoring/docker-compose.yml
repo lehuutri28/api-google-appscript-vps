@@ -1,0 +1,165 @@
+version: "3.8"
+# Monitoring Stack — C6-PLATFORM Sprint 2
+# Status: LOCAL READY — WAIT LETRI APPROVE to deploy on VPS
+#
+# Access mode: Option A — SSH Tunnel (NOT nginx, NOT DNS, NOT SSL)
+# All services bind to 127.0.0.1 only — NOT exposed to internet
+# Access via SSH tunnel from local machine (see docs/platform/monitoring-access.md)
+#
+# Deploy: docker compose up -d
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  grafana_data:
+  prometheus_data:
+  loki_data:
+  uptime_kuma_data:
+
+services:
+
+  # =========================================
+  # Grafana — Dashboard UI
+  # URL: http://localhost:3001 (via SSH tunnel — see docs/platform/monitoring-access.md)
+  # Default login: admin / see .env GRAFANA_ADMIN_PASSWORD
+  # =========================================
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: monitoring-grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - monitoring
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      - GF_SERVER_ROOT_URL=http://localhost:3001
+      - GF_SERVER_SERVE_FROM_SUB_PATH=false
+      - GF_SMTP_ENABLED=false
+      # Telegram alerts — set after Letri provides bot token
+      # - GF_UNIFIED_ALERTING_ENABLED=true
+    depends_on:
+      - prometheus
+      - loki
+
+  # =========================================
+  # Prometheus — Metrics collector
+  # Scrapes: node_exporter, postgres_exporter
+  # =========================================
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: monitoring-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - monitoring
+    volumes:
+      - prometheus_data:/prometheus
+      - ./prometheus:/etc/prometheus:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--web.enable-lifecycle"
+
+  # =========================================
+  # Loki — Log aggregation (like ELK but lighter)
+  # Receives logs from Promtail
+  # =========================================
+  loki:
+    image: grafana/loki:2.9.7
+    container_name: monitoring-loki
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks:
+      - monitoring
+    volumes:
+      - loki_data:/loki
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+    command: -config.file=/etc/loki/local-config.yaml
+
+  # =========================================
+  # Promtail — Log shipper → Loki
+  # Reads: /var/log/nginx/*.log, pm2 logs, pos-backup.log
+  # No external port needed
+  # =========================================
+  promtail:
+    image: grafana/promtail:2.9.7
+    container_name: monitoring-promtail
+    restart: unless-stopped
+    networks:
+      - monitoring
+    volumes:
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      # Mount host log directories (read-only)
+      - /var/log:/var/log:ro
+      - /root/.pm2/logs:/pm2-logs:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+
+  # =========================================
+  # Node Exporter — Host metrics (CPU, RAM, disk, network)
+  # =========================================
+  node_exporter:
+    image: prom/node-exporter:v1.8.0
+    container_name: monitoring-node-exporter
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9100:9100"
+    networks:
+      - monitoring
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/rootfs"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+
+  # =========================================
+  # Postgres Exporter — PostgreSQL metrics
+  # Monitors: connection count, query time, DB size, replication lag
+  # Target: connect HOST PostgreSQL 14 on port 5433, not Docker PG
+  # =========================================
+  postgres_exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: monitoring-postgres-exporter
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9187:9187"
+    networks:
+      - monitoring
+    environment:
+      # Connects to host PostgreSQL 14 (Ubuntu 22.04) via port 5433
+      # Password in .env file (chmod 600)
+      - DATA_SOURCE_NAME=postgresql://${PG_EXPORTER_USER:-postgres}:${PG_EXPORTER_PASSWORD:?Set PG_EXPORTER_PASSWORD}@host.docker.internal:5433/pos_db?sslmode=disable
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # =========================================
+  # Uptime Kuma — Service uptime monitoring
+  # Checks: erp.wecha.vn/api/health, n8n, qdrant, etc.
+  # =========================================
+  uptime_kuma:
+    image: louislam/uptime-kuma:1.23.13
+    container_name: monitoring-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3001"
+    networks:
+      - monitoring
+    volumes:
+      - uptime_kuma_data:/app/data

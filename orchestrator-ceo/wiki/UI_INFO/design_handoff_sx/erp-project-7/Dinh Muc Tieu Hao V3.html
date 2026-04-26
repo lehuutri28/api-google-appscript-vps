@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Định mức tiêu hao · V3 Tea Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0f1a14; }
+  #root { width: 100%; height: 100%; }
+  select, input, textarea, button { outline: none; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,240,200,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-sx-all.jsx"></script>
+<script type="text/babel" src="v3-dinh-muc.jsx"></script>
+<script type="text/babel">
+// DesignCanvas layout
+const SCREENS = [
+  { id: 'a', label: '19A · Danh sách định mức', comp: <V3DinhMucList />, w: 1440, h: 860 },
+  { id: 'b', label: '19B · Chi tiết SP', comp: <V3DinhMucDetail />, w: 1440, h: 900 },
+  { id: 'c', label: '19C · So sánh phiên bản', comp: <V3DinhMucDiff />, w: 1440, h: 820 },
+];
+
+function App() {
+  const [active, setActive] = React.useState('a');
+  const cur = SCREENS.find(s => s.id === active);
+
+  return (
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#0f1a14', fontFamily: "'Inter', sans-serif" }}>
+      {/* Tab bar */}
+      <div style={{ display: 'flex', gap: 2, padding: '8px 12px', background: 'rgba(15,25,20,0.95)', borderBottom: '1px solid rgba(255,240,200,0.10)', flexShrink: 0 }}>
+        {SCREENS.map(s => (
+          <button key={s.id} onClick={() => setActive(s.id)} style={{
+            padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+            fontSize: 11.5, fontWeight: 600, transition: 'all 0.15s',
+            background: active === s.id ? 'rgba(107,142,78,0.25)' : 'transparent',
+            color: active === s.id ? '#a8d48a' : 'rgba(240,232,216,0.5)',
+            borderBottom: active === s.id ? '2px solid #6b8e4e' : '2px solid transparent',
+          }}>{s.label}</button>
+        ))}
+        <div style={{ flex: 1 }} />
+        <div style={{ fontSize: 10.5, color: 'rgba(240,232,216,0.35)', display: 'flex', alignItems: 'center', paddingRight: 8 }}>
+          Định mức tiêu hao · V3 Tea Garden
+        </div>
+      </div>
+
+      {/* Screen */}
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        {cur && (
+          <div style={{ width: '100%', height: '100%' }}>
+            {cur.comp}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

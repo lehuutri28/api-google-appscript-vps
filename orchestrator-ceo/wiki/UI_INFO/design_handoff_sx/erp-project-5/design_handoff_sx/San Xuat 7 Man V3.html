@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Module Sản xuất · 7 màn còn lại</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}.pos-ab{border-radius:14px;overflow:hidden}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-sx-all.jsx"></script>
+<script type="text/babel">
+  function App() {
+    const mk = (id, label, Comp, title, subtitle) => (
+      <DCSection id={id} title={title} subtitle={subtitle}>
+        <DCArtboard id={id+'-ab'} label={label} width={1440} height={920}>
+          <div className="pos-ab" style={{width:'100%', height:'100%'}}><Comp/></div>
+        </DCArtboard>
+      </DCSection>
+    );
+    return (
+      <DesignCanvas>
+        {mk('wh', 'Desktop 1440×920', V3Warehouse, '1. Kho NVL bảo mật 🔒', 'Toggle "Hiển thị NCC" · ẩn mặc định · mã RM-***-N · lịch sử nhập · policy')}
+        {mk('haccp', 'Desktop 1440×920', V3Haccp, '2. HACCP Checkpoints', 'Compliance 87.5% · 8 CCP live sensor · CCP-3 đang vi phạm · biểu đồ 30 ngày')}
+        {mk('mrp', 'Desktop 1440×920', V3Mrp, '3. MRP — Nhu cầu NVL', '6 NVL cần đặt 342M · tính từ kế hoạch 30 ngày · lead time · lịch giao')}
+        {mk('trace', 'Desktop 1440×920', V3Traceability, '4. Truy xuất lô', 'QR LOT-SYR-2404-018 · chuỗi 5 giai đoạn NVL → khách · QC kết quả · UX khách cuối')}
+        {mk('cost', 'Desktop 1440×920', V3Costing, '5. Giá thành SX', 'Định mức vs thực tế · 1.284M tháng 4 · ▼2.7% · phân tích biến động · giá/đơn vị')}
+        {mk('bom', 'Desktop 1440×920', V3BomEditor, '6. BOM editor (công thức)', 'v3.2 Syrup đào · NVL định lượng dung sai · lịch sử 12 phiên bản · nhắc kiểm nghiệm')}
+        {mk('cmms', 'Desktop 1440×920', V3Cmms, '7. CMMS Bảo trì', '24 thiết bị · 10 máy · uptime 94.5% · ticket · bảo trì quá hạn')}
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

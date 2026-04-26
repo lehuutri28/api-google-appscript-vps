@@ -1,0 +1,95 @@
+/* =====================================================
+ *  WECHA CRYSTAL GLASS — Dark Mode (Mặt Trăng) — CHUẨN CHÍNH THỨC
+ *  Letri cung cấp 24/4/2026 — file reference cho C1 implement
+ *  RULE: CHỈ THAY ĐỔI MÀU SẮC & HIỆU ỨNG TRONG SUỐT, KHÔNG ĐỔI LAYOUT
+ * ===================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Lexend:wght@500;600;700;800&display=swap');
+
+:root {
+  color-scheme: dark light;
+  --primary: #4CAF50;
+  --primary-light: #6FCF74;
+  --primary-dark: #3A8F00;
+  --secondary: #C4916A;
+  --secondary-light: #D4A882;
+  --secondary-dark: #E8A96A;
+  --brand-green-dark: #5CB85C;
+  --accent: #D4A373;
+  --accent-light: #FFC107;
+  --bg:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    #f2ede4;
+  --bg-card: rgba(255, 255, 255, 0.08);
+  --bg-sidebar: rgba(139, 94, 60, 0.15);
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-selected: rgba(58, 143, 0, 0.15);
+  --text-primary:   rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-light:     rgba(255,255,255,0.82);
+  --text-white:     rgba(255,255,255,0.90);
+  --text-muted:     rgba(255,255,255,0.52);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+  --glass-bg: rgba(255,255,255,0.10);
+  --bg-secondary: rgba(255,255,255,0.08);
+  --bg-primary:   rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.14);
+  --border-light: rgba(255, 255, 255, 0.3);
+  --shadow-soft:
+    0 10px 40px rgba(0,0,0,0.12),
+    0 2px 8px rgba(0,0,0,0.08);
+  --shadow: 0 10px 30px rgba(0,0,0,0.1);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.2);
+  --radius-md: 12px;
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+  --sidebar-width: 260px;
+  --header-height: 60px;
+  --transition: all 0.3s ease;
+  --brand-green: #3A8F00;
+  --brand-green-light: #4CAF50;
+  --brand-green-dark: #2F6F00;
+  --brand-brown: #8B5E3C;
+  --brand-brown-light: #A67C52;
+  --brand-brown-dark: #6B4226;
+  --brand-gold: #D4A373;
+  --brand-gold-light: #FFC107;
+  --brand-navy: #1a365d;
+}
+
+body {
+  font-family: var(--font-main);
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  color: rgba(255,255,255,0.88);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.22);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* NOTE FULL CSS: ~1800 dòng — C1 xem file gốc Letri paste trong TASK_LOG
+ * entry ID WECHA-CRYSTAL-GLASS-DARK-THEME-001 để lấy đầy đủ.
+ * Các section bắt buộc implement:
+ * - Sidebar + nav-item (hover/active glass)
+ * - Page header sticky + glass + gold title
+ * - Stat card indicator bar left 4px organic
+ * - Data table green tint header + coffee mist row hover + zebra brown silk
+ * - Badge pill glass (ngoài td) / không khung (trong td)
+ * - Button 4 loại (primary green / secondary coffee / danger red / outline)
+ * - Form control glass + green focus ring
+ * - Modal coffee mist overlay + moss green gradient header
+ * - Toast 4 màu organic
+ * - Typeahead _tsBox_ / _tsDrop_ glass
+ * - Login screen coffee→green gradient + gold accent
+ * - Responsive mobile (table → card, sidebar overlay)
+ */

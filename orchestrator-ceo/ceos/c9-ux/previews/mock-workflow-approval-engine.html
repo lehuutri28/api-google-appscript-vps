@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workflow Duyệt Đơn — Passion Link ERP v2.5</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --brand-green: #3A8F00; --brand-green-light: #4CAF50; --brand-green-dark: #2F6F00;
+  --brand-brown: #8B5E3C; --brand-brown-light: #A67C52; --brand-brown-dark: #6B4226;
+  --brand-gold: #D4A373; --brand-gold-light: #FFC107;
+  --brand-navy: #1a365d; --earthy-red: #BC4749;
+  --glass-bg: rgba(255,255,255,0.04);
+  --glass-border: 1px solid rgba(255,255,255,0.12);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --sidebar-glass: rgba(10,18,10,0.38);
+  --sidebar-blur: blur(24px) saturate(160%);
+  --card-glass: rgba(255,255,255,0.04);
+  --card-blur: blur(18px) saturate(160%);
+  --header-glass: rgba(0,0,0,0.20);
+  --header-blur: blur(20px) saturate(180%);
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: rgba(255,255,255,0.75);
+  --table-row-hover: rgba(139,94,60,0.10);
+  --table-row-zebra: rgba(139,94,60,0.04);
+  --table-header-bg: rgba(58,143,0,0.18);
+  --sidebar-width: 260px; --header-height: 60px; --radius: 14px;
+  --transition: all 0.25s ease;
+  --font-main: 'Quicksand', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+  --shadow-soft: 0 10px 40px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.15);
+}
+html, body { height: 100%; font-family: var(--font-main); font-weight: 600; color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+body { background: #0a120a url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed; min-height: 100vh; }
+body::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.01); z-index: 0; pointer-events: none; }
+.app-shell { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar { width: var(--sidebar-width); height: 100vh; position: fixed; left:0; top:0; display:flex; flex-direction:column; background: var(--sidebar-glass); backdrop-filter: var(--sidebar-blur); -webkit-backdrop-filter: var(--sidebar-blur); border-right: 1px solid rgba(255,255,255,0.10); z-index:100; overflow:hidden; }
+.sidebar::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background: linear-gradient(90deg, var(--brand-green-dark), var(--brand-green-light), var(--brand-gold)); }
+.sidebar-header { padding: 20px 20px 14px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+.logo-area { display:flex; align-items:center; gap:10px; }
+.logo-icon { width:36px; height:36px; border-radius:10px; background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light)); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow: 0 4px 12px rgba(58,143,0,0.35); }
+.logo-text h1 { font-family: var(--font-display); font-size:15px; font-weight:700; color: var(--brand-gold-light); }
+.logo-text span { font-size:10px; color: var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+.context-chip { margin:12px 16px 0; padding:8px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:10px; display:flex; align-items:center; gap:8px; }
+.context-chip .dot { width:8px; height:8px; border-radius:50%; background: var(--brand-green-light); box-shadow: 0 0 6px rgba(76,175,80,0.6); flex-shrink:0; }
+.context-chip .ctx-label { font-size:11px; color: var(--text-muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sidebar-nav { flex:1; padding:12px 10px; overflow-y:auto; }
+.sidebar-nav::-webkit-scrollbar { width:3px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:3px; }
+.nav-section-label { font-size:10px; font-weight:700; letter-spacing:1px; color: var(--text-muted); text-transform:uppercase; padding:14px 10px 6px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; cursor:pointer; text-decoration:none; color: var(--text-muted); font-size:13.5px; font-weight:600; transition: var(--transition); position:relative; margin-bottom:2px; }
+.nav-item:hover { background:rgba(255,255,255,0.08); color:#fff; }
+.nav-item.active { background: linear-gradient(90deg, rgba(58,143,0,0.35), rgba(76,175,80,0.15)); color:#fff; border:1px solid rgba(76,175,80,0.28); box-shadow: 0 0 12px rgba(58,143,0,0.18); }
+.nav-item.active::before { content:''; position:absolute; left:0; top:50%; transform:translateY(-50%); width:3px; height:22px; border-radius:0 3px 3px 0; background: linear-gradient(180deg, var(--brand-green-light), var(--brand-green-dark)); box-shadow: 0 0 8px rgba(76,175,80,0.5); }
+.nav-icon { font-size:16px; width:20px; text-align:center; flex-shrink:0; }
+.nav-badge { margin-left:auto; background:rgba(188,71,73,0.22); border:1px solid rgba(188,71,73,0.35); color:#ef9a9a; font-size:10px; font-weight:700; padding:1px 6px; border-radius:10px; }
+.nav-badge.gold { background:rgba(255,193,7,0.18); border-color:rgba(255,193,7,0.32); color: var(--brand-gold-light); }
+.sidebar-footer { padding:12px 16px 16px; border-top:1px solid rgba(255,255,255,0.08); }
+.user-chip { display:flex; align-items:center; gap:10px; padding:10px 12px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10); border-radius:12px; cursor:pointer; }
+.user-chip:hover { background:rgba(255,255,255,0.10); }
+.user-avatar { width:32px; height:32px; border-radius:50%; background: linear-gradient(135deg, var(--brand-brown-dark), var(--brand-gold)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; }
+.user-name { font-size:12.5px; font-weight:700; }
+.user-role { font-size:10px; color: var(--text-muted); }
+
+/* MAIN */
+.main-area { margin-left: var(--sidebar-width); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+.page-header { height: var(--header-height); position:sticky; top:0; z-index:90; background: var(--header-glass); backdrop-filter: var(--header-blur); -webkit-backdrop-filter: var(--header-blur); border-bottom:1px solid rgba(255,255,255,0.10); display:flex; align-items:center; padding:0 28px; gap:16px; }
+.breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color: var(--text-muted); }
+.breadcrumb .sep { opacity:0.4; }
+.breadcrumb .current { color: var(--brand-gold-light); font-weight:700; }
+.header-spacer { flex:1; }
+.header-chip { display:flex; align-items:center; gap:5px; padding:5px 10px; background: var(--glass-bg); border: var(--glass-border); border-radius:8px; font-size:12px; color: var(--text-muted); cursor:pointer; }
+.header-chip:hover { background:rgba(255,255,255,0.10); color:#fff; }
+.header-chip .chip-dot { width:7px; height:7px; border-radius:50%; background: var(--brand-green-light); box-shadow:0 0 5px rgba(76,175,80,0.5); }
+.btn-icon { width:36px; height:36px; background: var(--glass-bg); border: var(--glass-border); border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:15px; color: var(--text-muted); transition: var(--transition); position:relative; }
+.btn-icon:hover { background:rgba(255,255,255,0.14); color:#fff; }
+.notif-dot { position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:#ef5350; border:1.5px solid #0a120a; }
+.header-avatar { width:34px; height:34px; border-radius:50%; background: linear-gradient(135deg, var(--brand-brown-dark), var(--brand-gold)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; cursor:pointer; border:2px solid rgba(76,175,80,0.35); }
+.page-content { padding:24px 28px; flex:1; }
+.page-title { font-family: var(--font-display); font-size:22px; font-weight:700; color: var(--brand-gold-light); }
+.page-subtitle { font-size:13px; color: var(--text-muted); margin-top:3px; }
+
+/* GLASS CARD */
+.glass-card { background: var(--card-glass); backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur); border: var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow-soft); }
+.card-title { font-family: var(--font-display); font-size:15px; font-weight:700; color: var(--brand-gold-light); margin-bottom:16px; }
+
+/* BUTTONS */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:9px; cursor:pointer; font-family: var(--font-main); font-size:13px; font-weight:700; transition: var(--transition); border:1px solid; }
+.btn-primary { background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light)); border-color:rgba(76,175,80,0.40); color:#fff; box-shadow: 0 4px 14px rgba(58,143,0,0.28); }
+.btn-primary:hover { transform:translateY(-1px); box-shadow: 0 6px 20px rgba(58,143,0,0.40); }
+.btn-secondary { background:rgba(139,94,60,0.20); border-color:rgba(139,94,60,0.35); color: var(--brand-gold); }
+.btn-danger { background:rgba(188,71,73,0.20); border-color:rgba(188,71,73,0.35); color:#ef9a9a; }
+.btn-danger:hover { background:rgba(188,71,73,0.35); }
+.btn-outline { background: var(--glass-bg); border-color:rgba(255,255,255,0.18); color: var(--text-muted); }
+.btn-sm { padding:5px 12px; font-size:12px; border-radius:7px; }
+
+/* STATUS BADGES */
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
+.badge-pending  { background:rgba(255,193,7,0.18); border:1px solid rgba(255,193,7,0.30); color: var(--brand-gold-light); }
+.badge-pending2 { background:rgba(255,152,0,0.18); border:1px solid rgba(255,152,0,0.30); color:#ffb74d; }
+.badge-approved { background:rgba(76,175,80,0.18); border:1px solid rgba(76,175,80,0.28); color:#81c784; }
+.badge-rejected { background:rgba(188,71,73,0.18); border:1px solid rgba(188,71,73,0.28); color:#e57373; }
+.badge-draft    { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color: var(--text-muted); }
+
+/* FORM CONTROLS */
+.form-group { margin-bottom:16px; }
+.form-label { display:block; font-size:11.5px; font-weight:700; color: var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+.form-control { width:100%; padding:9px 13px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius:10px; color:#fff; font-family: var(--font-main); font-size:13px; font-weight:600; transition: var(--transition); outline:none; }
+.form-control:focus { border-color:rgba(76,175,80,0.50); box-shadow: 0 0 0 3px rgba(58,143,0,0.15); background:rgba(255,255,255,0.10); }
+.form-control::placeholder { color: var(--text-muted); }
+select.form-control option { background:#1a2a1a; color:#fff; }
+textarea.form-control { resize:vertical; min-height:80px; }
+
+/* TABLE */
+.glass-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.glass-table thead tr { background: var(--table-header-bg); border-bottom:1px solid rgba(76,175,80,0.22); }
+.glass-table thead th { padding:11px 14px; font-size:11px; font-weight:700; letter-spacing:0.6px; color: var(--brand-gold-light); text-transform:uppercase; text-align:left; }
+.glass-table tbody tr { border-bottom:1px solid rgba(255,255,255,0.06); transition:background 0.15s; }
+.glass-table tbody tr:nth-child(even) { background: var(--table-row-zebra); }
+.glass-table tbody tr:hover { background: var(--table-row-hover); }
+.glass-table tbody td { padding:11px 14px; color: var(--text-secondary); }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(107,66,38,0.38); backdrop-filter:blur(8px) saturate(140%); -webkit-backdrop-filter:blur(8px) saturate(140%); z-index:200; display:flex; align-items:center; justify-content:center; }
+.modal { width:520px; max-width:95vw; background:rgba(12,22,12,0.88); backdrop-filter: var(--glass-effect); -webkit-backdrop-filter: var(--glass-effect); border: var(--glass-border); border-radius:18px; box-shadow:0 24px 80px rgba(0,0,0,0.55); overflow:hidden; animation: modalIn 0.2s ease; }
+@keyframes modalIn { from { transform:scale(0.94) translateY(12px); opacity:0; } to { transform:scale(1) translateY(0); opacity:1; } }
+.modal-header { padding:18px 22px 16px; background: linear-gradient(135deg, rgba(47,111,0,0.60), rgba(58,143,0,0.40)); border-bottom:1px solid rgba(76,175,80,0.22); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-family: var(--font-display); font-size:16px; font-weight:700; color: var(--brand-gold-light); }
+.modal-close { width:28px; height:28px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:7px; display:flex; align-items:center; justify-content:center; cursor:pointer; color: var(--text-muted); font-size:14px; transition: var(--transition); }
+.modal-close:hover { background:rgba(188,71,73,0.25); color:#fff; }
+.modal-body { padding:20px 22px; }
+.modal-footer { padding:14px 22px; border-top:1px solid rgba(255,255,255,0.08); display:flex; gap:8px; justify-content:flex-end; }
+
+/* TIMELINE (workflow steps) */
+.wf-timeline { display:flex; align-items:center; padding:20px 24px; gap:0; }
+.wf-step { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; position:relative; }
+.wf-step-circle { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; position:relative; z-index:2; transition: var(--transition); }
+.wf-step-circle.done    { background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light)); box-shadow:0 0 14px rgba(76,175,80,0.45); border:2px solid rgba(76,175,80,0.5); }
+.wf-step-circle.current { background: linear-gradient(135deg, rgba(255,193,7,0.25), rgba(255,193,7,0.10)); border:2px solid var(--brand-gold-light); animation: pulseBorder 1.8s ease infinite; }
+.wf-step-circle.waiting { background:rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.18); opacity:0.55; }
+@keyframes pulseBorder { 0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,0.4)} 50%{box-shadow:0 0 0 7px rgba(255,193,7,0)} }
+.wf-step-label { font-size:11px; font-weight:700; text-align:center; white-space:nowrap; }
+.wf-step-label.done    { color: var(--brand-green-light); }
+.wf-step-label.current { color: var(--brand-gold-light); }
+.wf-step-label.waiting { color: var(--text-muted); }
+.wf-step-sub { font-size:10px; color: var(--text-muted); text-align:center; }
+.wf-connector { flex:1; height:2px; position:relative; margin: 0; margin-top:-22px; z-index:1; max-width:90px; }
+.wf-connector.done    { background: linear-gradient(90deg, var(--brand-green-light), var(--brand-green-light)); }
+.wf-connector.partial { background: linear-gradient(90deg, var(--brand-green-light), rgba(255,193,7,0.4)); }
+.wf-connector.waiting { background:rgba(255,255,255,0.12); }
+
+/* TAB BAR */
+.tab-bar { display:flex; gap:4px; padding:6px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.10); border-radius:12px; width:fit-content; }
+.tab-item { padding:7px 18px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; transition: var(--transition); color: var(--text-muted); }
+.tab-item.active { background: linear-gradient(135deg, var(--brand-green-dark), var(--brand-green-light)); color:#fff; box-shadow:0 3px 12px rgba(58,143,0,0.30); }
+.tab-item:not(.active):hover { background:rgba(255,255,255,0.08); color:#fff; }
+.tab-badge { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:rgba(255,193,7,0.25); color: var(--brand-gold-light); font-size:10px; font-weight:700; margin-left:4px; }
+.tab-item.active .tab-badge { background:rgba(255,255,255,0.25); color:#fff; }
+
+/* APPROVAL CARDS */
+.approval-cards { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+.approval-card { padding:14px 16px; display:grid; grid-template-columns: 36px 1fr auto; gap:12px; align-items:start; transition: var(--transition); }
+.approval-card:hover { background:rgba(255,255,255,0.06) !important; }
+.request-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.request-icon.leave { background:rgba(33,150,243,0.15); border:1px solid rgba(33,150,243,0.25); }
+.request-icon.payment { background:rgba(255,193,7,0.15); border:1px solid rgba(255,193,7,0.25); }
+.request-info { display:flex; flex-direction:column; gap:3px; }
+.request-title { font-size:13.5px; font-weight:700; color:#fff; }
+.request-meta { font-size:11.5px; color: var(--text-muted); display:flex; gap:10px; flex-wrap:wrap; margin-top:2px; }
+.request-meta span { display:flex; align-items:center; gap:3px; }
+.request-desc { font-size:12px; color: rgba(255,255,255,0.6); margin-top:3px; }
+.request-actions { display:flex; gap:6px; align-items:center; flex-shrink:0; padding-top:2px; }
+
+/* AUDIT LOG TIMELINE */
+.audit-timeline { display:flex; flex-direction:column; gap:0; }
+.audit-item { position:relative; padding:0 0 14px 26px; }
+.audit-item::before { content:''; position:absolute; left:7px; top:14px; bottom:0; width:2px; background: linear-gradient(180deg, rgba(76,175,80,0.4), transparent); }
+.audit-item:last-child::before { display:none; }
+.audit-dot { position:absolute; left:0; top:4px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; }
+.audit-dot.approve { background:rgba(76,175,80,0.25); border:1.5px solid var(--brand-green-light); }
+.audit-dot.reject  { background:rgba(188,71,73,0.25); border:1.5px solid var(--earthy-red); }
+.audit-dot.create  { background:rgba(255,193,7,0.20); border:1.5px solid var(--brand-gold-light); }
+.audit-time { font-size:10.5px; color: var(--text-muted); font-weight:600; }
+.audit-text { font-size:12px; color:#fff; font-weight:600; margin-top:1px; line-height:1.5; }
+
+/* LAYOUT */
+.content-grid { display:grid; grid-template-columns: 1fr 280px; gap:20px; align-items:start; }
+.content-grid .left-col { display:flex; flex-direction:column; gap:16px; }
+.content-grid .right-col { display:flex; flex-direction:column; gap:16px; position:sticky; top:80px; }
+
+/* MODAL SUMMARY ROW */
+.summary-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+.summary-row:last-child { border-bottom:none; }
+.summary-label { font-size:12px; color: var(--text-muted); font-weight:600; }
+.summary-value { font-size:13px; color:#fff; font-weight:700; }
+
+/* TOAST */
+.toast-stack { position:fixed; top:76px; right:18px; display:flex; flex-direction:column; gap:8px; z-index:999; }
+.toast { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; background:rgba(12,22,12,0.88); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.15); border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.35); width:300px; animation: toastIn 0.25s ease; }
+@keyframes toastIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
+.toast.success { border-left:3px solid var(--brand-green-light); }
+.toast.warning { border-left:3px solid var(--brand-gold-light); }
+.toast-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+.toast-title { font-size:13px; font-weight:700; color:#fff; }
+.toast-desc  { font-size:11.5px; color: var(--text-muted); margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-area">
+        <div class="logo-icon">🍵</div>
+        <div class="logo-text">
+          <h1>Passion Link ERP</h1>
+          <span>v2.5 · Chuỗi F&B</span>
+        </div>
+      </div>
+      <div class="context-chip">
+        <div class="dot"></div>
+        <span class="ctx-label">Chi nhánh Cần Thơ — CN001</span>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Tổng Quan</div>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">📊</span>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">🔔</span>
+        <span>Thông báo</span>
+        <span class="nav-badge">3</span>
+      </a>
+
+      <div class="nav-section-label">Workflow</div>
+      <a href="#" class="nav-item active">
+        <span class="nav-icon">⚙️</span>
+        <span>Workflow Duyệt</span>
+        <span class="nav-badge gold">5</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">📋</span>
+        <span>Đơn Của Tôi</span>
+      </a>
+
+      <div class="nav-section-label">HR</div>
+      <a href="mock-leave-request.html" class="nav-item">
+        <span class="nav-icon">🏖️</span>
+        <span>Nghỉ Phép</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">🎯</span>
+        <span>KPI Board</span>
+      </a>
+
+      <div class="nav-section-label">Tài Chính</div>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">💰</span>
+        <span>Đề Nghị TT</span>
+      </a>
+
+      <div class="nav-section-label">Hệ Thống</div>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚙️</span>
+        <span>Cài Đặt</span>
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">AT</div>
+        <div>
+          <div class="user-name">Admin Vua An Toàn</div>
+          <div class="user-role">Sếp Tổng · CN001</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <!-- HEADER -->
+    <header class="page-header">
+      <div class="breadcrumb">
+        <span>Passion Link ERP</span>
+        <span class="sep">/</span>
+        <span>Workflow</span>
+        <span class="sep">/</span>
+        <span class="current">Duyệt Đơn</span>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="header-chip">
+        <span style="font-size:10px;">📍</span>
+        <span>CN001 · Cần Thơ</span>
+      </div>
+      <div class="header-chip">
+        <span style="font-size:10px;">📅</span>
+        <span>22/04/2026</span>
+      </div>
+      <div class="header-chip">
+        <div class="chip-dot"></div>
+        <span>🟢 Sếp Tổng</span>
+      </div>
+      <div class="btn-icon" title="Thông báo">
+        🔔
+        <div class="notif-dot"></div>
+      </div>
+      <div class="header-avatar" title="Admin Vua An Toàn">AT</div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+      <!-- TITLE -->
+      <div style="margin-bottom:20px;">
+        <div class="page-title">⚙️ Workflow Duyệt Đơn</div>
+        <div class="page-subtitle">Đang chờ duyệt: 5 đơn &nbsp;·&nbsp; Hôm nay: 22/04/2026</div>
+      </div>
+
+      <!-- 4-STEP TIMELINE -->
+      <div class="glass-card" style="margin-bottom:20px; padding:0 12px 0;">
+        <div class="wf-timeline">
+          <div class="wf-step">
+            <div class="wf-step-circle done">✅</div>
+            <div class="wf-step-label done">① Tạo Đơn</div>
+            <div class="wf-step-sub">Xong</div>
+          </div>
+          <div class="wf-connector done" style="flex:1;height:2px;background:linear-gradient(90deg,#4CAF50,#4CAF50);margin-top:-28px;"></div>
+          <div class="wf-step">
+            <div class="wf-step-circle current">🔄</div>
+            <div class="wf-step-label current">② Trưởng Phòng</div>
+            <div class="wf-step-sub" style="color:var(--brand-gold-light);">Đang duyệt</div>
+          </div>
+          <div class="wf-connector partial" style="flex:1;height:2px;background:linear-gradient(90deg,#4CAF50,rgba(255,193,7,0.35));margin-top:-28px;"></div>
+          <div class="wf-step">
+            <div class="wf-step-circle waiting">⏳</div>
+            <div class="wf-step-label waiting">③ Kế Toán/Admin</div>
+            <div class="wf-step-sub">Chờ</div>
+          </div>
+          <div class="wf-connector waiting" style="flex:1;height:2px;background:rgba(255,255,255,0.12);margin-top:-28px;"></div>
+          <div class="wf-step">
+            <div class="wf-step-circle waiting">⏳</div>
+            <div class="wf-step-label waiting">④ Hoàn Thành</div>
+            <div class="wf-step-sub">Chờ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB BAR -->
+      <div style="margin-bottom:16px;">
+        <div class="tab-bar">
+          <div class="tab-item active">Chờ Tôi Duyệt <span class="tab-badge">5</span></div>
+          <div class="tab-item" onclick="this.parentNode.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Đã Duyệt</div>
+          <div class="tab-item" onclick="this.parentNode.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Tất Cả</div>
+        </div>
+      </div>
+
+      <!-- CONTENT GRID -->
+      <div class="content-grid">
+        <!-- LEFT: APPROVAL CARDS -->
+        <div class="left-col">
+          <div class="glass-card" style="padding:16px 14px;">
+            <div class="card-title">📥 Danh Sách Đơn Chờ Duyệt</div>
+            <div class="approval-cards">
+
+              <!-- Card 1 -->
+              <div class="glass-card approval-card" style="background:rgba(33,150,243,0.05); border-color:rgba(33,150,243,0.18);">
+                <div class="request-icon leave">🏖️</div>
+                <div class="request-info">
+                  <div class="request-title">Đơn Nghỉ Phép — Nguyễn Văn An</div>
+                  <div class="request-meta">
+                    <span>👤 ND015</span>
+                    <span>📅 23–25/04/2026</span>
+                    <span>📍 CN001</span>
+                  </div>
+                  <div class="request-desc">Nghỉ phép năm 3 ngày</div>
+                  <div style="margin-top:5px;"><span class="badge badge-pending">⏳ Chờ duyệt cấp 1</span></div>
+                </div>
+                <div class="request-actions">
+                  <button class="btn btn-primary btn-sm" onclick="openModal()">✅ Duyệt</button>
+                  <button class="btn btn-danger btn-sm">❌ Từ Chối</button>
+                  <button class="btn btn-outline btn-sm">👁 Xem</button>
+                </div>
+              </div>
+
+              <!-- Card 2 -->
+              <div class="glass-card approval-card" style="background:rgba(255,193,7,0.04); border-color:rgba(255,193,7,0.16);">
+                <div class="request-icon payment">💰</div>
+                <div class="request-info">
+                  <div class="request-title">Đề Nghị Thanh Toán — Trần Thị Bình</div>
+                  <div class="request-meta">
+                    <span>👤 ND016</span>
+                    <span>📅 22/04/2026</span>
+                    <span>📍 CN002</span>
+                  </div>
+                  <div class="request-desc">Mua nguyên liệu 4,500,000đ</div>
+                  <div style="margin-top:5px;"><span class="badge badge-pending">⏳ Chờ duyệt cấp 1</span></div>
+                </div>
+                <div class="request-actions">
+                  <button class="btn btn-primary btn-sm">✅ Duyệt</button>
+                  <button class="btn btn-danger btn-sm">❌ Từ Chối</button>
+                  <button class="btn btn-outline btn-sm">👁 Xem</button>
+                </div>
+              </div>
+
+              <!-- Card 3 -->
+              <div class="glass-card approval-card" style="background:rgba(33,150,243,0.05); border-color:rgba(33,150,243,0.18);">
+                <div class="request-icon leave">🏖️</div>
+                <div class="request-info">
+                  <div class="request-title">Đơn Nghỉ Phép — Phạm Minh Dũng</div>
+                  <div class="request-meta">
+                    <span>👤 ND018</span>
+                    <span>📅 24/04/2026</span>
+                    <span>📍 CN003</span>
+                  </div>
+                  <div class="request-desc">Nghỉ bệnh 1 ngày</div>
+                  <div style="margin-top:5px;"><span class="badge badge-pending">⏳ Chờ duyệt cấp 1</span></div>
+                </div>
+                <div class="request-actions">
+                  <button class="btn btn-primary btn-sm">✅ Duyệt</button>
+                  <button class="btn btn-danger btn-sm">❌ Từ Chối</button>
+                  <button class="btn btn-outline btn-sm">👁 Xem</button>
+                </div>
+              </div>
+
+              <!-- Card 4 -->
+              <div class="glass-card approval-card" style="background:rgba(255,152,0,0.05); border-color:rgba(255,152,0,0.18);">
+                <div class="request-icon payment">💰</div>
+                <div class="request-info">
+                  <div class="request-title">Đề Nghị Thanh Toán — Lý Thị Nhi</div>
+                  <div class="request-meta">
+                    <span>👤 ND025</span>
+                    <span>📅 21/04/2026</span>
+                    <span>📍 CN002</span>
+                  </div>
+                  <div class="request-desc">Thanh toán điện nước 1,200,000đ</div>
+                  <div style="margin-top:5px;"><span class="badge badge-pending2">🔶 Chờ duyệt cấp 2</span></div>
+                </div>
+                <div class="request-actions">
+                  <button class="btn btn-primary btn-sm">✅ Duyệt</button>
+                  <button class="btn btn-danger btn-sm">❌ Từ Chối</button>
+                  <button class="btn btn-outline btn-sm">👁 Xem</button>
+                </div>
+              </div>
+
+              <!-- Card 5 -->
+              <div class="glass-card approval-card" style="background:rgba(33,150,243,0.05); border-color:rgba(33,150,243,0.18);">
+                <div class="request-icon leave">🏖️</div>
+                <div class="request-info">
+                  <div class="request-title">Đơn Nghỉ Phép — Đinh Xuân Minh</div>
+                  <div class="request-meta">
+                    <span>👤 ND024</span>
+                    <span>📅 25–26/04/2026</span>
+                    <span>📍 CN004</span>
+                  </div>
+                  <div class="request-desc">Nghỉ phép năm 2 ngày</div>
+                  <div style="margin-top:5px;"><span class="badge badge-pending">⏳ Chờ duyệt cấp 1</span></div>
+                </div>
+                <div class="request-actions">
+                  <button class="btn btn-primary btn-sm">✅ Duyệt</button>
+                  <button class="btn btn-danger btn-sm">❌ Từ Chối</button>
+                  <button class="btn btn-outline btn-sm">👁 Xem</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: AUDIT LOG -->
+        <div class="right-col">
+          <div class="glass-card" style="padding:18px 16px;">
+            <div class="card-title">📜 Nhật Ký Hoạt Động</div>
+            <div class="audit-timeline">
+              <div class="audit-item">
+                <div class="audit-dot approve">✓</div>
+                <div class="audit-time">14:28 hôm nay</div>
+                <div class="audit-text">Admin AT duyệt đơn nghỉ phép ND020</div>
+              </div>
+              <div class="audit-item">
+                <div class="audit-dot reject">✕</div>
+                <div class="audit-time">13:55 hôm nay</div>
+                <div class="audit-text">Trưởng phòng ND017 từ chối đề nghị TT ND021</div>
+                <div class="audit-time" style="margin-top:2px; font-style:italic;">Lý do: chứng từ thiếu</div>
+              </div>
+              <div class="audit-item">
+                <div class="audit-dot create">+</div>
+                <div class="audit-time">11:20 hôm nay</div>
+                <div class="audit-text">ND027 tạo đơn nghỉ phép mới</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card" style="padding:18px 16px;">
+            <div class="card-title">📊 Thống Kê Hôm Nay</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(76,175,80,0.10); border:1px solid rgba(76,175,80,0.20); border-radius:9px;">
+                <span style="font-size:12.5px; color:var(--text-muted);">Đã duyệt</span>
+                <span style="font-size:18px; font-weight:700; color:#81c784;">3</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,193,7,0.10); border:1px solid rgba(255,193,7,0.20); border-radius:9px;">
+                <span style="font-size:12.5px; color:var(--text-muted);">Đang chờ</span>
+                <span style="font-size:18px; font-weight:700; color:var(--brand-gold-light);">5</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(188,71,73,0.10); border:1px solid rgba(188,71,73,0.20); border-radius:9px;">
+                <span style="font-size:12.5px; color:var(--text-muted);">Từ chối</span>
+                <span style="font-size:18px; font-weight:700; color:#e57373;">1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM APPROVE -->
+<div class="modal-overlay" id="approveModal" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modalBox" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">✅ Xác Nhận Duyệt Đơn</div>
+      <div class="modal-close" onclick="closeModal()">✕</div>
+    </div>
+    <div class="modal-body">
+      <div style="padding:12px 14px; background:rgba(33,150,243,0.08); border:1px solid rgba(33,150,243,0.20); border-radius:10px; margin-bottom:16px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">Thông Tin Đơn</div>
+        <div class="summary-row">
+          <span class="summary-label">Loại đơn</span>
+          <span class="summary-value">🏖️ Nghỉ phép năm</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Nhân viên</span>
+          <span class="summary-value">Nguyễn Văn An (ND015)</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Thời gian nghỉ</span>
+          <span class="summary-value">23/04 – 25/04/2026 · 3 ngày</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Chi nhánh</span>
+          <span class="summary-value">CN001 · Cần Thơ</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Lý do</span>
+          <span class="summary-value">Nghỉ phép năm theo kế hoạch</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ghi chú (tuỳ chọn)</label>
+        <textarea class="form-control" placeholder="Nhập ghi chú cho nhân viên..." rows="3"></textarea>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:rgba(76,175,80,0.08); border:1px solid rgba(76,175,80,0.18); border-radius:9px; font-size:12.5px; color:rgba(255,255,255,0.7);">
+        <span>ℹ️</span>
+        <span>Sau khi duyệt, đơn sẽ chuyển sang bước xác nhận của Kế Toán/Admin.</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Huỷ</button>
+      <button class="btn btn-primary" onclick="confirmApprove()">✅ Duyệt Đơn</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+function openModal() {
+  document.getElementById('approveModal').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('approveModal').style.display = 'none';
+}
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('approveModal')) {
+    closeModal();
+  }
+}
+function confirmApprove() {
+  closeModal();
+  showToast('success', '✅ Đã duyệt đơn', 'Đơn nghỉ phép ND015 đã được duyệt thành công. Chuyển sang Kế Toán.');
+}
+function showToast(type, title, desc) {
+  const stack = document.getElementById('toastStack');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = `
+    <div class="toast-icon">${type === 'success' ? '✅' : '⚠️'}</div>
+    <div>
+      <div class="toast-title">${title}</div>
+      <div class="toast-desc">${desc}</div>
+    </div>
+  `;
+  stack.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(20px)'; toast.style.transition='all 0.3s'; setTimeout(()=>toast.remove(), 300); }, 3500);
+}
+// Tab switching
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

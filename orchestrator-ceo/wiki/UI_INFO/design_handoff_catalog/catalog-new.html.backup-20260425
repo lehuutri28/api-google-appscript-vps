@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog — Wecha Cổ Kính Hiện Đại</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(15, 35, 25, 0.82), rgba(20, 45, 32, 0.78)),
+        url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover fixed no-repeat;
+      color: rgba(255,255,255,0.92);
+    }
+    .page { max-width: 960px; margin: 0 auto; padding: 28px 40px 120px; }
+
+    /* Breadcrumb */
+    .breadcrumb { font-size: 0.82rem; color: rgba(255,255,255,0.5); margin-bottom: 20px; }
+    .breadcrumb a { color: #c89838; text-decoration: none; cursor: pointer; }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    /* Page title */
+    .page-title { font-size: 1.4rem; font-weight: 800; color: #fff; margin-bottom: 28px; }
+
+    /* Step indicator */
+    .steps { display: flex; align-items: center; margin-bottom: 36px; gap: 0; }
+    .step-item { display: flex; align-items: center; flex: 1; }
+    .step-bubble {
+      width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+      transition: all .3s;
+    }
+    .step-bubble.active { background: #c89838; color: #fff; box-shadow: 0 0 16px rgba(200,152,56,0.45); }
+    .step-bubble.done { background: #22c55e; color: #fff; }
+    .step-bubble.pending { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.35); border: 1.5px solid rgba(255,255,255,0.12); }
+    .step-label {
+      font-size: 0.75rem; font-weight: 600; margin-left: 10px; white-space: nowrap;
+      transition: color .3s;
+    }
+    .step-label.active { color: #c89838; }
+    .step-label.pending { color: rgba(255,255,255,0.35); }
+    .step-line { flex: 1; height: 1px; background: rgba(107,142,78,0.2); margin: 0 12px; }
+
+    /* Section card */
+    .section {
+      background: rgba(20, 30, 25, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(107, 142, 78, 0.25);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em;
+      color: #c89838; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: rgba(200,152,56,0.2); }
+
+    /* Group card grid */
+    .group-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .group-card {
+      background: rgba(10,20,15,0.45); border: 1.5px solid rgba(107,142,78,0.2);
+      border-radius: 14px; padding: 20px 16px; text-align: center;
+      cursor: pointer; transition: all .22s ease; user-select: none;
+    }
+    .group-card:hover {
+      border-color: rgba(200,152,56,0.45);
+      background: rgba(200,152,56,0.07);
+      transform: translateY(-2px);
+    }
+    .group-card.selected {
+      border-color: #c89838;
+      background: rgba(200,152,56,0.14);
+      box-shadow: 0 0 20px rgba(200,152,56,0.25);
+    }
+    .group-card-icon { font-size: 2.2rem; margin-bottom: 10px; line-height: 1; }
+    .group-card-name { font-size: 0.82rem; font-weight: 700; color: #fff; margin-bottom: 5px; }
+    .group-card-desc { font-size: 0.7rem; color: rgba(255,255,255,0.5); line-height: 1.4; }
+    .group-card.selected .group-card-name { color: #c89838; }
+    .selected-mark {
+      display: none; position: absolute; top: 10px; right: 10px;
+      background: #c89838; border-radius: 50%; width: 20px; height: 20px;
+      align-items: center; justify-content: center; font-size: 0.7rem; color: #fff; font-weight: 700;
+    }
+    .group-card { position: relative; }
+    .group-card.selected .selected-mark { display: flex; }
+
+    /* Preview steps (mờ) */
+    .preview-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; opacity: .35; pointer-events: none; }
+    .preview-card {
+      background: rgba(10,20,15,0.35); border: 1px solid rgba(107,142,78,0.15);
+      border-radius: 12px; padding: 20px; min-height: 120px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preview-label { font-size: 0.78rem; color: rgba(255,255,255,0.45); text-align: center; }
+
+    /* Form elements (step 2 preview) */
+    input, select, textarea {
+      background: rgba(10,20,15,0.5); border: 1px solid rgba(107,142,78,0.25);
+      border-radius: 8px; padding: 9px 13px; color: rgba(255,255,255,0.9);
+      font-family: inherit; font-size: 0.88rem; outline: none; width: 100%;
+    }
+    label { font-size: 0.7rem; font-weight: 600; color: rgba(255,255,255,0.5); letter-spacing: 0.04em; display: block; margin-bottom: 5px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* Bottom action bar */
+    .action-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(10,22,16,0.94); backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(107,142,78,0.2);
+      padding: 14px 40px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .action-bar-left { display: flex; gap: 10px; }
+    .action-bar-right { display: flex; gap: 10px; align-items: center; }
+    .footer-brand { font-size: 0.7rem; color: rgba(255,255,255,0.3); position: absolute; left: 50%; transform: translateX(-50%); }
+
+    .btn { border-radius: 9px; padding: 10px 22px; font-size: 0.85rem; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .2s; border: none; }
+    .btn-cancel { background: transparent; color: #ef4444; border: 1.5px solid rgba(239,68,68,0.5); }
+    .btn-cancel:hover { background: rgba(239,68,68,0.08); }
+    .btn-draft { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); border: 1.5px solid rgba(255,255,255,0.12); }
+    .btn-draft:hover { background: rgba(255,255,255,0.12); }
+    .btn-next { background: linear-gradient(135deg, #c89838, #a87828); color: #fff; }
+    .btn-next:hover { opacity: .85; }
+    .btn-next:disabled { background: rgba(107,142,78,0.18); color: rgba(255,255,255,0.3); cursor: not-allowed; opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb">
+    <a onclick="history.back()">← Quay lại</a> · Thêm hàng hoá vào Catalog
+  </div>
+  <div class="page-title">Thêm hàng hoá mới</div>
+
+  <!-- STEP INDICATOR -->
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-bubble active" id="bubble-1">1</div>
+      <span class="step-label active">Chọn nhóm</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-bubble pending" id="bubble-2">2</div>
+      <span class="step-label pending">Thông tin</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-bubble pending" id="bubble-3">3</div>
+      <span class="step-label pending">Vòng đời</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-bubble pending" id="bubble-4">4</div>
+      <span class="step-label pending">NCC + Kho</span>
+    </div>
+  </div>
+
+  <!-- STEP 1: CHỌN NHÓM (visible) -->
+  <div id="step-1">
+    <div class="section">
+      <div class="section-title">BƯỚC 1 — CHỌN NHÓM HÀNG HOÁ</div>
+      <div class="group-grid">
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🍃</div>
+          <div class="group-card-name">NVL SX</div>
+          <div class="group-card-desc">Nguyên liệu để nhà máy sản xuất, không bán trực tiếp</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🛒</div>
+          <div class="group-card-name">HÀNG VAT SX</div>
+          <div class="group-card-desc">Hàng có VAT dùng trong quy trình sản xuất</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🏪</div>
+          <div class="group-card-name">HÀNG VAT TM</div>
+          <div class="group-card-desc">Hàng thương mại có VAT, bán trực tiếp cho khách</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">⚙️</div>
+          <div class="group-card-name">MÁY SX</div>
+          <div class="group-card-desc">Máy móc thiết bị phục vụ sản xuất, không bán</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🏭</div>
+          <div class="group-card-name">MÁY TM</div>
+          <div class="group-card-desc">Máy móc thiết bị bán ra thị trường thương mại</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🔧</div>
+          <div class="group-card-name">DỤNG CỤ</div>
+          <div class="group-card-desc">Dụng cụ pha chế, phụ kiện SX và thương mại</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">📦</div>
+          <div class="group-card-name">BAO BÌ</div>
+          <div class="group-card-desc">Hộp, cốc, túi, tem nhãn dùng trong đóng gói</div>
+        </div>
+
+        <div class="group-card" onclick="selectGroup(this)">
+          <div class="selected-mark">✓</div>
+          <div class="group-card-icon">🎓</div>
+          <div class="group-card-name">KHOÁ HỌC</div>
+          <div class="group-card-desc">Khoá đào tạo pha chế, học viên, lịch học</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PREVIEW CÁC BƯỚC TIẾP THEO (mờ) -->
+    <div style="margin-bottom:8px; font-size:0.75rem; color:rgba(255,255,255,0.3); padding-left:4px;">
+      Các bước tiếp theo (sẽ mở khoá sau khi chọn nhóm)
+    </div>
+    <div class="preview-steps">
+      <div class="preview-card">
+        <div class="preview-label">
+          <div style="font-size:1.5rem;margin-bottom:8px;">📝</div>
+          Bước 2 · Thông tin<br>
+          <span style="font-size:.68rem;">Mã SKU, tên, đơn vị, giá...</span>
+        </div>
+      </div>
+      <div class="preview-card">
+        <div class="preview-label">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🔄</div>
+          Bước 3 · Vòng đời<br>
+          <span style="font-size:.68rem;">Bán / SX / Dạy / Mua + ngày hiệu lực</span>
+        </div>
+      </div>
+      <div class="preview-card">
+        <div class="preview-label">
+          <div style="font-size:1.5rem;margin-bottom:8px;">🤝</div>
+          Bước 4 · NCC + Kho<br>
+          <span style="font-size:.68rem;">Gán nhà cung cấp, kho được phép nhập</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: hidden demo -->
+  <div id="step-2" style="display:none;">
+    <div class="section">
+      <div class="section-title">BƯỚC 2 — THÔNG TIN CƠ BẢN</div>
+      <div class="form-grid-2" style="gap:16px;">
+        <div>
+          <label>MÃ SKU (tự sinh hoặc nhập)</label>
+          <input type="text" placeholder="Vd: OLONG-001">
+        </div>
+        <div>
+          <label>TÊN HÀNG HOÁ</label>
+          <input type="text" placeholder="Tên đầy đủ...">
+        </div>
+        <div>
+          <label>ĐƠN VỊ TÍNH</label>
+          <input type="text" placeholder="kg / lít / cái / set...">
+        </div>
+        <div>
+          <label>ĐƠN GIÁ MUA (đồng)</label>
+          <input type="number" placeholder="0">
+        </div>
+        <div>
+          <label>HẠN SỬ DỤNG</label>
+          <input type="text" placeholder="Vd: 24 tháng">
+        </div>
+        <div>
+          <label>NGÀY HIỆU LỰC</label>
+          <input type="date" value="2026-04-25">
+        </div>
+        <div style="grid-column:1/-1;">
+          <label>MÔ TẢ NGẮN</label>
+          <textarea placeholder="Nhập mô tả..." style="min-height:70px;"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ACTION BAR -->
+<div class="action-bar">
+  <div class="action-bar-left">
+    <button class="btn btn-cancel" onclick="window.open('catalog-list.html','_self')">Huỷ</button>
+    <button class="btn btn-draft">Lưu nháp</button>
+  </div>
+  <div class="footer-brand">Wecha ERP · Cổ Kính Hiện Đại Design · Mockup 25/04/2026</div>
+  <div class="action-bar-right">
+    <span id="step-indicator" style="font-size:.78rem; color:rgba(255,255,255,0.45);">Bước 1 / 4</span>
+    <button class="btn btn-next" id="btn-next" disabled onclick="nextStep()">Tiếp theo →</button>
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+  let selectedGroup = null;
+
+  function selectGroup(card) {
+    document.querySelectorAll('.group-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedGroup = card.querySelector('.group-card-name').textContent;
+    document.getElementById('btn-next').disabled = false;
+  }
+
+  function nextStep() {
+    if (currentStep === 1 && !selectedGroup) return;
+
+    document.getElementById('step-' + currentStep).style.display = 'none';
+
+    currentStep++;
+    if (currentStep > 4) currentStep = 4;
+
+    const nextEl = document.getElementById('step-' + currentStep);
+    if (nextEl) nextEl.style.display = 'block';
+
+    // Update step bubbles
+    for (let i = 1; i <= 4; i++) {
+      const b = document.getElementById('bubble-' + i);
+      if (i < currentStep) {
+        b.className = 'step-bubble done';
+        b.textContent = '✓';
+      } else if (i === currentStep) {
+        b.className = 'step-bubble active';
+        b.textContent = i;
+      } else {
+        b.className = 'step-bubble pending';
+        b.textContent = i;
+      }
+    }
+
+    document.querySelectorAll('.step-label').forEach((l, idx) => {
+      const i = idx + 1;
+      l.className = 'step-label ' + (i === currentStep ? 'active' : 'pending');
+    });
+
+    document.getElementById('step-indicator').textContent = 'Bước ' + currentStep + ' / 4';
+
+    if (currentStep >= 4) {
+      document.getElementById('btn-next').textContent = 'Hoàn tất ✓';
+      document.getElementById('btn-next').disabled = false;
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

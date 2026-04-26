@@ -1,0 +1,100 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # Nginx access logs
+  - job_name: nginx_access
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          __path__: /var/log/nginx/access.log
+
+  # Nginx error logs
+  - job_name: nginx_error
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          log_type: error
+          __path__: /var/log/nginx/error.log
+
+  # PM2 pos-api stdout logs
+  - job_name: pos_api
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: pos-api
+          app: pos-api
+          __path__: /pm2-logs/pos-api-out.log
+
+  # PM2 pos-web stdout logs
+  - job_name: pos_web
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: pos-web
+          app: pos-web
+          __path__: /pm2-logs/pos-web-out.log
+
+  # Backup script logs
+  - job_name: backup
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: backup
+          __path__: /var/log/pos-backup.log
+
+  # System auth log (SSH logins)
+  - job_name: auth
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: auth
+          __path__: /var/log/auth.log
+
+  # PM2 pos-api error logs (NEW — Sprint 4)
+  - job_name: pos_api_err
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: pos-api
+          app: pos-api
+          log_type: error
+          __path__: /pm2-logs/pos-api-error.log
+
+  # PM2 pos-web error logs (NEW — Sprint 4)
+  - job_name: pos_web_err
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: pos-web
+          app: pos-web
+          log_type: error
+          __path__: /pm2-logs/pos-web-error.log
+
+  # PostgreSQL host logs (NEW — Sprint 4)
+  # Mount: /var/log:/var/log:ro already present in docker-compose.yml
+  - job_name: postgres_host
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: postgres
+          app: postgres-14
+          __path__: /var/log/postgresql/postgresql-14-main.log

@@ -1,0 +1,13 @@
+{
+  "name": "c8-qa-visual-regression",
+  "version": "1.0.0",
+  "description": "Visual regression testing for ERP Wecha",
+  "scripts": {
+    "test:visual": "playwright test --config=playwright.config.ts",
+    "test:update": "playwright test --config=playwright.config.ts --update-snapshots",
+    "test:compare": "bash compare.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0"
+  }
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tạo lệnh SX · V3</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;padding:0;background:#f0eee9;font-family:'Inter',sans-serif}.pos-ab{border-radius:14px;overflow:hidden}</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="v3-common.jsx"></script>
+<script type="text/babel" src="v3-mo-wizard.jsx"></script>
+<script type="text/babel">
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="wiz" title="Tạo lệnh SX — Wizard 4 bước" subtitle="Modal wizard: Chọn SP → Số lượng & BOM → Line/Tổ/Thời gian → Xác nhận">
+          <DCArtboard id="wiz-1440" label="Desktop 1440×960" width={1440} height={960}>
+            <div className="pos-ab" style={{width:'100%', height:'100%'}}><V3MoWizard /></div>
+          </DCArtboard>
+        </DCSection>
+        <DCPostIt x={40} y={40} width={320}>
+          <div style={{fontWeight:700, marginBottom:6}}>Đang xem: Bước 2 — BOM auto-calc</div>
+          <div style={{fontSize:11, lineHeight:1.55}}>
+            Click nút "Tiếp theo →" để chuyển bước, "← Quay lại" để lùi.<br/><br/>
+            <b>Bước 1:</b> Chọn sản phẩm từ 8 SP với filter theo loại (Syrup, Trà ướp, Bột, Đóng gói, R&D).<br/>
+            <b>Bước 2:</b> Nhập số lượng → BOM TỰ ĐỘNG scale theo mẻ chuẩn, kiểm tra tồn kho từng NVL, báo thiếu ngay, gắn nút "Đặt MRP" cho NVL hết.<br/>
+            <b>Bước 3:</b> Gantt chọn line + tổ + khung giờ (placeholder).<br/>
+            <b>Bước 4:</b> Xác nhận tổng + in phiếu lệnh.<br/><br/>
+            Panel phải luôn hiện <b>tóm tắt live</b>: SP, số lượng, giá thành breakdown (NVL/NC/Khấu hao), check kho NVL + line + tổ + thời gian, check công bố chất lượng + HSD.
+          </div>
+        </DCPostIt>
+      </DesignCanvas>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

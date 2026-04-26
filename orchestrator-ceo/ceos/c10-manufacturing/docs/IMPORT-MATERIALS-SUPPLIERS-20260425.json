@@ -1,0 +1,1478 @@
+{
+  "meta": {
+    "source": "list_material_and_supplier_safeking_production.xlsx",
+    "imported_at": "2026-04-25",
+    "total_materials": 156,
+    "total_suppliers": 41,
+    "categories": {
+      "FLOUR": 16,
+      "SUGAR": 2,
+      "TEA": 36,
+      "COLOR": 2,
+      "FLAVOR": 40,
+      "GRAIN": 2,
+      "ADDITIVE": 26,
+      "FLOWER": 4,
+      "LEAVEN": 2,
+      "OTHER": 20,
+      "COFFEE": 6
+    }
+  },
+  "suppliers": [
+    {
+      "code": "NCC-001",
+      "name": "Công ty TNHH TM-DV Toàn Ký",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-002",
+      "name": "Công ty TNHH Chè Hoài Trung",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-003",
+      "name": "Công ty TNHH Trà Phú Sỹ",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-004",
+      "name": "Công ty Trà Tplus",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-005",
+      "name": "Thủy DP",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-006",
+      "name": "Công ty TNHH Thương Mại Vạn Huy",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-007",
+      "name": "Công ty TNHH quốc tế MQ",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-008",
+      "name": "Công ty TNHH thương mại dịch vụ Luân Thành",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-009",
+      "name": "Công ty TNHH Hướng Đi",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-010",
+      "name": "Công ty TNHH Sam Việt Nam",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-011",
+      "name": "Công ty Bột Vạn Tường",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-012",
+      "name": "Công ty TNHH Phổ Bình",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-013",
+      "name": "Công ty TNHH Logistics Minh Việt",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-014",
+      "name": "Công ty cổ phần thương mại Lê Hương",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-015",
+      "name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-016",
+      "name": "Công ty TNHH TM & XNK Võ Hoàng Huy",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-017",
+      "name": "Công ty cổ phần hàng tiều dùng Biên Hòa",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-018",
+      "name": "Nhập nước ngoài",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-019",
+      "name": "Công ty TNHH Quốc Tế Chấn Vũ",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-020",
+      "name": "Shop BÁNH YÊU Nguyên liệu dụng cụ làm bánh",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-021",
+      "name": "Công ty Minh Mỹ Phát",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-022",
+      "name": "Công ty Trà Anh Hậu",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-023",
+      "name": "Công ty cổ phần Thực Phẩm Sao Khuê",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-024",
+      "name": "Công ty cổ phần APIS",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-025",
+      "name": "Công ty TNHH 2YOU",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-026",
+      "name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-027",
+      "name": "Chú Quang Hà Giang",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-028",
+      "name": "Công ty Trà DOTEA",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-029",
+      "name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-030",
+      "name": "Công ty TNHH Hóa Chất Đại Cát Tường",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-031",
+      "name": "Công ty cổ phần Quốc Tế Nhật Việt Anh",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-032",
+      "name": "Công ty TNHH Công Nghệ Sinh Học Boxin Việt Nam",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-033",
+      "name": "Công ty TNHH Đức Quý",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-034",
+      "name": "Công ty cổ phần phát triển khoa học công nghệ mỹ úc",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-035",
+      "name": "Công ty TNHH Thương mại Dịch vụ Thuận Nhất Huy",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-036",
+      "name": "Công ty TNHH DELAS",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-037",
+      "name": "Công ty TNHH Song Phương Hải",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-038",
+      "name": "Công ty TNHH TAS VIỆT",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-039",
+      "name": "Công ty Cổ Phần Nguyên Liệu Thực Phẩm Á Châu Sài Gòn (AFI)",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-040",
+      "name": "Công ty TNHH KITAL VIỆT NAM",
+      "zone": "factory"
+    },
+    {
+      "code": "NCC-041",
+      "name": "HỘ KINH DOANH HƯƠNG LÂM",
+      "zone": "factory"
+    }
+  ],
+  "materials": [
+    {
+      "sku": "NL-FLR-001",
+      "name": "Nguyên liệu thực phẩm: Bột kem không sữa - Non Dairy Creamer FES 70",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-001",
+      "supplier_name": "Công ty TNHH TM-DV Toàn Ký"
+    },
+    {
+      "sku": "NL-SGR-001",
+      "name": "Nguyên liệu thực phẩm - High Fructose Corn Syrup 55%",
+      "category": "SUGAR",
+      "unit": "L",
+      "supplier_code": "NCC-001",
+      "supplier_name": "Công ty TNHH TM-DV Toàn Ký"
+    },
+    {
+      "sku": "NL-TEA-001",
+      "name": "Chè đen OPA",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-002",
+      "supplier_name": "Công ty TNHH Chè Hoài Trung"
+    },
+    {
+      "sku": "NL-TEA-002",
+      "name": "Trà BOP",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-003",
+      "name": "Olong nướng 120",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-004",
+      "name": "Olong nướng 160",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-005",
+      "name": "Trà OPA (bá tước)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-006",
+      "name": "Trà xanh hoa nhài",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-004",
+      "supplier_name": "Công ty Trà Tplus"
+    },
+    {
+      "sku": "NL-TEA-007",
+      "name": "Olong tấm rang",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-SGR-002",
+      "name": "Đường mật mía",
+      "category": "SUGAR",
+      "unit": "kg",
+      "supplier_code": "NCC-005",
+      "supplier_name": "Thủy DP"
+    },
+    {
+      "sku": "NL-CLR-001",
+      "name": "Màu caramel",
+      "category": "COLOR",
+      "unit": "kg",
+      "supplier_code": "NCC-006",
+      "supplier_name": "Công ty TNHH Thương Mại Vạn Huy"
+    },
+    {
+      "sku": "NL-FLV-001",
+      "name": "Hương caramel (MQ-G507)",
+      "category": "FLAVOR",
+      "unit": "L",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-TEA-008",
+      "name": "Trà lài",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-009",
+      "name": "Olong cám",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-GRN-001",
+      "name": "Gạo lức",
+      "category": "GRAIN",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLR-002",
+      "name": "Bột cacao favorich GP390",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-008",
+      "supplier_name": "Công ty TNHH thương mại dịch vụ Luân Thành"
+    },
+    {
+      "sku": "NL-ADD-001",
+      "name": "Nguyên liệu thực phẩm -Malto dextrin DE 15-20 (QUINHUANG)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-002",
+      "name": "Phụ gia thực phẩm Xanthan Gum HV (DEO)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-002",
+      "name": "Nguyên liệu thực phẩm: Bột phomat 28020 (Cheddar Cheese Powder Hi flavour)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-010",
+      "supplier_name": "Công ty TNHH Sam Việt Nam"
+    },
+    {
+      "sku": "NL-FLR-003",
+      "name": "Bột sữa chua 28318 (Yoghurt Powder European Style)",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-010",
+      "supplier_name": "Công ty TNHH Sam Việt Nam"
+    },
+    {
+      "sku": "NL-FLR-004",
+      "name": "Bột năng",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-011",
+      "supplier_name": "Công ty Bột Vạn Tường"
+    },
+    {
+      "sku": "NL-ADD-003",
+      "name": "Tinh bột biến tính Clearam CH20 20 (ROQ)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-004",
+      "name": "Ehelastic15 (Tinh bột mì)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-012",
+      "supplier_name": "Công ty TNHH Phổ Bình"
+    },
+    {
+      "sku": "NL-ADD-005",
+      "name": "Phụ gia thực phẩm Texim I2.0 (CTP)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-006",
+      "name": "Sweet whey",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-013",
+      "supplier_name": "Công ty TNHH Logistics Minh Việt"
+    },
+    {
+      "sku": "NL-FLV-003",
+      "name": "Dong Gua Cha Flavor T 3432 S",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-ADD-007",
+      "name": "Phụ gia thực phẩm Citric acid anhydrous (JIA)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-008",
+      "name": "Phụ gia thực phẩm Ultravita S (SDB)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-009",
+      "name": "Phụ gia thực phẩm Sodium Benzoate Regular (CTP)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLW-001",
+      "name": "Hoa đậu biếc khô",
+      "category": "FLOWER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-FLV-004",
+      "name": "Capsopearl Peach Flavor",
+      "category": "FLAVOR",
+      "unit": "L",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-FLV-005",
+      "name": "Hương đào A1113",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-006",
+      "name": "Hương sữa A1182932 - Fresh Milk Flavor A1182832 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLR-005",
+      "name": "Đường bột làm bánh Biên Hòa 1kg",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-017",
+      "supplier_name": "Công ty cổ phần hàng tiều dùng Biên Hòa"
+    },
+    {
+      "sku": "NL-FLW-002",
+      "name": "Hoa atiso khô",
+      "category": "FLOWER",
+      "unit": "kg",
+      "supplier_code": "NCC-018",
+      "supplier_name": "Nhập nước ngoài"
+    },
+    {
+      "sku": "NL-FLW-003",
+      "name": "Hoa nụ cúc",
+      "category": "FLOWER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-ADD-010",
+      "name": "Chất ổn định VIDOGLACE IC J13",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-010",
+      "supplier_name": "Công ty TNHH Sam Việt Nam"
+    },
+    {
+      "sku": "NL-GRN-002",
+      "name": "lúa mạch nguyên chất",
+      "category": "GRAIN",
+      "unit": "kg",
+      "supplier_code": "NCC-018",
+      "supplier_name": "Nhập nước ngoài"
+    },
+    {
+      "sku": "NL-TEA-010",
+      "name": "Trà CH1",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-ADD-011",
+      "name": "Phụ gia thực màu thực phẩm tartrazine Special (ROH)",
+      "category": "ADDITIVE",
+      "unit": "L",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-012",
+      "name": "Phụ gia thực phẩm Tricalcium phosphate (LIAN)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-007",
+      "name": "Earl Grey Flavour",
+      "category": "FLAVOR",
+      "unit": "L",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-FLV-008",
+      "name": "Orchid Flavour",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-FLV-009",
+      "name": "Jasmin Flavour (186002)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-FLW-004",
+      "name": "Hoa hồng",
+      "category": "FLOWER",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLV-010",
+      "name": "Rose Flavour (FL-65892)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-LVN-001",
+      "name": "Muối nở Banking Soda",
+      "category": "LEAVEN",
+      "unit": "kg",
+      "supplier_code": "NCC-020",
+      "supplier_name": "Shop BÁNH YÊU Nguyên liệu dụng cụ làm bánh"
+    },
+    {
+      "sku": "NL-FLR-006",
+      "name": "Bột Nổi Tartar Cream Of - (HLG)",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-020",
+      "supplier_name": "Shop BÁNH YÊU Nguyên liệu dụng cụ làm bánh"
+    },
+    {
+      "sku": "NL-FLR-007",
+      "name": "Bột bánh trứng MMP Nguyên Vị - (gói)",
+      "category": "FLOUR",
+      "unit": "cái",
+      "supplier_code": "NCC-021",
+      "supplier_name": "Công ty Minh Mỹ Phát"
+    },
+    {
+      "sku": "NL-TEA-011",
+      "name": "Trà CTC PS",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-OTH-001",
+      "name": "Quế hoa",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-012",
+      "name": "Olong xuân xanh",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-022",
+      "supplier_name": "Công ty Trà Anh Hậu"
+    },
+    {
+      "sku": "NL-FLR-008",
+      "name": "Bột khoai lang tím nguyên chất",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-023",
+      "supplier_name": "Công ty cổ phần Thực Phẩm Sao Khuê"
+    },
+    {
+      "sku": "NL-FLR-009",
+      "name": "Bột whipping Cream (CIEL)",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-024",
+      "supplier_name": "Công ty cổ phần APIS"
+    },
+    {
+      "sku": "NL-TEA-013",
+      "name": "Trà OP (bá tước)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-014",
+      "name": "Trà OP97 (lớn)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-025",
+      "supplier_name": "Công ty TNHH 2YOU"
+    },
+    {
+      "sku": "NL-FLR-010",
+      "name": "CULI SC18 mộc (bột)",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-COF-001",
+      "name": "Arabica Mộc (Núi min)",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-ADD-013",
+      "name": "Phụ gia thực phẩm Sunset yellow color (DYN)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-011",
+      "name": "Brown Rice Flavor T 8913 S",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-OTH-002",
+      "name": "Shan tuyết cổ thụ",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-027",
+      "supplier_name": "Chú Quang Hà Giang"
+    },
+    {
+      "sku": "NL-TEA-015",
+      "name": "Trà đen Pekoe",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-028",
+      "supplier_name": "Công ty Trà DOTEA"
+    },
+    {
+      "sku": "NL-OTH-003",
+      "name": "Kiều mạch",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-018",
+      "supplier_name": "Nhập nước ngoài"
+    },
+    {
+      "sku": "NL-TEA-016",
+      "name": "Trà CH3",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-017",
+      "name": "Bột trà xanh matcha Taiwan",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-029",
+      "supplier_name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận"
+    },
+    {
+      "sku": "NL-TEA-018",
+      "name": "Uji matcha",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-029",
+      "supplier_name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận"
+    },
+    {
+      "sku": "NL-OTH-004",
+      "name": "Xanh lài HQ",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-OTH-005",
+      "name": "Cỏ ngọt",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLR-011",
+      "name": "Bột kerry",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-029",
+      "supplier_name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận"
+    },
+    {
+      "sku": "NL-ADD-014",
+      "name": "Phụ gia thực phẩm - Phẩm màu tím Lake Violet VL700;1-120",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-FLV-012",
+      "name": "Hương khoai môn E20096965 - Taro N-Cappture SD Flavor",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-TEA-019",
+      "name": "Matcha Saki Japan",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-029",
+      "supplier_name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận"
+    },
+    {
+      "sku": "NL-FLV-013",
+      "name": "Strawberry Flavour (FL-65233)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-COF-002",
+      "name": "Arabica SC18 mộc",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-FLV-014",
+      "name": "Hương vải MQ -  S012",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-015",
+      "name": "Hương vải MQ - G144",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-OTH-006",
+      "name": "SP00000490 - Genmaicha Powder",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-031",
+      "supplier_name": "Công ty cổ phần Quốc Tế Nhật Việt Anh"
+    },
+    {
+      "sku": "NL-TEA-020",
+      "name": "Olong tấm quế hoa",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-COF-003",
+      "name": "Arabica Cầu Đất SC18 mộc",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-OTH-007",
+      "name": "Trân châu đen",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-032",
+      "supplier_name": "Công ty TNHH Công Nghệ Sinh Học Boxin Việt Nam"
+    },
+    {
+      "sku": "NL-OTH-008",
+      "name": "Cám TQA",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-ADD-015",
+      "name": "Phụ gia thực phẩm - Màu thực phẩm Ponceau 4R",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-ADD-016",
+      "name": "Phụ gia thực phẩm - màu thực phẩm Alluared",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-OTH-009",
+      "name": "Sinh tố dâu",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-029",
+      "supplier_name": "Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận"
+    },
+    {
+      "sku": "NL-COF-004",
+      "name": "Robusta BMT SC18 Mộc",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-TEA-021",
+      "name": "Trà đen T",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-022",
+      "name": "Trà CH3 (Bá tước)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-ADD-017",
+      "name": "Phụ gia thực phẩm - Màu thực phẩm Brilliant Blue FCF",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-ADD-018",
+      "name": "Phụ gia thực phẩm - Màu thực phẩm Amaranth",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-FLV-016",
+      "name": "Hương ổi A1389947 - Guava Flavor A1389947 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-017",
+      "name": "Melon Flavour",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-FLV-018",
+      "name": "Orange flavor T 3783 S",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-FLV-019",
+      "name": "Hương cam ws P25461549 - Orange ws Flavor P25461549 (CTP)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLR-012",
+      "name": "Bột thạch đen",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-033",
+      "supplier_name": "Công ty TNHH Đức Quý"
+    },
+    {
+      "sku": "NL-TEA-023",
+      "name": "Trà sen TN",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-ADD-019",
+      "name": "Phụ gia thực phẩm - Màu thực phẩm carmosiine",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-ADD-020",
+      "name": "Phụ gia thực phẩm - Màu thực phẩm Adora Green SY",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-TEA-024",
+      "name": "Olong tấm 120",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-TEA-025",
+      "name": "Olong tấm M1",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-OTH-010",
+      "name": "Pineapple Essence T 2399S",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-FLV-020",
+      "name": "Pepermint Flavour (FB-04007AX)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-FLV-021",
+      "name": "Hương mãng cầu R0501781 - Soursop Flavor R0501781 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-OTH-011",
+      "name": "Ceamgel M 9877 (1kg/gói)",
+      "category": "OTHER",
+      "unit": "cái",
+      "supplier_code": "NCC-034",
+      "supplier_name": "Công ty cổ phần phát triển khoa học công nghệ mỹ úc"
+    },
+    {
+      "sku": "NL-FLV-022",
+      "name": "Hương mãng cầu E23040355 - Soursop Flavor E23040355 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-023",
+      "name": "Hương xoài A1084355 - mango Flavor A1084355 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-024",
+      "name": "Hương mãng cầu E20118172 - Soursop Flavour E20118172",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-025",
+      "name": "Pandan Flavour (FL-65017)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-FLV-026",
+      "name": "Hương sả E22053745 - Lemongras Flavour E22053745 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-TEA-026",
+      "name": "OOLong Tea Flavour (FL-65102)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-ADD-021",
+      "name": "Phụ gia dùng trong thực phẩm - Sodium carboxymethyl cellulose CMC FVH9 (Luz)",
+      "category": "ADDITIVE",
+      "unit": "L",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-ADD-022",
+      "name": "Sweet whey - Đức",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-035",
+      "supplier_name": "Công ty TNHH Thương mại Dịch vụ Thuận Nhất Huy"
+    },
+    {
+      "sku": "NL-TEA-027",
+      "name": "Trà xanh hương ngọc lan",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLV-027",
+      "name": "Hương Kiwi A149215 - Kiwi Flavor A149215 (MID)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-OTH-012",
+      "name": "Gừng Sắt Lát Khô L1",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-OTH-013",
+      "name": "Lá dứa",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-OTH-014",
+      "name": "Vỏ Quế Bào L1",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-OTH-015",
+      "name": "Sả Củ Sắt Lát L1",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-015",
+      "supplier_name": "Công ty cổ phần sản xuất - Xuất nhập khẩu Organic herbs group"
+    },
+    {
+      "sku": "NL-ADD-023",
+      "name": "Phụ gia thực phẩm Potassium Sorbate (Jin)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-TEA-028",
+      "name": "Chiết xuất trà đen MQ - E551",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-TEA-029",
+      "name": "Trà xanh thái nguyên",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLR-013",
+      "name": "Nguyên liệu thực phẩm: Bột kem không sữa - Non Dairy Creamer FES 35",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-036",
+      "supplier_name": "Công ty TNHH DELAS"
+    },
+    {
+      "sku": "NL-ADD-024",
+      "name": "Màu tổng hợp tartrazine (REX)",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-FLV-028",
+      "name": "Hương nhãn MQ - R009",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-029",
+      "name": "Hương chôm chôm MQ - RM225",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLR-014",
+      "name": "Bột phô mai KOALA",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-010",
+      "supplier_name": "Công ty TNHH Sam Việt Nam"
+    },
+    {
+      "sku": "NL-ADD-025",
+      "name": "Phụ gia thực phẩm: Chất ổn định Stabgel M2",
+      "category": "ADDITIVE",
+      "unit": "L",
+      "supplier_code": "NCC-010",
+      "supplier_name": "Công ty TNHH Sam Việt Nam"
+    },
+    {
+      "sku": "NL-OTH-016",
+      "name": "Tinh thể bạc hà",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-037",
+      "supplier_name": "Công ty TNHH Song Phương Hải"
+    },
+    {
+      "sku": "NL-TEA-030",
+      "name": "Hồng trà cổ thụ loại 2",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-027",
+      "supplier_name": "Chú Quang Hà Giang"
+    },
+    {
+      "sku": "NL-OTH-017",
+      "name": "Ro Honey Bơ Pháp",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-ADD-026",
+      "name": "Phụ gia thực phẩm - Phẩm màu tím Lake Violet ADSDPL802011",
+      "category": "ADDITIVE",
+      "unit": "kg",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-TEA-031",
+      "name": "Hồng trà tuyết Anh Hậu (L1)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-022",
+      "supplier_name": "Công ty Trà Anh Hậu"
+    },
+    {
+      "sku": "NL-COF-005",
+      "name": "Robusta Sẻ Honey Mộc",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-OTH-018",
+      "name": "CULI SC18 mộc",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-026",
+      "supplier_name": "Công ty TNHH thương mại sản xuất Nguyên Trang Coffee"
+    },
+    {
+      "sku": "NL-FLR-015",
+      "name": "Bột kem béo thực vật WP 38D",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-038",
+      "supplier_name": "Công ty TNHH TAS VIỆT"
+    },
+    {
+      "sku": "NL-TEA-032",
+      "name": "Trà xanh (không hương)",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-003",
+      "supplier_name": "Công ty TNHH Trà Phú Sỹ"
+    },
+    {
+      "sku": "NL-FLV-030",
+      "name": "Hương nhãn MQ - R114",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-TEA-033",
+      "name": "Chè đen TH",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-002",
+      "supplier_name": "Công ty TNHH Chè Hoài Trung"
+    },
+    {
+      "sku": "NL-COF-006",
+      "name": "Coffee Flavor (18262)",
+      "category": "COFFEE",
+      "unit": "kg",
+      "supplier_code": "NCC-016",
+      "supplier_name": "Công ty TNHH TM & XNK Võ Hoàng Huy"
+    },
+    {
+      "sku": "NL-FLV-031",
+      "name": "Bột Hương Yến Mạch (MQ-G407)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-032",
+      "name": "Hương Hazelnut Bột (MQ-G670)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-033",
+      "name": "Hương Hạnh Nhân (MQ-G903)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-FLV-034",
+      "name": "Hương Phô Mai PW14320570 - Cheese Powder PW14320570 (CTP)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-LVN-002",
+      "name": "Muối (Thái Lan) - TRS REFINED SALT",
+      "category": "LEAVEN",
+      "unit": "kg",
+      "supplier_code": "NCC-034",
+      "supplier_name": "Công ty cổ phần phát triển khoa học công nghệ mỹ úc"
+    },
+    {
+      "sku": "NL-FLV-035",
+      "name": "Chocolate Flavour",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-019",
+      "supplier_name": "Công ty TNHH Quốc Tế Chấn Vũ"
+    },
+    {
+      "sku": "NL-FLR-016",
+      "name": "Bột cacao favorich 723",
+      "category": "FLOUR",
+      "unit": "kg",
+      "supplier_code": "NCC-035",
+      "supplier_name": "Công ty TNHH Thương mại Dịch vụ Thuận Nhất Huy"
+    },
+    {
+      "sku": "NL-OTH-019",
+      "name": "Chất hỗ trợ chế biến Citrobio Food Wash (CTP)",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-009",
+      "supplier_name": "Công ty TNHH Hướng Đi"
+    },
+    {
+      "sku": "NL-TEA-034",
+      "name": "Chè đen BPS",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-002",
+      "supplier_name": "Công ty TNHH Chè Hoài Trung"
+    },
+    {
+      "sku": "NL-OTH-020",
+      "name": "Coconut Milk Powder Ben Tre (6010)",
+      "category": "OTHER",
+      "unit": "kg",
+      "supplier_code": "NCC-039",
+      "supplier_name": "Công ty Cổ Phần Nguyên Liệu Thực Phẩm Á Châu Sài Gòn (AFI)"
+    },
+    {
+      "sku": "NL-FLV-036",
+      "name": "Coconut Flavor Powder (MQ-I481)",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-007",
+      "supplier_name": "Công ty TNHH quốc tế MQ"
+    },
+    {
+      "sku": "NL-CLR-002",
+      "name": "Màu Thực Phẩm Caramel 150A",
+      "category": "COLOR",
+      "unit": "L",
+      "supplier_code": "NCC-030",
+      "supplier_name": "Công ty TNHH Hóa Chất Đại Cát Tường"
+    },
+    {
+      "sku": "NL-TEA-035",
+      "name": "Olong đỏ tấm to",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-022",
+      "supplier_name": "Công ty Trà Anh Hậu"
+    },
+    {
+      "sku": "NL-TEA-036",
+      "name": "Olong đỏ tấm nhỏ",
+      "category": "TEA",
+      "unit": "kg",
+      "supplier_code": "NCC-022",
+      "supplier_name": "Công ty Trà Anh Hậu"
+    },
+    {
+      "sku": "NL-FLV-037",
+      "name": "Lychee Flavor T 8603 S",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-FLV-038",
+      "name": "Caramel flavor TYX-10091",
+      "category": "FLAVOR",
+      "unit": "L",
+      "supplier_code": "NCC-014",
+      "supplier_name": "Công ty cổ phần thương mại Lê Hương"
+    },
+    {
+      "sku": "NL-FLV-039",
+      "name": "Phụ gia thực phẩm: Hương Hạt Dẻ Cười SDB0228",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-040",
+      "supplier_name": "Công ty TNHH KITAL VIỆT NAM"
+    },
+    {
+      "sku": "NL-FLV-040",
+      "name": "Đường Xay Nhất Hương-1kg",
+      "category": "FLAVOR",
+      "unit": "kg",
+      "supplier_code": "NCC-041",
+      "supplier_name": "HỘ KINH DOANH HƯƠNG LÂM"
+    }
+  ]
+}

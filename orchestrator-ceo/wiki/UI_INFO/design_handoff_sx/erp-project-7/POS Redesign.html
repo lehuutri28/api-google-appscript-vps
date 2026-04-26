@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>POS Redesign · Passion Link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; background:#f0eee9; font-family: 'Inter', -apple-system, sans-serif; }
+  /* Hide DC expand button glow in dark artboards */
+  .pos-artboard { border-radius: 14px; overflow: hidden; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="pos-v1-olive.jsx"></script>
+<script type="text/babel" src="pos-v2-cacao.jsx"></script>
+<script type="text/babel" src="pos-v3-tea.jsx"></script>
+
+<script type="text/babel">
+  const TWEAKS = /*EDITMODE-BEGIN*/{
+    "brand": "Passion Link",
+    "branch": "Hồ Chí Minh",
+    "user": "Minh Toàn"
+  }/*EDITMODE-END*/;
+
+  function App() {
+    const [tw, setTw] = React.useState(TWEAKS);
+    const [showTweaks, setShowTweaks] = React.useState(false);
+
+    React.useEffect(() => {
+      const onMsg = (e) => {
+        if (!e.data) return;
+        if (e.data.type === '__activate_edit_mode') setShowTweaks(true);
+        if (e.data.type === '__deactivate_edit_mode') setShowTweaks(false);
+      };
+      window.addEventListener('message', onMsg);
+      window.parent.postMessage({type: '__edit_mode_available'}, '*');
+      return () => window.removeEventListener('message', onMsg);
+    }, []);
+
+    const update = (k, v) => {
+      const next = { ...tw, [k]: v };
+      setTw(next);
+      window.parent.postMessage({type: '__edit_mode_set_keys', edits: {[k]: v}}, '*');
+    };
+
+    const W = 1440, H = 860;
+    const props = { brand: tw.brand, branch: tw.branch, user: tw.user };
+
+    return (
+      <>
+        <DesignCanvas>
+          <DCSection id="pos-variations"
+            title="POS Redesign — Passion Link / Vua An Toàn"
+            subtitle="3 phương án glassmorphism cho màn bán hàng. Click 'Focus' trên góc artboard để xem fullscreen.">
+
+            <DCArtboard id="v1-olive"
+              label="V1 · Olive Warm (giống mẫu)"
+              width={W} height={H}>
+              <div className="pos-artboard" data-screen-label="V1 Olive Warm" style={{width:'100%',height:'100%'}}>
+                <PosV1 {...props} />
+              </div>
+            </DCArtboard>
+
+            <DCArtboard id="v2-cacao"
+              label="V2 · Cacao Gold (cao cấp)"
+              width={W} height={H}>
+              <div className="pos-artboard" data-screen-label="V2 Cacao Gold" style={{width:'100%',height:'100%'}}>
+                <PosV2 {...props} />
+              </div>
+            </DCArtboard>
+
+            <DCArtboard id="v3-tea"
+              label="V3 · Tea Garden (sáng, dễ đọc)"
+              width={W} height={H}>
+              <div className="pos-artboard" data-screen-label="V3 Tea Garden" style={{width:'100%',height:'100%'}}>
+                <PosV3 {...props} />
+              </div>
+            </DCArtboard>
+          </DCSection>
+
+          <DCPostIt x={40} y={40} width={280}>
+            <div style={{fontWeight:700, marginBottom:6}}>Ghi chú từ designer</div>
+            <div style={{fontSize:11.5, lineHeight:1.55}}>
+              Cả 3 phương án đều dùng <b>glassmorphism</b> như ảnh mẫu bạn gửi. Khác biệt chính:<br/><br/>
+              • <b>V1 Olive</b> — đúng tinh thần mẫu gốc, tông nâu-olive ấm.<br/>
+              • <b>V2 Cacao</b> — tối hơn, accent gold, sang trọng kiểu speciality.<br/>
+              • <b>V3 Tea</b> — nền kem sáng, accent xanh trà, <b>dễ đọc 8h/ngày</b> — khuyên dùng cho nhân viên.<br/><br/>
+              Các sản phẩm trong POS dùng <b>placeholder sọc</b>. Khi có ảnh thật, tôi sẽ thay vào.
+            </div>
+          </DCPostIt>
+        </DesignCanvas>
+
+        {showTweaks && (
+          <div style={{
+            position: 'fixed', right: 20, bottom: 20, zIndex: 9999,
+            width: 280, padding: 16, borderRadius: 16,
+            background: 'rgba(255,255,255,0.95)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: '0 10px 40px rgba(0,0,0,0.18)',
+            border: '1px solid rgba(0,0,0,0.08)',
+            fontFamily: 'Inter, sans-serif',
+          }}>
+            <div style={{fontSize:13, fontWeight:700, marginBottom:12, color:'#2d2a1e'}}>Tweaks</div>
+            {['brand','branch','user'].map(k => (
+              <div key={k} style={{marginBottom:10}}>
+                <label style={{fontSize:10.5, color:'#6a6458', textTransform:'uppercase', letterSpacing:0.6, fontWeight:600}}>
+                  {k === 'brand' ? 'Tên thương hiệu' : k === 'branch' ? 'Chi nhánh' : 'Nhân viên'}
+                </label>
+                <input
+                  value={tw[k]}
+                  onChange={e => update(k, e.target.value)}
+                  style={{
+                    width:'100%', marginTop:4, padding:'7px 10px',
+                    border:'1px solid rgba(0,0,0,0.12)', borderRadius:8,
+                    fontSize:12, fontFamily:'inherit', background:'#fff',
+                    boxSizing:'border-box',
+                  }}/>
+              </div>
+            ))}
+            <div style={{fontSize:10, color:'#9a9485', marginTop:8, lineHeight:1.4}}>
+              Thay đổi áp dụng đồng thời cho cả 3 phương án.
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog — Wecha Cổ Kính Hiện Đại</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(15, 35, 25, 0.82), rgba(20, 45, 32, 0.78)),
+        url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover fixed no-repeat;
+      color: rgba(255,255,255,0.92);
+    }
+    .page { max-width: 1440px; margin: 0 auto; padding: 32px 40px 80px; }
+
+    /* Header */
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+    .page-header-left h1 { font-size: 1.75rem; font-weight: 800; color: #fff; }
+    .page-header-left .subtitle { color: rgba(255,255,255,0.65); font-size: 0.875rem; margin-top: 4px; }
+    .btn-add {
+      background: linear-gradient(135deg, #c89838, #a87828);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 10px 20px; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: opacity .2s;
+      font-family: inherit;
+    }
+    .btn-add:hover { opacity: .85; }
+
+    /* Search bar */
+    .search-row {
+      margin: 16px 0 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .search-input-wrapper {
+      position: relative;
+      flex: 1;
+      max-width: 600px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 12px 14px 12px 42px;
+      background: rgba(20, 30, 25, 0.6);
+      border: 1px solid rgba(107, 142, 78, 0.3);
+      border-radius: 10px;
+      color: rgba(255, 255, 255, 0.92);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-input:focus {
+      border-color: #c89838;
+      background: rgba(20, 30, 25, 0.8);
+    }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255, 255, 255, 0.5);
+      pointer-events: none;
+      font-size: 1rem;
+    }
+    .btn-advanced-filter {
+      padding: 10px 20px;
+      background: rgba(20, 30, 25, 0.6);
+      border: 1px solid rgba(107, 142, 78, 0.3);
+      border-radius: 10px;
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-advanced-filter:hover {
+      border-color: #c89838;
+      color: #c89838;
+    }
+
+    /* Filter rows */
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pill {
+      background: rgba(20, 30, 25, 0.55); border: 1px solid rgba(107,142,78,0.22);
+      border-radius: 999px; padding: 6px 16px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: all .2s; color: rgba(255,255,255,0.75);
+      font-family: inherit; letter-spacing: 0.03em;
+    }
+    .pill:hover { border-color: rgba(200,152,56,0.5); color: #c89838; }
+    .pill.active { background: rgba(200,152,56,0.18); border-color: #c89838; color: #c89838; }
+
+    /* Grid */
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 24px; }
+
+    .card {
+      background: rgba(20, 30, 25, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(107, 142, 78, 0.25);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all .22s ease;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      border-color: rgba(200,152,56,0.55);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+
+    .card-image-wrapper {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(20,30,25,0.7), rgba(15,35,25,0.7));
+      border: 1px solid rgba(107,142,78,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .card-image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+    }
+
+    .card-image-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      color: rgba(255,255,255,0.45);
+      gap: 8px;
+    }
+
+    .card-image-fallback span:first-child {
+      font-size: 32px;
+    }
+
+    .card-image-fallback span:last-child {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+    }
+
+    .card-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-name { font-size: 0.97rem; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .card-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+
+    .chip-group {
+      font-size: 0.65rem; font-weight: 600; letter-spacing: 0.05em;
+      color: #c89838; border: 1px solid rgba(200,152,56,0.35);
+      border-radius: 4px; padding: 2px 7px; background: rgba(200,152,56,0.08);
+    }
+    .chip-group.olive { color: #6b8e4e; border-color: rgba(107,142,78,0.35); background: rgba(107,142,78,0.08); }
+    .chip-group.terra { color: #c77b5a; border-color: rgba(199,123,90,0.35); background: rgba(199,123,90,0.08); }
+
+    .badge {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em;
+      border-radius: 4px; padding: 2px 8px;
+    }
+    .badge-active { background: rgba(34,197,94,0.18); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+    .badge-soon { background: rgba(245,158,11,0.18); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+    .badge-stopped { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.28); }
+    .badge-pending { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); }
+
+    .card-meta { font-size: 0.8rem; color: rgba(255,255,255,0.65); line-height: 1.7; margin-bottom: 12px; }
+    .card-meta strong { color: rgba(255,255,255,0.9); }
+    .card-meta .warn { color: #f59e0b; font-size: 0.76rem; }
+    .card-meta .stopped-note { color: #ef4444; font-size: 0.76rem; }
+
+    .card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid rgba(107,142,78,0.15); }
+    .card-price { font-size: 0.9rem; font-weight: 700; color: #c89838; }
+    .btn-detail {
+      font-size: 0.75rem; font-weight: 600; color: rgba(200,152,56,0.9);
+      background: transparent; border: none; cursor: pointer;
+      font-family: inherit; padding: 4px 0; transition: color .18s;
+    }
+    .btn-detail:hover { color: #c89838; }
+
+    /* Footer bar */
+    .page-footer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(10,22,16,0.92); backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(107,142,78,0.2);
+      padding: 10px 40px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-stats { font-size: 0.78rem; color: rgba(255,255,255,0.6); }
+    .footer-stats span { margin-right: 16px; }
+    .footer-stats .green { color: #22c55e; }
+    .footer-stats .yellow { color: #f59e0b; }
+    .footer-stats .red { color: #ef4444; }
+    .footer-brand { font-size: 0.72rem; color: rgba(255,255,255,0.35); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1>📦 Catalog hàng hoá</h1>
+      <div class="subtitle">Quản lý vòng đời sản phẩm — bán / SX / dạy / mua</div>
+    </div>
+    <button class="btn-add">+ Thêm hàng hoá</button>
+  </div>
+
+  <!-- SEARCH BAR -->
+  <div class="search-row">
+    <div class="search-input-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="search-input" class="search-input"
+        placeholder="Tìm theo tên / mã SKU / nhóm hàng...">
+    </div>
+    <button class="btn-advanced-filter">⚙ Bộ lọc nâng cao</button>
+  </div>
+
+  <!-- FILTER TRẠNG THÁI -->
+  <div class="filter-row">
+    <button class="pill">TẤT CẢ</button>
+    <button class="pill active">ĐANG BÁN</button>
+    <button class="pill">SẮP NGỪNG</button>
+    <button class="pill">ĐÃ NGỪNG</button>
+    <button class="pill">CHƯA HIỆU LỰC</button>
+  </div>
+
+  <!-- FILTER NHÓM -->
+  <div class="filter-row">
+    <button class="pill">TẤT CẢ</button>
+    <button class="pill">NVL SX</button>
+    <button class="pill">HÀNG VAT SX</button>
+    <button class="pill">HÀNG VAT TM</button>
+    <button class="pill">MÁY SX</button>
+    <button class="pill">MÁY TM</button>
+    <button class="pill">DỤNG CỤ SX</button>
+    <button class="pill">DỤNG CỤ TM</button>
+    <button class="pill">BAO BÌ</button>
+    <button class="pill">KHOÁ HỌC</button>
+  </div>
+
+  <!-- GRID CARD -->
+  <div class="grid">
+
+    <!-- 1 -->
+    <div class="card" data-name="Trà Olong Premium">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=400" alt="Trà Olong Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Trà Olong Premium</div>
+        <div class="card-chips">
+          <span class="chip-group">NVL SX</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>3 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>280 kg</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">18.000đ/kg</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="card" data-name="Cà Phê Arabica">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=400" alt="Cà Phê Arabica" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Cà Phê Arabica</div>
+        <div class="card-chips">
+          <span class="chip-group">HÀNG VAT SX</span>
+          <span class="badge badge-soon">SẮP NGỪNG</span>
+        </div>
+        <div class="card-meta">
+          <strong>1 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>45 kg</strong><br>
+          <span class="warn">⚠ Ngừng từ 30/04/2026</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">250.000đ/kg</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="card" data-name="Syrup Đào Piura">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400" alt="Syrup Đào Piura" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Syrup Đào Piura</div>
+        <div class="card-chips">
+          <span class="chip-group olive">HÀNG VAT TM</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>4 kho</strong> &nbsp;·&nbsp; Tồn: <strong>320 L</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">85.000đ/L</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="card" data-name="Máy Ép Trà Pro">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1517504734587-2890819debab?w=400" alt="Máy Ép Trà Pro" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Máy Ép Trà Pro</div>
+        <div class="card-chips">
+          <span class="chip-group olive">MÁY SX</span>
+          <span class="badge badge-stopped">ĐÃ NGỪNG</span>
+        </div>
+        <div class="card-meta">
+          Tồn: <strong>0</strong><br>
+          <span class="stopped-note">✕ Ngừng 01/04/2026 · Lý do: EOL</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">45.000.000đ</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <div class="card" data-name="Bột Matcha Premium">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1545048702-79362596cdc9?w=400" alt="Bột Matcha Premium" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Bột Matcha Premium</div>
+        <div class="card-chips">
+          <span class="chip-group">NVL SX</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>2 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>28 kg</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">380.000đ/kg</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="card" data-name="Hộp Carton 5kg">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?w=400" alt="Hộp Carton 5kg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Hộp Carton 5kg</div>
+        <div class="card-chips">
+          <span class="chip-group">BAO BÌ</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>1 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>1.200 cái</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">8.500đ/cái</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 -->
+    <div class="card" data-name="Cốc Nhựa 500ml">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1571668312921-ca6b8a1f6d70?w=400" alt="Cốc Nhựa 500ml" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Cốc Nhựa 500ml</div>
+        <div class="card-chips">
+          <span class="chip-group">BAO BÌ</span>
+          <span class="badge badge-soon">SẮP NGỪNG</span>
+        </div>
+        <div class="card-meta">
+          <span class="warn">⚠ Ngừng từ 15/05/2026</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">1.200đ/cái</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8 -->
+    <div class="card" data-name="Khoá Pha Chế Cơ Bản">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1453614512568-c4024d13c247?w=400" alt="Khoá Pha Chế Cơ Bản" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Khoá Pha Chế Cơ Bản</div>
+        <div class="card-chips">
+          <span class="chip-group terra">KHOÁ HỌC</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          Tối đa <strong>20 HV</strong> &nbsp;·&nbsp; <strong>5 ngày</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">5.000.000đ</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9 -->
+    <div class="card" data-name="Máy Đóng Gói Túi Zip">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1567789884554-0b844b597180?w=400" alt="Máy Đóng Gói Túi Zip" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Máy Đóng Gói Túi Zip</div>
+        <div class="card-chips">
+          <span class="chip-group olive">MÁY TM</span>
+          <span class="badge badge-pending">CHƯA HIỆU LỰC</span>
+        </div>
+        <div class="card-meta">
+          <span style="color:#94a3b8; font-size:.76rem;">⏳ Hiệu lực từ 01/05/2026</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">28.000.000đ</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10 -->
+    <div class="card" data-name="Trà Sencha Nhật">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400" alt="Trà Sencha Nhật" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Trà Sencha Nhật</div>
+        <div class="card-chips">
+          <span class="chip-group">NVL SX</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>2 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>65 kg</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">220.000đ/kg</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11 -->
+    <div class="card" data-name="Dụng Cụ Pha Chế Set 12 Món">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1542728928-1413d1894ed1?w=400" alt="Dụng Cụ Pha Chế Set 12 Món" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Dụng Cụ Pha Chế Set 12 Món</div>
+        <div class="card-chips">
+          <span class="chip-group olive">DỤNG CỤ TM</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          Tồn: <strong>40 set</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">1.500.000đ/set</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12 -->
+    <div class="card" data-name="Trà Lài Tân Cương">
+      <div class="card-image-wrapper">
+        <img src="https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400" alt="Trà Lài Tân Cương" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="card-image-fallback">
+          <span>🖼</span>
+          <span>ẢNH SP</span>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="card-name">Trà Lài Tân Cương</div>
+        <div class="card-chips">
+          <span class="chip-group">NVL SX</span>
+          <span class="badge badge-active">ĐANG BÁN</span>
+        </div>
+        <div class="card-meta">
+          <strong>4 NCC</strong> &nbsp;·&nbsp; Tồn: <strong>180 kg</strong>
+        </div>
+        <div class="card-footer">
+          <span class="card-price">95.000đ/kg</span>
+          <button class="btn-detail">Chi tiết →</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /page -->
+
+<!-- FOOTER BAR -->
+<div class="page-footer">
+  <div class="footer-stats">
+    <span>Tổng <strong>156</strong> hàng hoá</span>
+    <span class="green">· 142 đang bán</span>
+    <span class="yellow">· 8 sắp ngừng</span>
+    <span class="red">· 4 đã ngừng</span>
+    <span style="color:#94a3b8;">· 2 chưa hiệu lực</span>
+  </div>
+  <div class="footer-brand">Wecha ERP · Cổ Kính Hiện Đại Design · Mockup 25/04/2026</div>
+</div>
+
+<script>
+  // Pill filter toggle
+  document.querySelectorAll('.filter-row').forEach(row => {
+    row.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        row.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+      });
+    });
+  });
+
+  // Search filter
+  const searchInput = document.getElementById('search-input');
+  searchInput.addEventListener('keyup', function() {
+    const query = this.value.toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      const name = card.getAttribute('data-name').toLowerCase();
+      card.style.display = name.includes(query) ? '' : 'none';
+    });
+  });
+
+  // Card detail button → open detail page
+  document.querySelectorAll('.btn-detail').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      window.open('catalog-detail.html', '_blank');
+    });
+  });
+  document.querySelector('.btn-add').addEventListener('click', () => {
+    window.open('catalog-new.html', '_blank');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Hoạch định 13 màn SX còn lại · Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#1a1814;color:#f5efe2;min-height:100vh}
+.page{max-width:1320px;margin:0 auto;padding:40px 32px 80px}
+
+/* Header */
+.hero{padding:40px 0 32px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:36px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:rgba(107,142,78,0.2);border:1px solid rgba(107,142,78,0.4);color:#8db96a;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;margin-bottom:14px}
+.hero h1{font-size:42px;font-weight:900;letter-spacing:-0.03em;line-height:1.1}
+.hero h1 span{color:#6b8e4e}
+.hero-sub{font-size:15px;color:rgba(245,239,226,0.6);margin-top:10px;max-width:680px;line-height:1.6}
+.progress-row{display:flex;align-items:center;gap:16px;margin-top:20px}
+.prog-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,0.1);overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#4a6b35,#6b8e4e)}
+.prog-label{font-size:12px;color:rgba(245,239,226,0.7);white-space:nowrap}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(245,239,226,0.7)}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* Group */
+.group{margin-bottom:32px}
+.group-title{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(245,239,226,0.4);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06)}
+
+/* Cards grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+.card{border-radius:16px;padding:20px;position:relative;cursor:default;transition:transform 0.15s}
+.card:hover{transform:translateY(-2px)}
+
+/* Card themes by cluster */
+.card-plan{background:linear-gradient(135deg,rgba(74,107,53,0.22),rgba(74,107,53,0.08));border:1px solid rgba(107,142,78,0.3)}
+.card-quality{background:linear-gradient(135deg,rgba(200,152,56,0.2),rgba(200,152,56,0.06));border:1px solid rgba(200,152,56,0.3)}
+.card-ops{background:linear-gradient(135deg,rgba(107,142,78,0.15),rgba(107,142,78,0.04));border:1px solid rgba(107,142,78,0.2)}
+.card-knowledge{background:linear-gradient(135deg,rgba(167,139,107,0.2),rgba(167,139,107,0.06));border:1px solid rgba(167,139,107,0.3)}
+.card-report{background:linear-gradient(135deg,rgba(100,120,160,0.2),rgba(100,120,160,0.06));border:1px solid rgba(100,120,160,0.3)}
+.card-done{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);opacity:0.55}
+
+/* Card internals */
+.card-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.card-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.icon-plan{background:rgba(107,142,78,0.25)}
+.icon-quality{background:rgba(200,152,56,0.25)}
+.icon-ops{background:rgba(107,142,78,0.18)}
+.icon-knowledge{background:rgba(167,139,107,0.25)}
+.icon-report{background:rgba(100,120,160,0.25)}
+.icon-done{background:rgba(255,255,255,0.06)}
+.card-meta{flex:1}
+.card-num{font-size:9px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:rgba(245,239,226,0.4);margin-bottom:3px}
+.card-title{font-size:15px;font-weight:700;color:#f5efe2;letter-spacing:-0.01em}
+.card-route{font-size:10.5px;color:rgba(245,239,226,0.5);margin-top:2px;font-family:monospace}
+.badge-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.badge{padding:3px 8px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase}
+.badge-p1{background:rgba(165,96,67,0.3);color:#d4845e}
+.badge-p2{background:rgba(200,152,56,0.25);color:#d4a855}
+.badge-p3{background:rgba(107,142,78,0.2);color:#8db96a}
+.badge-new{background:rgba(100,120,160,0.25);color:#8aabda}
+.badge-complex{background:rgba(120,60,180,0.2);color:#b08ae0}
+
+/* Feature list */
+.features{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.feat{display:flex;gap:8px;font-size:11px;line-height:1.4;color:rgba(245,239,226,0.75)}
+.feat::before{content:'→';color:rgba(245,239,226,0.3);flex-shrink:0;margin-top:1px}
+.feat b{color:#f5efe2;font-weight:600}
+
+/* Design hint */
+.design-hint{padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);font-size:10.5px;color:rgba(245,239,226,0.55);line-height:1.5}
+.design-hint b{color:rgba(245,239,226,0.85)}
+
+/* Link relation */
+.links{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.link-tag{padding:2px 8px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);font-size:9.5px;color:rgba(245,239,226,0.45)}
+
+/* Done section */
+.done-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:36px}
+.done-item{padding:10px 12px;border-radius:10px;background:rgba(107,142,78,0.1);border:1px solid rgba(107,142,78,0.2);display:flex;align-items:center;gap:8px}
+.done-check{color:#6b8e4e;font-size:13px}
+.done-name{font-size:11.5px;color:rgba(245,239,226,0.7);font-weight:500}
+
+/* Effort estimate */
+.effort{display:flex;align-items:center;gap:6px;margin-top:10px}
+.effort-label{font-size:9.5px;color:rgba(245,239,226,0.35);text-transform:uppercase;letter-spacing:0.5px;font-weight:700}
+.effort-bar{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,0.08)}
+.effort-fill{height:100%;border-radius:2px}
+.effort-num{font-size:9.5px;color:rgba(245,239,226,0.4);font-family:monospace;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">🏭 Passion Link · Module Sản xuất</div>
+    <h1>Hoạch định <span>13 màn</span> còn lại</h1>
+    <p class="hero-sub">Phân tích tính năng, hướng thiết kế và độ phức tạp của từng màn hình chưa được thiết kế trong module Sản xuất.</p>
+    <div class="progress-row">
+      <span class="prog-label">Tiến độ thiết kế module SX</span>
+      <div class="prog-bar"><div class="prog-fill" style="width:40.9%"></div></div>
+      <span class="prog-label" style="color:#8db96a;font-weight:700">9 / 22 màn · 40.9%</span>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#4a6b35"></div>Lập kế hoạch SX</div>
+    <div class="leg"><div class="leg-dot" style="background:#c89838"></div>Chất lượng & tuân thủ</div>
+    <div class="leg"><div class="leg-dot" style="background:#7a9e5a"></div>Vận hành thực tế</div>
+    <div class="leg"><div class="leg-dot" style="background:#a78b6b"></div>Tri thức & công thức</div>
+    <div class="leg"><div class="leg-dot" style="background:#6478a0"></div>Báo cáo & phân tích</div>
+    <div class="badge badge-p1">Ưu tiên cao</div>
+    <div class="badge badge-p2">Ưu tiên vừa</div>
+    <div class="badge badge-p3">Có thể làm sau</div>
+    <div class="badge badge-complex">Phức tạp</div>
+  </div>
+
+  <!-- Done -->
+  <div class="group-title" style="margin-bottom:10px">✅ Đã thiết kế (9/22)</div>
+  <div class="done-grid" style="margin-bottom:32px">
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Dashboard SX</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Lệnh sản xuất (MO)</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Công thức (BOM)</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Kho NVL bảo mật</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">MRP — nhu cầu NVL</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">HACCP checkpoints</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Truy xuất lô</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Bảo trì (CMMS)</span></div>
+    <div class="done-item"><span class="done-check">✓</span><span class="done-name">Giá thành SX</span></div>
+  </div>
+
+  <!-- GROUP 1: LẬP KẾ HOẠCH -->
+  <div class="group">
+    <div class="group-title">📅 Nhóm 1 — Lập kế hoạch sản xuất</div>
+    <div class="grid">
+
+      <!-- Ke hoach SX -->
+      <div class="card card-plan">
+        <div class="card-header">
+          <div class="card-icon icon-plan">📅</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 10 · Kế hoạch SX</div>
+            <div class="card-title">Kế hoạch sản xuất</div>
+            <div class="card-route">/sx/ke-hoach</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+          <span class="badge badge-complex">Phức tạp</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Calendar view tháng/tuần:</b> kéo thả lệnh SX lên lịch, màu theo line</div>
+          <div class="feat"><b>Demand import:</b> lấy từ đơn hàng khách (module Bán hàng) → tự tính lệnh cần tạo</div>
+          <div class="feat"><b>Capacity check:</b> hiện thị % tải line trong tuần, cảnh báo quá tải</div>
+          <div class="feat"><b>Bulk approve:</b> phê duyệt nhiều lệnh kế hoạch một lần</div>
+          <div class="feat"><b>Scenario planning:</b> "nếu thêm line X thì xử lý được bao nhiêu?"</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Layout 2 cột — timeline calendar trái (70%) + panel tổng quan phải (30%). Màu line: Line 1 = TEA, Line 2 = CLAY, Line 3 = WARN, Line 4 = slate. Drag-and-drop với snap 30 phút.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Đơn hàng BH</span>
+          <span class="link-tag">→ Lệnh SX</span>
+          <span class="link-tag">→ MRP</span>
+          <span class="link-tag">→ Lịch trình máy/ca</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:85%;background:#4a6b35"></div></div>
+          <span class="effort-num">~4–5 artboard</span>
+        </div>
+      </div>
+
+      <!-- Lich trinh may/ca -->
+      <div class="card card-plan">
+        <div class="card-header">
+          <div class="card-icon icon-plan">🕐</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 11 · Lịch trình máy/ca</div>
+            <div class="card-title">Lịch trình máy / ca sản xuất</div>
+            <div class="card-route">/sx/lich-trinh</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+          <span class="badge badge-complex">Phức tạp</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Gantt 7 ngày:</b> từng máy là 1 row, block màu theo lệnh SX đang chạy</div>
+          <div class="feat"><b>Ca làm việc:</b> Sáng 6h–14h / Chiều 14h–22h / Đêm 22h–6h — assign tổ theo ca</div>
+          <div class="feat"><b>Conflict highlight:</b> đỏ khi 2 lệnh chồng nhau cùng 1 máy</div>
+          <div class="feat"><b>Machine downtime block:</b> kéo để đánh dấu máy nghỉ bảo trì</div>
+          <div class="feat"><b>OEE heatmap:</b> màu ô = hiệu suất thực tế ca đó</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Full-width Gantt. Trục X = time (giờ), trục Y = Line/máy. Header chứa selector tuần. Block lệnh: rounded rect với tên SP rút gọn. Hover → tooltip chi tiết.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Kế hoạch SX</span>
+          <span class="link-tag">← Ca/tổ SX</span>
+          <span class="link-tag">→ CMMS</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:80%;background:#4a6b35"></div></div>
+          <span class="effort-num">~3 artboard</span>
+        </div>
+      </div>
+
+      <!-- Ca / To SX -->
+      <div class="card card-plan">
+        <div class="card-header">
+          <div class="card-icon icon-plan">👥</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 12 · Ca / tổ SX</div>
+            <div class="card-title">Quản lý ca & tổ sản xuất</div>
+            <div class="card-route">/sx/ca-to</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Danh sách ca:</b> tên ca, giờ bắt đầu/kết thúc, tổ trưởng, số thành viên</div>
+          <div class="feat"><b>Phân công ca:</b> assign nhân viên SX vào ca theo ngày/tuần</div>
+          <div class="feat"><b>Tổ sản xuất:</b> tạo tổ, thêm thành viên, gán kỹ năng (line nào vận hành được)</div>
+          <div class="feat"><b>Chấm công SX:</b> check-in/out theo ca, tích hợp HR nếu có</div>
+          <div class="feat"><b>OT tracking:</b> giờ làm thêm, link sang bảng lương</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Split view — danh sách tổ trái + lịch phân công phải (table ngày × ca). Avatar nhân viên nhỏ trong ô lịch.
+        </div>
+        <div class="links">
+          <span class="link-tag">→ Lịch trình máy/ca</span>
+          <span class="link-tag">← HR module</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:55%;background:#4a6b35"></div></div>
+          <span class="effort-num">~2 artboard</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GROUP 2: CHẤT LƯỢNG -->
+  <div class="group">
+    <div class="group-title">🔬 Nhóm 2 — Chất lượng & tuân thủ</div>
+    <div class="grid">
+
+      <!-- QC -->
+      <div class="card card-quality">
+        <div class="card-header">
+          <div class="card-icon icon-quality">🔬</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 13 · QC Chất lượng</div>
+            <div class="card-title">QC — Kiểm soát chất lượng</div>
+            <div class="card-route">/sx/qc</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+          <span class="badge badge-complex">Phức tạp</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>QC inprocess:</b> checklist theo bước SX (CCP + PRP), nhập số liệu trực tiếp</div>
+          <div class="feat"><b>QC thành phẩm:</b> mẫu đại diện, test Brix/pH/màu/mùi/vi sinh, kết quả Pass/Hold/Fail</div>
+          <div class="feat"><b>Phiếu QC:</b> tạo phiếu kiểm tra có số phiếu, in PDF, chữ ký QC</div>
+          <div class="feat"><b>CAPA:</b> khi fail → tạo Corrective Action, assign người xử lý, deadline, theo dõi</div>
+          <div class="feat"><b>Trend chart:</b> pH/Brix/vi sinh theo thời gian cho từng SP</div>
+          <div class="feat"><b>Hold/Release lô:</b> block lô thành phẩm đang QC, release khi đạt</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Tab bar: Inprocess | Thành phẩm | Phiếu QC | CAPA | Trends. Bảng kết quả với màu Pass=TEA_DK, Hold=WARN, Fail=CLAY_DK. Trend dùng line chart SVG.
+        </div>
+        <div class="links">
+          <span class="link-tag">← HACCP</span>
+          <span class="link-tag">← Lệnh SX</span>
+          <span class="link-tag">→ Truy xuất lô</span>
+          <span class="link-tag">→ Hồ sơ chứng nhận</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:90%;background:#c89838"></div></div>
+          <span class="effort-num">~5 artboard</span>
+        </div>
+      </div>
+
+      <!-- Ho so chung nhan -->
+      <div class="card card-quality">
+        <div class="card-header">
+          <div class="card-icon icon-quality">📋</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 14 · Hồ sơ chứng nhận</div>
+            <div class="card-title">Hồ sơ chứng nhận & công bố</div>
+            <div class="card-route">/sx/ho-so-chung-nhan</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Số công bố chất lượng:</b> mỗi SP có 1 số CBCL, ngày cấp, ngày hết hạn</div>
+          <div class="feat"><b>Kết quả kiểm nghiệm:</b> upload PDF từ QUATEST/Vinacontrol, link tới sản phẩm</div>
+          <div class="feat"><b>Chứng nhận FSSC/ISO:</b> file, phạm vi, ngày hiệu lực, nhắc gia hạn</div>
+          <div class="feat"><b>Cảnh báo hết hạn:</b> badge đỏ nếu ≤ 60 ngày, tự động email nhắc</div>
+          <div class="feat"><b>Lịch sử:</b> mỗi lần cấp mới là 1 version, không xóa cũ</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Danh sách card dạng document library. Card chứng nhận có: logo cơ quan, số, hiệu lực (progress bar thời gian), badge trạng thái. Filter theo SP / loại chứng nhận / sắp hết hạn.
+        </div>
+        <div class="links">
+          <span class="link-tag">← QC</span>
+          <span class="link-tag">→ Truy xuất lô (public)</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:45%;background:#c89838"></div></div>
+          <span class="effort-num">~2 artboard</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GROUP 3: VẬN HÀNH -->
+  <div class="group">
+    <div class="group-title">⚙ Nhóm 3 — Vận hành thực tế</div>
+    <div class="grid">
+
+      <!-- Ton WIP -->
+      <div class="card card-ops">
+        <div class="card-header">
+          <div class="card-icon icon-ops">🔄</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 15 · Tồn WIP</div>
+            <div class="card-title">Tồn bán thành phẩm (WIP)</div>
+            <div class="card-route">/sx/wip</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>WIP board:</b> kanban theo trạng thái (Đang nấu → Đang lọc → Đang ủ → Sẵn sàng đóng gói)</div>
+          <div class="feat"><b>Bồn/container:</b> từng bồn là 1 card — tên, dung tích, SP, lô, thời gian ủ còn lại</div>
+          <div class="feat"><b>Timer ủ:</b> countdown tự động từ lúc bắt đầu ủ</div>
+          <div class="feat"><b>Chuyển bồn:</b> log mỗi lần di chuyển WIP giữa bồn/line</div>
+          <div class="feat"><b>WIP aging:</b> cảnh báo WIP quá lâu chưa xử lý (> định mức)</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Kanban 4 cột ngang. Mỗi card WIP có: countdown timer lớn, progress bar thời gian ủ, màu theo SP. Cột "Sẵn sàng" nổi bật TEA_DK.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Lệnh SX</span>
+          <span class="link-tag">→ QC</span>
+          <span class="link-tag">→ Đóng gói</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:60%;background:#6b8e4e"></div></div>
+          <span class="effort-num">~2–3 artboard</span>
+        </div>
+      </div>
+
+      <!-- Phieu nhap/xuat -->
+      <div class="card card-ops">
+        <div class="card-header">
+          <div class="card-icon icon-ops">📤</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 16 · Phiếu nhập/xuất SX</div>
+            <div class="card-title">Phiếu nhập / xuất kho SX</div>
+            <div class="card-route">/sx/phieu-nx</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Phiếu xuất NVL:</b> xuất NVL từ kho cho lệnh SX cụ thể, lưu lô xuất</div>
+          <div class="feat"><b>Phiếu nhập TP:</b> nhập thành phẩm sau QC, gán lô, vị trí kho</div>
+          <div class="feat"><b>Phiếu trả NVL dư:</b> hoàn trả NVL thừa sau SX về kho</div>
+          <div class="feat"><b>Scan/barcode:</b> quét mã lô NVL khi xuất, tự điền thông tin</div>
+          <div class="feat"><b>Duyệt 2 bước:</b> kho trưởng confirm trước khi hạch toán</div>
+          <div class="feat"><b>In phiếu:</b> PDF có logo, số phiếu, QR, chữ ký 2 bên</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Danh sách phiếu + form tạo phiếu mới. Form: dropdown lệnh SX → tự hiện danh sách NVL cần xuất. Từng dòng có input số lượng thực xuất. Footer: tổng + nút duyệt.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Lệnh SX</span>
+          <span class="link-tag">↔ Kho NVL</span>
+          <span class="link-tag">→ Truy xuất lô</span>
+          <span class="link-tag">→ Kế toán kho</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:65%;background:#6b8e4e"></div></div>
+          <span class="effort-num">~3 artboard</span>
+        </div>
+      </div>
+
+      <!-- Máy móc thiết bị -->
+      <div class="card card-ops">
+        <div class="card-header">
+          <div class="card-icon icon-ops">🏗</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 17 · Máy móc thiết bị</div>
+            <div class="card-title">Danh mục máy móc thiết bị</div>
+            <div class="card-route">/sx/may-moc</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Asset register:</b> mỗi máy có: mã, tên, model, serial, năm mua, giá trị, line</div>
+          <div class="feat"><b>Thông số kỹ thuật:</b> công suất, năng suất thiết kế, dung tích, điện áp</div>
+          <div class="feat"><b>Hồ sơ máy:</b> manual PDF, sơ đồ đấu nối, certificate, hình ảnh</div>
+          <div class="feat"><b>Lịch sử sửa chữa:</b> timeline toàn bộ ticket đã đóng của máy đó</div>
+          <div class="feat"><b>Khấu hao:</b> thẳng line, còn lại bao nhiêu năm, giá trị còn lại</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Gallery view + list view toggle. Card máy: ảnh placeholder + badge trạng thái. Detail panel: tabs Thông số | Hồ sơ | Lịch sử | Khấu hao.
+        </div>
+        <div class="links">
+          <span class="link-tag">→ CMMS</span>
+          <span class="link-tag">→ Lịch trình máy/ca</span>
+          <span class="link-tag">→ Kế toán tài sản</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:50%;background:#6b8e4e"></div></div>
+          <span class="effort-num">~2 artboard</span>
+        </div>
+      </div>
+
+      <!-- Hao hut -->
+      <div class="card card-ops">
+        <div class="card-header">
+          <div class="card-icon icon-ops">📉</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 18 · Hao hụt</div>
+            <div class="card-title">Theo dõi hao hụt sản xuất</div>
+            <div class="card-route">/sx/hao-hut</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Hao hụt theo lệnh:</b> NVL đưa vào vs thành phẩm thực tế, tự tính % hao hụt</div>
+          <div class="feat"><b>Định mức vs thực:</b> so sánh hao hụt thực với định mức BOM</div>
+          <div class="feat"><b>Phân loại nguyên nhân:</b> Bay hơi / Bám dính / Lỗi vận hành / Lỗi máy / Tái chế</div>
+          <div class="feat"><b>Trend chart:</b> % hao hụt theo thời gian, theo line, theo SP</div>
+          <div class="feat"><b>Alert vượt định mức:</b> notification khi hao hụt > ngưỡng cho phép</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Dashboard nhỏ trên + bảng chi tiết theo lệnh. Waterfall chart: input NVL → output TP → hao hụt (màu CLAY). Breakdown donut chart nguyên nhân.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Lệnh SX</span>
+          <span class="link-tag">← BOM (định mức)</span>
+          <span class="link-tag">→ Giá thành SX</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:50%;background:#6b8e4e"></div></div>
+          <span class="effort-num">~2 artboard</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GROUP 4: TRI THỨC -->
+  <div class="group">
+    <div class="group-title">📚 Nhóm 4 — Tri thức & công thức</div>
+    <div class="grid">
+
+      <!-- Dinh muc tieu hao -->
+      <div class="card card-knowledge">
+        <div class="card-header">
+          <div class="card-icon icon-knowledge">⚖</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 19 · Định mức tiêu hao</div>
+            <div class="card-title">Định mức tiêu hao NVL</div>
+            <div class="card-route">/sx/dinh-muc</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Định mức chuẩn:</b> mỗi SP/1 đơn vị sản phẩm cần bao nhiêu NVL</div>
+          <div class="feat"><b>Hao hụt chuẩn:</b> % hao hụt cho phép mỗi bước (nấu, lọc, đóng gói)</div>
+          <div class="feat"><b>So sánh thực tế:</b> actual consumption vs định mức, tự tính deviation</div>
+          <div class="feat"><b>Version control:</b> lịch sử thay đổi định mức, lý do điều chỉnh</div>
+          <div class="feat"><b>Liên kết BOM:</b> định mức lấy từ BOM, có thể override riêng</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Bảng dạng spreadsheet-like với inline editing. Mỗi dòng: SP | NVL | Định mức/đơn vị | Hao hụt % | Thực tế TB 3 tháng | Deviation. Màu deviation: xanh nếu tốt hơn, đỏ nếu tệ hơn.
+        </div>
+        <div class="links">
+          <span class="link-tag">← BOM</span>
+          <span class="link-tag">→ MRP</span>
+          <span class="link-tag">→ Hao hụt</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:40%;background:#a78b6b"></div></div>
+          <span class="effort-num">~2 artboard</span>
+        </div>
+      </div>
+
+      <!-- SOP & Video -->
+      <div class="card card-knowledge">
+        <div class="card-header">
+          <div class="card-icon icon-knowledge">🎬</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 20 · SOP & Video</div>
+            <div class="card-title">SOP & Video quy trình</div>
+            <div class="card-route">/sx/sop</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p2">Ưu tiên vừa</span>
+          <span class="badge badge-new">Tính năng mới</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Thư viện SOP:</b> mỗi quy trình là 1 document: tiêu đề, version, các bước</div>
+          <div class="feat"><b>Video hướng dẫn:</b> upload video cho từng bước, xem inline trong app</div>
+          <div class="feat"><b>Link tới BOM:</b> mỗi bước SOP link tới NVL/thông số CCP liên quan</div>
+          <div class="feat"><b>Xác nhận đọc:</b> công nhân xác nhận đã đọc SOP trước ca, log timestamp</div>
+          <div class="feat"><b>QR access:</b> in QR dán tại máy → quét → hiện SOP/video của máy đó</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Left: danh sách SOP dạng document tree. Right: SOP viewer với accordion steps, thumbnail video, CCP badge trên mỗi bước. Mobile-friendly (công nhân dùng điện thoại).
+        </div>
+        <div class="links">
+          <span class="link-tag">← BOM</span>
+          <span class="link-tag">← HACCP</span>
+          <span class="link-tag">→ Ca/tổ SX</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:55%;background:#a78b6b"></div></div>
+          <span class="effort-num">~2–3 artboard</span>
+        </div>
+      </div>
+
+      <!-- R&D -->
+      <div class="card card-knowledge">
+        <div class="card-header">
+          <div class="card-icon icon-knowledge">🧪</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 21 · R&D công thức mới</div>
+            <div class="card-title">R&D — Phát triển công thức</div>
+            <div class="card-route">/sx/rnd</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p3">Có thể làm sau</span>
+          <span class="badge badge-new">Tính năng mới</span>
+          <span class="badge badge-complex">Phức tạp</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Dự án R&D:</b> mỗi SP mới là 1 project với stage gate (Ý tưởng → Lab → Pilot → SX thử → Launch)</div>
+          <div class="feat"><b>Lab notebook:</b> ghi chú thử nghiệm có timestamp, upload ảnh, kết quả cảm quan</div>
+          <div class="feat"><b>BOM nháp:</b> tạo công thức thử nghiệm chưa publish lên BOM chính thức</div>
+          <div class="feat"><b>So sánh iteration:</b> diff 2 phiên bản thử nghiệm cạnh nhau</div>
+          <div class="feat"><b>Promote to BOM:</b> khi approved → tạo BOM chính thức v1.0</div>
+          <div class="feat"><b>Cost estimate:</b> tự tính giá thành ước tính của công thức đang thử</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Project board (kanban stage gate) + detail view dạng lab notebook. Tone thiết kế khác biệt hơn: lighter, notebook-like. Diff view: 2 cột song song highlight màu thay đổi.
+        </div>
+        <div class="links">
+          <span class="link-tag">→ BOM (promote)</span>
+          <span class="link-tag">← Kho NVL</span>
+          <span class="link-tag">→ Giá thành SX</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:75%;background:#a78b6b"></div></div>
+          <span class="effort-num">~4 artboard</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GROUP 5: BÁO CÁO -->
+  <div class="group">
+    <div class="group-title">📊 Nhóm 5 — Báo cáo & phân tích</div>
+    <div class="grid">
+
+      <!-- Bao cao SX -->
+      <div class="card card-report">
+        <div class="card-header">
+          <div class="card-icon icon-report">📊</div>
+          <div class="card-meta">
+            <div class="card-num">Màn 22 · Báo cáo SX</div>
+            <div class="card-title">Báo cáo sản xuất</div>
+            <div class="card-route">/sx/bao-cao</div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="badge badge-p1">Ưu tiên cao</span>
+        </div>
+        <div class="features">
+          <div class="feat"><b>Báo cáo sản lượng:</b> theo ngày/tuần/tháng, theo SP, theo line — bar chart + table</div>
+          <div class="feat"><b>Báo cáo OEE:</b> Availability × Performance × Quality, trend theo thời gian</div>
+          <div class="feat"><b>Báo cáo NVL tiêu thụ:</b> tổng NVL dùng, so sánh định mức, top NVL tốn nhất</div>
+          <div class="feat"><b>Báo cáo hao hụt:</b> % theo line, theo SP, so sánh tháng</div>
+          <div class="feat"><b>Báo cáo QC:</b> pass rate, số lô hold/fail, CAPA pending</div>
+          <div class="feat"><b>Export:</b> Excel + PDF với logo công ty</div>
+        </div>
+        <div class="design-hint">
+          <b>Thiết kế:</b> Report builder với date range picker + filter SP/Line. Layout: KPI cards hàng đầu + charts 2×2 grid + bảng chi tiết. Mỗi chart có nút download PNG riêng. Tab để chuyển loại báo cáo.
+        </div>
+        <div class="links">
+          <span class="link-tag">← Tất cả module SX</span>
+          <span class="link-tag">→ Kế toán</span>
+          <span class="link-tag">→ Giám đốc dashboard</span>
+        </div>
+        <div class="effort">
+          <span class="effort-label">Effort thiết kế</span>
+          <div class="effort-bar"><div class="effort-fill" style="width:70%;background:#6478a0"></div></div>
+          <span class="effort-num">~3–4 artboard</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div style="margin-top:40px;padding:28px 32px;border-radius:20px;background:rgba(107,142,78,0.12);border:1px solid rgba(107,142,78,0.25)">
+    <div style="font-size:13px;font-weight:700;color:#8db96a;margin-bottom:16px;letter-spacing:0.3px">📋 Tóm tắt lộ trình thiết kế đề xuất</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px">
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:rgba(245,239,226,0.45);margin-bottom:8px">Sprint 1 — Ưu tiên cao</div>
+        <div style="font-size:11.5px;color:rgba(245,239,226,0.75);line-height:1.8">
+          ① Kế hoạch SX<br>
+          ② Lịch trình máy/ca<br>
+          ③ Tồn WIP (Kanban)<br>
+          ④ Phiếu nhập/xuất SX<br>
+          ⑤ QC — Chất lượng<br>
+          ⑥ Báo cáo SX
+        </div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:rgba(245,239,226,0.45);margin-bottom:8px">Sprint 2 — Ưu tiên vừa</div>
+        <div style="font-size:11.5px;color:rgba(245,239,226,0.75);line-height:1.8">
+          ⑦ Ca / tổ SX<br>
+          ⑧ Hồ sơ chứng nhận<br>
+          ⑨ Máy móc thiết bị<br>
+          ⑩ Hao hụt<br>
+          ⑪ Định mức tiêu hao<br>
+          ⑫ SOP & Video
+        </div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:rgba(245,239,226,0.45);margin-bottom:8px">Sprint 3 — Làm sau</div>
+        <div style="font-size:11.5px;color:rgba(245,239,226,0.75);line-height:1.8">
+          ⑬ R&D công thức mới<br><br>
+          <span style="color:rgba(245,239,226,0.4);font-size:10.5px">R&D phức tạp nhất, cần product thinking riêng. Nên làm sau khi các màn vận hành core đã ổn định.</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);display:flex;gap:24px;font-size:11.5px;color:rgba(245,239,226,0.6)">
+      <div>📐 <b style="color:#f5efe2">~35–40 artboard</b> cần thiết kế</div>
+      <div>🎨 <b style="color:#f5efe2">2–3 sprint</b> thiết kế đề xuất</div>
+      <div>🔗 <b style="color:#f5efe2">22 màn</b> khi hoàn tất toàn bộ module SX</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

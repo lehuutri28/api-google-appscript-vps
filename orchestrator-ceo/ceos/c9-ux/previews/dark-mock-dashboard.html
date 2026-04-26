@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passion Link ERP — Dashboard (Crystal Glass Dark)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================
+ * WECHA CRYSTAL GLASS — Dark Mode (Mặt Trăng)
+ * Reference: WECHA-CRYSTAL-GLASS-DARK-THEME-REFERENCE.md
+ * Letri cung cấp 24/4/2026
+ * ===================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --brand-green:        #3A8F00;
+  --brand-green-light:  #4CAF50;
+  --brand-green-dark:   #2F6F00;
+  --brand-brown:        #8B5E3C;
+  --brand-brown-light:  #A67C52;
+  --brand-brown-dark:   #6B4226;
+  --brand-gold:         #D4A373;
+  --brand-gold-light:   #FFC107;
+  --brand-navy:         #1a365d;
+  --earthy-red:         #BC4749;
+
+  --glass-bg:           rgba(255,255,255,0.04);
+  --glass-border:       1px solid rgba(255,255,255,0.12);
+  --glass-effect:       blur(28px) saturate(180%) brightness(1.08);
+  --sidebar-glass:      rgba(10,18,10,0.38);
+  --sidebar-blur:       blur(24px) saturate(160%);
+  --card-glass:         rgba(255,255,255,0.04);
+  --card-blur:          blur(18px) saturate(160%);
+  --header-glass:       rgba(0,0,0,0.20);
+  --header-blur:        blur(20px) saturate(180%);
+
+  --text-primary:       #ffffff;
+  --text-secondary:     #ffffff;
+  --text-muted:         rgba(255,255,255,0.75);
+  --text-link:          #ffffff;
+
+  --shadow-soft: 0 10px 40px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.15);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.35);
+
+  --sidebar-width: 260px;
+  --header-height: 60px;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --transition: all 0.25s ease;
+
+  --font-main:    'Quicksand', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-main);
+  font-weight: 600;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: #0a120a url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  min-height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.01);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===== LAYOUT ===== */
+.app-shell {
+  display: flex;
+  height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: var(--sidebar-width);
+  height: 100vh;
+  position: fixed; left: 0; top: 0;
+  display: flex; flex-direction: column;
+  background: var(--sidebar-glass);
+  backdrop-filter: var(--sidebar-blur);
+  -webkit-backdrop-filter: var(--sidebar-blur);
+  border-right: 1px solid rgba(255,255,255,0.12);
+  z-index: 100;
+  overflow: hidden;
+}
+
+/* Sidebar gradient top accent */
+.sidebar::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--brand-green-dark), var(--brand-green-light), var(--brand-gold));
+}
+
+.sidebar-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+
+.logo-area {
+  display: flex; align-items: center; gap: 10px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--brand-green-dark) 0%, var(--brand-green-light) 100%);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.35);
+}
+
+.logo-text { flex: 1; }
+.logo-text h1 {
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  color: var(--brand-gold-light);
+  letter-spacing: 0.3px;
+}
+.logo-text span {
+  font-size: 10px; color: var(--text-muted);
+  font-weight: 400; letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Context chip */
+.context-chip {
+  margin: 12px 16px 0;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.context-chip .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--brand-green-light);
+  box-shadow: 0 0 6px rgba(76,175,80,0.6);
+  flex-shrink: 0;
+}
+.context-chip .ctx-label {
+  font-size: 11px; color: var(--text-secondary);
+  font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.context-chip .ctx-arrow {
+  margin-left: auto; color: var(--text-muted); font-size: 10px;
+}
+
+/* Nav */
+.sidebar-nav {
+  flex: 1; padding: 12px 10px;
+  overflow-y: auto;
+}
+.sidebar-nav::-webkit-scrollbar { width: 3px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+.nav-section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px;
+  color: var(--text-muted); text-transform: uppercase;
+  padding: 14px 10px 6px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 10px;
+  cursor: pointer; text-decoration: none;
+  color: var(--text-secondary); font-size: 13.5px; font-weight: 500;
+  transition: var(--transition);
+  position: relative; margin-bottom: 2px;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-primary);
+  backdrop-filter: blur(8px);
+}
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(58,143,0,0.35) 0%, rgba(76,175,80,0.18) 100%);
+  color: #fff;
+  border: 1px solid rgba(76,175,80,0.30);
+  box-shadow: 0 0 12px rgba(58,143,0,0.20), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 22px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--brand-green-light), var(--brand-green-dark));
+  box-shadow: 0 0 8px rgba(76,175,80,0.5);
+}
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: rgba(255,193,7,0.20);
+  border: 1px solid rgba(255,193,7,0.35);
+  color: var(--brand-gold-light);
+  font-size: 10px; font-weight: 600;
+  padding: 1px 6px; border-radius: 10px;
+}
+.nav-badge.red {
+  background: rgba(188,71,73,0.20);
+  border-color: rgba(188,71,73,0.35);
+  color: #ef9a9a;
+}
+
+.sidebar-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+}
+.user-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px; cursor: pointer;
+  transition: var(--transition);
+}
+.user-chip:hover { background: rgba(255,255,255,0.12); }
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-brown-dark), var(--brand-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.user-info { flex: 1; overflow: hidden; }
+.user-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 10px; color: var(--text-muted); }
+.user-menu-icon { color: var(--text-muted); font-size: 14px; }
+
+/* ===== MAIN ===== */
+.main-area {
+  margin-left: var(--sidebar-width);
+  flex: 1; display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ===== HEADER ===== */
+.page-header {
+  height: var(--header-height);
+  position: sticky; top: 0; z-index: 90;
+  background: var(--header-glass);
+  backdrop-filter: var(--header-blur);
+  -webkit-backdrop-filter: var(--header-blur);
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  display: flex; align-items: center;
+  padding: 0 28px; gap: 16px;
+}
+
+.breadcrumb {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--text-secondary);
+}
+.breadcrumb .sep { color: var(--text-muted); }
+.breadcrumb .current { color: var(--brand-gold-light); font-weight: 600; }
+
+.header-spacer { flex: 1; }
+
+.header-chips { display: flex; align-items: center; gap: 8px; }
+.header-chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 10px;
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  border-radius: 8px;
+  font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.header-chip:hover { background: rgba(255,255,255,0.16); color: #fff; }
+.header-chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-green-light); box-shadow: 0 0 5px rgba(76,175,80,0.5); }
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.btn-icon {
+  width: 36px; height: 36px;
+  background: var(--glass-bg); border: var(--glass-border);
+  border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--text-secondary);
+  transition: var(--transition); text-decoration: none;
+}
+.btn-icon:hover { background: rgba(255,255,255,0.18); color: #fff; }
+.notif-dot {
+  position: relative;
+}
+.notif-dot::after {
+  content: '';
+  position: absolute; top: 7px; right: 7px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--earthy-red);
+  box-shadow: 0 0 6px rgba(188,71,73,0.7);
+  border: 1.5px solid rgba(0,0,0,0.4);
+}
+
+/* ===== PAGE CONTENT ===== */
+.page-content {
+  padding: 24px 28px;
+  flex: 1;
+}
+
+/* ===== PAGE TITLE ROW ===== */
+.page-title-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 22px;
+}
+.page-title {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 700;
+  color: var(--brand-gold-light);
+  letter-spacing: -0.3px;
+  text-shadow: 0 0 20px rgba(255,193,7,0.15);
+}
+.page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+.date-range-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: var(--glass-bg); border: var(--glass-border);
+  border-radius: 10px; font-size: 12.5px; color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.date-range-chip:hover { background: rgba(255,255,255,0.16); color: #fff; }
+
+/* ===== STAT CARDS ===== */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  position: relative;
+  background: var(--card-glass);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius);
+  padding: 18px 18px 16px 22px;
+  box-shadow: var(--shadow-soft);
+  transition: var(--transition);
+  overflow: hidden;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+  background: rgba(255,255,255,0.14);
+}
+
+/* Left indicator bar */
+.stat-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px; border-radius: var(--radius) 0 0 var(--radius);
+}
+.stat-card.green::before   { background: linear-gradient(180deg, var(--brand-green-light), var(--brand-green-dark)); box-shadow: 2px 0 10px rgba(76,175,80,0.35); }
+.stat-card.gold::before    { background: linear-gradient(180deg, var(--brand-gold-light), var(--brand-gold)); box-shadow: 2px 0 10px rgba(255,193,7,0.35); }
+.stat-card.red::before     { background: linear-gradient(180deg, #e57373, var(--earthy-red)); box-shadow: 2px 0 10px rgba(188,71,73,0.35); }
+.stat-card.blue::before    { background: linear-gradient(180deg, #64b5f6, #1a365d); box-shadow: 2px 0 10px rgba(26,54,93,0.35); }
+.stat-card.coffee::before  { background: linear-gradient(180deg, var(--brand-brown-light), var(--brand-brown-dark)); box-shadow: 2px 0 10px rgba(139,94,60,0.35); }
+.stat-card.teal::before    { background: linear-gradient(180deg, #80cbc4, #00695c); box-shadow: 2px 0 10px rgba(0,105,92,0.35); }
+.stat-card.purple::before  { background: linear-gradient(180deg, #ce93d8, #7b1fa2); box-shadow: 2px 0 10px rgba(123,31,162,0.35); }
+.stat-card.olive::before   { background: linear-gradient(180deg, #aed581, #558b2f); box-shadow: 2px 0 10px rgba(85,139,47,0.35); }
+
+.stat-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.stat-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.stat-icon.green  { background: rgba(76,175,80,0.18); box-shadow: 0 0 12px rgba(76,175,80,0.15); }
+.stat-icon.gold   { background: rgba(255,193,7,0.15); box-shadow: 0 0 12px rgba(255,193,7,0.12); }
+.stat-icon.red    { background: rgba(188,71,73,0.18); box-shadow: 0 0 12px rgba(188,71,73,0.15); }
+.stat-icon.blue   { background: rgba(26,54,93,0.35);  box-shadow: 0 0 12px rgba(26,54,93,0.25); }
+.stat-icon.coffee { background: rgba(139,94,60,0.22); box-shadow: 0 0 12px rgba(139,94,60,0.15); }
+.stat-icon.teal   { background: rgba(0,105,92,0.25);  box-shadow: 0 0 12px rgba(0,105,92,0.18); }
+.stat-icon.purple { background: rgba(123,31,162,0.22); box-shadow: 0 0 12px rgba(123,31,162,0.15); }
+.stat-icon.olive  { background: rgba(85,139,47,0.22); box-shadow: 0 0 12px rgba(85,139,47,0.15); }
+
+.stat-trend {
+  font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+}
+.stat-trend.up   { background: rgba(76,175,80,0.18); color: #81c784; border: 1px solid rgba(76,175,80,0.25); }
+.stat-trend.down { background: rgba(188,71,73,0.18); color: #e57373; border: 1px solid rgba(188,71,73,0.25); }
+.stat-trend.flat { background: rgba(255,193,7,0.15); color: var(--brand-gold-light); border: 1px solid rgba(255,193,7,0.25); }
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 26px; font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.stat-value .unit { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+
+.stat-label {
+  font-size: 11.5px; color: var(--text-secondary); margin-top: 4px;
+  font-weight: 500; letter-spacing: 0.2px;
+}
+
+.stat-sub {
+  font-size: 11px; color: var(--text-muted);
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; gap: 4px;
+}
+
+/* Progress bar mini */
+.stat-progress { margin-top: 10px; }
+.stat-progress-bg {
+  height: 3px; border-radius: 3px;
+  background: rgba(255,255,255,0.12);
+  overflow: hidden;
+}
+.stat-progress-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.8s ease;
+}
+
+/* ===== BOTTOM SECTION: chart + table ===== */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 16px;
+}
+
+/* ===== CHART CARD ===== */
+.chart-card {
+  background: var(--card-glass);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-soft);
+}
+
+.chart-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+.chart-title {
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  color: var(--brand-gold-light);
+}
+.chart-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.chart-tabs {
+  display: flex; gap: 4px;
+  background: rgba(0,0,0,0.20); border-radius: 8px; padding: 3px;
+}
+.chart-tab {
+  padding: 4px 12px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 500; cursor: pointer;
+  color: var(--text-muted); transition: var(--transition);
+}
+.chart-tab.active { background: rgba(58,143,0,0.35); color: #a5d6a7; border: 1px solid rgba(76,175,80,0.25); }
+
+/* SVG Bar Chart */
+.chart-area { width: 100%; height: 180px; position: relative; }
+.chart-area svg { width: 100%; height: 100%; }
+
+.bar-group { cursor: pointer; }
+.bar-rect {
+  rx: 4; ry: 4;
+  transition: opacity 0.2s;
+}
+.bar-group:hover .bar-rect { opacity: 0.85; }
+
+.chart-legend {
+  display: flex; gap: 16px; margin-top: 12px;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ===== ACTIVITY TABLE ===== */
+.activity-card {
+  background: var(--card-glass);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-soft);
+  display: flex; flex-direction: column;
+}
+
+.activity-title {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  color: var(--brand-gold-light);
+  margin-bottom: 16px;
+}
+
+.activity-list { flex: 1; }
+.activity-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.activity-item:last-child { border-bottom: none; }
+
+.activity-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0; margin-top: 2px;
+}
+.activity-icon.green  { background: rgba(76,175,80,0.18); }
+.activity-icon.gold   { background: rgba(255,193,7,0.15); }
+.activity-icon.red    { background: rgba(188,71,73,0.18); }
+.activity-icon.coffee { background: rgba(139,94,60,0.22); }
+.activity-icon.blue   { background: rgba(26,54,93,0.35); }
+
+.activity-body { flex: 1; min-width: 0; }
+.activity-text { font-size: 12.5px; color: var(--text-primary); line-height: 1.4; }
+.activity-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.activity-time { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; margin-top: 4px; }
+
+/* ===== QUICK STATS ROW (between stat grid and bottom) ===== */
+.quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.quick-card {
+  background: var(--card-glass);
+  backdrop-filter: var(--card-blur);
+  -webkit-backdrop-filter: var(--card-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-soft);
+  display: flex; align-items: center; gap: 14px;
+  transition: var(--transition);
+}
+.quick-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.quick-big {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800;
+  min-width: 56px;
+}
+.quick-big.green  { color: #a5d6a7; }
+.quick-big.gold   { color: var(--brand-gold-light); }
+.quick-big.coffee { color: var(--brand-gold); }
+.quick-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.quick-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.quick-bar {
+  flex: 1; height: 4px; background: rgba(255,255,255,0.10); border-radius: 4px; overflow: hidden;
+}
+.quick-bar-fill { height: 100%; border-radius: 4px; }
+
+/* ===== TOAST (demo only) ===== */
+.toast-stack {
+  position: fixed; top: 80px; right: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 999;
+}
+.toast {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  background: rgba(15,25,15,0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+  width: 280px;
+  animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+.toast.success { border-left: 3px solid var(--brand-green-light); }
+.toast.info    { border-left: 3px solid #64b5f6; }
+.toast-icon { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+.toast-body { flex: 1; }
+.toast-title  { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.toast-desc   { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+.toast-close  { color: var(--text-muted); cursor: pointer; font-size: 14px; margin-top: 1px; }
+.toast-progress { height: 2px; background: rgba(255,255,255,0.10); border-radius: 0 0 12px 12px; overflow: hidden; margin-top: 8px; }
+.toast-progress-fill { height: 100%; width: 65%; background: var(--brand-green-light); border-radius: 2px; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-area">
+        <div class="logo-icon">🍵</div>
+        <div class="logo-text">
+          <h1>Passion Link</h1>
+          <span>ERP v2.5 · 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="context-chip">
+      <div class="dot"></div>
+      <span class="ctx-label">Chi nhánh Cần Thơ — CN001</span>
+      <span class="ctx-arrow">▾</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Tổng quan</div>
+      <a class="nav-item active" href="#">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📣</span> Thông báo <span class="nav-badge red">3</span>
+      </a>
+
+      <div class="nav-section-label">Vận hành</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">🏪</span> POS Bán Hàng
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📚</span> Lịch Đào Tạo
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📦</span> Kho Nguyên Liệu <span class="nav-badge">!</span>
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">🔧</span> Sản Xuất
+      </a>
+
+      <div class="nav-section-label">Quản lý</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">👥</span> Nhân Viên
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">👤</span> Khách Hàng
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">🎓</span> Học Viên
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">💰</span> Tài Chính
+      </a>
+
+      <div class="nav-section-label">Hệ thống</div>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">⚙️</span> Cài Đặt
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">📋</span> Nhật Ký
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">💬</span> Chatbot Nội Bộ
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">AT</div>
+        <div class="user-info">
+          <div class="user-name">Admin Vua An Toàn</div>
+          <div class="user-role">Sếp Tổng · Toàn hệ thống</div>
+        </div>
+        <span class="user-menu-icon">⋯</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main-area">
+
+    <!-- Header -->
+    <header class="page-header">
+      <div class="breadcrumb">
+        <span>Passion Link ERP</span>
+        <span class="sep">/</span>
+        <span class="current">Dashboard</span>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="header-chips">
+        <div class="header-chip">
+          <span class="chip-dot"></span>
+          CN001 · Cần Thơ
+          <span style="color:var(--text-muted)">▾</span>
+        </div>
+        <div class="header-chip">
+          📅 Tháng 4 / 2026
+          <span style="color:var(--text-muted)">▾</span>
+        </div>
+        <div class="header-chip" style="background:rgba(58,143,0,0.20);border-color:rgba(76,175,80,0.30);color:#a5d6a7">
+          🟢 Chế Độ Làm Việc
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="btn-icon notif-dot" title="Thông báo">🔔</div>
+        <div class="btn-icon" title="Tìm kiếm">🔍</div>
+        <div class="btn-icon" title="Cài đặt">⚙️</div>
+        <div class="user-avatar" style="width:34px;height:34px;font-size:13px;cursor:pointer;border:2px solid rgba(76,175,80,0.35)">AT</div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+
+      <!-- Title row -->
+      <div class="page-title-row">
+        <div>
+          <div class="page-title">📊 Dashboard Tổng Quan</div>
+          <div class="page-subtitle">Chi nhánh Cần Thơ · CN001 — Cập nhật lúc 14:32, 22/04/2026</div>
+        </div>
+        <div class="date-range-chip">
+          📅 Tháng 4, 2026 &nbsp;▾
+        </div>
+      </div>
+
+      <!-- 8 Stat Cards -->
+      <div class="stat-grid">
+
+        <!-- Card 1: Doanh thu hôm nay -->
+        <div class="stat-card green">
+          <div class="stat-top">
+            <div class="stat-icon green">💵</div>
+            <div class="stat-trend up">▲ 12.4%</div>
+          </div>
+          <div class="stat-value">18.6<span class="unit">tr</span></div>
+          <div class="stat-label">Doanh Thu Hôm Nay</div>
+          <div class="stat-sub">🕐 Cập nhật 14:32 · So hôm qua: 16.5tr</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:74%;background:linear-gradient(90deg,#4CAF50,#81c784)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Doanh thu tháng -->
+        <div class="stat-card gold">
+          <div class="stat-top">
+            <div class="stat-icon gold">📈</div>
+            <div class="stat-trend up">▲ 8.7%</div>
+          </div>
+          <div class="stat-value">412<span class="unit">tr</span></div>
+          <div class="stat-label">Doanh Thu Tháng 4</div>
+          <div class="stat-sub">🎯 Mục tiêu: 500tr · Đạt 82.4%</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:82%;background:linear-gradient(90deg,#FFC107,#FFD54F)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Đơn hàng -->
+        <div class="stat-card blue">
+          <div class="stat-top">
+            <div class="stat-icon blue">🛒</div>
+            <div class="stat-trend flat">→ 0%</div>
+          </div>
+          <div class="stat-value">147</div>
+          <div class="stat-label">Đơn Hàng Hôm Nay</div>
+          <div class="stat-sub">☕ Đồ uống: 89 · Khoá học: 58</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:61%;background:linear-gradient(90deg,#64b5f6,#42a5f5)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Học viên -->
+        <div class="stat-card coffee">
+          <div class="stat-top">
+            <div class="stat-icon coffee">🎓</div>
+            <div class="stat-trend up">▲ 5.2%</div>
+          </div>
+          <div class="stat-value">234</div>
+          <div class="stat-label">Học Viên Đang Học</div>
+          <div class="stat-sub">📚 Cà phê: 142 · Pha chế: 92</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:68%;background:linear-gradient(90deg,#A67C52,#D4A373)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5: Tỷ lệ đi học -->
+        <div class="stat-card teal">
+          <div class="stat-top">
+            <div class="stat-icon teal">✅</div>
+            <div class="stat-trend up">▲ 2.1%</div>
+          </div>
+          <div class="stat-value">91<span class="unit">%</span></div>
+          <div class="stat-label">Tỷ Lệ Chuyên Cần</div>
+          <div class="stat-sub">👤 Vắng hôm nay: 21 học viên</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:91%;background:linear-gradient(90deg,#80cbc4,#4db6ac)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 6: Nguyên liệu tồn -->
+        <div class="stat-card red">
+          <div class="stat-top">
+            <div class="stat-icon red">⚠️</div>
+            <div class="stat-trend down">▼ Cảnh báo</div>
+          </div>
+          <div class="stat-value">14</div>
+          <div class="stat-label">SKU Sắp Hết Hàng</div>
+          <div class="stat-sub">🚨 Cần nhập: Đường, Sữa, Cà phê Arabica</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:28%;background:linear-gradient(90deg,#e57373,#ef5350)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 7: Nhân viên active -->
+        <div class="stat-card purple">
+          <div class="stat-top">
+            <div class="stat-icon purple">👥</div>
+            <div class="stat-trend flat">→ Ổn định</div>
+          </div>
+          <div class="stat-value">47</div>
+          <div class="stat-label">Nhân Viên Đang Làm</div>
+          <div class="stat-sub">🏢 CN001: 18 · CN002: 14 · CN003+: 15</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:94%;background:linear-gradient(90deg,#ce93d8,#ba68c8)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 8: Khách mới -->
+        <div class="stat-card olive">
+          <div class="stat-top">
+            <div class="stat-icon olive">🌱</div>
+            <div class="stat-trend up">▲ 18.9%</div>
+          </div>
+          <div class="stat-value">23</div>
+          <div class="stat-label">Khách Hàng Mới Hôm Nay</div>
+          <div class="stat-sub">📊 Tháng 4: 312 khách mới · Lead: 67</div>
+          <div class="stat-progress">
+            <div class="stat-progress-bg">
+              <div class="stat-progress-fill" style="width:46%;background:linear-gradient(90deg,#aed581,#9ccc65)"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick stats row -->
+      <div class="quick-row">
+
+        <div class="quick-card">
+          <div>
+            <div class="quick-big green">82<span style="font-size:16px;color:var(--text-secondary)">%</span></div>
+          </div>
+          <div style="flex:1">
+            <div class="quick-label">Mục tiêu tháng đã đạt</div>
+            <div class="quick-sub">Còn 9 ngày · Cần thêm 88tr</div>
+            <div class="quick-bar" style="margin-top:6px">
+              <div class="quick-bar-fill" style="width:82%;background:linear-gradient(90deg,#4CAF50,#81c784)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-card">
+          <div>
+            <div class="quick-big gold">CN002</div>
+          </div>
+          <div style="flex:1">
+            <div class="quick-label">Chi nhánh dẫn đầu doanh số</div>
+            <div class="quick-sub">137tr/tháng · +22% vs tháng 3</div>
+            <div class="quick-bar" style="margin-top:6px">
+              <div class="quick-bar-fill" style="width:95%;background:linear-gradient(90deg,#FFC107,#FFD54F)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-card">
+          <div>
+            <div class="quick-big coffee">3</div>
+          </div>
+          <div style="flex:1">
+            <div class="quick-label">Lớp khai giảng tuần này</div>
+            <div class="quick-sub">Tổng 87 học viên đăng ký</div>
+            <div class="quick-bar" style="margin-top:6px">
+              <div class="quick-bar-fill" style="width:58%;background:linear-gradient(90deg,#A67C52,#D4A373)"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom: Chart + Activity -->
+      <div class="bottom-grid">
+
+        <!-- Revenue Chart -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">📊 Doanh Thu Theo Ngày — Tháng 4/2026</div>
+              <div class="chart-subtitle">Chi nhánh Cần Thơ (tất cả: CN001–CN004)</div>
+            </div>
+            <div class="chart-tabs">
+              <div class="chart-tab active">Tuần này</div>
+              <div class="chart-tab">Tháng</div>
+              <div class="chart-tab">Quý</div>
+            </div>
+          </div>
+
+          <!-- SVG Bar Chart -->
+          <div class="chart-area">
+            <svg viewBox="0 0 600 170" preserveAspectRatio="xMidYMid meet">
+              <!-- Y-axis labels -->
+              <text x="4" y="22" font-size="9" fill="rgba(255,255,255,0.40)" font-family="Be Vietnam Pro">25tr</text>
+              <text x="4" y="62" font-size="9" fill="rgba(255,255,255,0.40)" font-family="Be Vietnam Pro">20tr</text>
+              <text x="4" y="102" font-size="9" fill="rgba(255,255,255,0.40)" font-family="Be Vietnam Pro">15tr</text>
+              <text x="4" y="142" font-size="9" fill="rgba(255,255,255,0.40)" font-family="Be Vietnam Pro">10tr</text>
+
+              <!-- Grid lines -->
+              <line x1="36" y1="16" x2="596" y2="16" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+              <line x1="36" y1="56" x2="596" y2="56" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+              <line x1="36" y1="96" x2="596" y2="96" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+              <line x1="36" y1="136" x2="596" y2="136" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+
+              <!-- T14 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="44" y="60" width="22" height="76" fill="rgba(76,175,80,0.65)" rx="4"/>
+                <rect class="bar-rect" x="68" y="84" width="22" height="52" fill="rgba(212,163,115,0.55)" rx="4"/>
+                <text x="67" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T14</text>
+              </g>
+              <!-- T15 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="104" y="50" width="22" height="86" fill="rgba(76,175,80,0.65)" rx="4"/>
+                <rect class="bar-rect" x="128" y="72" width="22" height="64" fill="rgba(212,163,115,0.55)" rx="4"/>
+                <text x="127" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T15</text>
+              </g>
+              <!-- T16 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="164" y="42" width="22" height="94" fill="rgba(76,175,80,0.65)" rx="4"/>
+                <rect class="bar-rect" x="188" y="90" width="22" height="46" fill="rgba(212,163,115,0.55)" rx="4"/>
+                <text x="187" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T16</text>
+              </g>
+              <!-- T17 (Thứ 7 cao) -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="224" y="20" width="22" height="116" fill="rgba(76,175,80,0.80)" rx="4"/>
+                <rect class="bar-rect" x="248" y="56" width="22" height="80" fill="rgba(212,163,115,0.65)" rx="4"/>
+                <text x="247" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T17</text>
+              </g>
+              <!-- T18 (Chủ nhật) -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="284" y="30" width="22" height="106" fill="rgba(76,175,80,0.75)" rx="4"/>
+                <rect class="bar-rect" x="308" y="60" width="22" height="76" fill="rgba(212,163,115,0.60)" rx="4"/>
+                <text x="307" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T18</text>
+              </g>
+              <!-- T19 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="344" y="68" width="22" height="68" fill="rgba(76,175,80,0.60)" rx="4"/>
+                <rect class="bar-rect" x="368" y="88" width="22" height="48" fill="rgba(212,163,115,0.50)" rx="4"/>
+                <text x="367" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T19</text>
+              </g>
+              <!-- T20 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="404" y="54" width="22" height="82" fill="rgba(76,175,80,0.65)" rx="4"/>
+                <rect class="bar-rect" x="428" y="80" width="22" height="56" fill="rgba(212,163,115,0.55)" rx="4"/>
+                <text x="427" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T20</text>
+              </g>
+              <!-- T21 -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="464" y="38" width="22" height="98" fill="rgba(76,175,80,0.70)" rx="4"/>
+                <rect class="bar-rect" x="488" y="70" width="22" height="66" fill="rgba(212,163,115,0.60)" rx="4"/>
+                <text x="487" y="155" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.45)" font-family="Be Vietnam Pro">T21</text>
+              </g>
+              <!-- T22 (hôm nay — highlighted) -->
+              <g class="bar-group">
+                <rect class="bar-rect" x="524" y="44" width="22" height="92" fill="rgba(255,193,7,0.75)" rx="4"/>
+                <rect class="bar-rect" x="548" y="86" width="22" height="50" fill="rgba(212,163,115,0.60)" rx="4"/>
+                <text x="547" y="155" text-anchor="middle" font-size="9" fill="#FFC107" font-family="Be Vietnam Pro" font-weight="600">T22 ●</text>
+              </g>
+
+              <!-- Tooltip today -->
+              <rect x="506" y="22" width="80" height="32" rx="6" fill="rgba(0,0,0,0.60)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+              <text x="546" y="35" text-anchor="middle" font-size="9.5" fill="#FFC107" font-family="Be Vietnam Pro" font-weight="600">Hôm nay</text>
+              <text x="546" y="47" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.80)" font-family="Be Vietnam Pro">18.6tr · 147 đơn</text>
+            </svg>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:rgba(76,175,80,0.80)"></div>
+              Đồ uống
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:rgba(212,163,115,0.80)"></div>
+              Khoá đào tạo
+            </div>
+            <div class="legend-item" style="margin-left:auto;color:var(--text-muted);font-size:10.5px">
+              Tổng tuần: 126.8tr
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="activity-card">
+          <div class="activity-title">⚡ Hoạt Động Gần Đây</div>
+          <div class="activity-list">
+
+            <div class="activity-item">
+              <div class="activity-icon green">☕</div>
+              <div class="activity-body">
+                <div class="activity-text">Đơn hàng #DH-4521 · Cappuccino x3, Latte x2 — 185,000đ</div>
+                <div class="activity-meta">CN001 · POS · Nguyễn Văn An (ND015)</div>
+              </div>
+              <div class="activity-time">14:28</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon gold">🎓</div>
+              <div class="activity-body">
+                <div class="activity-text">Học viên Trần Minh Khoa điểm danh — Lớp Pha Chế K12</div>
+                <div class="activity-meta">CN002 · LMS · Giáo Viên: Lê Hoàng Cường (ND017)</div>
+              </div>
+              <div class="activity-time">14:15</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon coffee">📦</div>
+              <div class="activity-body">
+                <div class="activity-text">Nhập kho: Arabica Ethiopia 20kg — phiếu NK-0342</div>
+                <div class="activity-meta">Kho SX · CN001 · Phạm Minh Dũng (ND018)</div>
+              </div>
+              <div class="activity-time">13:54</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon red">⚠️</div>
+              <div class="activity-body">
+                <div class="activity-text">Cảnh báo tồn kho: Sữa tươi TH dưới mức tối thiểu (4L)</div>
+                <div class="activity-meta">Kho Bán · CN003 · Hệ thống tự động</div>
+              </div>
+              <div class="activity-time">13:40</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon blue">👤</div>
+              <div class="activity-body">
+                <div class="activity-text">Nhân viên mới: Trương Bảo Quyên (ND027) hoàn tất onboarding</div>
+                <div class="activity-meta">CN001 · Tư Vấn Viên · Admin Vua An Toàn</div>
+              </div>
+              <div class="activity-time">11:20</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon green">💵</div>
+              <div class="activity-body">
+                <div class="activity-text">Thanh toán học phí: Nguyễn Lan Anh — Khoá Barista Pro 2,400,000đ</div>
+                <div class="activity-meta">CN002 · Tài chính · Tư Vấn Viên: Trần Thị Bình (ND016)</div>
+              </div>
+              <div class="activity-time">10:55</div>
+            </div>
+
+            <div class="activity-item">
+              <div class="activity-icon coffee">🔧</div>
+              <div class="activity-body">
+                <div class="activity-text">Sản xuất: Hoàn thành lô Syrup Caramel 50 chai — SX-0118</div>
+                <div class="activity-meta">Xưởng SX · CN001 · Vũ Quốc Hùng (ND020)</div>
+              </div>
+              <div class="activity-time">09:30</div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast stack (demo) -->
+<div class="toast-stack">
+  <div class="toast success">
+    <div class="toast-icon">✅</div>
+    <div class="toast-body">
+      <div class="toast-title">Đồng bộ dữ liệu thành công</div>
+      <div class="toast-desc">4 chi nhánh đã cập nhật — lúc 14:32</div>
+      <div class="toast-progress"><div class="toast-progress-fill"></div></div>
+    </div>
+    <div class="toast-close">✕</div>
+  </div>
+  <div class="toast info">
+    <div class="toast-icon">ℹ️</div>
+    <div class="toast-body">
+      <div class="toast-title">Lớp Pha Chế K13 khai giảng ngày mai</div>
+      <div class="toast-desc">87/100 học viên đã đăng ký</div>
+    </div>
+    <div class="toast-close">✕</div>
+  </div>
+</div>
+
+</body>
+</html>

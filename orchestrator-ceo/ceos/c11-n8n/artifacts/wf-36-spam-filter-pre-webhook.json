@@ -1,0 +1,125 @@
+{
+  "name": "wf-36-spam-filter-pre-webhook",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "spam-check", "responseMode": "responseNode", "options": {}},
+      "id": "wh-spam-check",
+      "name": "Webhook_Spam_Check",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "spam-check-2026-04-24"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json || {};\nlet message = body.message || body.text || '';\nlet senderId = body.sender_id || body.psid || '';\nif (!message && body.entry?.[0]?.messaging?.[0]?.message?.text) {\n  message = body.entry[0].messaging[0].message.text;\n  senderId = body.entry[0].messaging[0].sender?.id || '';\n}\nreturn [{ json: { message: String(message).trim(), sender_id: String(senderId), raw: body } }];"
+      },
+      "id": "parse-input",
+      "name": "Parse_Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $input.first().json;\nconst message = prev.message || '';\nlet isSpam = false, reason = '', score = 50;\nif (message.length < 2) { isSpam = true; reason = 'too_short'; }\nconst vnPattern = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;\nconst commonVn = /\\b(là|và|có|không|được|cho|của|tôi|bạn|em|anh|chị|ạ|hỏi|mua|bán|giá|học|khóa|khoá|pha|chế|trà|cà|phê|nguyên|liệu|bao|nhiêu|ở|đâu|khi|nào|gì|sao|thế|này|đây|kia|nữa|thêm|hello|hi|chào|xin|cảm|ơn|ok|vâng|dạ|shop|ship|đặt|đơn|hàng|sữa|topping|bột|trân|châu|siro|máy|set|up|mở|quán)\\b/i;\nconst hasVn = vnPattern.test(message) || commonVn.test(message.toLowerCase());\nif (!isSpam && !hasVn) {\n  const vowels = (message.match(/[aeiouy]/gi) || []).length;\n  const consonants = (message.match(/[bcdfghjklmnpqrstvwxyz]/gi) || []).length;\n  const total = vowels + consonants;\n  if (total > 5) { const ratio = vowels / total; if (ratio < 0.2 || ratio > 0.65) { isSpam = true; reason = 'random_text_ratio'; } }\n  if (!isSpam && /[bcdfghjklmnpqrstvwxyz]{5,}/i.test(message)) { isSpam = true; reason = 'too_many_consonants'; }\n  if (!isSpam && /^[\\d\\s\\-_.]+$/.test(message)) { isSpam = true; reason = 'only_numbers'; }\n  if (!isSpam && message.length < 10) {\n    const okShort = /^(hi|hello|hey|ok|yes|no|help|info|giá|mua|cần|ship|test)$/i.test(message);\n    if (!okShort) { isSpam = true; reason = 'short_non_vn'; }\n  }\n}\nif (!isSpam) {\n  if (hasVn) score += 30;\n  if (message.length > 20) score += 10;\n  if (/\\?|!/.test(message)) score += 5;\n  if (/(mua|đặt|báo giá|bao nhiêu|hotline|cọc|tài khoản)/i.test(message.toLowerCase())) score += 20;\n}\nconst needModeration = !isSpam && !hasVn && message.length >= 10;\nreturn [{ json: { ...prev, regex_is_spam: isSpam, regex_reason: reason, regex_score: isSpam ? 0 : Math.min(score, 100), need_moderation: needModeration } }];"
+      },
+      "id": "regex-filter",
+      "name": "Regex_5_Layer_Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "typeValidation": "strict", "version": 2},
+          "conditions": [{"leftValue": "={{ $json.need_moderation }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}],
+          "combinator": "and"
+        }
+      },
+      "id": "if-need-mod",
+      "name": "IF_Need_Moderation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [750, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/moderations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Content-Type", "value": "application/json"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'omni-moderation-latest', input: $json.message }) }}",
+        "options": {"timeout": 8000, "response": {"response": {"neverError": true}}}
+      },
+      "id": "http-openai-mod",
+      "name": "OpenAI_Moderation_API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, -100],
+      "continueOnFail": true,
+      "notesInFlow": true,
+      "notes": "FREE endpoint (OpenAI moderation không tính tiền). Cần OpenAI credential cài đặt n8n. Fail-safe: continueOnFail."
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('Regex_5_Layer_Filter').item.json;\nconst modResp = $input.first().json || {};\nlet modFlagged = false, modCategories = [], modScore = 0, modError = null;\ntry {\n  const result = modResp.results?.[0];\n  if (result) {\n    modFlagged = Boolean(result.flagged);\n    modCategories = Object.entries(result.categories || {}).filter(([k,v]) => v).map(([k]) => k);\n    const scores = Object.values(result.category_scores || {});\n    modScore = scores.length ? Math.max(...scores) : 0;\n  } else if (modResp.error) { modError = modResp.error.message || String(modResp.error); }\n} catch (e) { modError = e.message; }\nconst finalIsSpam = prev.regex_is_spam || modFlagged;\nconst finalReason = prev.regex_is_spam ? prev.regex_reason : (modFlagged ? 'moderation_flagged:' + modCategories.join(',') : 'clean');\nreturn [{ json: {\n  message: prev.message, sender_id: prev.sender_id,\n  spam: finalIsSpam, reason: finalReason,\n  confidence: finalIsSpam ? Math.max(prev.regex_score === 0 ? 90 : 60, Math.round(modScore * 100)) : 100 - Math.round(modScore * 100),\n  regex_result: { is_spam: prev.regex_is_spam, reason: prev.regex_reason, score: prev.regex_score },\n  moderation_result: { flagged: modFlagged, categories: modCategories, max_score: modScore, error: modError }\n}}];"
+      },
+      "id": "merge-mod",
+      "name": "Merge_Moderation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, -100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $input.first().json;\nreturn [{ json: {\n  message: prev.message, sender_id: prev.sender_id,\n  spam: prev.regex_is_spam,\n  reason: prev.regex_is_spam ? prev.regex_reason : 'clean',\n  confidence: prev.regex_is_spam ? 90 : prev.regex_score,\n  regex_result: { is_spam: prev.regex_is_spam, reason: prev.regex_reason, score: prev.regex_score },\n  moderation_result: null\n}}];"
+      },
+      "id": "regex-only",
+      "name": "Regex_Only_Path",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 100]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {"responseCode": 200}},
+      "id": "respond-verdict",
+      "name": "Respond_Spam_Verdict",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1500, 0]
+    }
+  ],
+  "connections": {
+    "Webhook_Spam_Check": {"main": [[{"node": "Parse_Input", "type": "main", "index": 0}]]},
+    "Parse_Input": {"main": [[{"node": "Regex_5_Layer_Filter", "type": "main", "index": 0}]]},
+    "Regex_5_Layer_Filter": {"main": [[{"node": "IF_Need_Moderation", "type": "main", "index": 0}]]},
+    "IF_Need_Moderation": {
+      "main": [
+        [{"node": "OpenAI_Moderation_API", "type": "main", "index": 0}],
+        [{"node": "Regex_Only_Path", "type": "main", "index": 0}]
+      ]
+    },
+    "OpenAI_Moderation_API": {"main": [[{"node": "Merge_Moderation", "type": "main", "index": 0}]]},
+    "Merge_Moderation": {"main": [[{"node": "Respond_Spam_Verdict", "type": "main", "index": 0}]]},
+    "Regex_Only_Path": {"main": [[{"node": "Respond_Spam_Verdict", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "tags": [{"name": "spam-filter"}, {"name": "c11-wf002-pr-spam"}],
+  "meta": {
+    "owner": "C11",
+    "brief": "C11-WF002-PR-SPAM-FILTER-001",
+    "hooks": "POST /webhook/spam-check → {spam,reason,confidence,regex_result,moderation_result}",
+    "cost": "$0 (regex local + OpenAI Moderation FREE)",
+    "created": "2026-04-24",
+    "version": "1.0.0-draft",
+    "target_path": "claude/pos-system/n8n/workflows/wf-36-spam-filter-pre-webhook.json",
+    "block": "worktree busy with deploy/wave-2-20260424 cherry-pick — C11 cannot commit until cleared"
+  }
+}
