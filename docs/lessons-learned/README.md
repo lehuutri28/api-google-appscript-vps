@@ -1,25 +1,39 @@
 # 📚 Lessons Learned — Index
 
-> Mỗi sai sót → 1 file `YYYY-MM-DD-<slug>.md`. Đọc trước khi làm task tương tự.
+> Bài học từ sai sót — MỖI LẦN sai → tạo NGAY trước khi quên.
+> Theo IA Section H + memory `feedback_lessons_learned_required.md`.
 
-## Index theo ngày
+## 📁 Subfolder theo domain
 
-| Date | File | Severity | Tags | Người mắc |
-|------|------|----------|------|-----------|
-| 2026-04-26 | [01-do-not-guess-without-verify.md](./2026-04-26-01-do-not-guess-without-verify.md) | High | verify, audit | Opus orchestrator |
-| 2026-04-26 | [02-regex-substring-match-trap.md](./2026-04-26-02-regex-substring-match-trap.md) | Medium | regex, classification | Opus (script Python) |
-| 2026-04-26 | [03-packaging-vs-brand-confusion.md](./2026-04-26-03-packaging-vs-brand-confusion.md) | Medium | classification, business-knowledge | Opus (script Python) |
-| 2026-04-26 | [04-percent-without-formula.md](./2026-04-26-04-percent-without-formula.md) | Low | reporting | Opus orchestrator |
+| Domain | Mô tả | Số lesson |
+|--------|-------|-----------|
+| [architecture/](./architecture/) | Cấu trúc folder/file, design decision sai | 1 |
+| [classification/](./classification/) | Phân loại data sai (brand, category, regex) | 2 |
+| [n8n/](./n8n/) | Bug pattern n8n workflow | 0 (C11 sẽ thêm) |
+| [verify/](./verify/) | Đoán không verify | 1 |
+| [reporting/](./reporting/) | Format báo cáo sai | 1 |
+| [security/](./security/) | Security mistakes | 0 |
+| [deploy/](./deploy/) | Deploy/rollback issues | 0 |
+| [ui/](./ui/) | UI/UX regression | 0 |
+| [database/](./database/) | Schema/migration mistakes | 0 |
+| `_PATTERNS.md` | Pattern lặp xuyên domain (review hàng tuần) | — |
 
-## Index theo tag
+## 🚦 Quy tắc tạo lesson mới
 
-- **verify**: 01
-- **regex**: 02
-- **classification**: 02, 03
-- **business-knowledge**: 03
-- **reporting**: 04
-- **audit**: 01
+1. Mỗi sai sót → tạo 1 file trong subfolder phù hợp
+2. Path: `docs/lessons-learned/<domain>/YYYY-MM-DD-NN-<short-slug>.md`
+3. `NN` = 2-digit (01, 02, ...) cho multiple lesson cùng ngày cùng domain
+4. Domain mới chưa có folder → tạo folder + README riêng
+5. Template trong `INFORMATION-ARCHITECTURE.md` Section H
 
-## Pattern lặp (review hàng tuần)
+## 🔍 Tìm lesson liên quan trước khi code
 
-Hiện chưa có pattern lặp. Khi >2 lessons cùng tag → gom vào `_PATTERNS.md`.
+```bash
+grep -ri "<keyword>" docs/lessons-learned/<domain>/
+```
+
+## 🧠 Pattern review
+
+Khi >2 lesson cùng tag → gom vào `_PATTERNS-<domain>.md` để review hàng tuần.
+
+Per IA Section H + memory.

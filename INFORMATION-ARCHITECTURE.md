@@ -91,13 +91,17 @@
 | Build outputs | `dist/`, `.next/`, `.turbo/`, `node_modules/` |
 | Work in progress agent | `_temp/`, `.tmp/` |
 
-### H. Lessons Learned (kinh nghiệm sai sót) ⭐
+### H. Lessons Learned (kinh nghiệm sai sót) ⭐ — SUBFOLDER theo domain
 
 | Loại | Path | Naming | Khi nào tạo |
 |------|------|--------|-------------|
-| Bài học từ 1 sai sót cụ thể | `docs/lessons-learned/YYYY-MM-DD-<short-slug>.md` | date prefix, kebab | **MỖI LẦN sai → tạo ngay** trước khi quên |
-| Tổng hợp pattern lỗi lặp | `docs/lessons-learned/_PATTERNS.md` | uppercase prefix | Review hàng tuần |
-| Index lessons | `docs/lessons-learned/README.md` | link tất cả | Update khi thêm lesson |
+| Bài học theo domain | `docs/lessons-learned/<domain>/YYYY-MM-DD-NN-<short-slug>.md` | subfolder + date+NN+kebab | **MỖI LẦN sai → tạo ngay** trong subfolder phù hợp |
+| Domain hiện có | `n8n/`, `classification/`, `verify/`, `reporting/`, `architecture/`, `security/`, `deploy/`, `ui/`, `database/` | kebab-case folder | Tạo folder mới khi domain mới phát sinh |
+| Pattern xuyên domain | `docs/lessons-learned/_PATTERNS.md` | uppercase prefix | Review hàng tuần khi >2 lesson cùng tag |
+| Index root | `docs/lessons-learned/README.md` | ≤ 30 dòng, chỉ link subfolder | Update khi thêm subfolder mới |
+| Index subfolder | `docs/lessons-learned/<domain>/README.md` | index file domain đó | Update khi thêm lesson |
+
+**🔴 KHÔNG để folder phẳng** — lesson 5 (`architecture/2026-04-26-05-flat-folder-not-scalable.md`) đã ghi: 100 file phẳng = phí token mỗi worker load.
 
 **📋 Template lessons-learned (BẮT BUỘC dùng):**
 ```markdown
