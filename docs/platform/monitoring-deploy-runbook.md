@@ -18,7 +18,7 @@ Deploy toàn bộ monitoring stack (7 container Docker) lên VPS, bind `127.0.0.
 - [x] VPS có ít nhất **5 GB disk free** tại `/`
 - [x] SSH key của Letri đã có quyền `root@157.10.199.124`
 - [x] File `.env` đã có `GRAFANA_ADMIN_PASSWORD` và `PG_EXPORTER_PASSWORD` — **gitignored, KHÔNG commit**
-- [x] Local source: `/Users/letri/Projects/erp-project/scripts/platform/monitoring/`
+- [x] Local source: `/Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/`
 
 ### Files sẽ upload
 ```
@@ -133,7 +133,7 @@ Thay `<GRAFANA_PASS>` và `<PG_EXPORTER_PASS>` bằng giá trị thật.
 
 ```bash
 # [LOCAL] Chạy từ máy Letri — scp file .env lên VPS
-scp /Users/letri/Projects/erp-project/scripts/platform/monitoring/.env \
+scp /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/.env \
   root@157.10.199.124:/opt/monitoring/.env
 ```
 
@@ -177,16 +177,16 @@ ls -la /opt/monitoring/.env
 
 ```bash
 # [LOCAL] Chạy từ máy Letri — upload toàn bộ từ local source
-scp /Users/letri/Projects/erp-project/scripts/platform/monitoring/docker-compose.yml \
+scp /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/docker-compose.yml \
   root@157.10.199.124:/opt/monitoring/docker-compose.yml
 
-scp /Users/letri/Projects/erp-project/scripts/platform/monitoring/prometheus/prometheus.yml \
+scp /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/prometheus/prometheus.yml \
   root@157.10.199.124:/opt/monitoring/prometheus/prometheus.yml
 
-scp /Users/letri/Projects/erp-project/scripts/platform/monitoring/loki/loki-config.yml \
+scp /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/loki/loki-config.yml \
   root@157.10.199.124:/opt/monitoring/loki/loki-config.yml
 
-scp /Users/letri/Projects/erp-project/scripts/platform/monitoring/promtail/promtail-config.yml \
+scp /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/promtail/promtail-config.yml \
   root@157.10.199.124:/opt/monitoring/promtail/promtail-config.yml
 ```
 
@@ -194,7 +194,7 @@ Nếu có `grafana/provisioning/` (không rỗng):
 
 ```bash
 # [LOCAL]
-scp -r /Users/letri/Projects/erp-project/scripts/platform/monitoring/grafana/provisioning/ \
+scp -r /Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/monitoring/grafana/provisioning/ \
   root@157.10.199.124:/opt/monitoring/grafana/provisioning/
 ```
 

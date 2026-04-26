@@ -1545,7 +1545,7 @@ ssh root@157.10.199.124 "cd /opt/pos-system && pm2 restart pos-api || docker com
 
 **Done**:
 - [20/4] Config monitoring stack bind 127.0.0.1 — port 3001/3002/9090/3100 (Option A SSH tunnel, KHÔNG DNS, KHÔNG SSL)
-- [20/4] Generate random password 24 ký tự (Grafana admin + PG exporter) — lưu `scripts/platform/monitoring/.env` (gitignored, chmod 600)
+- [20/4] Generate random password 24 ký tự (Grafana admin + PG exporter) — lưu `orchestrator-ceo/scripts/platform/monitoring/.env` (gitignored, chmod 600)
 - [20/4] Tạo `.env.example` + `.gitignore` — safe commit
 - [20/4] Tạo `docs/platform/monitoring-access.md` — hướng dẫn SSH tunnel 1 dòng `ssh -fN -L 3001:... -L 3002:... -L 9090:... -L 3100:... root@157.10.199.124`
 - [20/4] Gửi Grafana cred qua chat Letri 1 lần: `admin / XqznUhz5iOU5ul33prZd4hOA`
@@ -1591,7 +1591,7 @@ ssh root@157.10.199.124 "cd /opt/pos-system && pm2 restart pos-api || docker com
 - **B**: Thêm `host all postgres 172.20.0.0/16 scram-sha-256` vào pg_hba + reload PG. Cho phép superuser `postgres` connect từ Docker subnet — RỘNG QUYỀN hơn, không recommend vì vi phạm principle of least privilege
 - **C**: HOLD — tạm không fix, qua việc khác (nginx security headers, Grafana dashboard import). postgres_exporter sẽ không scrape metric PG cho tới khi unblock, nhưng 6 service khác vẫn hoạt động
 
-**Recommend**: **Option A** — đây là config drift (worker template dùng default `postgres` chưa update), fix 1 dòng + restart container. Cũng cần update `scripts/platform/monitoring/.env` local + `.env.example` để tránh lặp lại lần deploy sau
+**Recommend**: **Option A** — đây là config drift (worker template dùng default `postgres` chưa update), fix 1 dòng + restart container. Cũng cần update `orchestrator-ceo/scripts/platform/monitoring/.env` local + `.env.example` để tránh lặp lại lần deploy sau
 
 **Urgency**: MEDIUM (stack chạy 86%, thiếu metric Postgres nhưng không block dev)
 
@@ -1710,8 +1710,8 @@ Nếu Letri chỉ muốn 1 lần → **B** (chrony) — clean hơn, không phả
 **Decision**: Option A executed DONE.
 
 **Actions taken**:
-1. ✅ LOCAL `scripts/platform/monitoring/.env` → PG_EXPORTER_USER=postgres_exporter
-2. ✅ LOCAL `scripts/platform/monitoring/.env.example` → idem
+1. ✅ LOCAL `orchestrator-ceo/scripts/platform/monitoring/.env` → PG_EXPORTER_USER=postgres_exporter
+2. ✅ LOCAL `orchestrator-ceo/scripts/platform/monitoring/.env.example` → idem
 3. ✅ VPS `/opt/monitoring/.env` → idem (sed)
 4. ✅ `docker compose up -d --force-recreate postgres_exporter` (restart đơn giản KHÔNG refresh env — cần recreate)
 
@@ -2280,7 +2280,7 @@ C. HYBRID (recommend)
 
 ### [2026-04-21 12:25] [OPUS] DECISIONS LETRI CHỐT
 
-**D1 — C6-002 postgres_exporter**: ✅ **GO A** — sửa `/opt/monitoring/.env` VPS `PG_EXPORTER_USER=postgres_exporter` + restart container. Update `scripts/platform/monitoring/.env` + `.env.example` local tránh lặp. → C6 execute ngay.
+**D1 — C6-002 postgres_exporter**: ✅ **GO A** — sửa `/opt/monitoring/.env` VPS `PG_EXPORTER_USER=postgres_exporter` + restart container. Update `orchestrator-ceo/scripts/platform/monitoring/.env` + `.env.example` local tránh lặp. → C6 execute ngay.
 
 **D2 — Phase 3 VPS swap**: ✅ **DỜI 22:00** — gộp maintenance window cùng rotate 10 secret + S1/S2 + pg_stat_statements + drop pos_db orphan. Tránh 2 downtime + risk giờ vàng. C6 chuẩn bị full runbook maintenance 22:00-22:30, gửi Letri review trước 21:00.
 

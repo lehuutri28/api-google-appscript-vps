@@ -17,7 +17,7 @@ ssh -fN -L 3001:127.0.0.1:3001 -L 3002:127.0.0.1:3002 -L 9090:127.0.0.1:9090 -L 
 | Prometheus | http://localhost:9090 | Deep debug metric (C6) |
 | Loki | qua Grafana Explore | Search log |
 
-**Login Grafana**: `admin` / `<xem GRAFANA_ADMIN_PASSWORD trong /opt/monitoring/.env trên VPS hoặc scripts/platform/monitoring/.env local (gitignored)>`
+**Login Grafana**: `admin` / `<xem GRAFANA_ADMIN_PASSWORD trong /opt/monitoring/.env trên VPS hoặc orchestrator-ceo/scripts/platform/monitoring/.env local (gitignored)>`
 
 ## 3. Dashboard nào cho việc gì
 

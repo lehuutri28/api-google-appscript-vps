@@ -15,7 +15,7 @@
 2. README.md
 3. File này
 4. Sprint 2 C6 report (đã có)
-5. `/Users/letri/Projects/erp-project/scripts/platform/` (scripts đã viết)
+5. `/Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/` (scripts đã viết)
 
 ## Scope IN
 
@@ -43,11 +43,11 @@
 - **S3**: `chmod 600 /opt/pos-system/apps/api/.env` + `chown root:root` — app healthy
 
 ### Scripts viết sẵn CHỜ LETRI APPROVE
-- `scripts/platform/fix-authorized-keys.sh` — S1 remove private key
-- `scripts/platform/docker-compose.override.yml` + `S2-DEPLOY-PLAN.md` — S2 bind 127.0.0.1
-- `scripts/platform/cleanup-expired-certs.sh` — S4 xóa 4 cert expired
-- `scripts/platform/backup-postgres-cron.sh` + `crontab-entry.txt` — backup daily
-- `scripts/platform/monitoring/` — full stack Grafana/Loki/Prom + Uptime Kuma
+- `orchestrator-ceo/scripts/platform/fix-authorized-keys.sh` — S1 remove private key
+- `orchestrator-ceo/scripts/platform/docker-compose.override.yml` + `S2-DEPLOY-PLAN.md` — S2 bind 127.0.0.1
+- `orchestrator-ceo/scripts/platform/cleanup-expired-certs.sh` — S4 xóa 4 cert expired
+- `orchestrator-ceo/scripts/platform/backup-postgres-cron.sh` + `crontab-entry.txt` — backup daily
+- `orchestrator-ceo/scripts/platform/monitoring/` — full stack Grafana/Loki/Prom + Uptime Kuma
 
 ### Gap còn (Sprint 3+)
 - [ ] Execute S1, S2, S4 (chờ approve)
@@ -113,7 +113,7 @@ Agent(subagent_type="worker-sonnet", prompt="Viết docker-compose.yml cho [X se
 
 ## Files liên quan
 
-- Scripts: `/Users/letri/Projects/erp-project/scripts/platform/`
+- Scripts: `/Users/letri/Projects/erp-project/orchestrator-ceo/scripts/platform/`
 - SSH: `ssh root@157.10.199.124`
 - Memory: `/Users/letri/.claude/projects/-Users-letri-Projects-erp-project/memory/reference_production_urls.md`
 

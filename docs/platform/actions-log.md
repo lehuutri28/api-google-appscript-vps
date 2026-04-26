@@ -115,7 +115,7 @@ Ghi lại mọi action trực tiếp lên production infrastructure. Mỗi entry
 - **Approver**: Letri (explicit GO)
 - **Target**: Host PostgreSQL 14 port 5433, DB pos_db
 - **Action**: CREATE ROLE postgres_exporter + GRANT pg_monitor + SELECT-only permissions
-- **Password**: stored in /opt/monitoring/.env (chmod 600), NOT in git. Local: scripts/platform/monitoring/.env (gitignored)
+- **Password**: stored in /opt/monitoring/.env (chmod 600), NOT in git. Local: orchestrator-ceo/scripts/platform/monitoring/.env (gitignored)
 - **Verify**: role exists, pg_has_role=true, test connect OK, SELECT pg_stat_database OK
 - **Rollback plan**: DROP ROLE postgres_exporter + REVOKE (đã test sẵn script)
 - **Next**: deploy monitoring stack (scp .env + docker compose up -d) — chờ Letri approve riêng
@@ -186,14 +186,14 @@ Ghi lại mọi action trực tiếp lên production infrastructure. Mỗi entry
 - **CEO**: C6 PLATFORM
 - **Worker**: worker-sonnet (claude-sonnet-4-6)
 - **Approver**: Letri (explicit cung cấp password trong chat)
-- **Target**: Grafana admin + /opt/monitoring/.env VPS + scripts/platform/monitoring/.env local
+- **Target**: Grafana admin + /opt/monitoring/.env VPS + orchestrator-ceo/scripts/platform/monitoring/.env local
 - **Actions**:
   - U1 verify: pass local (len=24) login 200 — Letri chưa đổi. Pass mới 401 — cần reset.
   - U2 backup Grafana DB: `/root/grafana-db-backup-unify-20260421-145725.tar.gz` (102K)
   - U2 grafana-cli reset-admin-password → `Admin password changed successfully`
   - U2 verify: /api/user HTTP 200 với pass mới
   - U3.1 VPS /opt/monitoring/.env: GRAFANA_ADMIN_PASSWORD updated, chmod 600, perm=600 root:root
-  - U3.2 local scripts/platform/monitoring/.env: GRAFANA_ADMIN_PASSWORD updated (len=15, prefix=v8g)
+  - U3.2 local orchestrator-ceo/scripts/platform/monitoring/.env: GRAFANA_ADMIN_PASSWORD updated (len=15, prefix=v8g)
   - U3.3 .env.example: giữ nguyên CHANGE_ME_GRAFANA_ADMIN_PASSWORD (không đụng)
 - **Verify**: /api/user HTTP 200 sau reset, 3 file sync (len=15 matched), .env.example intact
 - **Downtime**: 0 (Grafana không restart)
