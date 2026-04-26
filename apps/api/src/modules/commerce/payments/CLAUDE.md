@@ -32,6 +32,24 @@
 
 ---
 
+## 🔴 Quy tắc đặc biệt — CHỈ áp dụng module Payments
+
+> **CẢNH BÁO: Trước khi sửa bất kỳ file nào trong module này, BẮT BUỘC hỏi Letri (financial CRITICAL).**
+> Sửa sai = mất tiền thật hoặc vi phạm compliance (TT 99, NĐ 70).
+
+1. **Mọi mutation payment phải có audit-log + event emit** — ghi vào `payment_audit_logs` table và emit outbox event. KHÔNG chỉ update record.
+2. **VNPay/MoMo signature verify BẮT BUỘC** trước khi cập nhật DB — IPN không verify = MITM attack, kẻ tấn công có thể fake payment success
+3. **amount luôn dùng Decimal, KHÔNG Float** — `new Decimal(amount)`, DB type `decimal(15, 2)` — vi phạm là lỗi nghiêm trọng gây sai số tài chính
+4. **Mọi thay đổi file trong folder này trigger hook** `.claude/hooks/on-edit/02-alert-payment-changes.sh` → gửi cảnh báo Telegram. Không tắt hook này.
+5. **Deploy payments module** phải trong maintenance window — tránh giờ peak (17:00-22:00, cuối tuần)
+
+**Tham chiếu bắt buộc đọc trước khi code:**
+- [Rule 01 — Security](../../../../../../.claude/rules/01-security.md) — PCI scope
+- [Rule 15 — Compliance VN](../../../../../../.claude/rules/15-compliance-vn.md) — TT 99, NĐ 70
+- [Skill: api-development](../../../../../../.claude/skills/api-development/SKILL.md) — Idempotency patterns
+
+---
+
 ## Constraints cứng
 
 - ❌ KHÔNG dùng `float` / `number` cho money — chỉ `Decimal` + DB `decimal(15, 2)`

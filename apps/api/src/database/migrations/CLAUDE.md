@@ -25,6 +25,23 @@
 
 ---
 
+## 🔴 Quy tắc đặc biệt — CHỈ áp dụng Database Migrations
+
+> **CẢNH BÁO: Migration sai = data loss production không thể recover. Đọc kỹ trước khi tạo bất kỳ file SQL nào.**
+
+1. **Mọi migration PHẢI có `.down.sql`** để rollback — không có down.sql = KHÔNG được merge. Tên file: `NNNN_slug.down.sql` bên cạnh `NNNN_slug.sql`
+2. **Số migration PHẢI claim trong `MIGRATION_REGISTRY.md` TRƯỚC khi viết SQL** — đọc số tiếp theo từ registry, ghi row `status: pending`, rồi mới tạo file. Tránh trùng số như incident WAVE 2 (0036-0039).
+3. **Expand-contract pattern** cho schema change lớn: (1) expand = thêm column/table mới, (2) deploy code đọc cả 2, (3) contract = xóa cũ. Không làm breaking change 1 bước.
+4. **KHÔNG sửa migration đã merge vào main** — nếu cần fix, tạo migration mới. Migration đã merge = immutable history.
+5. **Migration có `DROP TABLE`/`DROP COLUMN`** phải comment `-- KHẲNG ĐỊNH: <lý do>` + Letri OK trước khi merge.
+
+**Tham chiếu bắt buộc đọc trước khi tạo migration:**
+- [Rule 03 — Database Drizzle](../../../../../.claude/rules/03-database-drizzle.md) — Drizzle ORM patterns
+- [Skill: database-migration](../../../../../.claude/skills/database-migration/SKILL.md) — Migration patterns chi tiết
+- [MIGRATION_REGISTRY.md](../../../../../docs/plans/MIGRATION_REGISTRY.md) — Danh sách migration + số tiếp theo
+
+---
+
 ## Constraints CỨNG
 
 - ✅ Mọi migration `XXXX_*.sql` BẮT BUỘC có `XXXX_*.down.sql` tương ứng

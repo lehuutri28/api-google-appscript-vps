@@ -31,6 +31,23 @@
 
 ---
 
+## 🔴 Quy tắc đặc biệt — CHỈ áp dụng module Auth
+
+> **CẢNH BÁO: Trước khi sửa bất kỳ file nào trong module này, BẮT BUỘC hỏi Letri (security CRITICAL).**
+> Mỗi thay đổi đều có nguy cơ leak credential hoặc tạo lỗ hổng bypass auth.
+
+1. **JWT TTL không được đổi** mà không có Letri OK bằng văn bản — access token default 15 phút, refresh token 7 ngày
+2. **Password reset link TTL ≤ 15 phút** — bất kỳ giá trị nào lớn hơn đều vi phạm NIST 800-63B
+3. **Session revoke phải emit event** vào `audit_log` table (event_type: `auth.session.revoked`) — xem [Rule 01 A09](../../../../../../.claude/rules/01-security.md#a09--security-logging--monitoring-)
+4. **Mọi login failure phải có audit record** — IP, user_agent, email attempted, timestamp
+5. **Token rotation phải atomic** — revoke old + issue new trong cùng 1 DB transaction, dùng `jti` (JWT ID) làm key Redis blacklist
+
+**Tham chiếu bắt buộc đọc trước khi code:**
+- [Rule 01 — Security: auth-failures](../../../../../../.claude/rules/01-security.md) — section A07 Auth Failures
+- [Rule 00 — Supreme principles](../../../../../../.claude/rules/00-supreme-principles.md) — Principle 1 (Security First)
+
+---
+
 ## Constraints cứng
 
 - ❌ KHÔNG dùng MD5/SHA1 cho password hash → dùng `argon2id` (preferred) hoặc `bcrypt cost ≥ 12`

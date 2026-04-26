@@ -29,6 +29,23 @@
 
 ---
 
+## 🔴 Quy tắc đặc biệt — CHỈ áp dụng module AI
+
+> **CẢNH BÁO: Trước khi sửa bất kỳ file nào trong module này, hỏi Letri nếu thay đổi scope agent hoặc data access.**
+> AI vượt scope = thao túng data người dùng ngoài ý muốn. AI cost spike = đốt tiền ngay.
+
+1. **Mọi agent action vượt scope phải tạo `human_review_tasks`** — ghi vào DB, không tự thực hiện. Scope được định nghĩa trong agent YAML (`forbidden:` list).
+2. **confidence < 0.85 → escalate Letri** — KHÔNG tự quyết định khi không chắc. Tạo task review thay vì assume.
+3. **Log mọi reasoning step** — mọi intermediate decision của agent phải có entry trong `ai_reasoning_logs` table (agent_id, step, input_summary, output_summary, timestamp).
+4. **KHÔNG hard-code prompt template trong source** — load từ DB table `ai_prompt_templates`. Hard-code = không thể hot-fix khi prompt fail production.
+5. **Mọi write action của AI** (update DB, send notification, tạo order) phải qua human_review nếu `amount > 500k VND` hoặc `new_customer = true`.
+
+**Tham chiếu bắt buộc đọc trước khi code:**
+- [Rule 13 — AI Agents](../../../../../../.claude/rules/13-ai-agents.md) — Scope, cost, safety
+- [Skill: ai-agent-design](../../../../../../.claude/skills/ai-agent-design/SKILL.md) — Patterns + anti-patterns
+
+---
+
 ## Constraints cứng
 
 - ❌ KHÔNG put PII raw vào prompt → mask/anonymize trước

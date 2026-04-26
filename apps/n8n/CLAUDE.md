@@ -21,6 +21,23 @@
 
 ---
 
+## 🔴 Quy tắc đặc biệt — CHỈ áp dụng n8n Workflows
+
+> **CẢNH BÁO: Workflow sai = sai hàng loạt order/email/notification tự động. KHÔNG edit production trực tiếp.**
+
+1. **Mọi workflow PHẢI lưu JSON trong git** — KHÔNG edit trực tiếp trên production n8n UI. Export JSON → commit → review → deploy. Xem phần "Workflow khi sửa" bên dưới.
+2. **Test workflow trên staging trước khi deploy** — dùng data mock, không dùng data thật production. Ít nhất 3 test run thành công trên staging.
+3. **Mọi execution log ghi vào `workflow_executions` table** — bao gồm: workflow_id, status, input_hash, output_summary, duration_ms, error nếu có.
+4. **Trigger external API phải có retry + circuit breaker** — retry max 3 lần với exp backoff (1s, 2s, 4s). Sau 3 lần fail → circuit breaker open → alert Telegram + tạo manual review task.
+5. **Vòng lặp bắt buộc có exit condition** — không để loop chạy quá `max_iterations: 100` hoặc timeout 5 phút.
+
+**Tham chiếu bắt buộc đọc trước khi tạo/sửa workflow:**
+- [Rule 13 — AI Agents](../../../.claude/rules/13-ai-agents.md) — Scope + cost guard
+- [Rule 14 — Event-driven](../../../.claude/rules/14-event-driven.md) — Outbox, retry, circuit breaker
+- [Skill: n8n-workflow](../../../.claude/skills/n8n-workflow/SKILL.md) — Workflow patterns
+
+---
+
 ## Rules áp dụng
 
 - [Rule 13: AI Agents](../../../.claude/rules/13-ai-agents.md)
