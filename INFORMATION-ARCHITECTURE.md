@@ -49,6 +49,7 @@
 | 📚 Wiki doanh nghiệp | `orchestrator-ceo/wiki/<context>/<topic>.md` | snake_case | Info công ty, recipe, ecosystem |
 | 🔗 References | `orchestrator-ceo/references/<topic>.md` | snake_case | URL, system layers, glossary |
 | 🛠 Helper scripts | `orchestrator-ceo/scripts/<verb>-<noun>.sh` | kebab | Shell tools |
+| 🎯 Main skill orchestrator | `orchestrator-ceo/SKILL.md` | singular | Entry point hệ thống CEO orchestration |
 | ⚡ Antigravity queue | `orchestrator-ceo/antigravity-queue/prompts/*.md` | UPPERCASE | Tự động — không sửa tay |
 | 🗑 Work in progress | `orchestrator-ceo/_temp/` | (gitignored) | Tạm, sẽ xoá |
 

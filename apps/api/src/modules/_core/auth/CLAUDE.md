@@ -1,5 +1,9 @@
 # CLAUDE.md — Module Auth
 
+> ⚠️ **Folder này CHỈ chứa doc.** Code thật ở `claude/pos-system/apps/api/...` (gitignored).
+> Khi làm việc với code → cd vào pos-system. File này là rule/gotcha, không phải implementation.
+
+
 > Đây là module SHARP EDGE. Đọc kỹ trước khi sửa bất cứ thứ gì.
 
 ---

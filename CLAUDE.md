@@ -156,6 +156,7 @@ Mọi đoạn code Claude viết PHẢI tuân thủ. Nếu có mâu thuẫn gi�
 | Tạo workflow n8n | `rules/13,14` + `skills/n8n-workflow/` |
 | Build AI agent | `rules/13` + `skills/ai-agent-design/` |
 | Tạo PR | `rules/07` + `skills/code-review/` |
+| Orchestrate CEO con / multi-agent | `orchestrator-ceo/SKILL.md` + `orchestrator-ceo/MANDATE-*.md` |
 
 ---
 

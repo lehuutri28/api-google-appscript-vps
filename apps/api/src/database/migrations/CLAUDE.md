@@ -1,5 +1,9 @@
 # CLAUDE.md — Database Migrations
 
+> ⚠️ **Folder này CHỈ chứa doc.** Code thật ở `claude/pos-system/apps/api/...` (gitignored).
+> Khi làm việc với code → cd vào pos-system. File này là rule/gotcha, không phải implementation.
+
+
 > Đây là module SHARP EDGE DATA. Migration sai = mất data production.
 
 ---
