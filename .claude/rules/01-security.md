@@ -324,6 +324,8 @@ function verifyVnpayIpn(query, secret): boolean {
 **CẤM log:** Password (plain/hash), token full, CCCD, số thẻ, API key, cookie value.
 
 **Pino redact list (BẮT BUỘC):**
+
+> 📎 **Cross-ref:** Pino redact list canonical (đầy đủ field) xem [rules/11-logging-observability.md](./11-logging-observability.md#pino-redact-list)
 ```typescript
 const logger = pino({
   redact: {

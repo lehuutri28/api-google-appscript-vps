@@ -70,6 +70,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 
 export function OrdersList({ initialData }: { initialData: Order[] }) {
   const { data, fetchNextPage, hasNextPage, isLoading } = useInfiniteQuery({
+
+> 📎 **Cross-ref:** Code đầy đủ 3-state pattern (Loading/Error/Empty) xem [skills/frontend-component/SKILL.md](../skills/frontend-component/SKILL.md#3-state-pattern)
     queryKey: ['orders', { status: 'all' }],
     queryFn: ({ pageParam }) => fetchOrders({ cursor: pageParam }),
     initialPageParam: undefined,
@@ -304,6 +306,8 @@ export function OrderListSkeleton() {
 ---
 
 ## 7. Optimistic updates
+
+> 📎 **Cross-ref:** Code đầy đủ Optimistic updates pattern xem [skills/frontend-component/SKILL.md](../skills/frontend-component/SKILL.md#optimistic-updates)
 
 ```typescript
 const { mutate: cancelOrder } = useMutation({

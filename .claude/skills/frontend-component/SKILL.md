@@ -41,6 +41,8 @@ when_to_use:
    └─ Error states
 
 7. Accessibility (WCAG 2.1 AA)
+
+> 📎 **Cross-ref:** Accessibility checklist WCAG canonical xem [rules/05-frontend.md](../../rules/05-frontend.md#accessibility)
 ```
 
 ## 2. Server Component template

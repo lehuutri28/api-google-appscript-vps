@@ -39,6 +39,8 @@ CI fail nếu coverage tụt:
 
 ## 3. Test naming + AAA pattern
 
+> 📎 **Cross-ref:** Code đầy đủ AAA pattern + naming convention chi tiết xem [skills/testing-strategy/SKILL.md](../skills/testing-strategy/SKILL.md#aaa-pattern)
+
 ```typescript
 describe('OrdersService.createOrder', () => {
   it('phải tạo đơn thành công khi đủ tồn kho', async () => {

@@ -102,6 +102,8 @@ async getCustomerCccd(id: string, user: AuthUser) {
 
 ## 2. TT 99/2025/TT-BTC — Chế độ Kế toán Doanh nghiệp
 
+> 📎 **Cross-ref:** Bảng retention chi tiết theo từng loại chứng từ + implementation xem [skills/accounting-tt99/SKILL.md](../skills/accounting-tt99/SKILL.md#retention)
+
 **Hiệu lực:** 01/01/2026 (thay thế hoàn toàn TT 200/2014/TT-BTC).
 
 ### Yêu cầu hệ thống

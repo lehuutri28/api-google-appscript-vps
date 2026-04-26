@@ -120,6 +120,8 @@ pnpm dlx @lhci/cli@0.13.x autorun
 
 ## 6. Database performance
 
+> 📎 **Cross-ref:** Chi tiết database performance (EXPLAIN ANALYZE, connection pool config, slow query log setup) xem [rules/03-database-drizzle.md](./03-database-drizzle.md#performance) — file này chỉ giữ summary.
+
 **Slow query log:**
 ```ini
 # postgresql.conf

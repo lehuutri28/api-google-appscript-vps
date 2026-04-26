@@ -117,6 +117,8 @@ ALTER TABLE orders FORCE ROW LEVEL SECURITY;
 
 -- Policy: tenant isolation
 CREATE POLICY tenant_isolation_orders ON orders
+
+> 📎 **Cross-ref:** RLS policy + service_role bypass canonical xem [rules/02-multi-tenant.md](../../rules/02-multi-tenant.md#lớp-4-rls)
   USING (tenant_id = current_setting('app.current_tenant', true))
   WITH CHECK (tenant_id = current_setting('app.current_tenant', true));
 

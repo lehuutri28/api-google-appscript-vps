@@ -117,6 +117,8 @@
 - [ ] i18n cho mọi text
 
 ### Compliance (5)
+
+> 📎 **Cross-ref:** Compliance checklist đầy đủ (PII encrypt, TT99, NĐ70, audit retention 10 năm) xem [rules/15-compliance-vn.md](../../rules/15-compliance-vn.md#checklist)
 - [ ] PII có encrypt + audit log
 - [ ] Tài chính có audit log retention 10 năm (TT 99)
 - [ ] User consent ghi rõ
