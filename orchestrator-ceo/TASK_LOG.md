@@ -7828,3 +7828,34 @@ Changes to be committed: 5 controllers (courses, manufacturing, orders, purchase
 **Token Opus đã dùng**: ~25k.
 
 — Opus 4.7
+
+---
+
+### [2026-04-26] [C11] [LESSON-RECORDED] [ID: C11-LESSON-IF-STRICT-001]
+
+**Trigger**: Letri báo workflow `facebook_chatai_quangcao` 100% đi nhánh FALSE → C11 diagnose phát hiện IF_REFERRAL config sai expression `=== true` + strict mode boolean.
+
+**Lesson files created** (theo Opus path quyết: `docs/lessons-learned/<domain>/`):
+- `docs/lessons-learned/n8n/2026-04-26-if-strict-bool-trap.md` (HIGH severity, file riêng)
+- `docs/lessons-learned/n8n/_PITFALLS-INDEX.md` (gộp 15 pattern n8n đã gặp các session C11)
+- `docs/lessons-learned/n8n/README.md` (subfolder index)
+- `docs/lessons-learned/classification/README.md`, `verify/README.md`, `reporting/README.md` (4 README cho domain có lesson)
+- `docs/lessons-learned/security|deploy|ui|database/README.md` (4 placeholder rỗng)
+- `docs/lessons-learned/_PATTERNS.md` (cross-domain placeholder, chờ >2 lessons cùng tag)
+
+**Renamed** (theo IA Section H + Opus convention):
+- 4 file 01-04 cũ → bỏ prefix khi solo trong domain (verify, reporting)
+- 2 file classification → thêm prefix 01/02 vì >1 cùng ngày cùng domain
+
+**Index updated**:
+- root README count: n8n 0 → 1
+- classification README links có prefix mới
+
+**Severity bug IF_REFERRAL**: HIGH (50 lead/3 ngày bị mất bulk consultation, ~1.5tr VND ads cost lãng phí)
+
+**Fix recommendation**: Letri sửa qua n8n UI:
+- Node `IF_REFERRAL` → leftValue đổi từ `={{ $json.has_referral_event === true }}` → `={{ $json.has_referral_event }}`
+- Save + verify next inbox đi đúng TRUE branch
+
+**Block**: chờ Letri/Opus deploy fix workflow + Opus weekly scan _PATTERNS.md khi >2 lessons n8n cùng tag.
+

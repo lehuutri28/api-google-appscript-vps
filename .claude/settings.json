@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/on-edit/01-block-sensitive-dirs.sh"
+          },
+          {
+            "type": "command",
+            "command": ".claude/hooks/on-edit/02-alert-payment-changes.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
