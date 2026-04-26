@@ -84,3 +84,6 @@ _BACKUP*/
 # Override: .DS_Store luôn ignore kể cả trong _archive
 **/.DS_Store
 _archive/**/.DS_Store
+
+# Claude worktrees (created by Agent isolation:worktree)
+.claude/worktrees/
