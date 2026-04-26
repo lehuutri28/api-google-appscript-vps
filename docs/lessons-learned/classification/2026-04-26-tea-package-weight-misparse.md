@@ -73,3 +73,17 @@ Số lớn (5kg, 10kg, 80kg, 545kg) là **tổng định lượng tồn / tổng
 - Excel gốc: `orchestrator-ceo/wiki/info_company/cong_thuc_san_xuat.xlsx`
 - File review (sai trọng lượng): `docs/data-reviews/2026-04-26-124-tp-import/README.md`
 - Lesson liên quan #02 (regex Royaltea), #03 (M'jolly/Khoá brand confusion)
+
+---
+
+## UPDATE 26/4 — Letri bổ sung 2 quy tắc
+
+1. **Bột sữa cũng max 1kg** — chỉ **Royal's 5kg** là exception
+2. **Tổng định lượng = theo MẺ SẢN XUẤT**, không phải đóng gói (confirmed)
+3. KHÔNG có bao bì nào chứa số lượng đó
+
+→ Update sanity check:
+- Trà ≤ 1kg
+- Bột sữa Royal's ≤ 5kg
+- Bột sữa khác ≤ 1kg
+- Siro ≤ 1kg (cần verify Letri thêm)
