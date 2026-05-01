@@ -1,0 +1,69 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApiposPosCategories } from './entities/apipos-pos-categories.entity';
+import { ApiposPosMenuItems } from './entities/apipos-pos-menu-items.entity';
+import { ApiposPosMenuOptions } from './entities/apipos-pos-menu-options.entity';
+import { ApiposPosMenuOptionChoices } from './entities/apipos-pos-menu-option-choices.entity';
+import { ApiposPosOrders } from './entities/apipos-pos-orders.entity';
+import { ApiposPosOrderItems } from './entities/apipos-pos-order-items.entity';
+import { ApiposPosOrderItemOptions } from './entities/apipos-pos-order-item-options.entity';
+import { ApiposPosPayments } from './entities/apipos-pos-payments.entity';
+import { ApiposPosPromotions } from './entities/apipos-pos-promotions.entity';
+import { ApiposPosPromotionComboItems } from './entities/apipos-pos-promotion-combo-items.entity';
+import { ApiposPosPromotionGifts } from './entities/apipos-pos-promotion-gifts.entity';
+import { ApiposPosCustomers } from './entities/apipos-pos-customers.entity';
+import { ApiposInvNguyenLieu } from './entities/apipos-inv-nguyen-lieu.entity';
+import { ApiposInvBtp } from './entities/apipos-inv-btp.entity';
+import { ApiposInvNhapKho } from './entities/apipos-inv-nhap-kho.entity';
+import { ApiposInvXuatKho } from './entities/apipos-inv-xuat-kho.entity';
+import { ApiposInvLogKho } from './entities/apipos-inv-log-kho.entity';
+import { ApiposCostRecipeBtp } from './entities/apipos-cost-recipe-btp.entity';
+import { ApiposCostRecipeMon } from './entities/apipos-cost-recipe-mon.entity';
+import { ApiposCostMonCache } from './entities/apipos-cost-mon-cache.entity';
+import { CostService } from './cost/cost.service';
+import { CostController } from './cost/cost.controller';
+
+// Sub-modules Sprint 3
+import { OrderModule } from './order/order.module';
+import { InventoryModule } from './inventory/inventory.module';
+import { MenuModule } from './menu/menu.module';
+import { PromotionModule } from './promotion/promotion.module';
+import { PosCustomerModule } from './customer/pos-customer.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      ApiposPosCategories,
+      ApiposPosMenuItems,
+      ApiposPosMenuOptions,
+      ApiposPosMenuOptionChoices,
+      ApiposPosOrders,
+      ApiposPosOrderItems,
+      ApiposPosOrderItemOptions,
+      ApiposPosPayments,
+      ApiposPosPromotions,
+      ApiposPosPromotionComboItems,
+      ApiposPosPromotionGifts,
+      ApiposPosCustomers,
+      ApiposInvNguyenLieu,
+      ApiposInvBtp,
+      ApiposInvNhapKho,
+      ApiposInvXuatKho,
+      ApiposInvLogKho,
+      ApiposCostRecipeBtp,
+      ApiposCostRecipeMon,
+      ApiposCostMonCache,
+    ]),
+
+    // Feature sub-modules Sprint 3
+    OrderModule,
+    InventoryModule,
+    MenuModule,
+    PromotionModule,
+    PosCustomerModule,
+  ],
+  controllers: [CostController],
+  providers: [CostService],
+  exports: [TypeOrmModule, CostService],
+})
+export class PosModule {}

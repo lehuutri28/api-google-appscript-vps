@@ -1,0 +1,243 @@
+import {
+  Injectable,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { ApiposPosCategories } from '../entities/apipos-pos-categories.entity';
+import { ApiposPosMenuItems } from '../entities/apipos-pos-menu-items.entity';
+import { ApiposPosMenuOptions } from '../entities/apipos-pos-menu-options.entity';
+import { ApiposPosMenuOptionChoices } from '../entities/apipos-pos-menu-option-choices.entity';
+import { ApiposCostRecipeMon } from '../entities/apipos-cost-recipe-mon.entity';
+import { ApiposCostMonCache } from '../entities/apipos-cost-mon-cache.entity';
+import {
+  CreateMenuItemDto,
+  UpdateMenuItemDto,
+  OptionDto,
+  RecipeEntryDto,
+  MenuFilterDto,
+} from './menu.dto';
+
+/**
+ * Dịch vụ quản lý menu POS — danh mục, món, options (đường/đá/topping).
+ * Công thức (BOM) lưu trong bảng riêng Sprint 4 — tạm thời lưu JSON vào ghi_chu.
+ */
+@Injectable()
+export class MenuService {
+  private readonly logger = new Logger(MenuService.name);
+
+  constructor(
+    @InjectRepository(ApiposPosCategories)
+    private readonly catRepo: Repository<ApiposPosCategories>,
+    @InjectRepository(ApiposPosMenuItems)
+    private readonly menuItemRepo: Repository<ApiposPosMenuItems>,
+    @InjectRepository(ApiposPosMenuOptions)
+    private readonly optionRepo: Repository<ApiposPosMenuOptions>,
+    @InjectRepository(ApiposPosMenuOptionChoices)
+    private readonly choiceRepo: Repository<ApiposPosMenuOptionChoices>,
+    @InjectRepository(ApiposCostRecipeMon)
+    private readonly recipeMonRepo: Repository<ApiposCostRecipeMon>,
+    @InjectRepository(ApiposCostMonCache)
+    private readonly costCacheRepo: Repository<ApiposCostMonCache>,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  // ─── Danh mục ─────────────────────────────────────────────────────────────
+
+  async listCategories(): Promise<ApiposPosCategories[]> {
+    return this.catRepo.find({ where: { isActive: true }, order: { sortOrder: 'ASC' } });
+  }
+
+  // ─── Menu Items ───────────────────────────────────────────────────────────
+
+  async listMenuItems(filter: MenuFilterDto): Promise<ApiposPosMenuItems[]> {
+    const qb = this.menuItemRepo
+      .createQueryBuilder('mi')
+      .leftJoinAndSelect('mi.category', 'cat')
+      .orderBy('cat.sort_order', 'ASC')
+      .addOrderBy('mi.sort_order', 'ASC');
+
+    if (filter.categoryId) qb.andWhere('mi.category_id = :catId', { catId: filter.categoryId });
+    if (filter.isActive !== undefined) qb.andWhere('mi.is_active = :isActive', { isActive: filter.isActive });
+    if (filter.isAvailable !== undefined) qb.andWhere('mi.is_available = :isAvail', { isAvail: filter.isAvailable });
+
+    return qb.getMany();
+  }
+
+  /**
+   * Chi tiết món bao gồm:
+   * - Options (đường, đá, topping, size)
+   * - Choices cho mỗi option
+   * - Giá vốn (từ entity giaVon — Sprint 4 CostService tính tự động)
+   */
+  async getMenuItem(id: string): Promise<{
+    item: ApiposPosMenuItems;
+    options: (ApiposPosMenuOptions & { choices: ApiposPosMenuOptionChoices[] })[];
+  }> {
+    const item = await this.menuItemRepo.findOne({
+      where: { id },
+      relations: ['category'],
+    });
+    if (!item) throw new NotFoundException('Món không tồn tại');
+
+    // Lấy options — cả option áp cho món cụ thể lẫn option toàn menu (menuItemId=NULL)
+    const options = await this.optionRepo
+      .createQueryBuilder('o')
+      .where('o.menu_item_id = :id OR o.menu_item_id IS NULL', { id })
+      .orderBy('o.sort_order', 'ASC')
+      .getMany();
+
+    const enriched = await Promise.all(
+      options.map(async (opt) => {
+        const choices = await this.choiceRepo.find({
+          where: { optionId: opt.id, isActive: true },
+          order: { sortOrder: 'ASC' },
+        });
+        return { ...opt, choices };
+      }),
+    );
+
+    return { item, options: enriched };
+  }
+
+  async createMenuItem(dto: CreateMenuItemDto): Promise<ApiposPosMenuItems> {
+    const item = this.menuItemRepo.create({
+      categoryId: dto.categoryId ?? null,
+      ten: dto.ten,
+      mo_ta: dto.mota ?? null,
+      image_url: dto.imageUrl ?? null,
+      giaBan: dto.giaBan,
+      giaVon: 0,  // CostService của Opus tính sau
+      sortOrder: dto.sortOrder ?? 0,
+      isActive: dto.isActive ?? true,
+      isAvailable: dto.isAvailable ?? true,
+    });
+    return this.menuItemRepo.save(item);
+  }
+
+  async updateMenuItem(id: string, dto: UpdateMenuItemDto): Promise<ApiposPosMenuItems> {
+    const item = await this.menuItemRepo.findOneBy({ id });
+    if (!item) throw new NotFoundException('Món không tồn tại');
+
+    Object.assign(item, {
+      categoryId: dto.categoryId ?? item.categoryId,
+      ten: dto.ten,
+      mo_ta: dto.mota ?? item.mo_ta,
+      image_url: dto.imageUrl ?? item.image_url,
+      giaBan: dto.giaBan,
+      sortOrder: dto.sortOrder ?? item.sortOrder,
+      isActive: dto.isActive ?? item.isActive,
+      isAvailable: dto.isAvailable ?? item.isAvailable,
+    });
+
+    return this.menuItemRepo.save(item);
+  }
+
+  // ─── Options (đường/đá/topping/size) ─────────────────────────────────────
+
+  /**
+   * Set options cho món (replace toàn bộ) — upsert theo groupCode
+   */
+  async setMenuOptions(menuItemId: string, options: OptionDto[]): Promise<void> {
+    const item = await this.menuItemRepo.findOneBy({ id: menuItemId });
+    if (!item) throw new NotFoundException('Món không tồn tại');
+
+    await this.dataSource.transaction(async (em) => {
+      // Xoá options cũ của món này (global options giữ nguyên)
+      await em
+        .createQueryBuilder()
+        .delete()
+        .from(ApiposPosMenuOptions)
+        .where('menu_item_id = :id', { id: menuItemId })
+        .execute();
+
+      for (const [idx, opt] of options.entries()) {
+        const savedOpt = await em.save(ApiposPosMenuOptions, {
+          menuItemId,
+          groupCode: opt.groupCode,
+          groupName: opt.groupName,
+          groupType: opt.groupType as any,
+          required: opt.required ?? false,
+          sortOrder: opt.sortOrder ?? idx,
+        } as ApiposPosMenuOptions);
+
+        // Ghi choices
+        for (const [ci, choice] of (opt.choices ?? []).entries()) {
+          await em.save(ApiposPosMenuOptionChoices, {
+            optionId: savedOpt.id,
+            label: choice.label,
+            extraPrice: choice.extraPrice ?? 0,
+            extraCost: choice.extraCost ?? 0,
+            stockItemId: choice.stockItemId ?? null,
+            isDefault: choice.isDefault ?? false,
+            isActive: true,
+            sortOrder: choice.sortOrder ?? ci,
+            stockCheck: !!choice.stockItemId,
+          } as ApiposPosMenuOptionChoices);
+        }
+      }
+    });
+  }
+
+  async getMenuOptions(menuItemId: string): Promise<
+    (ApiposPosMenuOptions & { choices: ApiposPosMenuOptionChoices[] })[]
+  > {
+    const options = await this.optionRepo
+      .createQueryBuilder('o')
+      .where('o.menu_item_id = :id OR o.menu_item_id IS NULL', { id: menuItemId })
+      .orderBy('o.sort_order', 'ASC')
+      .getMany();
+
+    return Promise.all(
+      options.map(async (opt) => {
+        const choices = await this.choiceRepo.find({
+          where: { optionId: opt.id, isActive: true },
+          order: { sortOrder: 'ASC' },
+        });
+        return { ...opt, choices };
+      }),
+    );
+  }
+
+  /**
+   * Lưu công thức nguyên liệu vào bảng apipos_cost_recipe_mon.
+   *
+   * Flow:
+   *  1. Kiểm tra món tồn tại
+   *  2. Trong transaction: xóa recipe cũ → insert batch recipe mới
+   *  3. Invalidate cost cache (xóa row cache) để lần sau getItemCost tính lại
+   *
+   * RecipeEntryDto.loai phải là 'NL' hoặc 'BTP' (khớp với enum bảng).
+   */
+  async setRecipe(menuItemId: string, recipe: RecipeEntryDto[]): Promise<void> {
+    const item = await this.menuItemRepo.findOneBy({ id: menuItemId });
+    if (!item) throw new NotFoundException('Món không tồn tại');
+
+    // Transaction: delete cũ → insert mới
+    await this.dataSource.transaction(async (em) => {
+      // Xóa toàn bộ recipe cũ của món này
+      await em.delete(ApiposCostRecipeMon, { menuItemId });
+
+      if (recipe.length > 0) {
+        // Map RecipeEntryDto → ApiposCostRecipeMon rows
+        const rows = recipe.map((r) => {
+          const row = em.create(ApiposCostRecipeMon, {
+            menuItemId,
+            loai:         (r.itemType === 'btp' ? 'BTP' : 'NL') as 'NL' | 'BTP',
+            ingredientId: r.itemId,
+            so_luong:     String(r.soLuong),
+            don_vi:       r.donVi ?? 'ml',
+          });
+          return row;
+        });
+        await em.save(ApiposCostRecipeMon, rows);
+      }
+    });
+
+    // Invalidate cache cost của món này — xóa row để getItemCost tính lại
+    await this.costCacheRepo.delete({ menuItemId });
+
+    this.logger.log(`setRecipe món ${item.ten} (${menuItemId}): ${recipe.length} thành phần. Cache invalidated.`);
+  }
+}
