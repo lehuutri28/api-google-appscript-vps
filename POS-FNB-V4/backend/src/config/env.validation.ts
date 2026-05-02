@@ -9,12 +9,21 @@
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
   const errors: string[] = [];
 
-  // ── Required ─────────────────────────────────────────────────────────────────
-  const REQUIRED = ['DB_HOST', 'DB_USER', 'DB_PASS', 'JWT_SECRET', 'ADMIN_JWT_SECRET', 'HMAC_SECRET'];
+  // ── Required (must be set, non-empty, not placeholder) ──────────────────────
+  // DB_PASS được phép RỖNG vì pg_hba.conf trust local cho phache_pos_user
+  // (memory rule deploy 1/5/2026 — pg_hba.conf đã sửa local trust cho user app).
+  const REQUIRED = ['DB_HOST', 'DB_USER', 'JWT_SECRET', 'ADMIN_JWT_SECRET', 'HMAC_SECRET'];
   for (const key of REQUIRED) {
     if (!config[key] || String(config[key]).startsWith('<')) {
       errors.push(`${key} is required and must not be a placeholder`);
     }
+  }
+
+  // DB_PASS phải tồn tại (có thể rỗng) — không được là placeholder '<...>'
+  if (config['DB_PASS'] === undefined) {
+    errors.push('DB_PASS phải được set trong .env (giá trị rỗng OK nếu pg_hba trust local)');
+  } else if (String(config['DB_PASS']).startsWith('<')) {
+    errors.push('DB_PASS không được là placeholder');
   }
 
   if (errors.length > 0) {
