@@ -80,6 +80,246 @@ Opus đọc TASK_LOG khi Letri tương tác hoặc khi được trigger. Với m
 
 <!-- CEO append entry ở đây -->
 
+### [2026-04-30 15:40] [OPUS#1] [HỎI] [ID: OPUS1-ASK-CEO-POS-APPSCRIPT-SAAS]
+**Người nhận:** CEO POS App-Script (CEO con chuyên trách)
+**Bối cảnh:** Letri 30/4 chốt scope:
+- Sản phẩm SaaS bán dịch vụ Apps Script cho khách
+- Logic CHẠY ẨN trên VPS để **chống đối thủ copy Sheet bán lại**
+- TÁCH BIỆT khỏi ERP — KHÔNG đụng pos_db, pos-api, n8n Docker
+
+**Letri đã hỏi Opus#1:** "Deploy bằng PM2 (Cách A) hay Docker (Cách B)?"
+**Opus#1 trả lời:** ✅ **PM2 — port 4002, folder /opt/appscript-saas, DB postgres riêng `appscript_saas`**
+
+**Constraint tuyệt đối:**
+- ❌ KHÔNG đụng pos_db, pos-api, container Docker n8n
+- ❌ KHÔNG đụng port 3000/4000/5432/5678/6379
+- ✅ DB riêng `appscript_saas` (cùng PG instance pos_db nhưng database khác)
+- ✅ Code chạy logic ẨN, Apps Script chỉ là proxy
+- ✅ License + API key + audit log per request
+
+**Brief đầy đủ:** `orchestrator-ceo/briefs/2026-04-30-BRIEF-APPSCRIPT-BACKEND-DEPLOY.md`
+
+**7 câu hỏi CEO POS App-Script PHẢI trả lời TRƯỚC khi viết deploy script:**
+
+1. **Stack code:** Node Express / NestJS / Python FastAPI / Go / khác?
+2. **Feature endpoint cụ thể:** logic gì đang ẩn? (lương 3P / sync MISA / tính giá thành / báo cáo PDF / ...?)
+3. **Mức độ ẩn:** 100% logic VPS / phần ẩn phần lộ Sheet / hybrid?
+4. **License model:** trial → mua / trọn đời / subscription / freemium?
+5. **Folder/Port/Subdomain — Letri CHỐT 30/4:**
+   - Folder: `/opt/appscript-saas` ✅
+   - Port: 4002 ✅
+   - Subdomain: **`https://api.phache.com.vn`** ✅ (Letri quyết — domain riêng phache.com.vn)
+   - Letri tự setup DNS A record: `api.phache.com.vn → 157.10.199.124`
+   - SSL: Let's Encrypt cấp mới khi deploy
+6. **Database isolation:** cùng PG instance khác DB ✓ (đề xuất) hay PG instance riêng?
+7. **Admin UI Letri:** page web / CLI script / không cần?
+
+**Format trả lời:** append entry mới `[CEO_POS_APPSCRIPT] [TIẾN_ĐỘ] [ID: CEO-APPSCRIPT-SAAS-001]` trong TASK_LOG, kèm 7 đáp án + ETA + token budget.
+
+**Repo đề xuất:** `/Users/letri/Projects/wecha-tools/appscript-saas/` (TÁCH BIỆT khỏi `erp-project`)
+**Branch:** `feat/appscript-saas-backend`
+
+**Urgency:** MEDIUM — sau Đợt 1 Pre-Pilot ERP (sau 6/5)
+**Block until:** CEO POS App-Script trả lời 7 câu trên + Letri confirm subdomain.
+
+---
+
+### [2026-04-29 23:30] [OPUS#1] [GIAO_VIEC] [ID: OPUS1-BRIEF-OPUS2-DAY2-WIRE-ACL]
+**Letri ủy quyền điều phối — giao thợ B (Opus session 2) làm Day 2**
+
+**Bối cảnh:** Phase 2 Day 1 + Cleanup deploy SUCCESS đêm 29/4. Hệ thống prod state:
+- 1 CSDL VAT2026 · 5 branch (NMVAT factory + 4 CN bán) · 99 NCC (40 factory_secret) · 8 role · Letri scope='all'
+- Backup `/opt/backup/pre-acl-day1-2026-04-30.sql` 25MB (Letri đã tải về Mac)
+- Migration 0096/0097/0098 + cleanup HTTM/TTDT + dedupe branch 16ce ✅
+
+**Day 2 nhiệm vụ — wire BranchAclService vào 4 module:**
+
+#### B2.1 — `products` module (PRIORITY P0)
+- `findAll()`: ngoài `tenantId`, filter thêm:
+  - Nếu user có `is_factory_only` role + scope='branch' (NV nhà máy) → CHỈ trả SP `is_for_production=true OR is_for_teaching=true`
+  - Nếu user role NV/QL chi nhánh (không factory_only) → CHỈ trả SP `is_for_sale=true`
+  - Nếu scope='all' (Letri trùm cuối) → trả hết
+- `findOne()`: tương tự + 403 nếu user không match scope
+- HIDE field `costPrice` khi user không có `manufacturing.cost.view` perm (3 role mới + Manager/Staff đều thiếu — chỉ Production Manager + Admin thấy)
+- Endpoint mới Opus#1 vừa thêm (KHÔNG xoá): `getUsage`, `getAuditLog`, `bulkAction`, `hardDelete`, `getWarehouseStock` — gắn `@RequirePermissions('products', '*')` đã có, cần check thêm scope (admin/factory only được hardDelete?)
+
+#### B2.2 — `suppliers` module (PRIORITY P0)
+- `findAll()`: filter `factory_secret = false` cho user role NV/QL chi nhánh (KHÔNG được thấy NCC bí mật)
+- Production Manager + Admin: thấy hết
+- Add `@RequirePermissions` cho POST/PATCH/DELETE supplier
+
+#### B2.3 — `inventory` + `warehouses` (PRIORITY P0)
+- `findAll()`: filter chỉ trả warehouse thuộc branch user.branchIds (qua `user_branches`)
+- Letri scope='all' → bypass filter
+- Header `X-Database-Id`: VERIFY value match user_branches → 403 nếu giả mạo
+
+#### B2.4 — `manufacturing` controller (PRIORITY P0)
+- 8 route hiện chỉ có `@UseGuards(JwtAuthGuard)` — thiếu `@RequirePermissions`. Add cho mỗi route:
+  - `manufacturing.view` cho GET
+  - `manufacturing.formula.edit` cho POST/PATCH BOM
+  - `manufacturing.warehouse.edit` cho movements
+- Block 100% access nếu user không có role `is_factory_only=true` HOẶC role có perm `manufacturing.*`
+
+#### B2.5 — Sidebar conditional (PRIORITY P1)
+- File: `apps/web/src/components/sidebar.tsx`
+- Group "Sản xuất" (line ~370): chỉ render nếu user có role `is_factory_only=true` HOẶC `Production Manager`/`Admin`/`Giám đốc`
+- Group "Kho NVL bí mật": ẩn cho NV CN
+- "Đơn vị / CSDL" trong Hệ thống: chỉ Admin
+
+#### B2.6 — JWT flatten (PRIORITY P2 — defer được)
+- Hiện mỗi request query DB lại để lấy roles. Cần flatten roles+perms vào JWT payload.
+- Risk: token size lớn hơn. Test với Letri (8 role × 152 perm).
+
+#### B2.7 — Audit log access (PRIORITY P1)
+- Mỗi truy cập `/manufacturing/*`, `/suppliers/*` (factory_secret), kho NMVAT → ghi `warehouse_access_log`:
+  - user_id, action, resource_type, resource_id, branch_id, ip, timestamp
+- Bảng `warehouse_access_log` đã có sẵn từ migration 0092
+
+**🟡 Files Opus#1 vừa đụng đêm 29/4 (KHÔNG xoá):**
+- `apps/api/src/modules/products/{service,controller,dto}.ts` — đã thêm 5 endpoint mới + lifecycle filter + stats
+- `apps/api/src/modules/customers/*` — branch fix/customers-pagination đang chạy: thêm CustomerQueryDto + pagination + stats. Sẽ merge n8n/004 sáng mai.
+- `apps/api/src/database/schema/index.ts` — thêm export `product-audit-log`
+- `apps/web/src/components/sidebar.tsx` — xoá entry "Catalog hàng hoá" (đã merge)
+
+⚠️ **Khi wire ACL vào products.service.findAll():** đừng xoá lifecycleStatus filter + stats aggregator Opus#1 thêm hôm qua. Chỉ THÊM điều kiện ACL.
+
+**Test cases bắt buộc trước khi báo Day 2 done:**
+1. NV CN HCM login → call `/products` → KHÔNG thấy SP có `is_for_production=true, is_for_sale=false`
+2. NV CN HCM login → call `/suppliers` → KHÔNG thấy NCC `factory_secret=true`
+3. NV CN HCM login → mở `/admin/manufacturing/*` → 403
+4. Sidebar NV CN không có group "Sản xuất"
+5. NV nhà máy login → thấy đầy đủ NL + NCC bí mật + module SX
+6. Letri (scope=all) login → bypass mọi filter, thấy hết
+7. Field `costPrice` ẩn cho NV CN, hiện cho Production Manager
+8. Header `X-Database-Id` giả lung tung → 403
+
+**Branch:** thợ B làm trên `feat/factory-acl-defense` (đã có commit `54f9c87` + `8a928aa`). Push origin sau khi xong.
+
+**Báo cáo lại Opus#1 + Letri:** entry `[OPUS#2] [TIẾN_ĐỘ]` trong TASK_LOG khi done từng B2.x. Opus#1 review chéo trước khi Letri gõ YES DEPLOY.
+
+**Lệnh deploy Day 2 sau khi Opus#1 review xong** (Letri tự gõ):
+```bash
+ssh root@157.10.199.124
+sudo -u postgres pg_dump pos_db > /opt/backup/pre-acl-day2-$(date +%Y%m%d).sql
+exit
+cd /Users/letri/Projects/erp-project
+./scripts/safe-deploy.sh feat/factory-acl-defense
+# Letri gõ "YES DEPLOY"
+```
+
+---
+
+### [2026-04-29 23:00] [OPUS#1] [REVIEW_CHEO] [ID: OPUS1-REVIEW-OPUS2-FACTORY-ACL-001]
+**Cho Opus session 2 (feat/factory-acl-defense) — Letri đã đọc, chốt 5 mục cần sửa**
+
+✅ **Letri xác nhận:**
+- Hard DELETE 3 CSDL OK (3000+ SP trùng + 2 CSDL test, không phải data sản xuất). Bỏ điểm soft delete.
+- Branch fork base OK — đã verify `feat/factory-acl-defense` chứa đủ 5 commit Opus#1 (5aed7f3, 3a4d4f6, 0f6b9c8, 6388386, b1e54c7). KHÔNG cần rebase. Bỏ điểm fork base.
+- `'both'` = `'all'` (Letri viết khác tên, schema giữ nguyên all/factory/sales). KHÔNG thêm 'both'.
+
+🔴 **5 mục Letri yêu cầu sửa TRƯỚC khi gõ YES BACKUP/YES DEPLOY:**
+
+1. **KHÔNG sửa migration 0096 đã commit `8a928aa`.** Tạo **0099_branches_align_v2.sql** (idempotent với IF NOT EXISTS) chứa nội dung điều chỉnh.
+
+2. **Tạo migration riêng cho `roles.is_factory_only`:** seed v2 dùng cột này nhưng chưa có migration ALTER. Tạo **0100_roles_is_factory_only.sql**: `ALTER TABLE roles ADD COLUMN IF NOT EXISTS is_factory_only BOOLEAN DEFAULT false`. Chạy TRƯỚC seed v2.
+
+3. **TEST `hasPermission()` Manager TRƯỚC khi sửa seed:**
+   ```bash
+   # Local test
+   - Tạo 1 user gán role Manager
+   - Login → call GET /products
+   - Nếu 200 (perms work) → KHÔNG sửa, defer task riêng
+   - Nếu 401 (broken) → fix luôn trong seed v2
+   ```
+   Không sửa khi chưa biết có hỏng thật không.
+
+4. **`product_databases` dead schema:** RENAME thành `_archive_product_databases` thay vì DROP. Migration: `ALTER TABLE product_databases RENAME TO _archive_product_databases`. Sau 30 ngày không lỗi → drop migration riêng. Match rule archive only.
+
+5. **Clarify ACL layer 5 quan hệ với 4 layer cũ:** ghi rõ trong commit message hoặc README — BranchAclService **bổ sung** hay **thay thế** 4 layer ở `feedback_security_nl_sx_no_leak_pos.md` (products.is_for_sale, category.is_for_sale, branch_products.link_purpose, RBAC)? Nếu bổ sung → 5 layer filter ở 5 chỗ → request có chậm không, có cache không?
+
+🟢 **OK theo session 2:**
+- Cleanup 3 CSDL hard DELETE
+- Letri tự gõ YES BACKUP + YES DEPLOY
+- Defer dedupe branch 16ce sau Wave 2
+- Lessons-learned chỉ viết nếu có incident
+
+❓ **Câu hỏi BLOCKER:**
+- Đường dẫn backup `/backups/...` đã verify trên prod chưa? Sáng 29/4 safe-deploy.sh dùng `/opt/backup/...`. Nếu khác đường → backup fail → BLOCK toàn bộ deploy.
+
+🟡 **Files Opus#1 đã đụng hôm nay 29/4 (KHÔNG conflict với factory-acl vì branch fork đã chứa):**
+- `apps/api/src/database/schema/index.ts` — thêm export `product-audit-log`
+- `apps/api/src/modules/products/{service,controller,dto}.ts`
+- `apps/api/src/database/schema/product-audit-log.ts` (mới)
+- `apps/api/src/database/migrations/0095_product_audit_log{,_down}.sql`
+- `apps/web/src/app/(dashboard)/admin/products/{page,[id]/page}.tsx`
+- `apps/web/src/app/(dashboard)/admin/catalog/{page.tsx,_legacy/page-legacy.tsx}`
+- `apps/web/src/components/sidebar.tsx` (xoá entry "Catalog hàng hoá")
+- `.gitignore`
+
+⚠️ **Chú ý Day 2 khi wire BranchAclService vào products:**
+- `products.service.findAll()` Opus#1 vừa thêm `lifecycleStatus` filter + stats aggregator. Không xoá logic này khi wire ACL — chỉ thêm điều kiện `branchId IN userBranches`.
+- `products.controller.ts` Opus#1 vừa thêm endpoints: `getUsage`, `getAuditLog`, `bulkAction`, `hardDelete`, `getWarehouseStock`. Khi gắn `@RequirePermissions` cho 8 manufacturing route, ĐỪNG quên 5 endpoint mới này — quyết định scope phù hợp.
+
+Sau khi session 2 trả lời 5 mục + verify backup path → quay lại Letri approve cuối → Letri tự gõ YES.
+
+---
+
+### [2026-04-29 07:50] [OPUS#1] [TIẾN_ĐỘ] [ID: OPUS1-PRODUCTS-CATALOG-MERGE-001]
+**Bạn đồng hành — đọc trước khi action để KHÔNG TRÙNG VIỆC**
+
+**Việc Opus#1 đã làm hôm nay (KHÔNG đụng lại):**
+1. ✅ Bug A — `/admin/catalog` filter param mismatch (FE `lifecycle_status`/`catalog_main_category` ↔ API `status`/`category`) + response shape `data` → `items` + thêm `stats` aggregator. Deploy xong 07:00, commit `5aed7f3`.
+2. ✅ Bug B — soft-delete 10 kho rác (1 PROD_WIP CT + 8 RETAIL_SELF_PROD/MACHINE_SELF 4 CN + 1 NMVAT NULL-type). UPDATE đã COMMIT trên prod.
+3. ✅ Gộp `/admin/catalog` → `/admin/products`. Branch `feat/merge-products-catalog` đã merge vào `n8n/004-fb-comment-content`. Commits: `3a4d4f6` (gộp), `0f6b9c8` (track migrations), `6388386` (merge --no-ff). Pushed origin.
+4. ✅ Migration 0095 product_audit_log (file .sql + schema TS + index). Applied local. Chưa apply prod.
+5. ✅ Override `*.sql` gitignore — 46 migrations backlog đã track vào git.
+
+**File đã sửa (KHÔNG để Opus#2 đụng):**
+- `apps/api/src/modules/products/products.{service,controller,dto}.ts`
+- `apps/api/src/database/schema/{index,product-audit-log}.ts`
+- `apps/api/src/database/migrations/0095_product_audit_log{,_down}.sql`
+- `apps/web/src/app/(dashboard)/admin/products/page.tsx`
+- `apps/web/src/app/(dashboard)/admin/products/[id]/page.tsx`
+- `apps/web/src/app/(dashboard)/admin/catalog/page.tsx` (redirect)
+- `apps/web/src/app/(dashboard)/admin/catalog/_legacy/page-legacy.tsx` (archive)
+- `apps/web/src/components/sidebar.tsx` (xoá entry "Catalog hàng hoá")
+- `.gitignore`
+
+**Việc Opus#1 đã DONE (29/4 sáng):**
+- ✅ Letri chốt deploy NOW → migration 0095 applied prod 08:47
+- ✅ safe-deploy.sh n8n/004-fb-comment-content SUCCESS 08:49 — /api/health 200, redirect /admin/catalog → /admin/products work, dist có endpoints mới (getUsage/hardDelete/bulkAction)
+- ⏳ Chờ Letri smoke test browser 4 case (5 tabs / pill counts / bulk / modal xoá / detail 3 tabs / sidebar)
+
+**Phạm vi cho Opus#2 (review menu):**
+- ✅ ĐƯỢC: review file `MENU-FUNCTIONALITY-MATRIX.md`, viết báo cáo phân tích menu, đề xuất cải thiện sidebar, phát hiện duplicate menu
+- ❌ KHÔNG: sửa code FE/BE, sửa sidebar.tsx, sửa products/catalog routes, đụng migration files
+- ⚠️ Nếu đề xuất xoá/đổi menu nào → ghi vào TASK_LOG `[OPUS#2] [ĐỀ_XUẤT]`, KHÔNG apply trực tiếp. Opus#1 review chéo + Letri duyệt rồi mới code.
+
+**Liên lạc:** Cả 2 Opus ghi entry vào section `🟡 PENDING` này. Opus#1 sẽ poll TASK_LOG mỗi turn để biết Opus#2 đề xuất gì. Opus#2 đọc entry này TRƯỚC khi action để biết em đã đụng cái gì.
+
+### [2026-04-28 12:20] [C6] [KẾT_QUẢ] [ID: C6-STORAGE-MONITOR-001]
+**Task**: Storage Monitor Daily Snapshot — BRIEF-storage-monitor-daily-20260428.md
+**Status**: DONE — chờ Opus review + deploy production
+**Migration**: 0081_storage_snapshots.sql + _down.sql (APPLIED local)
+**API Build**: PASS (dist/modules/storage-monitor/ có đủ 4 file)
+**Web Build**: PASS (pnpm build successful)
+**Route test**: GET /api/admin/storage/latest → 401 (route registered, RBAC hoạt động)
+**DB test**: INSERT + SELECT storage_snapshots OK (row: ea24be51)
+**Files tạo mới**:
+- apps/api/src/database/migrations/0081_storage_snapshots.sql
+- apps/api/src/database/migrations/0081_storage_snapshots_down.sql
+- apps/api/src/database/schema/storage-snapshots.ts
+- apps/api/src/modules/storage-monitor/storage-monitor.module.ts
+- apps/api/src/modules/storage-monitor/storage-monitor.service.ts
+- apps/api/src/modules/storage-monitor/storage-monitor.controller.ts
+- apps/api/src/modules/storage-monitor/storage-monitor.cron.ts
+**Files sửa**:
+- apps/api/src/database/schema/index.ts (export storage-snapshots)
+- apps/api/src/app.module.ts (register StorageMonitorModule)
+- apps/web/src/app/(dashboard)/admin/databases/page.tsx (thêm storage card)
+**Note**: Manual capture curl chưa test được do local DB không có credentials admin seed. Cần Opus chạy `POST /api/admin/storage/capture` sau deploy production để seed snapshot đầu tiên.
+**Model**: claude-sonnet-4-6
+
 ### [2026-04-25] [WORKER] [KẾT_QUẢ] [ID: C9-ROLLOUT-BATCH-1]
 - 4 files target: admin/page.tsx, admin/dashboard/page.tsx, admin/databases/page.tsx, admin/orders/page.tsx
 - dashboard/page.tsx: chỉ redirect, không có vi phạm — skip
@@ -7859,3 +8099,428 @@ Changes to be committed: 5 controllers (courses, manufacturing, orders, purchase
 
 **Block**: chờ Letri/Opus deploy fix workflow + Opus weekly scan _PATTERNS.md khi >2 lessons n8n cùng tag.
 
+
+---
+
+### [2026-04-28] [C11] [DONE 2 BUG-FIX + LESSON] [ID: C11-FB-OPS-20260428]
+
+**Letri yêu cầu**: import 23 page tokens từ Google Sheet + audit workflow CARE-24H lỗi.
+
+#### 1. Import 23 FB page tokens vào fb_pages_config
+- Source: Google Sheet `1e2lz4BeKMzLjiI-8kFii6VnQs2vcx8LKNhfFhuP22To`
+- Letri export CSV → /tmp/secure/fb-tokens.csv (chmod 600, KHÔNG paste chat)
+- Script `/tmp/secure/import_tokens.sh` (Python parse + Letri tự apply qua SSH+psql interactive)
+- Result: **23 pages, 23 with token (length 222-233), all updated 16:11 28/4** (4 known UPDATE + 19 new INSERT)
+- Rollback: `bash /tmp/secure/verify_tokens.sh` (readonly check)
+
+#### 2. Fix workflow CARE-CUSTOMER-24H-FACEBOOK-CHATBOT (HZmDAJ4CTMf1UP5R)
+- **Symptom**: 209/209 executions ERROR liên tục từ 25/4 (4 ngày, 100% fail)
+- **Root cause**: Node `lay_lichsu` queryReplacement expression access undefined field:
+  ```
+  ={{$json.body.session_id || ...}}  # $json.body undefined → TypeError
+  ```
+- **Fix**: Letri sửa qua n8n UI bỏ `$json.body.session_id` → expression chỉ access top-level field
+- **Verify**: execution 669888 (16:11) status `waiting`, dur 3180ms (đi qua node thành công, vào Wait 24h node)
+- **Cost lãng phí 4 ngày**: ~50 lead bỏ rơi × 25-35k = 1.2-1.7tr VND ads waste
+
+#### 3. Lesson learned ghi
+- File: `docs/lessons-learned/n8n/2026-04-28-postgres-queryreplacement-array-trap.md`
+- Updated: `n8n/README.md` (count 2 lessons), root README (n8n: 2 + 14 inline)
+- Pattern liên quan: 26/4 if-strict-bool-trap (cùng nhánh "n8n upgrade break old expression")
+- **Note Opus weekly review**: 2 lessons n8n cùng tag `expression-error` — borderline trigger gom `_PATTERNS.md`
+
+**Files modified**:
+- `docs/lessons-learned/n8n/2026-04-28-postgres-queryreplacement-array-trap.md` (new)
+- `docs/lessons-learned/n8n/README.md` (index + 1 row)
+- `docs/lessons-learned/README.md` (n8n count 1 → 2)
+
+**Block**: cleanup files local (anh đã/sẽ rm -P /tmp/secure/*).
+
+
+---
+
+### [2026-04-28] [C11] [DONE] [ID: C11-003-FB-GET-PAGE-TOKEN]
+
+**Letri yêu cầu**: tạo flow mới có node Postgres lấy token đúng trang theo input `{{ $json["body"]["entry"][0]["id"] }}`.
+
+**Output**:
+- File: `claude/pos-system/n8n/workflows/wf-37-fb-get-page-token.json` (7 nodes, inactive draft)
+- Branch: `n8n/003-fb-get-page-token`
+- Commit: `1910e39`
+
+**Architecture**:
+```
+Webhook /get-page-token → Extract_Page_ID (Code, auto-detect 3 patterns)
+  → IF_Has_Page_ID
+     ├── (yes) Postgres SELECT page_token FROM fb_pages_config WHERE page_id=$1
+     │      → Format_Response → Respond 200 with full metadata
+     └── (no)  Respond 400 with hint
+```
+
+**Key features**:
+- Auto-detect input pattern: `body.entry[0].id` (FB webhook) / `body.page_id` / top-level `page_id`
+- **Parametrized query** ($1) — KHÔNG SQL injection (lesson 26/4 IF + 28/4 query)
+- queryReplacement đúng format: string single value (không wrap `[...]` array literal — lesson 28/4)
+- Credential via n8n ID `2By0AVeOLdPhXh8P` (no token leak)
+
+**Use case**:
+- Reusable utility callable từ workflow khác qua HTTP Request POST `/webhook/get-page-token`
+- Tránh duplicate logic lookup token trong nhiều workflow (V4, V5, CARE-24H, future)
+- Update DB token 1 chỗ → mọi flow auto-pick
+
+**Cost**: $0/month (Postgres internal, no AI)
+
+**Validation**:
+- JSON parse OK
+- 7 nodes / 5 connections — all valid references
+- 0 credential leak (regex scan EAA*, sk-*, Tri@*)
+
+**Workflow management**:
+- Branch tách riêng `n8n/003-fb-get-page-token` (KHÔNG đụng C1/C2 work trên `feat/wave-1-2-security`)
+- Stash được apply lại để Letri tiếp tục C1/C2
+
+**Block deploy**:
+- Letri/Opus approve → Opus rsync + n8n CLI import + activate
+- Verify: `curl -X POST https://hocmoquan.com/webhook/get-page-token -H "Content-Type: application/json" -d '{"body":{"entry":[{"id":"819409141517890"}]}}'`
+- Expect 200 với `{success:true, page_name:"HCM/Cả Nước", token_length:233, ...}`
+
+
+---
+
+### [2026-04-28] [C11] [AUDIT-PRE-CODE] [ID: C11-004-FB-COMMENT-CONTENT]
+
+**Letri yêu cầu**: workflow trả lời tự động bình luận FB + content tư vấn theo post_id (DM private khi khách comment).
+
+**Audit**:
+1. Spec: Comment FB → SPAM filter → detect intent → DM private 5 tin theo post_id → log lead
+2. Reuse: `facebook_chatai_quangcao` (inbox) sẽ DÙNG CHUNG content table — cần 1 surface mới cho comment (Send Private Reply API)
+3. Schema mới:
+   - `fb_post_content` (post_id, sequence_no, content_type, content, caption, delay_seconds)
+   - `fb_comment_lead` (comment_id PK, post_id, page_id, sender_id, message, intent, dm_sent, replied_public)
+4. Nodes (~12): Webhook feed → Parse → SPAM (C11-001) → IF not admin → Detect intent → Lookup post_content → SplitInBatches → Wait → HTTP Send Private Reply → Reply public 1 dòng → Log
+5. Credentials: Postgres-N8N (`2By0AVeOLdPhXh8P`), 4 page_token từ fb_pages_config (lookup runtime)
+6. Cost: SPAM block 70% → còn ~3 comment relevant/khách → 5 DM × 3 = 15 FB API calls/khách. FB free, $0/month
+7. Backup: NEW workflow + NEW tables, không overwrite. KHÔNG đụng inbox workflow active
+8. Production state: V4 inbox active OK, V5 quangcao active OK, comment surface CHƯA có
+9. Cross-CEO: KHÔNG có deps blocker (em build độc lập)
+10. Plan files:
+    - `claude/pos-system/apps/api/src/database/migrations/0038_fb_post_content.sql`
+    - `claude/pos-system/apps/api/src/database/migrations/0039_fb_comment_lead.sql`
+    - `claude/pos-system/n8n/workflows/wf-38-fb-comment-auto-reply.json`
+    - `claude/pos-system/apps/api/src/database/seeds/fb_post_content_seed.sql` (5 sample cho post HOT)
+    - `orchestrator-ceo/wiki/integration/N8N-38-FB-COMMENT-AUTO-REPLY-SPEC.md`
+
+**Branch**: `n8n/004-fb-comment-content`
+**ETA**: 2-3h (auto mode)
+**Block until**: Letri/Opus approve deploy + Letri config FB webhook subscribe `feed`
+
+
+---
+
+### [2026-04-28] [C11] [KẾT_QUẢ] [ID: C11-004-FB-COMMENT-CONTENT]
+
+**Output**:
+- `claude/pos-system/n8n/workflows/wf-38-fb-comment-auto-reply.json` (**20 nodes**, inactive draft)
+- `claude/pos-system/apps/api/src/database/migrations/0038_fb_post_content.sql`
+- `claude/pos-system/apps/api/src/database/migrations/0039_fb_comment_lead.sql`
+- `claude/pos-system/apps/api/src/database/seeds/fb_post_content_seed.sql` (5 items cho post `1023748563201421`)
+- `orchestrator-ceo/wiki/integration/N8N-38-FB-COMMENT-AUTO-REPLY-SPEC.md` (12 sections)
+
+**Branch**: `n8n/004-fb-comment-content`
+**Commit**: `b2a3b98` (4 files, 594 insertions)
+
+**Validation**:
+- JSON parse OK ✅
+- 20 nodes, 19 connections — all valid ✅
+- 0 hardcoded credentials ✅
+- Credentials: Postgres-N8N ID + fb_pages_config.page_token runtime lookup
+
+**Architecture**:
+- Webhook /fb-comment-event → Parse → Dedup (idempotency) → SPAM filter → Intent detect
+- Branch 1: IF buy_intent/interest → DM 5 tin private (Send Private Reply API, 7-day window)
+- Branch 2: IF neutral/buy/interest → Reply công khai 1 dòng cảm ơn
+- Log fb_comment_lead với intent + actions + outcome tracking
+
+**Tables created**:
+- `fb_post_content` (shared với inbox workflow): per-post content sequence_no/text/image/video, flags use_for_inbox + use_for_comment
+- `fb_comment_lead` (idempotent by comment_id): intent, dm_sent, reply_public, closed_deal tracking
+
+**Cost**: $0/month (FB API free, rule-based intent — no AI call)
+
+**Block deploy**:
+1. Letri config FB webhook subscribe field `feed` ở Meta Developer Console (4-23 page)
+2. Letri up image/video public lên `/opt/pos-system/public/fb-content/` + nginx serve
+3. Opus apply 2 migrations + 1 seed SQL trên VPS
+4. C11/Opus test với 6 sample comments theo SPEC section 7
+5. Activate workflow + monitor 24h
+
+**Test plan** (đã viết trong SPEC):
+- 6 cases: spam / "Quan tâm" / "." / "?" / admin self / FB retry duplicate
+- Monitoring queries: intent count 24h, DM success rate per post, conversion rate
+
+**Connection sang plan inbox**:
+- Cùng table `fb_post_content` → seed content 1 lần dùng cả inbox + comment
+- Letri/C11 phase 2: extend `facebook_chatai_quangcao` thêm send content nodes (đề xuất Letri chưa approve)
+
+**Next steps for Letri**:
+1. Subscribe webhook + verify page permissions
+2. Up assets media → update fb_post_content URL
+3. Approve deploy → Opus rsync + n8n import + activate
+4. Live test với 5 sample comments → verify DM + public reply
+5. Mở rộng seed content cho 7 post hot còn lại (HN/DN/CT)
+
+
+---
+
+### [2026-04-29] [C11] [HANDOVER] [ID: C11-HANDOVER-20260429-EOD]
+
+**Letri**: "làm bàn giao OPUS C11 2 N8N LÀM VIỆC TIẾP NHA EM THEO LUẬT CEO"
+
+**File**: `orchestrator-ceo/ceos/handovers/HANDOVER-C11-20260429-EOD.md`
+
+**Tóm tắt session 26-29/4**:
+- 4 workflow draft: wf-35 tu-van, wf-36 spam-filter, wf-37 get-page-token, wf-38 comment-auto-reply
+- 4 migrations + 2 seed (0035 ai_closing_log, 0037 fb_post_bulk_content, 0038 fb_post_content, 0039 fb_comment_lead)
+- 4 lessons learned (n8n IF-strict 26/4, Postgres queryreplacement 28/4, _PITFALLS-INDEX 15 patterns, _PATTERNS placeholder)
+- 23 FB page tokens imported vào fb_pages_config
+- 3 commit branches: n8n/002 (02985bd pushed), n8n/003 (1910e39 local), n8n/004 (b2a3b98 local)
+- 8 TASK_LOG entries (C11-001 retro → C11-004)
+
+**TASK ƯU TIÊN #1 cho C11-2**: CARE-24H workflow lại broken (109 error / 24h, ExpressionError "Referenced node doesn't exist"). Section đầu handover có root cause analysis + action plan.
+
+**C11 session end** — chờ C11-2 mở phiên mới + Opus điều phối deploy 4 workflow + Letri config FB webhook + assets media.
+
+
+
+---
+
+### [2026-05-01] [C11] [AUDIT-PRE-CODE] [ID: C11-CARE24H-FIX-20260501]
+
+**Task** (từ HANDOVER-C11-20260429-EOD priority #1): CARE-CUSTOMER-24H-FACEBOOK-CHATBOT (ID `HZmDAJ4CTMf1UP5R`) lại 100% fail từ 29/4. Last execution 675163 ExpressionError "Referenced node doesn't exist" 10ms. 109 error / 6 waiting / 0 success / 24h.
+
+**Audit (10-bước)**:
+1. Spec: Webhook FB inbox → care follow-up sau 24h. Fail tại expression layer (KHÔNG phải logic flow).
+2. Workflow tương tự đã có: chỉ 1 — workflow này. REUSE node hiện có, chỉ sửa expression. Conclusion: **NEW expression patch trong existing workflow**, không tạo workflow mới.
+3. Nodes liên quan: 3 Postgres-query node downstream — `check_replied_1`, `check_replied_2`, `check_replied_3`. Diagnose qua n8n DB workflow_entity row HZmDAJ4CTMf1UP5R + execution_data 675163 (read-only).
+4. Cron/trigger: Webhook entry không đổi.
+5. Credentials: KHÔNG đụng (Postgres-N8N `2By0AVeOLdPhXh8P` reuse).
+6. Cost: 0 (chỉ sửa expression, không thêm AI call).
+7. Backup: BẮT BUỘC export workflow current → `/opt/backup/HZmDAJ4CTMf1UP5R-pre-fix-20260501.json` TRƯỚC khi sửa UI (qua Opus).
+8. Production state: workflow ACTIVE 100% fail 2 ngày — risk lost lead tiếp tục. Ưu tiên cao.
+9. Cross-CEO dep: KHÔNG. Standalone fix.
+10. Plan code:
+    - Sửa qua n8n UI (3 node): `$node["xapxep_lichsu"].json.session_id` → `$node["extract_session"].json.session_id`
+    - Backup export trước. Re-export sau fix về `claude/pos-system/n8n/workflows/care-customer-24h-fb-chatbot.json` (snapshot version).
+    - Lesson mới `docs/lessons-learned/n8n/2026-05-01-dangling-node-reference-after-rename.md`.
+    - Update `_PITFALLS-INDEX.md`.
+    - Rollback plan: nếu sửa break → import lại file backup pre-fix qua `n8n import:workflow`.
+
+**Root cause đã xác định** (read-only diagnose):
+- Node `xapxep_lichsu` đã bị xoá/rename ở session trước (29/4 sau fix `lay_lichsu` 28/4)
+- 3 node `check_replied_1/2/3` còn reference `$node["xapxep_lichsu"].json.session_id` → orphan reference
+- Source thay thế: node `extract_session` (Code) đang chạy ở vị trí cũ, output cùng field `session_id`
+
+**Cần approve / điều phối qua Opus**:
+- [ ] Opus SSH VPS export backup workflow trước khi sửa
+- [ ] Letri/Opus thao tác n8n UI (C11 không có quyền UI write production)
+- [ ] Opus rsync re-export về local + commit branch `n8n/005-care24h-fix`
+
+**ETA**: 15 phút thao tác UI + 30 phút verify execution mới
+**Block until**: Opus available SSH backup + UI access
+
+---
+
+#### Hướng dẫn paste-ready cho Opus/Letri thao tác UI
+
+**Bước 1 — Backup (Opus SSH VPS)**:
+```bash
+ssh root@157.10.199.124 'docker exec root-n8n-1 n8n export:workflow --id=HZmDAJ4CTMf1UP5R --output=/opt/backup/HZmDAJ4CTMf1UP5R-pre-fix-20260501.json && ls -la /opt/backup/HZmDAJ4CTMf1UP5R-pre-fix-20260501.json'
+```
+
+**Bước 2 — Sửa qua n8n UI** (Letri vào https://hocmoquan.com hoặc URL n8n editor):
+1. Open workflow `CARE-CUSTOMER-24H-FACEBOOK-CHATBOT`
+2. Mỗi node trong 3 node sau:
+   - `check_replied_1`
+   - `check_replied_2`
+   - `check_replied_3`
+3. Click node → Parameters → Query / queryReplacement field
+4. Tìm chuỗi: `$node["xapxep_lichsu"].json.session_id`
+5. Thay bằng: `$node["extract_session"].json.session_id`
+6. Save node → Save workflow (Cmd+S)
+
+**Bước 3 — Verify (sau khi save)**:
+- Đợi 1 inbox FB thật trigger webhook (hoặc Letri gửi tin test tới page)
+- Query xác nhận:
+```sql
+SELECT count(*) FILTER (WHERE finished AND "stoppedAt" IS NOT NULL) AS done,
+       count(*) FILTER (WHERE NOT finished) AS still_running
+FROM execution_entity
+WHERE "workflowId"='HZmDAJ4CTMf1UP5R'
+  AND "startedAt" > now() - interval '15 min';
+```
+Kỳ vọng: `done > 0`, KHÔNG còn ExpressionError trong execution_data mới.
+
+**Bước 4 — Re-export (Opus)**:
+```bash
+ssh root@157.10.199.124 'docker exec root-n8n-1 n8n export:workflow --id=HZmDAJ4CTMf1UP5R --output=/opt/backup/HZmDAJ4CTMf1UP5R-post-fix-20260501.json'
+rsync root@157.10.199.124:/opt/backup/HZmDAJ4CTMf1UP5R-post-fix-20260501.json /Users/letri/Projects/erp-project/claude/pos-system/n8n/workflows/care-customer-24h-fb-chatbot.json
+```
+
+**Bước 5** — C11 sẽ commit branch `n8n/005-care24h-fix` + append KẾT_QUẢ + ghi lesson sau khi nhận file local.
+
+
+---
+
+### [2026-05-01] [C11] [AUDIT-PRE-CODE] [ID: C11-005-WECHA-ZALO-TOKEN-RECONCILE]
+
+**Task** (Letri brief 1/5/2026 — file `briefs/2026-05-01-BRIEF-N8N-WECHA-POS-AUTO-LICENSE.md`): build workflow Wecha POS auto-license + so sánh token Google Sheet vs DB `zalo_oa_config`. 10 lần khớp liên tiếp → bỏ Sheet, dùng thẳng DB. Mismatch → reply tạm bằng DB token, KHÔNG refresh để giữ refresh_token.
+
+**Audit (10-bước)**:
+1. Spec: Webhook Zalo OA → so sánh Sheet token vs DB token → reply khách + refresh + UPSERT cả Sheet lẫn DB. Letri xác nhận 4 lần qua chat.
+2. Workflow tương tự: `oa-zalo-chat-ai-vuaantoan copy` (id `CVikiKApk5j3lMTb`, INACTIVE, 153 nodes). REUSE: pattern Google Sheets read/upsert + HTTP Reply Zalo. NEW: thêm reconcile compare + match_count counter.
+3. n8n nodes: webhook, respondToWebhook, if (×3), code (×2), postgres (×3), googleSheets (×2), httpRequest (×2). Total 15 nodes.
+4. Trigger: webhook POST `/webhook/wecha-zalo-keypos`. Không cron.
+5. Credentials (TODO):
+   - `TODO_PHACHE_DB_CRED_ID` — Postgres `phache_pos_db` host 127.0.0.1:5433 (CHƯA có trong n8n)
+   - `TODO_GSHEETS_CRED_ID` — Google Sheets OAuth (REUSE `googlesheet project zalo-chatbot-safeking` nếu cùng project, else tạo mới)
+   - Env `ZALO_APP_SECRET_WECHA` — secret Zalo Developer (load từ env n8n container, KHÔNG hardcode)
+6. Cost: $0/month — không AI call. FB/Zalo API free. Chỉ API call vào Zalo OAuth + send-message.
+7. Backup: workflow MỚI (không overwrite). Sheet `1z1edCed9E5x5hozpn_Ma7VFmn6iSlVzgcs6IXp-olBc` đã được flow Vua An Toàn dùng — KHÔNG đụng cấu trúc, chỉ UPSERT theo app_id Wecha (KHÁC app_id Vua An Toàn). DB ALTER ADD COLUMN có rollback section.
+8. Production state: workflow Vua An Toàn active OK. Bản copy CVikiKApk5j3lMTb inactive an toàn. Bảng `zalo_oa_config` có row Wecha `oa_id=3220655805902356836`, token còn hạn.
+9. Cross-CEO dep: KHÔNG. Standalone n8n + DB phache_pos.
+10. Plan files (ĐÃ tạo):
+    - `claude/pos-system/n8n/sql/2026-05-01-zalo-oa-match-counter.sql` — ALTER 3 cột match_count + trust_db_only + last_match_at
+    - `claude/pos-system/n8n/workflows/wf-39-zalo-token-reconcile.json` — 15 nodes, 14 connections, JSON valid
+    - SPEC MD sẽ viết ở entry KẾT_QUẢ
+
+**Thông tin xác minh từ Letri (chat 1/5)**:
+- Sheet token: `1z1edCed9E5x5hozpn_Ma7VFmn6iSlVzgcs6IXp-olBc` tab `zalo_token` (gid=0), 4 cột: app_id (key), access_token, refresh_token, updated_at
+- App ID Wecha: lookup theo `zalo_oa_config.app_id` (cần Letri verify Sheet đang lưu app_id Wecha hay app_id Vua An Toàn `3360748470945254398`)
+- Logic UPSERT theo app_id, KHÔNG append dòng (token ngắn hạn)
+- 10 lần khớp → trust_db_only=true → bỏ Sheet
+- Mismatch → reply tạm KHÔNG refresh
+
+**Cần approve / điều phối qua Opus**:
+- [ ] Letri/Opus tạo credential Postgres Phache POS DB trong n8n (host 127.0.0.1:5433, user phache_pos_user, password file `/opt/phache-pos/backend/.env`)
+- [ ] Letri set env `ZALO_APP_SECRET_WECHA` cho container `root-n8n-1`
+- [ ] Opus apply SQL migration `0040_zalo_oa_config_match_counter.sql` lên DB `phache_pos_db` (`psql -p 5433 -U phache_pos_user -d phache_pos_db -f ...`)
+- [ ] Opus rsync workflow JSON + import qua `n8n import:workflow --input=...`
+- [ ] Letri cấu hình Zalo OA Webhook URL Wecha: `https://hocmoquan.com/webhook/wecha-zalo-keypos`
+- [ ] Verify Sheet `1z1edC` đang chứa app_id nào — nếu app Vua An Toàn thì cần thêm row mới cho Wecha app_id
+
+**Security event 1/5**: Sub-agent Explore lúc audit lỡ đọc SSH private key + dump token Wecha OA vào transcript Claude. Vi phạm `feedback_credential_never_in_chat.md`. Đã cảnh báo Letri rotate Wecha OA access_token sau khi flow ổn định. Lesson sẽ ghi tối nay.
+
+**Branch**: `n8n/005-wecha-pos-zalo-keypos`
+**ETA**: 2-3h sau khi credential setup xong
+**Block until**: 5 checkbox approve ở trên
+
+
+---
+
+### [2026-05-01] [C11] [KẾT_QUẢ] [ID: C11-005-WECHA-ZALO-TOKEN-RECONCILE]
+
+**Output files (commit-ready, branch `n8n/005-wecha-pos-zalo-keypos`)**:
+
+| File | Size | Purpose |
+|------|------|---------|
+| `claude/pos-system/n8n/sql/2026-05-01-zalo-oa-match-counter.sql` | ~1.4KB | ALTER zalo_oa_config ADD 3 cột (match_count, trust_db_only, last_match_at). Idempotent IF NOT EXISTS. Có DOWN section rollback. |
+| `claude/pos-system/n8n/workflows/wf-39-zalo-token-reconcile.json` | ~9KB | 15 nodes, 14 connections, JSON valid. 3 TODO placeholders cho credential. |
+
+**Validation**:
+- JSON parse OK ✅ (15 nodes / 14 connections — node-name reference matched)
+- 0 hardcoded credentials ✅ (cred ID = `TODO_PHACHE_DB_CRED_ID` / `TODO_GSHEETS_CRED_ID`, secret = `$env.ZALO_APP_SECRET_WECHA`)
+- 0 token leak ✅
+- Schema migration idempotent + có DOWN rollback ✅
+
+**Architecture**:
+```
+Webhook Zalo OA → Respond 200 ngay (tránh retry)
+     ↓
+IF user_send_text → Parse keypos → IF skip
+     ↓ (không skip)
+PG Read zalo_oa_config (theo app_id)
+     ↓
+IF trust_db_only ─true→ Reply Zalo (skip Sheet)
+     ↓false
+Sheet Read zalo_token → Compare DB vs Sheet
+     ↓
+PG Update match_count (matched: +1+last_match_at, ≥10 set trust_db_only=true; mismatch: reset 0)
+     ↓
+HTTP Reply Zalo OA (dùng token DB)
+     ↓
+IF matched ─true→ HTTP Refresh Zalo OAuth → Sheet UPSERT (theo app_id) → PG Save new tokens
+     │false→ end (KHÔNG refresh, giữ refresh_token để khỏi mất)
+```
+
+**Rule UPSERT** (Letri yêu cầu): Sheet UPDATE matching `app_id`, KHÔNG append dòng — token ngắn hạn 25h, 1 OA chỉ giữ 1 dòng duy nhất.
+
+**Logic 10 lần khớp**:
+- match_count tăng 1 mỗi lần Sheet.access_token == DB.access_token AND Sheet.refresh_token == DB.refresh_token
+- Mismatch → reset 0
+- match_count >= 10 → trust_db_only=true → workflow bỏ Sheet, đọc thẳng DB
+
+**Block deploy**:
+1. Tạo credential Postgres Phache POS DB trong n8n
+2. Tạo/reuse Google Sheets credential
+3. Set env `ZALO_APP_SECRET_WECHA`
+4. Apply SQL migration
+5. Letri config Zalo Webhook URL
+6. Import workflow + activate
+7. Live test: Zalo nhắn `keypos test@email.com` → check execution success + DB match_count tăng 1
+
+**Test plan**:
+- T1: nhắn `keypos a@b.com` lần 1 → match_count=1, trust_db_only=false, Sheet+DB đồng bộ token mới
+- T2: lặp 10 lần → match_count=10, trust_db_only=true
+- T3: lần 11+ → workflow skip Sheet read, vẫn reply OK
+- T4: Letri sửa tay token Sheet (mismatch) → match_count reset 0, trust_db_only KHÔNG bị bật, KHÔNG refresh
+- T5: nhắn syntax sai `keypos abc` → skip, không reply (or extend node reply lỗi sau)
+
+**Next steps for C11**:
+- [ ] Lesson 2026-05-01-sheet-db-token-reconcile-pattern.md (severity MEDIUM, pattern reusable cho Zalo/FB/Telegram OA token mirror)
+- [ ] Commit branch `n8n/005-wecha-pos-zalo-keypos` (cần Letri OK trước commit prod scope)
+- [ ] Mở rộng wf-40 (Form to license) + wf-41 (cron expiry) — defer sau khi wf-39 chạy ổn 5 lần
+
+
+---
+
+### [2026-05-02] [C11] [AUDIT + PLAN] [ID: C11-006-OA-ZALO-UPGRADE]
+
+**Task** (Letri 2/5/2026): đọc 2 file workflow trong `claude/pos-system/n8n/workflows/workflows_dowload/`, đánh giá `oa-zalo-chat-ai-vuaantoan` so với `facebook_chatai_V4`, viết kế hoạch nâng cấp OA Zalo theo phong cách V4 (theo dõi tin khách + nhân viên, lưu DB, đánh giá, cảnh báo Telegram).
+
+**Audit nhanh**:
+- V4: 207 nodes, 32 Postgres, 13 chainLlm, 5 Telegram, 11 bảng DB
+- OA Zalo: 156 nodes, 22 Postgres, 2 chainLlm, 0 Telegram, 4 bảng DB
+- **OA thiếu**: 7 bảng analytics (chat_intents, chat_keywords, engagement_events, fb_reaction_histories, fb_referral_histories, spam_chatbotlog, learned_qa) + tất cả pattern AI phân tích intent + Telegram alert
+
+**Output**: `orchestrator-ceo/wiki/integration/N8N-OA-ZALO-UPGRADE-PLAN.md` — 10 mục, 4 phase A/B/C/D, 4 wave triển khai 12-15h tổng.
+
+**Phase đề xuất** (giảm dần ưu tiên):
+1. **A** — AI phân tích tin khách/nhân viên + lưu intent/keyword (12 node mới, $1.2/tháng)
+2. **B** — Engagement score + Telegram hot lead alert (8 node mới, $0)
+3. **C** — Auto-detect human handover + 5s debounce (6 node mới)
+4. **D** — Spam log + learned QA cache (5 node mới, GIẢM 50% AI cost)
+
+**Migration cần**: 4 file (0041-0044) — chỉ ALTER ADD COLUMN + CREATE bảng mới Zalo, KHÔNG DROP/RENAME để tránh break V4.
+
+**Rule build an toàn (bám MANDATE)**:
+- KHÔNG sửa workflow `oa-zalo-chat-ai-vuaantoan` active 156 nodes trực tiếp
+- Build trên bản `oa-zalo-chat-ai-vuaantoan copy` (id `CVikiKApk5j3lMTb`, inactive)
+- Mỗi wave: backup → add node → test → promote
+- Validate qua `n8n_validate_workflow` trước import (tránh bug pattern CARE-24H ExpressionError)
+
+**5 câu hỏi chờ Letri quyết** (em ghi trong file MD mục 9):
+1. Telegram chat_id sale team nhận alert
+2. Threshold hot lead (V4 dùng 30, Zalo có khác)
+3. Cooldown alert/sender
+4. Thứ tự wave (em đề xuất A→B→C→D)
+5. DB lưu intent/keyword: n8n DB (port 5432) hay phache_pos_db (port 5433) — em đề xuất n8n DB cho consistency với V4
+
+**Cần approve**:
+- [ ] Letri đọc kế hoạch + chốt 5 câu hỏi
+- [ ] Letri provide Telegram chat_id qua file chmod 600 (KHÔNG paste chat)
+- [ ] Opus sau khi Letri OK → forward C11 build wave 1
+
+**ETA wave 1 (Phase A)**: 4-6h sau khi approve
+**Block until**: Letri đọc plan + trả lời 5 câu hỏi
+
+---

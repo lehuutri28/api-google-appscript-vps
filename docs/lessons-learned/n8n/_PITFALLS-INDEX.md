@@ -1,12 +1,12 @@
 ---
-last_updated: 2026-04-26
+last_updated: 2026-05-01
 maintainer: C11 N8N AUTOMATION
 tags: [n8n, pitfalls, quick-ref]
 ---
 
 # 🐛 N8N Pitfalls — Quick Reference Index
 
-> **15 pattern gặp trong các session C11**. Đọc TRƯỚC khi design/sửa workflow.
+> **18 pattern gặp trong các session C11**. Đọc TRƯỚC khi design/sửa workflow.
 > Severity HIGH có file riêng. LOW/MEDIUM gộp inline ở đây.
 
 ---
@@ -30,6 +30,9 @@ tags: [n8n, pitfalls, quick-ref]
 | 13 | TIMESTAMPTZ vs TIMESTAMP — auto-render khi đổi TZ | MEDIUM | inline §13 |
 | 14 | Cherry-pick conflict + Write tool → file disappear | LOW | inline §14 |
 | 15 | Multi workflow active cùng webhook path → fire all duplicate | MEDIUM | inline §15 |
+| 16 | Postgres node v2.5 `queryReplacement` access undefined → 100% fail | **HIGH** | [`2026-04-28-postgres-queryreplacement-array-trap.md`](./2026-04-28-postgres-queryreplacement-array-trap.md) |
+| 17 | Xoá/rename node mà không grep `$node["..."]` downstream → ExpressionError | **HIGH** | [`2026-05-01-dangling-node-reference-after-rename.md`](./2026-05-01-dangling-node-reference-after-rename.md) |
+| 18 | Sub-agent Explore tự đọc SSH key + dump token khi diagnose production | **HIGH** | [`2026-05-01-subagent-leaked-ssh-key-and-tokens.md`](./2026-05-01-subagent-leaked-ssh-key-and-tokens.md) |
 
 ---
 
