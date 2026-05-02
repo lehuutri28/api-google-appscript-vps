@@ -77,10 +77,12 @@
 | [plans/2026-04-26-duplication-audit.md](./plans/2026-04-26-duplication-audit.md) | Audit 17 rules + 14 skills duplicate |
 | [plans/2026-04-26-inheritance-refactor-proposal.md](./plans/2026-04-26-inheritance-refactor-proposal.md) | 5-tier inheritance proposal (Q2 chờ Letri) |
 | [plans/webphache-2026-05-02-redesign-strategy.md](./plans/webphache-2026-05-02-redesign-strategy.md) | ⭐ Phache redesign 2026 — UI trends + conversion funnel + 17 API ERP + 6 wave 8 tuần |
+| [plans/webphache-2026-05-02-wave-c-fix-broken-pages.md](./plans/webphache-2026-05-02-wave-c-fix-broken-pages.md) | Wave C — Fix 8 broken pages (4 testimonial CRITICAL) + audit DB content cho Wave D |
 | [plans/n8n_2026-05-02-oa-zalo-upgrade-plan.md](./plans/n8n_2026-05-02-oa-zalo-upgrade-plan.md) | C11 — Plan tổng OA Zalo upgrade (4 phase A→D) |
 | [plans/n8n_2026-05-02-oa-zalo-detailed-plan-v2.md](./plans/n8n_2026-05-02-oa-zalo-detailed-plan-v2.md) | C11 — Plan v2 chi tiết + nguyên tắc bất biến (3 cấm) |
 | [plans/n8n_2026-05-02-oa-zalo-mapping-table.md](./plans/n8n_2026-05-02-oa-zalo-mapping-table.md) | C11 — Bảng đối chiếu 18 cụm V4 vs OA Zalo |
 | [plans/n8n_2026-05-02-oa-zalo-wave-1-phase-a.md](./plans/n8n_2026-05-02-oa-zalo-wave-1-phase-a.md) | C11 — Wave 1 Phase A AI intent + history (23 node) |
+| [plans/n8n_2026-05-02-oa-zalo-architecture-design.md](./plans/n8n_2026-05-02-oa-zalo-architecture-design.md) | C11 — Sơ đồ Mermaid OA Zalo (10 cụm + 3 anchor) — chờ Letri duyệt |
 
 ---
 
