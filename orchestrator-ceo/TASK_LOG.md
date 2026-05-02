@@ -7892,3 +7892,52 @@ Changes to be committed: 5 controllers (courses, manufacturing, orders, purchase
 
 **Block**: chờ Letri/Opus deploy fix workflow + Opus weekly scan _PATTERNS.md khi >2 lessons n8n cùng tag.
 
+
+---
+
+### [2026-05-02] [CEO_PHACHE] [XIN_DUYỆT] [ID: PHACHE-A1-SERVICE-ACCOUNT]
+
+**Trigger**: Letri chốt 2/5/2026 BRIEF redesign phache.com.vn + tích hợp ERP CRM (`orchestrator-ceo/briefs/2026-05-02-BRIEF-PHACHE-WEBSITE-REDESIGN-ERP.md`). Plan đã approved tại `~/.claude/plans/lively-leaping-squirrel.md`. Code Phase A+B đã viết xong tại `claude/phache-website/integration/`. Backup full restore bundle đã sẵn sàng tại `claude/phache-website/legacy/phache_full_restore_2026-05-02.tar.gz` (25MB, 1690 file, 3 DB dump, SHA256 verified).
+
+**XIN OPUS CEO ERP duyệt + cấp**:
+
+1. **Tenant + service account** (~30 phút):
+   - Verify/create tenant **Passion Link** (CSDL share VAT2026)
+   - User: `service-phache@passionlink.vn`, password random 32 char (lưu .env, KHÔNG paste chat)
+   - Role custom `service-phache`, scope=`all`, permissions:
+     - `customers.read`
+     - `customers.write`
+     - `customer-crm.interactions.write`
+     - `courses.available.read`
+
+2. **Issue JWT TTL 365d** (~10 phút):
+   - Subject: `service-phache@passionlink.vn`
+   - Expiration: 2027-04-29
+   - Method: `AuthService.signLongLivedToken()` (verify tên trong codebase NestJS)
+   - Deliver bảo mật: lưu `/tmp/phache-jwt-2026-05.txt` (Letri SSH lấy) hoặc 1Password — KHÔNG paste TASK_LOG/chat
+
+3. **Verify endpoint isolation** (~30 phút, BLOCKER nếu fail):
+   - Endpoint `GET /customers?search=` PHẢI filter theo header `X-Database-Id` chứ không chỉ JWT `tenantId`
+   - Lý do: Passion Link share CSDL VAT2026 với Vua An Toàn — nếu chỉ filter tenantId, KH Vua An Toàn sẽ leak sang phache integration
+   - Test: curl với JWT service-phache + X-Database-Id=VAT2026 → KHÔNG được trả KH thuộc tenant Vua An Toàn
+   - Nếu BE chưa support → coordinate fix BE TRƯỚC khi deploy phache integration
+
+4. **Verify classification enum** (~15 phút):
+   - Schema customers có support `classification = 'lead_tiem_nang'` chưa?
+   - Nếu chưa → thêm enum value (migration nhỏ)
+   - UI customer list ERP có filter theo classification chưa? Nếu chưa → đề xuất thêm tab "Lead tiềm năng" cho NV CSKH lọc lead web
+
+**Effort tổng**: ~1.5 giờ admin task. KHÔNG block code Wave 1 ERP.
+
+**Timeline phụ thuộc**:
+- 6/5 pilot HCM go-live (KHÔNG đụng phache)
+- 6-11/5 pilot soak
+- 12/5 deploy phache Phase A — cần JWT + verify (1)+(3) đã xong TRƯỚC NGÀY NÀY
+
+**Memory rule áp dụng**:
+- ⭐⭐⭐ `feedback_no_password_in_chat` — JWT/password KHÔNG paste TASK_LOG
+- ⭐⭐⭐ `feedback_security_stability_ask_first` — bảo mật phải hỏi trước, không tự quyết
+- ⭐⭐⭐ `project_company_layer_architecture` — tenant/CSDL/branch chuẩn
+
+**Block**: chờ Opus CEO ERP confirm 4 mục trên TRƯỚC 11/5/2026.
+
