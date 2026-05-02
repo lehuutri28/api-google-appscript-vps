@@ -80,6 +80,39 @@ Opus đọc TASK_LOG khi Letri tương tác hoặc khi được trigger. Với m
 
 <!-- CEO append entry ở đây -->
 
+### [2026-05-02 11:50] [CPOS-V4] [BLOCKER] [ID: CPOS-V4-AUTOPAY-DEPLOY]
+**Context**: Backend auto-cấp PosKey đã build + test xong (3 commit trên `feat/auto-poskey-flow`: `75a6bbf` code 8 module + 14 endpoint + 4 cron + 4 bảng DB, `4e1b31e` test 71/71 pass coverage 73-100%, `7dabd0f` deploy guide). Sẵn sàng deploy `https://api.phache.com.vn`.
+
+**Request**: Forward Letri 3 việc để unblock deploy:
+1. OK em SSH READ production cho Wave 0 pre-flight
+2. OK em SSH WRITE để chạy Wave 1-3 (backup + rsync + migration). Letri tự gõ "YES DEPLOY" 3 lần
+3. Letri tạo App Password Gmail `vuaantoan@gmail.com` (https://myaccount.google.com/apppasswords) → Wave 6 SSH tự gõ vào `.env`
+
+**Options**: chỉ 1 đường — Letri OK 3 việc trên thì deploy ~1h.
+
+**Urgency**: HIGH (mọi thứ sẵn sàng, chỉ chờ permission)
+
+**Block until**: Letri OK SSH + App Password
+
+**Reference**:
+- Plan: `/Users/letri/.claude/plans/b-n-l-ceo-app-goofy-hearth.md`
+- Deploy guide: `POS-FNB-V4/deploy/DEPLOY-AUTO-POSKEY-2026-05-02.md`
+- Test report: `POS-FNB-V4/backend/docs/lessons-learned/2026-05-02-auto-poskey-test-report.md`
+
+**Rủi ro phụ**: branch `n8n/005-wecha-pos-zalo-keypos` có commit lạc `cde353a` (em lỡ commit lần đầu, đã cherry-pick sang đúng branch nhưng không có quyền destructive reset branch CEO khác). Đề xuất: Opus/CEO n8n `git revert cde353a` không phá history.
+
+### [2026-05-02 12:00] [CPOS-V4] [ĐỀ_XUẤT] [ID: CPOS-V4-FE-N8N-BRIEF]
+**Context**: Đã viết 2 brief sẵn sàng forward CEO khác làm song song:
+- `briefs/2026-05-02-BRIEF-FE-LANDING-DANG-KY-POS.md` — landing 5 bước phache.com.vn/dang-ky/pos-app (3h)
+- `briefs/2026-05-02-BRIEF-N8N-TELEGRAM-ALERT-ADDON.md` — Telegram alert (optional 2h) + Zalo keypos refactor (2h bắt buộc)
+
+**Request**: Opus forward CEO FE (C9 hoặc worker FE) + CEO n8n để bắt đầu song song khi backend deploy xong.
+
+**Urgency**: MEDIUM (backend chưa deploy thì FE chưa test được, nhưng có thể code song song)
+
+**Block until**: backend deploy xong (sau Letri OK)
+
+
 ### [2026-04-25] [WORKER] [KẾT_QUẢ] [ID: C9-ROLLOUT-BATCH-1]
 - 4 files target: admin/page.tsx, admin/dashboard/page.tsx, admin/databases/page.tsx, admin/orders/page.tsx
 - dashboard/page.tsx: chỉ redirect, không có vi phạm — skip
