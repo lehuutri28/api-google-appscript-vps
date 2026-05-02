@@ -9,6 +9,7 @@ import { ApiposPosAudit } from '../orders/entities/apipos-pos-audit.entity';
 import { VietqrModule } from '../vietqr/vietqr.module';
 import { MailerModule } from '../mailer/mailer.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { LicenseModule } from '../license/license.module';
 
 /**
  * Module xử lý webhook ngân hàng (Sepay, Casso placeholder).
@@ -26,6 +27,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     VietqrModule,
     MailerModule,
     NotificationsModule,
+    LicenseModule, // provide LICENSE_ISSUER token cho SepayService
   ],
   controllers: [BankWebhooksController],
   providers: [SepayService, SepayPollService],
