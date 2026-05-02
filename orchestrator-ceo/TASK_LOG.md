@@ -8524,3 +8524,62 @@ IF matched ─true→ HTTP Refresh Zalo OAuth → Sheet UPSERT (theo app_id) →
 **Block until**: Letri đọc plan + trả lời 5 câu hỏi
 
 ---
+
+
+---
+
+### [2026-05-02] [C11] [AUDIT-DEEP + ORG-FIX] [ID: C11-007-OA-ZALO-DEEP-AUDIT]
+
+**Task** (Letri 2/5/2026): "phải phân tích kỹ từng node của flow v4 copy KHÔNG bỏ sót bất cứ tính năng nào" + "đọc luật lưu" + "em là n8n em phải lưu tên file: n8n_..." + "CHỈNH HẾT VỀ ĐÚNG VỊ TRÍ LƯU".
+
+**Bối cảnh**: 4 lần fail Wave 1 (wf-40 v1→v2→v3→v4) + lưu sai chỗ + đoán bừa. Letri yêu cầu redo từ đầu KHOA HỌC: audit kỹ → vẽ sơ đồ → mới code.
+
+**Audit thực hiện**:
+1. V4 copy `28LAclJNNiDHB8Za` (inactive — Letri xác nhận quyền mở): 207 node chia 28 cụm business
+2. OA Zalo copy 2 `si0KrGoeN55Khat8` (inactive — target build): 156 node hiện có
+3. Mapping table 18 cụm chức năng — phát hiện 2 lỗi ẨU lúc trước:
+   - AI_AGENT_REPLY: V4 thực tế **10 chain** (không phải 8) — OA chỉ 4 chain duplicate, **THIẾU 6+ chuyên gia** AI
+   - CHAT_HISTORY: V4 thực tế **26 node** (không phải 6) — 2 lưu + 3 chuẩn bị + 7 lấy + 7 sắp xếp + 5 gom câu + 2 phụ
+4. 7 bản `xapxep_lichsu` LOGIC KHÁC NHAU — phải hiểu chính xác trước khi clone
+
+**Vi phạm em đã mắc + đã fix**:
+| # | Rule | Vi phạm | Đã fix |
+|---|---|---|---|
+| 1 | N2 supreme | Đoán "OA có 8 chain reply giống V4 → KHÔNG đụng" mà không grep prompt | Audit lại + ghi đúng |
+| 2 | N15 + Rule 16 §1 | Build wf-40 không đọc skill `n8n-workflow` + `ai-agent-design` | Đã đọc đầy đủ |
+| 3 | IA mục G | Copy 9 file ra `~/Desktop/wf-40-v4-export/` | Xoá folder + ghi memory |
+| 4 | IA mục B | Lưu audit V4 vào `docs/plans/` (sai) | `git mv` qua `docs/audits/` |
+| 5 | MANDATE-CEO | Hỏi Letri trực tiếp 5 câu/lần | Cam kết qua Opus filter từ giờ |
+| 6 | MANDATE-C11 path | File spec ở `docs/plans/` | `git mv` qua `orchestrator-ceo/wiki/integration/` |
+| 7 | Letri rule mới | File C11 chưa prefix `n8n_` | Rename 19 file + memory |
+
+**Output files (đã commit + đặt đúng path theo IA + MANDATE-C11)**:
+
+| Path | File | Loại |
+|---|---|---|
+| `docs/audits/` | `n8n_2026-05-02-V4-full-node-detail.md` (115 KB) | Báo cáo audit FULL 207 node V4 |
+| `docs/audits/` | `n8n_2026-05-02-V4-chat-history-overview.md` (44 KB) | Audit 26 node history |
+| `docs/audits/` | `n8n_2026-05-02-V4-chat-history-deep-full-code.md` (32 KB) | Full JS code 7 cặp lay+xapxep |
+| `docs/plans/` | `n8n_2026-05-02-oa-zalo-detailed-plan-v2.md` | Plan tổng v2 |
+| `docs/plans/` | `n8n_2026-05-02-oa-zalo-mapping-table.md` | Bảng đối chiếu 18 cụm |
+| `docs/plans/` | `n8n_2026-05-02-oa-zalo-upgrade-plan.md` | Plan tổng OA Zalo |
+| `docs/plans/` | `n8n_2026-05-02-oa-zalo-wave-1-phase-a.md` | Wave 1 plan |
+| `orchestrator-ceo/wiki/integration/` | `N8N-40-OA-ZALO-ARCHITECTURE-DESIGN.md` | Sơ đồ Mermaid + thiết kế kết cấu |
+| `orchestrator-ceo/wiki/integration/` | `N8N-40-OA-ZALO-AI-PHANTICH-SPEC.md` | Spec workflow Wave 1 |
+| `docs/lessons-learned/n8n/` | `n8n_2026-05-02-c11-multiple-ia-violations.md` | Lesson 5 vi phạm + cách tránh |
+| `claude/pos-system/n8n/workflows/` | `n8n_wf-40-oa-zalo-ai-phantich-v2.json` (210 nodes draft) | Workflow build (chờ rebuild đúng) |
+| `claude/pos-system/n8n/sql/` | `n8n_0041_chat_intents_channel.sql`, `n8n_0042_...sql` | Migrations Wave 1 |
+| `claude/pos-system/n8n/scripts/` | `n8n_merge-v4-into-oa-zalo.js` | Script merge V4→OA |
+
+**Memory ghi**:
+- `feedback_n8n_no_touch_active_flows.md` (3 cấm: động/mở/tự active)
+- `feedback_n8n_no_copy_to_desktop.md`
+
+**Block deploy** (chờ Letri):
+- Letri xem sơ đồ N8N-40-OA-ZALO-ARCHITECTURE-DESIGN → confirm pattern history nào dùng cho Zalo (1 hay 7 bản xapxep, lấy 11 hay 10 cuộc, format array/string)
+- Sau đó mới build code Wave 1 chính xác
+
+**Branch**: `n8n/005-wecha-pos-zalo-keypos`
+**Commit cuối**: `24b4816`
+**Nguyên tắc bất biến** (Letri đặt 2/5): KHÔNG động + KHÔNG mở + KHÔNG tự active flow active
+

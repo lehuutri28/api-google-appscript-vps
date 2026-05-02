@@ -48,6 +48,10 @@
 | [audits/2026-04-21-c9-iter3-regression.md](./audits/2026-04-21-c9-iter3-regression.md) | C9 iter3 regression | Medium |
 | [audits/2026-04-21-c9-ui-bug-queue.md](./audits/2026-04-21-c9-ui-bug-queue.md) | C9 UI bug queue | — |
 | [audits/2026-04-26-c9-iter3-baseline-diff.md](./audits/2026-04-26-c9-iter3-baseline-diff.md) | C9 iter3 baseline diff | — |
+| [audits/webphache-2026-05-02-tech-stack.md](./audits/webphache-2026-05-02-tech-stack.md) | Phache hosting + DB + 28 khoá + URL routing (legacy 2011) | Medium |
+| [audits/n8n_2026-05-02-V4-full-node-detail.md](./audits/n8n_2026-05-02-V4-full-node-detail.md) | C11 — FULL 207 node V4 Facebook chia 28 cụm business | — |
+| [audits/n8n_2026-05-02-V4-chat-history-overview.md](./audits/n8n_2026-05-02-V4-chat-history-overview.md) | C11 — 26 node CHAT_HISTORY overview + flow path | — |
+| [audits/n8n_2026-05-02-V4-chat-history-deep-full-code.md](./audits/n8n_2026-05-02-V4-chat-history-deep-full-code.md) | C11 — Full JS code 7 cặp lay+xapxep_lichsu (cốt lõi context) | — |
 
 ---
 
@@ -72,6 +76,11 @@
 | [plans/2026-04-26-gap-analysis-vs-claude-md.md](./plans/2026-04-26-gap-analysis-vs-claude-md.md) | Gap analysis chuẩn vs codebase |
 | [plans/2026-04-26-duplication-audit.md](./plans/2026-04-26-duplication-audit.md) | Audit 17 rules + 14 skills duplicate |
 | [plans/2026-04-26-inheritance-refactor-proposal.md](./plans/2026-04-26-inheritance-refactor-proposal.md) | 5-tier inheritance proposal (Q2 chờ Letri) |
+| [plans/webphache-2026-05-02-redesign-strategy.md](./plans/webphache-2026-05-02-redesign-strategy.md) | ⭐ Phache redesign 2026 — UI trends + conversion funnel + 17 API ERP + 6 wave 8 tuần |
+| [plans/n8n_2026-05-02-oa-zalo-upgrade-plan.md](./plans/n8n_2026-05-02-oa-zalo-upgrade-plan.md) | C11 — Plan tổng OA Zalo upgrade (4 phase A→D) |
+| [plans/n8n_2026-05-02-oa-zalo-detailed-plan-v2.md](./plans/n8n_2026-05-02-oa-zalo-detailed-plan-v2.md) | C11 — Plan v2 chi tiết + nguyên tắc bất biến (3 cấm) |
+| [plans/n8n_2026-05-02-oa-zalo-mapping-table.md](./plans/n8n_2026-05-02-oa-zalo-mapping-table.md) | C11 — Bảng đối chiếu 18 cụm V4 vs OA Zalo |
+| [plans/n8n_2026-05-02-oa-zalo-wave-1-phase-a.md](./plans/n8n_2026-05-02-oa-zalo-wave-1-phase-a.md) | C11 — Wave 1 Phase A AI intent + history (23 node) |
 
 ---
 
@@ -83,6 +92,7 @@
 | [runbooks/rollback-procedure.md](./runbooks/rollback-procedure.md) | Rollback khi deploy lỗi |
 | [runbooks/incident-response.md](./runbooks/incident-response.md) | Response khi incident production |
 | [runbooks/database-restore.md](./runbooks/database-restore.md) | Restore DB từ backup |
+| [runbooks/webphache-deploy.md](./runbooks/webphache-deploy.md) | Deploy phache.com.vn qua FTP cPanel Mat Bao |
 
 ---
 
@@ -106,6 +116,7 @@
 | n8n | if-strict-bool-trap (+14 inline pitfalls index) |
 | reporting | percent-without-formula |
 | verify | do-not-guess-without-verify |
+| deploy | webphache-2026-05-02-01-php-bump, webphache-2026-05-02-02-violated-ia (+ 4 lesson 2026-04-26 build/cors/backup/3-violations) |
 
 ---
 
