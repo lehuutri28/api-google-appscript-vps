@@ -37,7 +37,7 @@ class CreateApiTokenDto {
 @ApiTags('Admin — API Tokens')
 @ApiBearerAuth('admin-jwt')
 @UseGuards(AdminJwtGuard)
-@Controller('v1/admin/api-tokens')
+@Controller('admin/api-tokens')
 export class ApiTokenController {
   constructor(
     @InjectRepository(ApiposAdminUsers)

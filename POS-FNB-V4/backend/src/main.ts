@@ -12,8 +12,15 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
-  // Security headers
-  app.use(helmet());
+  // Security headers — DEV: tắt CSP để Swagger UI hoạt động
+  // PROD (SWAGGER_ENABLED=false): bật full Helmet CSP
+  const isProd = configService.get<string>('NODE_ENV') === 'production';
+  app.use(
+    helmet({
+      contentSecurityPolicy: isProd ? undefined : false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
 
   // CORS — chỉ cho phép domain Apps Script Google
   const corsOrigins = configService

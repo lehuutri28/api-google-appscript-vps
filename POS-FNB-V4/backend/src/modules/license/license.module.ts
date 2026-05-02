@@ -7,10 +7,20 @@ import { LicenseService } from './license.service';
 import { ApiposLicKeys } from './entities/apipos-lic-keys.entity';
 import { ApiposLicSheetBindings } from './entities/apipos-lic-sheet-bindings.entity';
 import { ApiposLicApiCallLogs } from './entities/apipos-lic-api-call-logs.entity';
+import { ApiposLicOrders } from '../orders/entities/apipos-lic-orders.entity';
+import { ApiposCustomers } from '../customer/entities/apipos-customers.entity';
+import { LICENSE_ISSUER } from '../../common/interfaces/license-issuer.interface';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApiposLicKeys, ApiposLicSheetBindings, ApiposLicApiCallLogs]),
+    TypeOrmModule.forFeature([
+      ApiposLicKeys,
+      ApiposLicSheetBindings,
+      ApiposLicApiCallLogs,
+      // Cần để issueFromOrder: đọc orders + upsert customers trong transaction
+      ApiposLicOrders,
+      ApiposCustomers,
+    ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({
@@ -20,7 +30,15 @@ import { ApiposLicApiCallLogs } from './entities/apipos-lic-api-call-logs.entity
     }),
   ],
   controllers: [LicenseController],
-  providers: [LicenseService],
-  exports: [LicenseService, TypeOrmModule],
+  providers: [
+    LicenseService,
+    // Đăng ký LicenseService làm provider cho token LICENSE_ISSUER
+    // OrdersModule sẽ import LicenseModule và inject qua token này
+    {
+      provide: LICENSE_ISSUER,
+      useExisting: LicenseService,
+    },
+  ],
+  exports: [LicenseService, LICENSE_ISSUER],
 })
 export class LicenseModule {}

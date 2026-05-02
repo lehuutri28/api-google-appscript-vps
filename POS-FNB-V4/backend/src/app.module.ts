@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { validateEnv } from './config/env.validation';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -14,6 +15,17 @@ import { EventsModule } from './modules/events/events.module';
 import { HealthModule } from './modules/health/health.module';
 import { ErpModule } from './modules/erp/erp.module';
 import { CommonServicesModule } from './common/services/common-services.module';
+import { MetricsModule } from './common/metrics/metrics.module';
+// Auto-PosKey flow — Batch 2 modules (2/5/2026)
+import { OrdersModule } from './modules/orders/orders.module';
+import { PromoCodesModule } from './modules/promo-codes/promo-codes.module';
+import { VietqrModule } from './modules/vietqr/vietqr.module';
+import { AuditModule } from './common/audit/audit.module';
+// Auto-PosKey flow — Batch 3 modules: webhook bank, mailer, notifications, cron (2/5/2026)
+import { BankWebhooksModule } from './modules/bank-webhooks/bank-webhooks.module';
+import { MailerModule } from './modules/mailer/mailer.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { CronModule } from './modules/cron/cron.module';
 
 @Module({
   imports: [
@@ -21,6 +33,8 @@ import { CommonServicesModule } from './common/services/common-services.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env', '.env.local'],
+      // Validate env khi boot — optional keys (SEPAY, SMTP, etc.) vẫn cho pass
+      validate: validateEnv,
     }),
 
     // TypeORM — connect PostgreSQL
@@ -38,8 +52,10 @@ import { CommonServicesModule } from './common/services/common-services.module';
         // synchronize=false — dùng migrations thay vì auto-sync để tránh mất data production
         synchronize: false,
         logging: config.get<string>('NODE_ENV') === 'development',
+        // SSL: chỉ bật khi DB remote (không phải localhost) VÀ env DB_SSL=true
+        // DB localhost thường KHÔNG có SSL — Postgres self-hosted không enable mặc định
         ssl:
-          config.get<string>('NODE_ENV') === 'production'
+          config.get<string>('DB_SSL') === 'true'
             ? { rejectUnauthorized: false }
             : false,
       }),
@@ -75,6 +91,20 @@ import { CommonServicesModule } from './common/services/common-services.module';
     EventsModule,
     ErpModule,
     HealthModule,
+    MetricsModule,
+
+    // Auto-PosKey flow — Batch 2 modules
+    AuditModule,        // global — AuditService available app-wide
+    OrdersModule,       // public + admin orders endpoints + cron cancel-pending
+    PromoCodesModule,   // admin promo-codes CRUD
+    VietqrModule,       // helper service (no controller)
+
+    // Auto-PosKey flow — Batch 3 modules
+    // NOTE: LicenseModule phải đứng trước BankWebhooksModule để provide LICENSE_ISSUER
+    BankWebhooksModule, // POST /v1/webhooks/bank/sepay + casso (501 placeholder)
+    MailerModule,       // SMTP gửi email key, nhắc gia hạn, xác nhận order
+    NotificationsModule, // Telegram alert cho admin
+    CronModule,         // 4 cron: cancel-expired-orders, mark-keys-expired, sepay-poll-backup, expiry-reminder
   ],
 })
 export class AppModule {}

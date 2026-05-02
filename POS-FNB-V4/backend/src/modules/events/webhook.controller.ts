@@ -18,7 +18,7 @@ import { CreateWebhookDto, TestWebhookDto } from './dto/webhook.dto';
 @ApiTags('Admin — Webhooks')
 @ApiBearerAuth('admin-jwt')
 @UseGuards(AdminJwtGuard)
-@Controller('v1/admin/webhooks')
+@Controller('admin/webhooks')
 export class WebhookController {
   constructor(private readonly eventsService: EventsService) {}
 

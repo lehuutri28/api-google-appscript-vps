@@ -23,7 +23,7 @@ import {
 @ApiTags('ERP Analytics (internal)')
 @ApiBearerAuth('admin-jwt')
 @UseGuards(ErpJwtGuard)
-@Controller('v1/erp')
+@Controller('erp')
 export class ErpController {
   constructor(private readonly erpService: ErpService) {}
 

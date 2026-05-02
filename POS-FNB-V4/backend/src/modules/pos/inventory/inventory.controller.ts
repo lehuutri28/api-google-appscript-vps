@@ -15,7 +15,7 @@ import { InventoryService } from './inventory.service';
 import { ImportNguyenLieuDto, ExportNguyenLieuDto, ProduceBtpDto } from './inventory.dto';
 
 @ApiTags('POS - Kho nguyên liệu')
-@Controller('v1/pos/inventory')
+@Controller('pos/inventory')
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 

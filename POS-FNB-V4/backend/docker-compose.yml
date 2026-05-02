@@ -1,0 +1,34 @@
+version: '3.8'
+
+# ============================================================
+# Docker Compose — POS FNB v4
+# App chạy trong container, DB + Redis từ host (đã có sẵn)
+# KHÔNG include n8n — n8n chạy riêng container root-n8n-1
+# ============================================================
+
+services:
+  phache-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: phache-pos-api
+    restart: unless-stopped
+    ports:
+      - "3110:3110"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      # DB + Redis từ host — dùng host.docker.internal (macOS/Windows)
+      # Trên Linux thêm: extra_hosts: ["host.docker.internal:host-gateway"]
+      - DB_HOST=host.docker.internal
+      - REDIS_HOST=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3110/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

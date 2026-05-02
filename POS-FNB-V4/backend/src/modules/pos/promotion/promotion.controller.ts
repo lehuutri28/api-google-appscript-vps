@@ -22,7 +22,7 @@ import {
 } from './promotion.dto';
 
 @ApiTags('POS - Khuyến mãi')
-@Controller('v1/pos/promotions')
+@Controller('pos/promotions')
 export class PromotionController {
   constructor(private readonly promotionService: PromotionService) {}
 

@@ -21,7 +21,7 @@ import {
 } from './menu.dto';
 
 @ApiTags('POS - Menu')
-@Controller('v1/pos/menu')
+@Controller('pos/menu')
 export class MenuController {
   constructor(private readonly menuService: MenuService) {}
 

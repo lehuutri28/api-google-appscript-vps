@@ -21,7 +21,7 @@ import {
 } from './customer.dto';
 
 @ApiTags('POS - Khách hàng VIP')
-@Controller('v1/pos/customers')
+@Controller('pos/customers')
 export class PosCustomerController {
   constructor(private readonly customerService: PosCustomerService) {}
 

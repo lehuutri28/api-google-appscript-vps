@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "phache-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["start:dev"],
+      "port": 3110
+    }
+  ]
+}

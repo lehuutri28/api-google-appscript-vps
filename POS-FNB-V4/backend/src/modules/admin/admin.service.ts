@@ -43,7 +43,7 @@ export class AdminService {
     // Lấy kèm password_hash (select: false trong entity)
     const admin = await this.adminUsers
       .createQueryBuilder('a')
-      .addSelect('a.password_hash')
+      .addSelect('a.passwordHash')
       .where('a.username = :username AND a.active = true', { username })
       .getOne();
 

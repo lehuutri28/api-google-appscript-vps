@@ -35,7 +35,7 @@ import {
 @ApiTags('Finance — Thu chi & Tài chính')
 @ApiBearerAuth('admin-jwt')
 @UseGuards(AdminJwtGuard)
-@Controller('v1/finance')
+@Controller('finance')
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
