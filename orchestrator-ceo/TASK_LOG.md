@@ -80,6 +80,47 @@ Opus đọc TASK_LOG khi Letri tương tác hoặc khi được trigger. Với m
 
 <!-- CEO append entry ở đây -->
 
+### [2026-05-02 15:10] [CPOS-V4] [KẾT_QUẢ] [ID: CPOS-V4-AUTOPAY-DEPLOY-DONE]
+**Context**: Deploy auto-cấp PosKey AI 100% — 5 wave + 5 incident liên tiếp đã fix xong, production live.
+
+**Status**: ✅ HOÀN THÀNH
+- Branch: `feat/auto-poskey-flow` (commits 75a6bbf → 0ecc4a0)
+- URL: `https://api.phache.com.vn`
+- 14 endpoint mới chạy đúng (4 public + 8 admin + 2 webhook)
+- DB: 4 bảng mới (apipos_lic_orders/promo_codes/audit/bank_transactions) + extend apipos_lic_keys
+- 5 mã KM seed: WELCOME1M, WECHAVIP6M, LIFEVIP, GIAM20, GIAM100K
+- Test thực tế PASS:
+  - Order trial + LIFEVIP → status=paid + key tự cấp ⭐
+  - Order 6m + GIAM20 → final 200k pending chờ CK
+  - QR Vietcombank: `970436-1152189999-compact2.png?...` đầy đủ
+
+**Lessons-learned**: `POS-FNB-V4/docs/lessons-learned/2026-05-02-deploy-auto-poskey-4-incidents.md` — 5 incident gốc do KHÔNG chạy E2E test thật trước deploy. Memory rule `playbook_deploy_app_wecha.md` đã append 4 GOTCHA mới (#13-16) + quy trình 7 bước pre-deploy.
+
+**Wiki**: `orchestrator-ceo/wiki/info_wecha_pos/00-INDEX.md` + `03-api-reference.md` đã tạo. Map task → file đọc cho CEO khác.
+
+---
+
+### [2026-05-02 15:15] [CPOS-V4] [ĐỀ_XUẤT] [ID: CPOS-V4-FORWARD-FE-N8N]
+**Context**: Backend production ready. CEO FE + CEO n8n có thể bắt tay vào ngay.
+
+**Request**: Opus forward 2 brief:
+1. CEO FE landing 5 bước `https://phache.com.vn/dang-ky/pos-app` — `briefs/2026-05-02-BRIEF-FE-LANDING-DANG-KY-POS.md` (3h)
+2. CEO n8n Telegram alert + Zalo keypos refactor — `briefs/2026-05-02-BRIEF-N8N-TELEGRAM-ALERT-ADDON.md` (3-5h)
+
+**Phụ thuộc**: KHÔNG còn — backend live, 14 endpoint test PASS.
+**Urgency**: MEDIUM.
+
+---
+
+### [2026-05-02 15:20] [CPOS-V4] [HỎI] [ID: CPOS-V4-SEPAY-REGISTER]
+**Context**: Em chuẩn bị tự đăng ký Sepay `vuaantoan@gmail.com` hoàn thiện luồng đối soát bank auto.
+
+**Request**: Letri forward mã OTP/link kích hoạt khi em đăng ký? ETA 30 phút khi Letri online.
+
+**Urgency**: MEDIUM (không gấp).
+
+---
+
 ### [2026-05-02 11:50] [CPOS-V4] [BLOCKER] [ID: CPOS-V4-AUTOPAY-DEPLOY]
 **Context**: Backend auto-cấp PosKey đã build + test xong (3 commit trên `feat/auto-poskey-flow`: `75a6bbf` code 8 module + 14 endpoint + 4 cron + 4 bảng DB, `4e1b31e` test 71/71 pass coverage 73-100%, `7dabd0f` deploy guide). Sẵn sàng deploy `https://api.phache.com.vn`.
 
