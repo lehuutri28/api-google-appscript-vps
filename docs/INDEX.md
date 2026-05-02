@@ -11,7 +11,7 @@
 | Subfolder | Mục đích | Naming | Số file |
 |-----------|----------|--------|---------|
 | [adr/](./adr/) | Architecture Decision Records — lịch sử quyết định kiến trúc lớn | `NNNN-decision-slug.md` | 4 + template |
-| [audits/](./audits/) | Báo cáo audit (tech stack, security, UI, perf) | `YYYY-MM-DD-<topic>.md` | 8 |
+| [audits/](./audits/) | Báo cáo audit (tech stack, security, UI, perf) | `YYYY-MM-DD-<topic>.md` | 9 |
 | [compliance/](./compliance/) | Tài liệu pháp lý VN (TT, NĐ) + PCI-DSS | `<luật>-<năm>-<slug>.md` | 6 |
 | [data-reviews/](./data-reviews/) | Review data 1-lần (SP, KH, BOM, import) | `YYYY-MM-DD-<topic>/` (folder) | 2 |
 | [lessons-learned/](./lessons-learned/) | Bài học từ sai sót — subfolder theo domain | `<domain>/YYYY-MM-DD-NN-<slug>.md` | 5 + 9 subfolder |
@@ -40,6 +40,7 @@
 
 | File | Topic | Severity |
 |------|-------|----------|
+| [audits/2026-05-02-test-acl-bypass-script.md](./audits/2026-05-02-test-acl-bypass-script.md) | Audit + fix `scripts/test-acl-bypass.sh` (TEST 5 + 8 false-positive) | High |
 | [audits/2026-04-26-reorg-step3-verification.md](./audits/2026-04-26-reorg-step3-verification.md) | Reorg v3 verification | OK |
 | [audits/2026-04-26-phase1-crosslinks-verification.md](./audits/2026-04-26-phase1-crosslinks-verification.md) | Phase 1 cross-links | OK |
 | [audits/2026-04-21-c9-full-ui-audit.md](./audits/2026-04-21-c9-full-ui-audit.md) | C9 UI audit | Medium |

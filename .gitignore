@@ -71,6 +71,15 @@ _temp/
 ~$*.xlsx
 ~$*.xls
 
+# ============ Data exports chứa PII KH/NCC — TUYỆT ĐỐI KHÔNG commit ============
+# NĐ 13/2023 PDPL VN: SĐT/email/address khách hàng = personal data
+# Export tạm thời để xử lý → giữ local, gitignored
+docs/seeds/exports/
+**/customers_*.csv
+**/customers_*.xlsx
+**/leads_*.csv
+**/leads_*.xlsx
+
 # ============ Backups (KHÔNG track vào git, nhưng KHÁC _archive/) ============
 _BACKUP*/
 *-FULL-BACKUP-*/
