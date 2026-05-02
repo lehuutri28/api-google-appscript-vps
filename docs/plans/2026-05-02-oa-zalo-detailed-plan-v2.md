@@ -7,6 +7,36 @@
 
 ---
 
+## 0. 🛑 NGUYÊN TẮC BẤT BIẾN (Letri đặt 2/5/2026)
+
+### Cấm 1 — KHÔNG ĐỘNG flow đang active
+- KHÔNG sửa expression/parameter/connection của workflow active
+- KHÔNG dispatch action vào Pinia store của workflow active
+- KHÔNG SSH VPS sửa workflow_entity DB
+- KHÔNG `n8n import:workflow` đè workflow active
+
+### Cấm 2 — KHÔNG MỞ flow đang active
+- KHÔNG navigate browser/Cowork đến URL workflow active
+- KHÔNG click vào card workflow active trong workflows list
+- KHÔNG đọc data live qua Pinia khi workflow active đang mở
+
+### Cách C11 audit/copy thông tin từ flow active
+→ Đọc file JSON đã download trong `claude/pos-system/n8n/workflows/workflows_dowload/`. Không cần mở UI.
+
+### Workflow active 2/5/2026 (BẤT KHẢ XÂM PHẠM)
+- `oa-zalo-chat-ai-vuaantoan` (`qj3BMFghHn27sa2o`)
+- `facebook_chatai_V4` (`z1R33fknY90Olhth`)
+- `CARE-CUSTOMER-24H-FACEBOOK-CHATBOT` (`HZmDAJ4CTMf1UP5R`)
+- `chatbot-zalo-thinhphatviet` + bất kỳ workflow `active=true` khác
+
+### Workflow được phép thử
+- `oa-zalo-chat-ai-vuaantoan copy` (`CVikiKApk5j3lMTb`, inactive)
+- Workflow MỚI C11 build (vd `wf-40-oa-zalo-ai-phantich-final`, inactive)
+
+Reference memory: `feedback_n8n_no_touch_active_flows.md`.
+
+---
+
 ## 1. Bối cảnh
 
 Lần build đầu (v1, v2, v3, v4) em làm vá víu — Letri đúng rằng quá tệ. File này là kế hoạch ĐI TỪ NODE → NODE, đối chiếu UI và code Facebook V4 với OA Zalo, KHÔNG đoán, KHÔNG bỏ sót.
