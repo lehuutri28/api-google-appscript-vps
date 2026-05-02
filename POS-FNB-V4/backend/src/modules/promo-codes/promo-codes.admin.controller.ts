@@ -18,7 +18,7 @@ import { AdminJwtGuard } from '../../common/guards/admin-jwt.guard';
 import { GrantType } from './entities/apipos-promo-codes.entity';
 
 @UseGuards(AdminJwtGuard)
-@Controller('v1/admin/promo-codes')
+@Controller('admin/promo-codes')
 export class PromoCodesAdminController {
   constructor(private readonly promoService: PromoCodesService) {}
 

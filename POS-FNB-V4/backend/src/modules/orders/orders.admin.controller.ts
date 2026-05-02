@@ -13,7 +13,7 @@ import { ListOrdersDto } from './dto/list-orders.dto';
 import { AdminJwtPayload } from '../admin/admin.service';
 
 @UseGuards(AdminJwtGuard)
-@Controller('v1/admin/orders')
+@Controller('admin/orders')
 export class OrdersAdminController {
   constructor(private readonly ordersService: OrdersService) {}
 

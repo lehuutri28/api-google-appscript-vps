@@ -16,7 +16,7 @@ import { ApplyPromoDto } from './dto/apply-promo.dto';
  * Public endpoints — KHÔNG yêu cầu auth.
  * Landing page / Apps Script gọi trực tiếp.
  */
-@Controller('v1/public/orders')
+@Controller('public/orders')
 export class OrdersPublicController {
   constructor(
     private readonly ordersService: OrdersService,

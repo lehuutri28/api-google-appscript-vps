@@ -19,7 +19,7 @@ import { SepayWebhookDto } from './dto/sepay-webhook.dto';
  * Auth được thực hiện bên trong mỗi service (verify API key).
  */
 @SkipThrottle()
-@Controller('v1/webhooks/bank')
+@Controller('webhooks/bank')
 export class BankWebhooksController {
   private readonly logger = new Logger(BankWebhooksController.name);
 
