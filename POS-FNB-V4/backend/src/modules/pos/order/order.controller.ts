@@ -21,7 +21,7 @@ import {
 } from './order.dto';
 
 @ApiTags('POS - Đơn hàng')
-@Controller('v1/pos/orders')
+@Controller('pos/orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 

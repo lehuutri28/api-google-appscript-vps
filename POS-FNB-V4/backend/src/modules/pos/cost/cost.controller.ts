@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
 import { CostService } from './cost.service';
 
-@Controller('v1/pos')
+@Controller('pos')
 export class CostController {
   constructor(private readonly costService: CostService) {}
 
