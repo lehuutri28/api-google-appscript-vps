@@ -7,9 +7,9 @@
 
 | Domain | Mô tả | Số lesson |
 |--------|-------|-----------|
-| [architecture/](./architecture/) | Cấu trúc folder/file, design decision sai | 1 |
+| [architecture/](./architecture/) | Cấu trúc folder/file, design decision sai | 4 |
 | [classification/](./classification/) | Phân loại data sai (brand, category, regex) | 2 |
-| [n8n/](./n8n/) | Bug pattern n8n workflow | 1 (+ 14 inline pitfalls) |
+| [n8n/](./n8n/) | Bug pattern n8n workflow | 2 (+ 14 inline pitfalls) |
 | [verify/](./verify/) | Đoán không verify | 1 |
 | [reporting/](./reporting/) | Format báo cáo sai | 1 |
 | [security/](./security/) | Security mistakes | 0 |

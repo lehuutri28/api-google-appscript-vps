@@ -2,6 +2,40 @@
 
 > Mọi CEO (Opus orchestrator + C1-C9) phải handover trước khi hết token/context để new session tiếp tục không sai logic.
 
+---
+
+## ⛔ HANDOVER PHẢI NHẮC CEO MỚI ĐỌC RULES TRƯỚC KHI CODE
+
+Letri 2/5/2026 chốt: TẤT CẢ handover từ NAY phải có dòng đầu nhắc CEO mới đọc 4 file rules:
+
+```
+═══════════════════════════════════════════════════════════════════
+TRƯỚC KHI ACTION GÌ — ĐỌC 4 FILE NÀY (BẮT BUỘC, KHÔNG SKIP):
+═══════════════════════════════════════════════════════════════════
+1. /Users/letri/Projects/erp-project/CLAUDE.md
+   → Mục lục + 5 nguyên tắc nền tảng + tech stack PINNED
+2. /Users/letri/Projects/erp-project/INFORMATION-ARCHITECTURE.md
+   → "AI lưu cái gì, ở đâu" — bảng IA mọi loại file
+3. /Users/letri/Projects/erp-project/.claude/rules/00-supreme-principles.md
+   → 15 nguyên tắc bất khả xâm phạm (rule 00)
+4. /Users/letri/Projects/erp-project/orchestrator-ceo/MANDATE-ALL-CEO-COMMUNICATE-LETRI.md
+   → Quy tắc giao tiếp Letri + RULE LƯU FILE TỐI THƯỢNG
+
+Đọc thêm rule cụ thể theo task:
+- Branch/commit/PR → .claude/rules/07-git-workflow.md
+- DB/migration → .claude/rules/03-database-drizzle.md
+- Multi-tenant query → .claude/rules/02-multi-tenant.md
+- Security/auth → .claude/rules/01-security.md
+- Frontend → .claude/rules/05-frontend.md
+- Compliance VN PDPL/TT99 → .claude/rules/15-compliance-vn.md
+- Behavior Claude → .claude/rules/16-claude-behavior.md
+═══════════════════════════════════════════════════════════════════
+```
+
+→ Lý do: Opus CEO ERP 2/5/2026 vi phạm 3 lần (file MD sai IA, branch sai naming, commit mixed scope) vì handover cũ KHÔNG nhắc đọc rules. Lỗ hổng template = mọi CEO mới đều có thể vi phạm.
+
+---
+
 ## Khi nào handover
 
 - Conversation context > 80% cửa sổ (>800k token)

@@ -4,6 +4,43 @@
 
 ---
 
+## ⛔ RULE TỐI THƯỢNG — ĐỌC TRƯỚC KHI VIẾT BẤT KỲ FILE NÀO
+
+Letri 2/5/2026 chốt sau khi Opus CEO ERP vi phạm 3 lần trong 1 ngày (file MD sai folder, file MD UPPER prefix, branch git sai naming):
+
+### Bắt buộc đọc 4 file TRƯỚC mỗi lần Write/Edit file MD/code/SQL:
+
+1. ⭐⭐⭐ **`/CLAUDE.md`** (root erp-project) — mục lục + ràng buộc tối thượng + rule 00 N15 "ĐỌC TRƯỚC KHI VIẾT"
+2. ⭐⭐⭐ **`/INFORMATION-ARCHITECTURE.md`** — bảng "AI lưu cái gì, ở đâu" + naming convention từng loại file
+3. ⭐⭐⭐ **`/.claude/rules/<NN-tên>.md`** rule liên quan task — vd `07-git-workflow.md` cho branch/commit, `15-compliance-vn.md` cho PII
+4. ⭐⭐⭐ **Memory `feedback_check_ia_before_creating_md.md`** — 5 câu hỏi IA + map type → path
+
+### CẤM TUYỆT ĐỐI
+
+- ❌ Tạo file MD mà không grep IA trước → vi phạm = lessons-learned + redo
+- ❌ Đặt tên file UPPERCASE prefix khi IA quy định lowercase kebab (vd `AUDIT-...md` trong `docs/audits/` — folder đã ngụ ý loại)
+- ❌ Đặt file MD trong `orchestrator-ceo/wiki/` nếu KHÔNG phải info công ty/recipe (design spec → `docs/architecture/`, plan → `docs/plans/`)
+- ❌ Commit code vào branch tên KHÁC scope code (vd commit CRM vào `n8n/...`) — Rule 07 chuẩn `feature/<scope>-<topic>` hoặc `fix/<scope>-<bug>`
+- ❌ Code mà không đọc `.claude/rules/00-supreme-principles.md` (15 nguyên tắc bất khả xâm phạm)
+
+### Quy trình 5 bước TRƯỚC mỗi `Write`/`Edit`
+
+1. ☐ Đây là loại file gì? (rule/skill/audit/plan/data-review/handover/wiki/memory/lessons/brief/sql/code)
+2. ☐ Grep IA: `grep -A 3 "<keyword>" /Users/letri/Projects/erp-project/INFORMATION-ARCHITECTURE.md`
+3. ☐ Map loại → path/naming chính xác (xem bảng IA Section A-H)
+4. ☐ Check folder hiện có file mẫu nào — học pattern naming
+5. ☐ Sau Write: update INDEX nếu cần (`docs/INDEX.md`, `MEMORY.md`, `lessons-learned/README.md` count)
+
+### Hậu quả vi phạm
+
+- Lần 1: lessons-learned + redo
+- Lần 2: lessons-learned + bị Letri downgrade trust
+- Lần 3+: review từng file Letri làm Word từ chối session (như Opus CEO ERP 2/5/2026 phải redo nhiều lần)
+
+→ Reference đầy đủ: `docs/lessons-learned/architecture/2026-05-02-07-md-files-violated-ia-naming.md`
+
+---
+
 ## 🧠 Letri là ai?
 
 - **Chủ doanh nghiệp** Vua An Toàn / Passion Link
