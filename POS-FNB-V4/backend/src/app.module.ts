@@ -26,6 +26,9 @@ import { BankWebhooksModule } from './modules/bank-webhooks/bank-webhooks.module
 import { MailerModule } from './modules/mailer/mailer.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CronModule } from './modules/cron/cron.module';
+// Wizard Onboarding flow — Batch 4 modules (2/5/2026)
+import { CustomerMeModule } from './modules/customer-me/customer-me.module';
+import { BranchesModule } from './modules/branches/branches.module';
 
 @Module({
   imports: [
@@ -105,6 +108,10 @@ import { CronModule } from './modules/cron/cron.module';
     MailerModule,       // SMTP gửi email key, nhắc gia hạn, xác nhận order
     NotificationsModule, // Telegram alert cho admin
     CronModule,         // 4 cron: cancel-expired-orders, mark-keys-expired, sepay-poll-backup, expiry-reminder
+
+    // Wizard Onboarding flow — Batch 4 modules (2/5/2026)
+    CustomerMeModule,   // PATCH /v1/customers/me + PATCH /v1/customers/me/industry
+    BranchesModule,     // GET+POST /v1/admin/branches
   ],
 })
 export class AppModule {}

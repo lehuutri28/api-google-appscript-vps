@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TaxController } from './tax.controller';
 import { TaxService } from './tax.service';
+import { IndustryGroupsPublicController } from './industry-groups.public.controller';
 import { ApiposTaxIndustryGroups } from './entities/apipos-tax-industry-groups.entity';
 import { ApiposTaxConfig } from './entities/apipos-tax-config.entity';
 import { ApiposTaxThresholds } from './entities/apipos-tax-thresholds.entity';
@@ -18,7 +19,7 @@ import { ApiposTaxAlerts } from './entities/apipos-tax-alerts.entity';
       ApiposTaxAlerts,
     ]),
   ],
-  controllers: [TaxController],
+  controllers: [TaxController, IndustryGroupsPublicController],
   providers: [TaxService],
   exports: [TypeOrmModule, TaxService],
 })
