@@ -11,11 +11,53 @@
  *   https://phache.com.vn/dang-ky/pos-app  (CEO FE đang làm)
  */
 
+// Sheet POS chính của Wecha (template + Letri's active sheet)
+// Khách click /exec → tự redirect vào Sheet này (mở POS ngay)
+var WECHA_POS_SHEET_ID = '1ztzBm3_8aP9RnbHnjODhjtMU_BHSE5exyiyhDd8bomk';
+
 /**
  * Web App handler — GET request.
  * URL: https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec
+ *
+ * Mặc định: AUTO redirect vào Sheet POS (mở app ngay).
+ * Query `?info=1`: hiện landing giới thiệu thay vì redirect.
+ * Query `?sheet=<ID>`: redirect vào sheet ID khác (vd dev/test).
  */
 function doGet(e) {
+  e = e || {};
+  var params = e.parameter || {};
+  var sheetId = params.sheet || WECHA_POS_SHEET_ID;
+  var sheetUrl = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
+
+  // Mode 1: redirect ngay vào Sheet (mặc định — Letri yêu cầu)
+  if (!params.info) {
+    var redirectHtml = '<!DOCTYPE html>'
+      + '<html lang="vi"><head>'
+      + '<meta charset="UTF-8">'
+      + '<meta http-equiv="refresh" content="0; url=' + sheetUrl + '">'
+      + '<title>Wecha POS — Đang mở...</title>'
+      + '<style>'
+      + 'body { font-family:-apple-system,sans-serif; background:linear-gradient(135deg,#4CAF50,#2e7d32); color:white; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0; }'
+      + 'img { width:96px; height:96px; border-radius:18px; margin-bottom:20px; }'
+      + '.spinner { border:4px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; width:40px; height:40px; animation:spin 0.8s linear infinite; margin-top:20px; }'
+      + '@keyframes spin { to { transform:rotate(360deg); } }'
+      + 'a { color:#fff; text-decoration:underline; margin-top:24px; font-size:14px; }'
+      + '</style>'
+      + '</head><body>'
+      + '<img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" alt="Wecha">'
+      + '<h1 style="margin:0;font-size:28px">Đang mở Wecha POS...</h1>'
+      + '<div class="spinner"></div>'
+      + '<a href="' + sheetUrl + '" target="_top">Nhấn vào đây nếu không tự chuyển</a>'
+      + '<script>setTimeout(function(){ window.top.location.href = "' + sheetUrl + '"; }, 100);</script>'
+      + '</body></html>';
+
+    return HtmlService
+      .createHtmlOutput(redirectHtml)
+      .setTitle('Wecha POS — Đang mở...')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  // Mode 2: ?info=1 → hiện landing giới thiệu (cho marketing share link)
   var html = '<!DOCTYPE html>'
     + '<html lang="vi">'
     + '<head>'
@@ -51,10 +93,10 @@ function doGet(e) {
     + '<div class="feat-item"><span class="icon">🧮</span><strong>Tính thuế TT 40</strong><br>4 mốc cảnh báo, xuất sổ Excel</div>'
     + '</div>'
     + '<a href="https://docs.google.com/spreadsheets/d/' + getSheetId() + '/edit" target="_blank" class="btn">📊 Mở Google Sheet POS</a>'
-    + '<a href="https://zalo.me/3220655805902356836" target="_blank" class="btn btn-zalo">💬 Zalo Wecha</a>'
+    + '<a href="https://zalo.me/3220655805902356836" target="_blank" class="btn btn-zalo">💬 Liên hệ Zalo Wecha để đăng ký</a>'
     + '<div class="footer">'
     + '© 2026 Wecha POS · <a href="https://wecha.vn" target="_blank">wecha.vn</a><br>'
-    + 'Khách mới đăng ký miễn phí: <a href="https://phache.com.vn/dang-ky/pos-app" target="_blank">phache.com.vn/dang-ky/pos-app</a>'
+    + 'Đăng ký miễn phí: nhắn tin Zalo OA Wecha'
     + '</div>'
     + '</div>'
     + '</body>'
