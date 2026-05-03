@@ -17,6 +17,7 @@
 | `05-license-system.md` | Format key, guard, plan, sheet binding | Khi build license module |
 | `06-deploy-process.md` | 10-step deploy, safe-deploy.sh, rollback | Trước mọi lần deploy |
 | `07-replicate-checklist.md` | Checklist build app mới từ POS-FNB | Khi start app mới (HRM/LMS/ERP) |
+| `08-legacy-website-redesign-playbook.md` | ⭐ Pattern redesign website legacy có sẵn + tích hợp ERP CRM | Khi redesign website brand (phache, nguyenlieuantoan, future) |
 
 ---
 
