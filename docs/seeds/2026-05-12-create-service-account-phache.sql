@@ -35,7 +35,7 @@ VALUES (
   'Service: phache.com.vn web',
   'phache_web_service',
   'all',
-  '["customers.view","customer_crm.interactions.write","courses.available.read"]'::jsonb,
+  '["customers.view","customer_crm.interactions.write","courses.available.read","customer_lms.courses.read","customer_lms.cohorts.read","customer_lms.enrollments.create","customer_lms.deposits.create","customer_lms.refunds.create"]'::jsonb,
   true,
   NOW()
 )
