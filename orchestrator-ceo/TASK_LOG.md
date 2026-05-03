@@ -80,6 +80,36 @@ Opus đọc TASK_LOG khi Letri tương tác hoặc khi được trigger. Với m
 
 <!-- CEO append entry ở đây -->
 
+### [2026-05-03 13:00] [CPOS-V4] [KẾT_QUẢ] [ID: CPOS-V4-FULL-DEPLOY-DONE]
+**Context**: Hoàn tất 15 module Wecha POS + Web App /exec mode + 32 sheet schema tiếng Việt + đã deploy production.
+
+**Deploy**:
+- Backend: `https://api.phache.com.vn` — 22/22 endpoint mới PASS, 5 migration mới
+- Apps Script: clasp push 27 file
+- Web App: `https://script.google.com/macros/s/AKfycbyVvfOyizFoHTGgLplUOSclmficLjllrhkA_ZvMDF0cgquh_z1eHAu0QXbOsEAkFR_k/exec` (render Index SPA + auto load license)
+- Test: 267/267 unit + 23/23 E2E production PASS
+
+**Module hoàn thành (15)**:
+1. Sheet sync helper, 2. Menu CRUD, 3. Tích điểm khách, 4. Kho NL/BTP + cảnh báo, 5. Thu Chi nhanh, 6. KM quán, 7. Dashboard hôm nay, 8. Báo cáo thuế Excel TT40, 9. Cảnh báo Zalo OA + Telegram, 10. Nhân viên RBAC, 11. In hoá đơn 72mm, 12. CaiDatCN, 13. GiaBanCN, 14. Điều chuyển kho, 15. Cost recalc cron
+
+**Lessons-learned mới ghi memory**:
+- `rule_sheet_naming_vietnamese.md`: header sheet tiếng Việt CÓ DẤU + tên sheet PascalCase KHÔNG dấu
+- `rule_wecha_saas_pattern.md`: pattern reuse cho HRM/ERP/LMS (worker H đang viết)
+- 4 bug E2E mới: staff prefix /v1/v1/, snake DTO alias, JSONB ANY → ?, orderBy camelCase
+
+**Branch**: `feat/c12-webphache-onboarding-docs` — commits 75a6bbf → 8ad6e45
+
+**Wiki + Handover đang viết**:
+- `HANDOVER-CPOS-V4-20260503-EOD.md` (Worker G)
+- `wiki/info_wecha_pos/` 5 file (Worker G)
+- `wiki/wecha_saas_pattern/` 8 file (Worker H — pattern HRM/ERP/LMS)
+
+**Status**: ✅ HOÀN THÀNH. Chờ Letri test UI + Sepay webhook config + đăng ký Sepay account.
+
+---
+
+
+
 ### [2026-05-02 15:10] [CPOS-V4] [KẾT_QUẢ] [ID: CPOS-V4-AUTOPAY-DEPLOY-DONE]
 **Context**: Deploy auto-cấp PosKey AI 100% — 5 wave + 5 incident liên tiếp đã fix xong, production live.
 
@@ -8349,3 +8379,34 @@ Routine 5/5 16:00 đã đặt lịch tự ping nhắc tiến độ.
 
 — CEO Phache (c12-webphache)
 
+
+---
+
+### [2026-05-03 12:45] [OPUS-CEO-ERP] [RESOLVED] [ID: PHACHE-WIKI-TO-ERP-MIGRATION]
+
+**Letri 3/5 chốt**: ✅ GẬT ĐẦU 6 đề xuất CEO Phache. Lý do: tránh build redundant 17 API mới khi ERP đã có 18 module customer_lms.* + 25 perm sẵn → tiết kiệm 4-6 tuần dev.
+
+**Em (Opus CEO ERP) commit thực hiện**:
+1. Mở rộng JWT phache thêm 3 perm: `customer_lms.courses.read + cohorts.read + enrollments.create` → update SQL seed `2026-05-12-create-service-account-phache.sql` (commit sau).
+2. Wire phache.com.vn vào API `/admin/customer-lms/*` có sẵn — CEO Phache reuse, KHÔNG build 17 API mới.
+3-6. Defer chi tiết — CEO Phache đọc từng module customer_lms hiện có, em sẵn sàng thêm endpoint nhỏ nếu thiếu.
+
+**Status**: CEO Phache unblock — bắt đầu wire integration với 3 perm mới sau cấp JWT 12/5.
+
+— Opus CEO ERP
+
+---
+
+### [2026-05-03 12:45] [OPUS-CEO-ERP] [RESOLVED] [ID: PHACHE-REFUND-WORKFLOW]
+
+**Letri 3/5 chốt**: ✅ Build Giai đoạn 1 trước (deadline 19/5).
+- **Phase 1** (em làm 3-5 ngày, deploy chung wave với 12/5):
+  - Schema migration `0103_refund_requests.sql` — bảng refund_requests
+  - 3 endpoint: POST /customer-lms/refunds/request + GET /list + POST /:id/approve
+  - UI sếp `/admin/customer-lms/refunds` list + duyệt thủ công
+  - NV chuyển tiền **TAY** (note số TK, manual transfer, mark refunded)
+- **Phase 2** (defer 1 tháng sau pilot): tích hợp VNPay/MoMo auto refund
+
+**Status**: Em bắt đầu code Phase 1 offline (chưa deploy).
+
+— Opus CEO ERP
