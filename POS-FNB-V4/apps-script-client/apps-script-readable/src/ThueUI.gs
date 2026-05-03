@@ -288,3 +288,53 @@ function baoCao_getIncomeSummary(params) {
     return { error: e.message };
   }
 }
+
+// =====================================================================
+// MODULE 8 EXTENSION: Warning Level + Export Monthly
+// =====================================================================
+
+/**
+ * Lay muc canh bao nguong thue hien tai (widget dashboard)
+ * @param {string} [branchId]
+ * @returns {Object} {currentLevel, color, ten, icon, totalRevenueYtd, percentToNext, moTaCanhBao}
+ */
+function tax_warningLevel(branchId) {
+  try {
+    var query = '/v1/tax/warning-level';
+    if (branchId && branchId !== 'ALL') {
+      query = query + '?branchId=' + encodeURIComponent(branchId);
+    }
+    return callApi('GET', query, null);
+  } catch (e) {
+    Logger.log('tax_warningLevel ERROR: ' + e.message);
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lay URL download Excel so thue thang.
+ * Apps Script KHONG the luu file truc tiep -- tra URL de user mo tab.
+ * @param {number} year - Nam can xuat (VD: 2026)
+ * @param {string} [branchId] - UUID chi nhanh, mac dinh 'ALL'
+ * @returns {Object} {url: string} -- URL de open trong browser
+ */
+function tax_exportMonthly(year, branchId) {
+  try {
+    if (!year) year = new Date().getFullYear();
+    var apiBase = _getApiUrl_();
+    var licKey = getLicenseKey();
+    if (!licKey) return { error: 'Chua thiet lap License Key' };
+
+    // URL download truc tiep (khi mo tren browser se co header X-License-Key)
+    // Apps Script khong luu file vao Drive do CORS policy -- tra URL cho user tu mo
+    var url = apiBase + '/v1/tax/export/monthly?year=' + year;
+    if (branchId && branchId !== 'ALL') {
+      url = url + '&branchId=' + encodeURIComponent(branchId);
+    }
+
+    return { url: url, message: 'Mo URL tren browser de tai file Excel' };
+  } catch (e) {
+    Logger.log('tax_exportMonthly ERROR: ' + e.message);
+    return { error: e.message };
+  }
+}

@@ -193,6 +193,34 @@ var GAS = (function() {
       call('baoCao_getIncomeSummary', [params], ok, err);
     },
 
+    // --- Dashboard Module 7 ---
+    bcToday: function(branchId, ok, err) {
+      call('bc_today', [branchId || null], ok, err);
+    },
+    bcWeek: function(branchId, ok, err) {
+      call('bc_week', [branchId || null], ok, err);
+    },
+    bcMonth: function(branchId, ok, err) {
+      call('bc_month', [branchId || null], ok, err);
+    },
+    bcTopMon: function(params, ok, err) {
+      call('bc_topMon', [params || {}], ok, err);
+    },
+    bcTopKhach: function(params, ok, err) {
+      call('bc_topKhach', [params || {}], ok, err);
+    },
+    bcRevenueByHour: function(params, ok, err) {
+      call('bc_revenueByHour', [params || {}], ok, err);
+    },
+
+    // --- Tax Module 8 ---
+    taxWarningLevel: function(branchId, ok, err) {
+      call('tax_warningLevel', [branchId || null], ok, err);
+    },
+    taxExportMonthly: function(year, branchId, ok, err) {
+      call('tax_exportMonthly', [year, branchId || 'ALL'], ok, err);
+    },
+
     // --- Kho NL/BTP (Module 4) ---
     khoList: function(branchId, ok, err) {
       call('kho_list', [branchId || null], ok, err);

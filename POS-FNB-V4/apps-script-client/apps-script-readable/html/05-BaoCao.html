@@ -54,6 +54,8 @@
       <button class="header-tab active" onclick="switchBcTab('revenue')">📈 Doanh thu</button>
       <button class="header-tab" onclick="switchBcTab('profit')">💰 Lợi nhuận</button>
       <button class="header-tab" onclick="switchBcTab('topitems')">🏆 Top món</button>
+      <button class="header-tab" onclick="switchBcTab('topkhach')">👥 Top khách</button>
+      <button class="header-tab" onclick="switchBcTab('hourly')">⏰ Theo giờ</button>
     </div>
     <button class="btn btn-sm btn-ghost" onclick="exportReport()">📥 Xuất Excel</button>
     <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
@@ -140,22 +142,46 @@
       </div>
     </div>
 
+    <!-- Tab: Top khach -->
+    <div id="tab-bc-topkhach" class="hidden">
+      <div class="glass-card-strong" style="padding:18px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">👥 Top khách hàng chi tiêu cao nhất</h3>
+        <div id="top-khach-list">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Revenue by Hour -->
+    <div id="tab-bc-hourly" class="hidden">
+      <div class="chart-wrap">
+        <div class="chart-title">⏰ Phân bổ doanh thu theo giờ trong ngày</div>
+        <div class="bar-chart" id="hourly-chart" style="height:140px">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+        <div style="text-align:center;font-size:10px;color:var(--text-muted);margin-top:8px">0h — 23h</div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <script>
 var bcActiveTab = 'revenue';
+var BC_TABS = ['revenue','profit','topitems','topkhach','hourly'];
 
 function switchBcTab(tab) {
   bcActiveTab = tab;
-  ['revenue','profit','topitems'].forEach(function(t) {
+  BC_TABS.forEach(function(t) {
     document.getElementById('tab-bc-' + t).classList.toggle('hidden', t !== tab);
   });
   document.querySelectorAll('#baocao-page .header-tab').forEach(function(b, i) {
-    b.classList.toggle('active', ['revenue','profit','topitems'][i] === tab);
+    b.classList.toggle('active', BC_TABS[i] === tab);
   });
   if (tab === 'topitems') loadTopItems();
   if (tab === 'profit') loadExpenseBreakdown();
+  if (tab === 'topkhach') loadTopKhach();
+  if (tab === 'hourly') loadHourlyRevenue();
 }
 
 window.onMount_baocao = function() { loadReport(); };
@@ -274,5 +300,57 @@ function loadExpenseBreakdown() {
 
 function exportReport() {
   showBanner('info', 'Tính năng xuất Excel sẽ có ở Sprint 5.');
+}
+
+// ─── Top khách hàng ──────────────────────────────────────────────────
+function loadTopKhach() {
+  var period = document.getElementById('bc-period').value === '7d' ? 'week' : document.getElementById('bc-period').value;
+  var branchId = document.getElementById('bc-branch').value;
+  GAS.bcTopKhach({ period: period, limit: 10, branchId: branchId }, function(data) {
+    var el = document.getElementById('top-khach-list');
+    var items = Array.isArray(data) ? data : (data && data.data) || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>Chưa có dữ liệu khách hàng</p></div>';
+      return;
+    }
+    var rankClasses = ['gold','silver','bronze'];
+    el.innerHTML = items.slice(0, 10).map(function(c, idx) {
+      var hangBadge = c.hangVip === 'KIM_CUONG' ? '💎' : c.hangVip === 'VANG' ? '🥇' : c.hangVip === 'BAC' ? '🥈' : '';
+      return '<div class="top-item">' +
+        '<div class="top-rank ' + (rankClasses[idx] || '') + '">#' + (idx+1) + '</div>' +
+        '<div class="top-info">' +
+          '<div class="top-name">' + (c.ten || 'Khách vãng lai') + ' ' + hangBadge + '</div>' +
+          '<div class="top-meta">' + (c.phone || '') + ' · ' + (c.soDon || 0) + ' đơn · TB: ' + fmtVND(c.tbDon || 0) + '</div>' +
+        '</div>' +
+        '<div class="top-revenue">' + fmtVND(c.tongChiTieu || 0) + '</div>' +
+      '</div>';
+    }).join('');
+  }, function(err) { showBanner('error', err.message); });
+}
+
+// ─── Revenue by Hour ─────────────────────────────────────────────────
+function loadHourlyRevenue() {
+  var periodSel = document.getElementById('bc-period').value;
+  var period = periodSel === '7d' ? 'week' : (periodSel === 'quarter' || periodSel === 'year' ? 'month' : periodSel);
+  var branchId = document.getElementById('bc-branch').value;
+  GAS.bcRevenueByHour({ period: period, branchId: branchId }, function(data) {
+    var el = document.getElementById('hourly-chart');
+    var items = Array.isArray(data) ? data : (data && data.data) || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state" style="height:140px"><p>Chưa có dữ liệu</p></div>';
+      return;
+    }
+    var maxVal = Math.max.apply(null, items.map(function(h) { return h.doanhThu || 0; }));
+    if (maxVal === 0) maxVal = 1;
+    el.innerHTML = items.map(function(h) {
+      var pct = Math.round(((h.doanhThu || 0) / maxVal) * 100);
+      var shortVal = (h.doanhThu || 0) >= 1000000 ? Math.round((h.doanhThu || 0)/1000000) + 'tr' : ((h.doanhThu || 0) >= 1000 ? Math.round((h.doanhThu || 0)/1000) + 'k' : (h.doanhThu || 0));
+      return '<div class="bar-col">' +
+        '<div class="bar-val" style="font-size:8px">' + (pct > 0 ? shortVal : '') + '</div>' +
+        '<div class="bar-fill" style="height:' + Math.max(2, pct) + '%"></div>' +
+        '<div class="bar-label">' + h.gio + 'h</div>' +
+      '</div>';
+    }).join('');
+  }, function(err) { showBanner('error', err.message); });
 }
 </script>

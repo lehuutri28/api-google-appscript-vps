@@ -129,6 +129,7 @@
       <button class="header-tab active" onclick="switchThueTab('overview')">📊 Tổng quan</button>
       <button class="header-tab" onclick="switchThueTab('calculate')">🧮 Tính thuế</button>
       <button class="header-tab" onclick="switchThueTab('forecast')">📈 Dự phóng</button>
+      <button class="header-tab" onclick="switchThueTab('export')">📥 Xuất sổ</button>
     </div>
     <button class="btn-icon" onclick="navigateTo('pos')" title="POS">🛒</button>
   </div>
@@ -259,21 +260,50 @@
       </div>
     </div><!-- /tab-forecast -->
 
+    <!-- TAB: Xuất sổ thuế -->
+    <div id="tab-export" class="hidden">
+      <!-- Widget cảnh báo mốc (Module 8) -->
+      <div class="threshold-bar" id="warning-level-widget">
+        <div class="threshold-title">⚠️ Cảnh báo mốc thuế tích lũy YTD</div>
+        <div class="loading-state"><div class="spinner"></div></div>
+      </div>
+
+      <div class="glass-card-strong" style="padding:20px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:4px">📥 Xuất sổ thuế tháng</h3>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px">
+          Xuất file Excel 4 sheet: Sổ doanh thu, Sổ chi phí, Tờ khai thuế, Báo cáo tổng hợp.
+        </p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+          <select class="filter-select" id="export-year" style="width:120px">
+          </select>
+          <select class="filter-select" id="export-branch" style="width:160px">
+            <option value="ALL">Tất cả chi nhánh</option>
+          </select>
+          <button class="btn btn-block" style="width:auto;padding:8px 20px" onclick="doExportMonthly()">
+            📥 Xuất Excel
+          </button>
+        </div>
+        <div id="export-result" style="font-size:12px;color:var(--text-secondary)"></div>
+      </div>
+    </div><!-- /tab-export -->
+
   </div><!-- /thue-main -->
 </div>
 
 <script>
 var thueActiveTab = 'overview';
+var THUE_TABS = ['overview','calculate','forecast','export'];
 
 function switchThueTab(tab) {
   thueActiveTab = tab;
-  ['overview','calculate','forecast'].forEach(function(t) {
+  THUE_TABS.forEach(function(t) {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
   });
   document.querySelectorAll('#thue-page .header-tab').forEach(function(b, i) {
-    b.classList.toggle('active', ['overview','calculate','forecast'][i] === tab);
+    b.classList.toggle('active', THUE_TABS[i] === tab);
   });
   if (tab === 'forecast') loadForecast();
+  if (tab === 'export') loadWarningLevel();
 }
 
 window.onMount_thue = function() {
@@ -363,6 +393,51 @@ function doCalculateTax() {
     document.getElementById('m2-breakdown').textContent =
       'Khoán cố định theo CQT ấn định';
   });
+}
+
+// ─── Module 8: Warning Level + Export Monthly ────────────────────────
+function loadWarningLevel() {
+  var widget = document.getElementById('warning-level-widget');
+  var branchId = document.getElementById('thue-branch') ? document.getElementById('thue-branch').value : 'ALL';
+  GAS.taxWarningLevel(branchId, function(data) {
+    if (!data) return;
+    var colorMap = { green: 'var(--primary)', yellow: 'var(--warning)', orange: '#FF9800', red: 'var(--danger)' };
+    var color = colorMap[data.color] || 'var(--text-secondary)';
+    var pct = data.percentToNext != null ? data.percentToNext : 100;
+    widget.innerHTML =
+      '<div class="threshold-title">⚠️ Cảnh báo mốc thuế tích lũy YTD — ' + (data.ten || '') + '</div>' +
+      '<div class="threshold-progress-wrap"><div class="threshold-progress-fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
+      '<div style="font-size:12px;margin-top:8px;color:var(--text-secondary)">' + (data.moTaCanhBao || '') + '</div>' +
+      '<div style="font-size:11px;margin-top:4px;color:var(--text-muted)">Doanh thu tích lũy: <strong style="color:' + color + '">' + fmtVND(data.totalRevenueYtd || 0) + '</strong></div>';
+  }, function(err) {
+    widget.innerHTML = '<div style="color:var(--text-muted);font-size:12px">Chưa có dữ liệu cảnh báo thuế</div>';
+  });
+
+  // Populate năm trong dropdown export
+  var yearSel = document.getElementById('export-year');
+  if (yearSel && !yearSel.options.length) {
+    var now = new Date().getFullYear();
+    for (var y = now; y >= now - 3; y--) {
+      var opt = document.createElement('option');
+      opt.value = y;
+      opt.text = 'Năm ' + y;
+      if (y === now) opt.selected = true;
+      yearSel.appendChild(opt);
+    }
+  }
+}
+
+function doExportMonthly() {
+  var year = parseInt(document.getElementById('export-year').value, 10);
+  var branchId = document.getElementById('export-branch').value || 'ALL';
+  GAS.taxExportMonthly(year, branchId, function(data) {
+    if (data && data.url) {
+      document.getElementById('export-result').innerHTML =
+        'File đã sẵn sàng. <a href="' + data.url + '" target="_blank" style="color:var(--primary-light)">Bấm để tải</a> (cần mở trên browser có header License Key)';
+    } else {
+      document.getElementById('export-result').textContent = data && data.message ? data.message : 'Đã xử lý';
+    }
+  }, function(err) { showBanner('error', err.message); });
 }
 
 function loadForecast() {

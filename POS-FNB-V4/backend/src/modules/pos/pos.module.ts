@@ -29,6 +29,8 @@ import { InventoryModule } from './inventory/inventory.module';
 import { MenuModule } from './menu/menu.module';
 import { PromotionModule } from './promotion/promotion.module';
 import { PosCustomerModule } from './customer/pos-customer.module';
+// Module 7: Dashboard KPI
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -61,6 +63,8 @@ import { PosCustomerModule } from './customer/pos-customer.module';
     MenuModule,
     PromotionModule,
     PosCustomerModule,
+    // Module 7: Dashboard KPI
+    DashboardModule,
   ],
   controllers: [CostController],
   providers: [CostService],
