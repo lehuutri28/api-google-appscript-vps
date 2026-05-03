@@ -567,15 +567,26 @@ Schema mới cần tạo (chưa có trong LMS skill):
 
 ## 10. Câu hỏi cần Letri quyết trước khi triển khai Wave C-H
 
-1. **Brand identity**: phache.com.vn giữ tên "Phache - Passion Link" hay đổi sang "Wecha Academy"?
-2. **Pricing strategy**: hiển thị giá rõ trên web, hay giữ "tư vấn mới biết giá"? Em recommend hiển thị rõ để cạnh tranh + chốt nhanh.
-3. **Đặt cọc giữ chỗ**: 500k có hợp lý không? Hay chia % học phí (vd 20%)?
-4. **Trả góp 0%**: có muốn tích hợp Home Credit / FE Credit / Kredivo không?
-5. **Nhượng quyền Wecha trên phache**: có muốn upsell từ học → mở nhượng quyền không?
-6. **Multi-language**: có cần tiếng Anh cho khách nước ngoài (đặc biệt Hàn/Đài đầu tư VN)?
-7. **Mobile app**: có cần app Android/iOS riêng cho học viên (xem video offline, cert) không, hay PWA đủ?
-8. **AI chatbot budget**: Claude API ~ 200-500k/tháng cho ~5000 hội thoại — Letri OK?
-9. **Migration thời điểm**: làm dần Wave C-H song song hay đợi Wave A+B soak ổn 4 tuần mới start?
+1. ✅ **Brand identity** (Letri chốt 3/5/2026): giữ **"Passion Link"** — tagline mới `"Đào tạo bí quyết pha chế ngon tự tin mở quán!"` (KHÔNG đổi sang "Wecha Academy")
+2. ✅ **Pricing strategy** (Letri chốt 3/5/2026): **Hiển thị giá rõ trên web** — KHÔNG giữ "tư vấn mới biết giá". Áp dụng cho mọi trang chi tiết khoá + danh sách khoá + landing.
+3. ✅ **Đặt cọc giữ chỗ** (Letri chốt 3/5/2026): **500k cố định mọi khoá** + **CAM KẾT HOÀN TIỀN** nếu khách không hài lòng. Cần thêm:
+   - Trang `/cam-ket-hoan-tien.html` — chi tiết chính sách hoàn 500k (điều kiện, thời gian, quy trình)
+   - Hiển thị badge "💰 Cam kết hoàn cọc 500k" trên trang chi tiết khoá + nút đăng ký
+   - Workflow ERP: khách yêu cầu hoàn → tạo refund_request → CSKH duyệt → hoàn qua VNPay/chuyển khoản trong 3-5 ngày
+   - Tracking ratio refund/total_deposit để tối ưu chính sách
+4. ✅ **Trả góp 0%** (Letri chốt 3/5/2026): **KHÔNG tích hợp Home Credit / FE Credit / Kredivo**. Khoá đắt (Flagship 30M+) chỉ chuyển khoản full hoặc đặt cọc 500k giữ chỗ.
+5. ✅ **Upsell nhượng quyền Wecha** (Letri chốt 3/5/2026): **CÓ**. Sau khi học viên tốt nghiệp → trang `/sau-tot-nghiep` gợi ý mở nhượng quyền Wecha (BIZ-002 ghi 25% alumni → marketing retainer). Wave G triển khai. Coordinate với skill `franchise-wecha`.
+6. ✅ **Multi-language** (Letri chốt 3/5/2026): **CÓ tiếng Anh**. Phục vụ khách Hàn/Đài/Trung mở quán VN. Strategy:
+   - Phase B chỉ làm tiếng Việt (default)
+   - Wave H thêm i18n switcher EN — dịch ưu tiên: homepage + chi tiết khoá Flagship + form đăng ký + thanh toán + chứng chỉ
+   - Defer tiếng Hàn/Trung sang sau 8/7 (Wave I)
+7. ⏸️ **Mobile app** (Letri 3/5/2026): **CHƯA LÀM** — defer vô thời hạn. Phase B+H làm web responsive tốt là đủ. Sau khi GO LIVE 8/7 ổn định 1-2 tháng → review nhu cầu thật.
+8. ✅ **AI chatbot** (Letri chốt 3/5/2026): **GỘP với C11 N8N**. KHÔNG build Claude API riêng cho phache web.
+   - C11 đã có `wf-35-fb-tu-van-khoa-hoc-4pages.json` design (Gemini Flash-Lite + 4 page Facebook)
+   - CEO Phache coordinate với C11: cùng knowledge base (45 khoá BIZ-002 + price.xlsx + recipes), thêm channel "phache web" vào workflow
+   - Tiết kiệm ~80% budget so với Claude API riêng
+   - Wave G triển khai, file proposal cụ thể: TBD coordinate
+9. ✅ **Migration timeline** (Letri chốt 3/5/2026): **TUẦN TỰ — A → B → C → D-H** (an toàn, ETA **8/7/2026**). KHÔNG làm song song. Phase B (19/5) phải soak ổn 1 tuần mới start Wave C (27/5).
 
 ---
 

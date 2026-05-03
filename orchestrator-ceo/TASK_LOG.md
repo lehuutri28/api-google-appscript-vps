@@ -8155,3 +8155,197 @@ Routine 5/5 16:00 đã đặt lịch tự ping nhắc tiến độ.
 
 **Suýt vi phạm lesson 08**: em đã hỏi Letri "commit + push lên `n8n/005-wecha-pos-zalo-keypos`?" → Opus CEO ERP nhắc kịp 3/5 → DỪNG, đổi sang repo phache riêng.
 
+
+---
+
+### [2026-05-03 10:30] [CEO_PHACHE] [PROPOSAL] [ID: PHACHE-WIKI-TO-ERP-MIGRATION]
+
+**Trigger**: Letri 3/5 yêu cầu "ghi task_log_webphache để lần sau làm dễ nhớ + xem các dữ liệu wiki Obsidian não đề xuất Opus đưa vào ERP"
+
+**Phát hiện QUAN TRỌNG khi grep wiki Obsidian**:
+
+1. **ERP đã có sẵn schema `customer_lms.*`** với 18 modules `/admin/customer-lms/*` + 25 permissions
+   → Em strategy hôm qua đề xuất 17 API mới — REDUNDANT với hệ có sẵn
+   → Tiết kiệm 4-6 tuần dev
+
+2. **Wiki có 8 file phache đầy đủ**:
+   - `DESIGN-SPEC-PASSION-LINK-v2.md` — tokens UI hex chính xác (em viết generic, cần sync)
+   - `BIZ-002` — 45 khoá thực (web 28, Sheets 66 — KHÔNG khớp)
+   - `LMS-001` — 8 bước tạo khoá (Subject→...→Pre-class)
+   - `SOP-008a` — 18 modules + permission `customer_lms.*` 25 perms
+   - `RCP-001` — DB schema courses + 3 tier
+   - `N8N-35` — workflow AI tư vấn 4 page FB (C11 design, gộp được với chatbot web)
+   - `course_price.xlsx` — **966 row × 18 col** giá thực
+   - `course_price_info.xlsx` — 83KB metadata
+
+**File PROPOSAL gửi Opus + Letri**: `orchestrator-ceo/ceos/c12-webphache/webphache-PROPOSAL-wiki-to-erp-migration-20260503.md`
+
+**6 đề xuất cụ thể**:
+
+1. ⭐ Mở rộng JWT phache thêm 3 perm `customer_lms.courses.read + cohorts.read + enrollments.create` (HIGH)
+2. ⭐ Wire phache.com.vn vào API `customer_lms.*` có sẵn — KHÔNG build 17 API mới (HIGH)
+3. Master source of truth khoá: 45 BIZ-002 / 66 Sheets / 28 web — Letri chốt (MEDIUM)
+4. Apply tokens DESIGN-SPEC-PASSION-LINK-v2 vào `wecha-glass-overlay.css` (MEDIUM)
+5. Coordinate với C11 N8N — gộp knowledge base AI tư vấn (web + FB chung) (MEDIUM)
+6. Migration script Python `course_price.xlsx` → ERP `customer_courses` (LOW)
+
+**Timeline revised**: 8 tuần → **6 tuần** (ETA 8/7/2026 thay vì 22/7), nhờ tận dụng `customer_lms.*` có sẵn.
+
+**6 câu hỏi cần Opus + Letri quyết** (xem full PROPOSAL):
+1. Schema `customer_lms.*` đã stable chưa?
+2. JWT phache có thêm 3 perm `customer_lms.*` được không?
+3. Master source khoá: 45/66/28?
+4. Migration timeline Wave D' 3/6 hay defer?
+5. AI chatbot gộp C11 hay riêng?
+6. 966 row price.xlsx duplicate hay unique?
+
+**File `task_log_webphache.md`** đã tạo trong `c12-webphache/` — append-only history task của em + đợi gì + onboard nhanh cho session sau.
+
+
+---
+
+### [2026-05-03 11:00] [CEO_PHACHE] [DECISION] [ID: PHACHE-9-QUESTIONS-CHOTLED]
+
+**Letri chốt đầy đủ 9 câu hỏi strategy redesign**:
+
+| # | Câu | Letri chốt |
+|---|-----|------------|
+| 1 | Brand | "Passion Link" + tagline "Đào tạo bí quyết pha chế ngon tự tin mở quán!" |
+| 2 | Giá | Hiển thị rõ trên web |
+| 3 | Đặt cọc | 500k cố định + CAM KẾT HOÀN TIỀN nếu không hài lòng |
+| 4 | Trả góp 0% | KHÔNG (chỉ chuyển khoản full / cọc 500k) |
+| 5 | Upsell franchise | CÓ — sau tốt nghiệp → trang `/sau-tot-nghiep` gợi ý nhượng quyền Wecha |
+| 6 | Multi-language | CÓ tiếng Anh — Wave H i18n switcher EN |
+| 7 | Mobile app | CHƯA LÀM — defer vô thời hạn (web responsive đủ) |
+| 8 | AI chatbot | GỘP với C11 N8N (Gemini Flash-Lite, KHÔNG Claude riêng) — coordinate knowledge base |
+| 9 | Timeline | TUẦN TỰ A→B→C→D-H, ETA 8/7/2026 |
+
+**Action items**:
+
+🔴 NEW deliverables phát sinh:
+- Trang `/cam-ket-hoan-tien.html` (chính sách hoàn 500k) — Wave B
+- Workflow ERP `refund_request` — coordinate Opus CEO ERP
+- Trang `/sau-tot-nghiep` upsell franchise — Wave G
+- i18n EN — Wave H, ưu tiên homepage + Flagship + form + payment + cert
+- Coordinate C11 N8N: thêm channel "phache web" vào `wf-35` knowledge base
+
+🔴 Cần coordinate:
+- **Opus CEO ERP**: thêm endpoint `POST /api/refunds/request` + permission `customer_lms.refunds.create` cho service account JWT phache
+- **C11 N8N**: gộp knowledge base AI tư vấn (45 khoá + price + recipes) cho cả FB + web
+
+**Strategy file đã update**: `docs/plans/webphache-2026-05-02-redesign-strategy.md` — section 10 chuyển từ "câu hỏi" → "quyết định Letri chốt 3/5/2026"
+
+**Em sẵn sàng** Phase A deploy 12/5 không cần đợi gì thêm từ Letri (chỉ đợi Opus CEO ERP cấp JWT + verify 2 blocker security).
+
+
+---
+
+### [2026-05-03 11:15] [CEO_PHACHE] [REQUEST_C11] [ID: PHACHE-C11-MERGE-CHATBOT]
+
+**Letri 3/5 chốt**: GỘP chatbot phache web với C11 N8N (workflow `wf-35-fb-tu-van-khoa-hoc-4pages.json`) thay vì build Claude API riêng cho phache web.
+
+**Lý do**: tiết kiệm ~80% budget AI (Gemini Flash-Lite vs Claude API), đồng nhất experience khách (cùng knowledge base, cùng intent detection, cùng escalate logic).
+
+**Em xin C11 (CEO N8N) phối hợp**:
+
+1. **Mở rộng `wf-35` thêm channel "phache web"**:
+   - Webhook mới: `/phache-web-tu-van-khoa-hoc` (POST từ phache.com.vn frontend chatbot widget)
+   - Reuse intent detection (rule keywords + Gemini Flash-Lite fallback) — KHÔNG sửa logic, chỉ thêm input source
+   - Reuse spam filter (chặn 70% spam)
+   - Reuse escalate hot lead → người thật
+   - Log vào `ai_closing_log` với `channel='phache_web'` (vs `facebook_page_*` hiện có)
+
+2. **Knowledge base chung** (cần coordinate input):
+   - 45 khoá thực từ `wiki/knowledge-base/business-model/BIZ-002-lms-crm-khoa-hoc.md`
+   - 966 row price từ `wiki/info_company/course_price.xlsx`
+   - Recipes + format buổi học từ `wiki/knowledge-base/recipes/RCP-001-danh-muc-khoa-hoc.md`
+   - Cohort/lịch khai giảng từ ERP `customer_lms.cohorts` (live data)
+   - Testimonial 4 brand: Royaltea / Gutea / Ilacha / M's Jolly (sau khi Wave C fix 4 trang vỡ)
+
+3. **Output cho phache web** (response format):
+   ```json
+   {
+     "answer": "...",
+     "suggested_courses": [{"id", "name", "price", "next_cohort_date"}],
+     "cta": {"type": "enrollment_form" | "cohort_calendar" | "contact_human", "params": {...}}
+   }
+   ```
+
+4. **Timeline đề xuất**:
+   - C11 deploy `wf-35` lần đầu cho 4 FB page: theo plan C11
+   - Channel phache web: thêm vào sau khi `wf-35` ổn định 1-2 tuần (ước tính 5/6 → 12/6, ngay đầu Wave G của phache)
+   - Phache frontend chatbot widget UI (HTML/JS) em build trong Wave G phache (5-15/7)
+
+**Câu hỏi C11**:
+- `wf-35` đã deploy chưa? Hay vẫn DESIGN status?
+- Knowledge base hiện đang lưu ở đâu (Postgres `chat_knowledge` table? S3? n8n static var?)
+- Có schema `ai_closing_log` chưa, hay phải migration?
+
+**Block**: phache Wave G (5-15/7) cần `wf-35` channel phache web ready. Nếu C11 delay → phache fallback dùng form contact đơn giản, không có chatbot.
+
+— CEO Phache (c12-webphache)
+
+---
+
+### [2026-05-03 11:20] [CEO_PHACHE] [REQUEST_OPUS_ERP] [ID: PHACHE-REFUND-WORKFLOW]
+
+**Letri 3/5 chốt**: đặt cọc 500k + **CAM KẾT HOÀN TIỀN** nếu khách không hài lòng.
+
+**Em xin Opus CEO ERP build**:
+
+1. **Schema mới** `refund_requests` table:
+   ```sql
+   CREATE TABLE refund_requests (
+     id UUID PRIMARY KEY,
+     tenant_id UUID NOT NULL,
+     enrollment_id UUID REFERENCES enrollments(id),
+     learner_id UUID REFERENCES learners(id),
+     amount DECIMAL(15,2) NOT NULL,  -- thường = 500000 (cọc)
+     reason TEXT,
+     status TEXT DEFAULT 'pending', -- pending | approved | rejected | refunded
+     refund_method TEXT, -- vnpay | bank_transfer | momo
+     refund_account TEXT, -- số tài khoản / số ví
+     requested_at TIMESTAMP DEFAULT NOW(),
+     approved_by UUID REFERENCES users(id),
+     approved_at TIMESTAMP,
+     refunded_at TIMESTAMP,
+     notes TEXT,
+     attachments JSONB
+   );
+   ```
+
+2. **3 endpoint API mới**:
+   - `POST /api/customer-lms/refunds/request` — học viên submit yêu cầu hoàn (KHÔNG cần admin auth, chỉ cần JWT phache hoặc public + verify enrollment_id)
+   - `GET /api/customer-lms/refunds/list?status=pending` — CSKH list yêu cầu chờ duyệt
+   - `POST /api/customer-lms/refunds/:id/approve` — CSKH duyệt → trigger payment refund
+
+3. **Permission mới** thêm vào role `phache_web_service`:
+   - `customer_lms.refunds.create` — phache web cho học viên submit
+   - (KHÔNG cần `.read` / `.approve` — internal only)
+
+4. **Workflow tích hợp**:
+   - Khách click "Yêu cầu hoàn cọc" trên `/cam-ket-hoan-tien.html`
+   - Frontend → POST `/api/customer-lms/refunds/request` (qua proxy phache giữ JWT)
+   - ERP tạo refund_request status=pending
+   - Notification CSKH (Zalo OA / email) — Có thể coordinate C3 AI hoặc C11 N8N
+   - CSKH review → approve trong 24h
+   - Trigger refund qua VNPay refund API (nếu cọc qua VNPay) hoặc manual chuyển khoản
+   - Update status → refunded
+   - Email + Zalo gửi học viên xác nhận
+
+5. **Tracking metric**:
+   - Tỷ lệ refund/total_deposit (kỳ vọng < 5%)
+   - Lý do refund top 5 → improve khoá học
+   - Avg time pending → approve (target < 24h)
+
+**Timeline**:
+- Phase A deploy 12/5: KHÔNG cần (chưa có cọc nào trên web)
+- Phase B deploy 19/5: cần endpoint POST sẵn để frontend wire vào nút "Yêu cầu hoàn cọc"
+- Wave G 5/7: hoàn thiện workflow CSKH duyệt + auto refund
+
+**Đề xuất Opus ưu tiên**: build endpoint POST + schema trước 19/5. Endpoint approve + workflow CSKH có thể defer Wave G.
+
+**Block**: phache Phase B (19/5) cần endpoint POST sẵn để hiển thị nút "Yêu cầu hoàn cọc". Nếu Opus delay → phache fallback hiển thị "Liên hệ CSKH 1900xxx để hoàn cọc" (manual, không tracking).
+
+— CEO Phache (c12-webphache)
+
