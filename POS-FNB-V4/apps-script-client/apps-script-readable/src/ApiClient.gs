@@ -204,7 +204,11 @@ function getTaxSummary(params) {
   return apiGet('/v1/tax/summary', params);
 }
 
-/** Lấy số dư các ví */
+/** Lấy số dư các ví — graceful fallback nếu endpoint yêu cầu admin auth */
 function getWallets() {
-  return apiGet('/v1/finance/wallets');
+  try {
+    return apiGet('/v1/finance/wallets');
+  } catch (e) {
+    return [];
+  }
 }

@@ -87,7 +87,9 @@ function thuChi_getWallets() {
   try {
     return apiGet('/v1/finance/wallets');
   } catch (e) {
-    return { error: e.message };
+    // Endpoint yêu cầu admin JWT, Apps Script chỉ có license key → 401/404
+    // Fallback empty array để UI render "Tiền mặt" mặc định, KHÔNG hiện banner lỗi
+    return [];
   }
 }
 

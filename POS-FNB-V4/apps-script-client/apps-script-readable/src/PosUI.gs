@@ -171,6 +171,29 @@ function pos_getTodaySummary() {
     var branchId = getActiveBranch();
     return apiGet('/v1/pos/dashboard/today', { branch_id: branchId });
   } catch (e) {
-    return { error: e.message };
+    // Endpoint dashboard/today chưa code (Phase 2) → trả empty thay vì throw
+    // để KHÔNG hiện lỗi "Không tìm thấy dữ liệu" trên POS dashboard
+    return {
+      tong_don: 0,
+      tong_tien: 0,
+      so_don_hoan_thanh: 0,
+      so_don_huy: 0,
+      doanh_thu: 0,
+      _placeholder: true
+    };
+  }
+}
+
+/**
+ * Lấy danh sách ví / tài khoản tài chính cho POS thanh toán.
+ * @returns {Array} list wallet — empty nếu chưa setup
+ */
+function fin_getWallets() {
+  try {
+    return apiGet('/v1/finance/wallets');
+  } catch (e) {
+    // Endpoint yêu cầu admin JWT, Apps Script chỉ có license key → 401
+    // Trả empty array để POS UI fallback "Tiền mặt" mặc định
+    return [];
   }
 }
