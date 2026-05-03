@@ -349,7 +349,7 @@ export class LicenseService implements ILicenseIssuer {
 
     // Audit log fire-and-forget
     this.auditService
-      .log('key', license.id, 'activated', { sheet_id: sheetId, license_key: licenseKey })
+      .log('key', license.id, 'verified', { action_detail: 'activate', sheet_id: sheetId, license_key: licenseKey })
       .catch(() => {});
 
     this.logger.log(
