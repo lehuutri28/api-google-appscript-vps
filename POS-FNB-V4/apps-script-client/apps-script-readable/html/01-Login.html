@@ -313,31 +313,31 @@
 
       <div class="industry-grid" id="industry-grid">
         <!-- Render động từ API / fallback hardcoded -->
-        <div class="industry-item selected" data-code="SAN_XUAT_AN_UONG" onclick="selectIndustry(this)">
+        <div class="industry-item selected" data-code="III" onclick="selectIndustry(this)">
           <div class="industry-emoji">🍔</div>
           <div class="industry-title">Sản xuất, ăn uống</div>
           <div class="industry-desc">Cafe, trà sữa, nhà hàng, quán ăn</div>
           <div class="industry-rate">VAT 3% + TNCN 1.5%</div>
         </div>
-        <div class="industry-item" data-code="PHAN_PHOI" onclick="selectIndustry(this)">
+        <div class="industry-item" data-code="I" onclick="selectIndustry(this)">
           <div class="industry-emoji">🛒</div>
           <div class="industry-title">Phân phối hàng hoá</div>
           <div class="industry-desc">Tạp hoá, quần áo, mỹ phẩm bán lẻ</div>
           <div class="industry-rate">VAT 1% + TNCN 0.5%</div>
         </div>
-        <div class="industry-item" data-code="DICH_VU_DAO_TAO" onclick="selectIndustry(this)">
+        <div class="industry-item" data-code="II" onclick="selectIndustry(this)">
           <div class="industry-emoji">🎓</div>
           <div class="industry-title">Dịch vụ & Đào tạo</div>
           <div class="industry-desc">Khoá học pha chế, spa, tư vấn</div>
           <div class="industry-rate">VAT 5% + TNCN 2%</div>
         </div>
-        <div class="industry-item" data-code="CHO_THUE_TS" onclick="selectIndustry(this)">
+        <div class="industry-item" data-code="V" onclick="selectIndustry(this)">
           <div class="industry-emoji">🏠</div>
           <div class="industry-title">Cho thuê tài sản</div>
           <div class="industry-desc">Cho thuê mặt bằng, thiết bị</div>
           <div class="industry-rate">VAT 5% + TNCN 5%</div>
         </div>
-        <div class="industry-item" data-code="KHAC" onclick="selectIndustry(this)">
+        <div class="industry-item" data-code="IV" onclick="selectIndustry(this)">
           <div class="industry-emoji">📦</div>
           <div class="industry-title">Ngành khác</div>
           <div class="industry-desc">Chưa phân loại được vào 4 nhóm trên</div>
@@ -394,7 +394,7 @@
 
 <script>
 // State wizard
-var wizardSelectedIndustry = 'SAN_XUAT_AN_UONG';
+var wizardSelectedIndustry = 'III';
 
 function goScreen(name) {
   ['license','step2','step3','step4'].forEach(function(s) {

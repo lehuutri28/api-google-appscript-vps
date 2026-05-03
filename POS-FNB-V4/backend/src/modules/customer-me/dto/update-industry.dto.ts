@@ -6,6 +6,6 @@ import { IsString, MaxLength } from 'class-validator';
  */
 export class UpdateIndustryDto {
   @IsString()
-  @MaxLength(10)
+  @MaxLength(20)
   industry_code!: string;
 }
