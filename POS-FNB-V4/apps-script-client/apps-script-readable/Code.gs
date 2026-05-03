@@ -47,7 +47,6 @@ function onOpen() {
       ui.createMenu('🔗 Hệ thống')
         .addItem('👔 HRM — Quản lý nhân sự', 'moHRM')
         .addItem('📊 ERP — Kế toán nội bộ', 'moERP')
-        .addItem('🛒 Phachê.com.vn', 'moPhache')
         .addItem('🔑 Quản lý license', 'moQuanLyLicense')
     )
     .addSeparator()

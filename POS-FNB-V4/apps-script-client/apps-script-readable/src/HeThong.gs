@@ -49,18 +49,8 @@ function moERP() {
 }
 
 /**
- * Mở trang Phachê.com.vn (cổng thương mại điện tử Wecha)
+ * (Đã xoá menu Phachê.com.vn — domain nội bộ công ty, không hiển thị cho khách)
  */
-function moPhache() {
-  if (!checkLicenseGuard()) return;
-  try {
-    // Phachê luôn mở được, không cần check integration
-    var url = 'https://phache.com.vn';
-    _openExternalUrl(url, 'Phachê.com.vn');
-  } catch (e) {
-    showFriendlyError(e);
-  }
-}
 
 /**
  * Mở trang quản lý license của quán (xem hạn dùng, nâng cấp plan)
