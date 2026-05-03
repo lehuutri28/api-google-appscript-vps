@@ -11,50 +11,35 @@
  *   https://phache.com.vn/dang-ky/pos-app  (CEO FE đang làm)
  */
 
-// Sheet POS chính của Wecha (template + Letri's active sheet)
-// Khách click /exec → tự redirect vào Sheet này (mở POS ngay)
-var WECHA_POS_SHEET_ID = '1ztzBm3_8aP9RnbHnjODhjtMU_BHSE5exyiyhDd8bomk';
-
 /**
  * Web App handler — GET request.
  * URL: https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec
  *
- * Mặc định: AUTO redirect vào Sheet POS (mở app ngay).
- * Query `?info=1`: hiện landing giới thiệu thay vì redirect.
- * Query `?sheet=<ID>`: redirect vào sheet ID khác (vd dev/test).
+ * Mặc định: render Index.html (full SPA Wecha POS) — Letri yêu cầu mở app trực tiếp.
+ * Query `?info=1`: hiện landing giới thiệu (marketing share link).
+ * Query `?key=<LICENSE>`: truyền license key vào UserProperties để dùng API.
  */
 function doGet(e) {
   e = e || {};
   var params = e.parameter || {};
-  var sheetId = params.sheet || WECHA_POS_SHEET_ID;
-  var sheetUrl = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
 
-  // Mode 1: redirect ngay vào Sheet (mặc định — Letri yêu cầu)
+  // Lưu license key từ query param vào UserProperties (nếu có)
+  if (params.key && params.key.length >= 10) {
+    try {
+      PropertiesService.getUserProperties().setProperty('LICENSE_KEY', params.key.trim());
+    } catch (err) {}
+  }
+
+  // Mode default: render full SPA Wecha POS
   if (!params.info) {
-    var redirectHtml = '<!DOCTYPE html>'
-      + '<html lang="vi"><head>'
-      + '<meta charset="UTF-8">'
-      + '<meta http-equiv="refresh" content="0; url=' + sheetUrl + '">'
-      + '<title>Wecha POS — Đang mở...</title>'
-      + '<style>'
-      + 'body { font-family:-apple-system,sans-serif; background:linear-gradient(135deg,#4CAF50,#2e7d32); color:white; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0; }'
-      + 'img { width:96px; height:96px; border-radius:18px; margin-bottom:20px; }'
-      + '.spinner { border:4px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; width:40px; height:40px; animation:spin 0.8s linear infinite; margin-top:20px; }'
-      + '@keyframes spin { to { transform:rotate(360deg); } }'
-      + 'a { color:#fff; text-decoration:underline; margin-top:24px; font-size:14px; }'
-      + '</style>'
-      + '</head><body>'
-      + '<img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" alt="Wecha">'
-      + '<h1 style="margin:0;font-size:28px">Đang mở Wecha POS...</h1>'
-      + '<div class="spinner"></div>'
-      + '<a href="' + sheetUrl + '" target="_top">Nhấn vào đây nếu không tự chuyển</a>'
-      + '<script>setTimeout(function(){ window.top.location.href = "' + sheetUrl + '"; }, 100);</script>'
-      + '</body></html>';
-
-    return HtmlService
-      .createHtmlOutput(redirectHtml)
-      .setTitle('Wecha POS — Đang mở...')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    var template = HtmlService.createTemplateFromFile('html/Index');
+    template.WEB_APP_MODE = true;          // flag JS biết mình đang chạy web app
+    template.LICENSE_KEY = params.key || '';  // truyền vào template
+    return template
+      .evaluate()
+      .setTitle('Wecha POS — Bán hàng dễ, quản thuế nhàn')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
 
   // Mode 2: ?info=1 → hiện landing giới thiệu (cho marketing share link)
