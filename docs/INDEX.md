@@ -49,6 +49,7 @@
 | [audits/2026-04-21-c9-iter3-regression.md](./audits/2026-04-21-c9-iter3-regression.md) | C9 iter3 regression | Medium |
 | [audits/2026-04-21-c9-ui-bug-queue.md](./audits/2026-04-21-c9-ui-bug-queue.md) | C9 UI bug queue | — |
 | [audits/2026-04-26-c9-iter3-baseline-diff.md](./audits/2026-04-26-c9-iter3-baseline-diff.md) | C9 iter3 baseline diff | — |
+| [audits/webphache-2026-05-02-tech-stack.md](./audits/webphache-2026-05-02-tech-stack.md) | Phache hosting + DB + 28 khoá + URL routing (legacy 2011) | Medium |
 
 ---
 
@@ -73,6 +74,8 @@
 | [plans/2026-04-26-gap-analysis-vs-claude-md.md](./plans/2026-04-26-gap-analysis-vs-claude-md.md) | Gap analysis chuẩn vs codebase |
 | [plans/2026-04-26-duplication-audit.md](./plans/2026-04-26-duplication-audit.md) | Audit 17 rules + 14 skills duplicate |
 | [plans/2026-04-26-inheritance-refactor-proposal.md](./plans/2026-04-26-inheritance-refactor-proposal.md) | 5-tier inheritance proposal (Q2 chờ Letri) |
+| [plans/webphache-2026-05-02-redesign-strategy.md](./plans/webphache-2026-05-02-redesign-strategy.md) | ⭐ Phache redesign 2026 — UI trends + conversion funnel + 17 API ERP + 6 wave 8 tuần |
+| [plans/webphache-2026-05-02-wave-c-fix-broken-pages.md](./plans/webphache-2026-05-02-wave-c-fix-broken-pages.md) | Wave C — Fix 8 broken pages (4 testimonial CRITICAL) + audit DB content |
 
 ---
 
@@ -84,6 +87,7 @@
 | [runbooks/rollback-procedure.md](./runbooks/rollback-procedure.md) | Rollback khi deploy lỗi |
 | [runbooks/incident-response.md](./runbooks/incident-response.md) | Response khi incident production |
 | [runbooks/database-restore.md](./runbooks/database-restore.md) | Restore DB từ backup |
+| [runbooks/webphache-deploy.md](./runbooks/webphache-deploy.md) | Deploy phache.com.vn qua FTP cPanel Mat Bao |
 
 ---
 

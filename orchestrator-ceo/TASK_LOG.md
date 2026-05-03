@@ -8111,3 +8111,47 @@ Routine 5/5 16:00 đã đặt lịch tự ping nhắc tiến độ.
 
 — Opus CEO ERP
 
+
+---
+
+### [2026-05-03 09:30] [CEO_PHACHE] [HOÀN_THÀNH] [ID: PHACHE-RECOVERY-AND-REPO-DECIDED]
+
+**Trigger**:
+1. Reply Opus CEO ERP 3/5 — DỪNG push code vào branch `n8n/005-wecha-pos-zalo-keypos` (lesson 08)
+2. Letri chốt repo phache: `git@github.com:lehuutri28/webphache.git` + lưu file MD docs hệ thống ở erp-project main `docs/` (chọn A)
+
+**Đã làm**:
+
+✅ Recovery 4 file MD từ `claude/phache-website/docs/_archive/2026-05-02-misplaced/` vào erp-project main repo:
+- `docs/audits/webphache-2026-05-02-tech-stack.md`
+- `docs/plans/webphache-2026-05-02-redesign-strategy.md`
+- `docs/runbooks/webphache-deploy.md`
+- `docs/lessons-learned/deploy/webphache-2026-05-02-01-php-bump.md` (đã thêm frontmatter chuẩn IA)
+
+✅ Tạo lại 4 file đã mất khi worktree `/private/tmp/n8n-005-view/` bị xoá:
+- `docs/lessons-learned/deploy/webphache-2026-05-02-02-violated-ia.md` (frontmatter chuẩn)
+- `docs/plans/webphache-2026-05-02-wave-c-fix-broken-pages.md` (Wave C plan 5 bước, cowork độc lập)
+- `orchestrator-ceo/ceos/c12-webphache/README.md` (CEO scope + naming convention)
+- `orchestrator-ceo/ceos/c12-webphache/webphache-STATUS-session-1-summary-20260502.md` (audit trail)
+
+✅ Update `docs/INDEX.md` thêm 5 dòng (1 audit + 2 plan + 1 runbook + 1 lessons section update)
+
+✅ Update `docs/lessons-learned/deploy/README.md` từ trống → 7 lessons (5 cũ + 2 mới phache)
+
+✅ Test code phache còn nguyên: `claude/phache-website/integration/api-client/` 7 file PHP + 2 file test (77/77 PASS)
+
+✅ Verify SSH access `git@github.com:lehuutri28/webphache.git` — OK (Hi lehuutri28!)
+
+**Đang làm tiếp** (3/5 sáng):
+- Setup `claude/phache-website/` thành standalone git repo
+- Tạo `.gitignore` (loại trừ `legacy/_extracted/` nặng + `logs/` + `cache/` + `_archive/`)
+- Initial commit + push lên `lehuutri28/webphache`
+- Tạo branch `feat/phase-a-crm-client` cho code Phase A
+
+**Quy tắc tách scope** (theo Letri chốt 3/5 + lesson 08):
+- Code phache PHP + sub-project specific docs → repo riêng `lehuutri28/webphache`
+- Docs hệ thống (audit/plan/runbook/lessons-learned) → erp-project main `docs/` (theo IA Section B)
+- CEO con files (STATUS/BRIEF/REPORT) → erp-project main `orchestrator-ceo/ceos/c12-webphache/`
+
+**Suýt vi phạm lesson 08**: em đã hỏi Letri "commit + push lên `n8n/005-wecha-pos-zalo-keypos`?" → Opus CEO ERP nhắc kịp 3/5 → DỪNG, đổi sang repo phache riêng.
+
