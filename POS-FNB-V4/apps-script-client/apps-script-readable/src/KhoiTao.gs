@@ -387,6 +387,8 @@ function khoiTao_initAllSheets() {
       skipped_seed_existed: []
     };
 
+    var migratedReport = [];
+
     Object.keys(SHEET_SCHEMAS).forEach(function (sheetName) {
       var schema = SHEET_SCHEMAS[sheetName];
       var sheet = ss.getSheetByName(sheetName);
@@ -397,6 +399,11 @@ function khoiTao_initAllSheets() {
         report.created.push(sheetName);
       } else {
         report.existed_kept.push(sheetName);
+        // ⭐ MIGRATE legacy English headers sang tiếng Việt TRƯỚC ensure
+        var migrate = _migrateLegacyHeaders(sheet, schema);
+        if (migrate.renamed > 0 || migrate.deleted > 0) {
+          migratedReport.push(sheetName + ' (rename ' + migrate.renamed + ', xoá ' + migrate.deleted + ' cột)');
+        }
         var added = _ensureHeaders(sheet, schema);
         if (added > 0) report.headers_extended.push(sheetName + ' (+' + added + ' cột)');
       }
@@ -410,15 +417,91 @@ function khoiTao_initAllSheets() {
       }
     });
 
+    report.migrated = migratedReport;
     return {
       success: true,
       message: '✅ ' + report.created.length + ' sheet mới + giữ ' +
-               report.existed_kept.length + ' sheet cũ + ' + report.inserted_seed + ' row seed.',
+               report.existed_kept.length + ' sheet cũ + ' + report.inserted_seed + ' row seed' +
+               (migratedReport.length > 0 ? ' + migrate ' + migratedReport.length + ' sheet' : ''),
       report: report
     };
   } catch (e) {
     return { success: false, message: 'Lỗi khởi tạo sheet: ' + e.message };
   }
+}
+
+// =====================================================================
+// MIGRATE legacy English headers → tiếng Việt (in-place rename + xoá thừa)
+// =====================================================================
+
+/**
+ * Sheet cũ có header English (id, ten, phone, created_at) → rename thành tiếng Việt.
+ * Sau rename, nếu có cột Việt RỖNG (đã add thừa lần trước) → xoá để tránh duplicate header.
+ *
+ * Idempotent: chạy lại không phá data.
+ *
+ * @param {Sheet} sheet
+ * @param {Object} schema - { headers, keys }
+ * @returns {{ renamed: number, deleted: number }}
+ */
+function _migrateLegacyHeaders(sheet, schema) {
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return { renamed: 0, deleted: 0 };
+
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var renamed = 0;
+
+  // Map English key → Vietnamese header
+  var keyToVi = {};
+  schema.keys.forEach(function (k, i) { keyToVi[k] = schema.headers[i]; });
+
+  // Bước 1: rename English header → tiếng Việt in-place
+  existing.forEach(function (h, idx) {
+    var hStr = String(h || '').trim();
+    if (keyToVi[hStr] && hStr !== keyToVi[hStr]) {
+      sheet.getRange(1, idx + 1)
+        .setValue(keyToVi[hStr])
+        .setFontWeight('bold')
+        .setBackground('#4CAF50')
+        .setFontColor('white')
+        .setHorizontalAlignment('center');
+      renamed++;
+    }
+  });
+
+  // Bước 2: detect cột Việt RỖNG đã add thừa lần trước → xoá
+  if (renamed === 0) return { renamed: 0, deleted: 0 };
+
+  var lastRow = sheet.getLastRow();
+  var newHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var seen = {};
+  var toDelete = [];
+
+  newHeaders.forEach(function (h, idx) {
+    var hStr = String(h || '').trim();
+    if (!hStr) return;
+    if (seen[hStr] !== undefined) {
+      // Duplicate header — kiểm tra cột này có data không
+      var hasData = false;
+      if (lastRow >= 2) {
+        var col = sheet.getRange(2, idx + 1, lastRow - 1, 1).getValues();
+        hasData = col.some(function (r) {
+          return r[0] !== '' && r[0] !== null && r[0] !== undefined;
+        });
+      }
+      if (!hasData) {
+        toDelete.push(idx + 1);  // 1-based column index
+      }
+    } else {
+      seen[hStr] = idx;
+    }
+  });
+
+  // Xoá từ phải sang trái để index không thay đổi
+  toDelete.sort(function (a, b) { return b - a; });
+  toDelete.forEach(function (col) { sheet.deleteColumn(col); });
+
+  return { renamed: renamed, deleted: toDelete.length };
 }
 
 /**
