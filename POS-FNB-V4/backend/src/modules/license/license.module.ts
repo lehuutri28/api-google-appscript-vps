@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LicenseController } from './license.controller';
+import { LicensePublicController } from './license.public.controller';
 import { LicenseService } from './license.service';
 import { ApiposLicKeys } from './entities/apipos-lic-keys.entity';
 import { ApiposLicSheetBindings } from './entities/apipos-lic-sheet-bindings.entity';
@@ -29,7 +30,7 @@ import { LICENSE_ISSUER } from '../../common/interfaces/license-issuer.interface
       inject: [ConfigService],
     }),
   ],
-  controllers: [LicenseController],
+  controllers: [LicenseController, LicensePublicController],
   providers: [
     LicenseService,
     // Đăng ký LicenseService làm provider cho token LICENSE_ISSUER

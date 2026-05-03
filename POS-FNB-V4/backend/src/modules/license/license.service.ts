@@ -301,4 +301,66 @@ export class LicenseService implements ILicenseIssuer {
     await this.findOne(id);
     await this.licKeys.update(id, { active: false });
   }
+
+  /**
+   * Public — Apps Script Wizard kích hoạt license + bind sheet.
+   *
+   * Validate license → tồn tại + active + chưa hết hạn → upsert sheet binding
+   * → update last_used_at → return {plan, expiry_date}.
+   *
+   * Throws:
+   *   - NotFoundException nếu license_key không tồn tại
+   *   - ForbiddenException nếu license bị khóa hoặc hết hạn
+   */
+  async activate(
+    licenseKey: string,
+    sheetId: string,
+  ): Promise<{ plan: string; expiry_date: string | null; license_key: string; bound_at: string }> {
+    const license = await this.licKeys.findOne({ where: { licenseKey } });
+    if (!license) {
+      throw new NotFoundException(
+        'License key không tồn tại. Vui lòng kiểm tra lại hoặc liên hệ Wecha.',
+      );
+    }
+    if (!license.active) {
+      throw new ConflictException('License đã bị tạm khóa. Liên hệ Wecha để kích hoạt lại.');
+    }
+    if (
+      license.durationType === 'time_limited' &&
+      license.expireDate &&
+      license.expireDate.getTime() < Date.now()
+    ) {
+      throw new ConflictException(
+        `License đã hết hạn ngày ${license.expireDate.toISOString().slice(0, 10)}. Vui lòng gia hạn.`,
+      );
+    }
+
+    // Upsert sheet binding (1 license có thể bind nhiều sheet — nhiều chi nhánh)
+    const boundAt = new Date();
+    await this.dataSource.query(
+      `INSERT INTO apipos_lic_sheet_bindings (license_id, sheet_id, bound_at)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (license_id, sheet_id) DO UPDATE SET bound_at = EXCLUDED.bound_at`,
+      [license.id, sheetId, boundAt],
+    );
+
+    // Update last_used_at
+    await this.licKeys.update(license.id, { lastUsedAt: boundAt });
+
+    // Audit log fire-and-forget
+    this.auditService
+      .log('key', license.id, 'activated', { sheet_id: sheetId, license_key: licenseKey })
+      .catch(() => {});
+
+    this.logger.log(
+      `License activated: ${licenseKey} → sheet ${sheetId.slice(0, 12)}... (plan=${license.plan})`,
+    );
+
+    return {
+      license_key: license.licenseKey,
+      plan: license.plan,
+      expiry_date: license.expireDate ? license.expireDate.toISOString() : null,
+      bound_at: boundAt.toISOString(),
+    };
+  }
 }
