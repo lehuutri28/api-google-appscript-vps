@@ -230,7 +230,22 @@ function wizard_saveIndustry(industryCode) {
       INDUSTRY_AT: new Date().toISOString()
     });
 
-    return { success: true, message: 'Đã lưu nhóm ngành: ' + industryCode, next_step: 4 };
+    // ⭐ TỰ TẠO TOÀN BỘ sheet khởi tạo NGAY sau Bước 3 (Letri yêu cầu 2026-05-03)
+    // Idempotent: nếu sheet đã có giữ nguyên data, chỉ thêm cái thiếu.
+    var initResult = { success: false };
+    try {
+      initResult = khoiTao_initAllSheets();
+    } catch (eInit) {
+      // KHÔNG block Bước 3 nếu khởi tạo sheet lỗi — chỉ log
+      console.warn('khoiTao_initAllSheets fail (non-blocking):', eInit && eInit.message);
+    }
+
+    return {
+      success: true,
+      message: 'Đã lưu nhóm ngành: ' + industryCode,
+      next_step: 4,
+      sheet_init: initResult.success ? initResult.report : null
+    };
   } catch (e) {
     return { success: false, message: e.message };
   }
