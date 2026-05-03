@@ -53,13 +53,42 @@ function moERP() {
  */
 
 /**
- * Mở trang quản lý license của quán (xem hạn dùng, nâng cấp plan)
+ * Hiển thị info license trực tiếp từ Sheet CaiDat (không mở URL ngoài).
+ * Trang web /dashboard chưa code — Phase 2 sẽ làm landing quản lý license.
  */
 function moQuanLyLicense() {
   if (!checkLicenseGuard()) return;
   try {
-    var url = _getApiUrl_().replace('/api', '') + '/dashboard?sheet_id=' + getSheetId();
-    _openExternalUrl(url, 'Quản lý license Wecha');
+    var config = caiDat_getAll();
+    var key = config.LICENSE_KEY || '(chưa kích hoạt)';
+    var plan = config.LICENSE_PLAN || '-';
+    var expiry = config.LICENSE_EXPIRY || 'Vĩnh viễn 💎';
+    var boundAt = config.LICENSE_BOUND_AT ? new Date(config.LICENSE_BOUND_AT).toLocaleString('vi-VN') : '-';
+    var sheetId = getSheetId();
+    var maskedKey = key.length > 8 ? key.slice(0, 8) + '...' + key.slice(-6) : key;
+
+    var html = '<div style="font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px;line-height:1.7">'
+      + '<h2 style="color:#4CAF50;margin-top:0">🔑 Thông tin license quán</h2>'
+      + '<table style="width:100%;border-collapse:collapse">'
+      + '<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600;width:40%">License key</td>'
+      + '<td style="padding:8px;border-bottom:1px solid #eee;font-family:monospace;color:#1a73e8">' + maskedKey + '</td></tr>'
+      + '<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600">Gói</td>'
+      + '<td style="padding:8px;border-bottom:1px solid #eee">' + plan + '</td></tr>'
+      + '<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600">Hạn dùng</td>'
+      + '<td style="padding:8px;border-bottom:1px solid #eee">' + expiry + '</td></tr>'
+      + '<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600">Kích hoạt lúc</td>'
+      + '<td style="padding:8px;border-bottom:1px solid #eee">' + boundAt + '</td></tr>'
+      + '<tr><td style="padding:8px;font-weight:600">Sheet ID</td>'
+      + '<td style="padding:8px;font-family:monospace;font-size:11px;color:#666">' + sheetId + '</td></tr>'
+      + '</table>'
+      + '<div style="margin-top:20px;padding:12px;background:#f0f9ff;border-left:4px solid #1a73e8;border-radius:4px">'
+      + '💡 Nâng cấp gói hoặc gia hạn → liên hệ Wecha qua Zalo OA: '
+      + '<a href="https://zalo.me/3220655805902356836" target="_blank" style="color:#1a73e8">zalo.me/wecha</a>'
+      + '</div>'
+      + '</div>';
+
+    var htmlOutput = HtmlService.createHtmlOutput(html).setWidth(540).setHeight(380);
+    SpreadsheetApp.getUi().showModalDialog(htmlOutput, '🔑 License — Wecha POS');
   } catch (e) {
     showFriendlyError(e);
   }
