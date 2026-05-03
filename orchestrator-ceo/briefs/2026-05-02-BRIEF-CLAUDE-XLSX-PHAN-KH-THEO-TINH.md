@@ -72,14 +72,14 @@ NMVAT (Nhà Máy Vua An Toàn) là xưởng SẢN XUẤT + bán SỈ B2B cho:
 - Mọi KH khác (15.751 KH còn lại) → **KHÔNG ĐƯỢC gán NMVAT** dưới mọi hoàn cảnh.
   Nếu địa chỉ ở Bình Dương/Quảng Ngãi/... không match 4 CN → `assignment_source='needs_manual_review'`.
 
-5 mã KH chuẩn (Letri cung cấp 3/5/2026):
-| Mã | Tên đầy đủ | Khu vực |
+5 mã KH chuẩn (Letri cung cấp 3/5/2026 — DDKD = Địa Điểm Kinh Doanh):
+| Mã | Tên chính xác | Khu vực |
 |----|-----------|---------|
-| PLHCM | Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận | Tân Bình HCM |
-| PLHN | Passion Link Hà Nội | Hà Nội |
-| PLCT | Passion Link Cần Thơ | Cần Thơ |
-| PLDN | Passion Link Đà Nẵng | Đà Nẵng |
-| KH_AV | Anh Việt | Ngũ Hành Sơn ĐN |
+| PLHCM | **Công ty TNHH Vua An Toàn - DDKD TPHCM** | Tân Bình HCM |
+| PLHN  | **Công ty TNHH Vua An Toàn - DDKD Hà Nội** | Hà Nội |
+| PLCT  | **Công ty TNHH Vua An Toàn - DDKD Cần Thơ** | Cần Thơ |
+| PLDN  | **Công ty TNHH Vua An Toàn - DDKD Đà Nẵng** | Đà Nẵng |
+| KH_AV | **Anh Việt - Sỉ Đà Nẵng** | Ngũ Hành Sơn ĐN |
 
 ### Bước 5 — Xuất file `customer_branches_backfill.xlsx` (4 sheet)
 
