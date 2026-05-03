@@ -1,0 +1,8 @@
+**/**
+!Code.gs
+!appsscript.json
+!src/**
+!html/**
+README.md
+.clasp.json
+.claspignore

@@ -1,0 +1,369 @@
+<!--
+  06-ThuChi.html — Sổ Thu Chi + quản lý ví tiền
+  Port từ mockup/06-thuchi-soquan.html
+-->
+<style>
+.tc-layout { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.tc-main   { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+
+.tc-toolbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 16px; background:rgba(0,0,0,0.20);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+/* Wallet cards */
+.wallet-row {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:10px;
+}
+.wallet-card {
+  padding:14px 16px; border-radius:var(--radius-lg);
+  background:var(--glass-bg);
+  backdrop-filter:var(--glass-effect); -webkit-backdrop-filter:var(--glass-effect);
+  border:var(--glass-border-light); cursor:pointer; transition:var(--transition);
+}
+.wallet-card:hover { background:rgba(255,255,255,0.15); transform:translateY(-2px); }
+.wallet-card.selected { border-color:var(--primary-light); background:rgba(76,175,80,0.12); }
+.wallet-icon { font-size:22px; margin-bottom:6px; }
+.wallet-name { font-size:12px; color:var(--text-secondary); margin-bottom:4px; }
+.wallet-balance { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--accent-light); }
+
+/* Thu chi item */
+.tc-item {
+  display:flex; align-items:flex-start; gap:12px;
+  padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.tc-item:last-child { border-bottom:none; }
+.tc-loai-dot {
+  width:10px; height:10px; border-radius:50%; margin-top:4px; flex-shrink:0;
+}
+.tc-loai-dot.THU { background:var(--primary); box-shadow:0 0 6px var(--primary); }
+.tc-loai-dot.CHI { background:var(--danger);  box-shadow:0 0 6px var(--danger); }
+.tc-info { flex:1; min-width:0; }
+.tc-danh-muc { font-size:13px; font-weight:600; color:white; }
+.tc-mo-ta    { font-size:11px; color:var(--text-muted); margin-top:2px; }
+.tc-ngay     { font-size:11px; color:var(--text-muted); }
+.tc-so-tien  { font-family:var(--font-display); font-size:14px; font-weight:700; white-space:nowrap; }
+.tc-so-tien.THU { color:var(--primary-light); }
+.tc-so-tien.CHI { color:var(--danger); }
+
+/* Footer summary */
+.tc-summary {
+  display:flex; gap:16px; padding:12px 16px;
+  background:rgba(0,0,0,0.20); border-top:1px solid rgba(255,255,255,0.08);
+  font-size:13px;
+}
+.tc-sum-item { display:flex; flex-direction:column; gap:2px; }
+.tc-sum-label { font-size:10px; text-transform:uppercase; color:var(--text-muted); }
+.tc-sum-val   { font-family:var(--font-display); font-weight:700; }
+</style>
+
+<div class="tc-layout" id="thuchi-page">
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <div class="header-tabs">
+      <button class="header-tab active" onclick="switchTcTab('list')">📋 Sổ thu chi</button>
+      <button class="header-tab" onclick="switchTcTab('wallets')">💼 Ví tiền</button>
+    </div>
+    <button class="btn btn-sm" onclick="openTcModal('THU')">+ Thu</button>
+    <button class="btn btn-sm btn-ghost" onclick="openTcModal('CHI')">+ Chi</button>
+    <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
+  </div>
+
+  <div class="tc-toolbar">
+    <select class="filter-select" id="tc-period" onchange="loadTcList()">
+      <option value="today">Hôm nay</option>
+      <option value="week">7 ngày</option>
+      <option value="month" selected>Tháng này</option>
+    </select>
+    <select class="filter-select" id="tc-loai" onchange="loadTcList()">
+      <option value="">Tất cả</option>
+      <option value="THU">Chỉ Thu</option>
+      <option value="CHI">Chỉ Chi</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="loadTcList()">🔄</button>
+  </div>
+
+  <div class="tc-main" id="tc-main">
+
+    <!-- Tab: Sổ thu chi -->
+    <div id="tab-tc-list">
+      <!-- Wallet filter chips -->
+      <div id="tc-wallet-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px"></div>
+
+      <!-- List -->
+      <div class="glass-card-strong" style="padding:16px;border-radius:var(--radius-lg)">
+        <div id="tc-list-items">
+          <div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Ví tiền -->
+    <div id="tab-tc-wallets" class="hidden">
+      <div class="wallet-row" id="tc-wallets-grid">
+        <div class="loading-state"><div class="spinner"></div></div>
+      </div>
+      <div class="glass-card" style="padding:16px;border-radius:var(--radius-lg)">
+        <div class="flex justify-between items-center mb-16">
+          <h3>💸 Chuyển tiền giữa ví</h3>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Từ ví</label>
+            <select id="transfer-from" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;"></select>
+          </div>
+          <div class="field">
+            <label>Sang ví</label>
+            <select id="transfer-to" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Số tiền chuyển</label>
+          <input type="number" id="transfer-amount" placeholder="Nhập số tiền" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+        </div>
+        <button class="btn btn-block" onclick="doTransfer()">💸 Chuyển tiền</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer summary -->
+  <div class="tc-summary" id="tc-footer-summary">
+    <div class="tc-sum-item">
+      <span class="tc-sum-label">Tổng thu</span>
+      <span class="tc-sum-val" id="tc-total-thu" style="color:var(--primary-light)">—</span>
+    </div>
+    <div class="tc-sum-item">
+      <span class="tc-sum-label">Tổng chi</span>
+      <span class="tc-sum-val" id="tc-total-chi" style="color:var(--danger)">—</span>
+    </div>
+    <div class="tc-sum-item">
+      <span class="tc-sum-label">Còn lại</span>
+      <span class="tc-sum-val" id="tc-net" style="color:var(--accent-light)">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal tạo phiếu thu/chi -->
+<div class="modal-overlay hidden" id="modal-tc">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="tc-modal-title">+ Thu tiền</h3>
+      <button class="modal-close" onclick="closeTcModal()">✕</button>
+    </div>
+    <input type="hidden" id="tc-modal-loai" value="THU">
+    <div class="field">
+      <label>Danh mục</label>
+      <select id="tc-category" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option>Đang tải...</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Số tiền <span style="color:var(--danger)">*</span></label>
+        <input type="number" id="tc-so-tien" placeholder="Nhập số tiền" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+      </div>
+      <div class="field">
+        <label>Ngày</label>
+        <input type="date" id="tc-ngay" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      </div>
+    </div>
+    <div class="field">
+      <label>Ví thanh toán</label>
+      <select id="tc-wallet-sel" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option>Đang tải...</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Ghi chú</label>
+      <input type="text" id="tc-mo-ta" placeholder="Mô tả ngắn (tuỳ chọn)" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-ghost flex-1" onclick="closeTcModal()">Huỷ</button>
+      <button class="btn flex-1" id="btn-save-tc" onclick="saveTcPhieu()">💾 Lưu phiếu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var tcState = { wallets: [], categories: {}, selectedWallet: null };
+
+window.onMount_thuchi = function() {
+  loadWalletsForTc();
+  loadTcList();
+};
+
+function switchTcTab(tab) {
+  ['list','wallets'].forEach(function(t) {
+    document.getElementById('tab-tc-' + t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('#thuchi-page .header-tab').forEach(function(b, i) {
+    b.classList.toggle('active', ['list','wallets'][i] === tab);
+  });
+  if (tab === 'wallets') renderWalletsGrid();
+}
+
+function loadWalletsForTc() {
+  GAS.getWallets(function(wallets) {
+    tcState.wallets = wallets || [];
+    // Populate wallet selects
+    ['tc-wallet-sel','transfer-from','transfer-to'].forEach(function(selId) {
+      var sel = document.getElementById(selId);
+      if (!sel) return;
+      sel.innerHTML = wallets.map(function(w) {
+        return '<option value="' + w.id + '">' + w.icon + ' ' + w.name + '</option>';
+      }).join('');
+    });
+    // Wallet filter chips
+    renderWalletChips();
+  });
+  GAS.getThuChiCategories(function(cats) {
+    tcState.categories = cats || {};
+    var sel = document.getElementById('tc-category');
+    if (!sel) return;
+    var loai = document.getElementById('tc-modal-loai').value;
+    var items = (loai === 'THU' ? cats.thu : cats.chi) || [];
+    sel.innerHTML = items.map(function(c) {
+      return '<option value="' + c.id + '">' + c.icon + ' ' + c.name + '</option>';
+    }).join('');
+  });
+}
+
+function renderWalletChips() {
+  var el = document.getElementById('tc-wallet-chips');
+  el.innerHTML = '<button class="cat-btn active" onclick="filterTcWallet(this,null)">Tất cả ví</button>' +
+    tcState.wallets.map(function(w) {
+      return '<button class="cat-btn" onclick="filterTcWallet(this,\'' + w.id + '\')">' + w.icon + ' ' + w.name + '</button>';
+    }).join('');
+}
+
+function filterTcWallet(btn, walletId) {
+  document.querySelectorAll('#tc-wallet-chips .cat-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  tcState.selectedWallet = walletId;
+  loadTcList();
+}
+
+function renderWalletsGrid() {
+  var el = document.getElementById('tc-wallets-grid');
+  if (!tcState.wallets.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">💼</div><p>Chưa có ví nào</p></div>';
+    return;
+  }
+  el.innerHTML = tcState.wallets.map(function(w) {
+    return '<div class="wallet-card">' +
+      '<div class="wallet-icon">' + w.icon + '</div>' +
+      '<div class="wallet-name">' + w.name + '</div>' +
+      '<div class="wallet-balance">' + fmtVND(w.so_du_hien_tai || 0) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function getTcDateRange() {
+  var period = document.getElementById('tc-period').value;
+  var now = new Date();
+  if (period === 'today') {
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return { from: d.toISOString(), to: new Date(d.getTime() + 86399999).toISOString() };
+  } else if (period === 'week') {
+    return { from: new Date(now - 7*86400000).toISOString(), to: now.toISOString() };
+  } else {
+    return {
+      from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+      to:   new Date(now.getFullYear(), now.getMonth()+1, 0, 23,59,59).toISOString()
+    };
+  }
+}
+
+function loadTcList() {
+  var el = document.getElementById('tc-list-items');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  var range = getTcDateRange();
+  GAS.getThuChiList({
+    from: range.from, to: range.to,
+    loai: document.getElementById('tc-loai').value || null,
+    wallet_id: tcState.selectedWallet
+  }, function(data) {
+    var items = data && data.items || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Chưa có giao dịch nào</p></div>';
+    } else {
+      el.innerHTML = items.map(function(p) {
+        return '<div class="tc-item">' +
+          '<div class="tc-loai-dot ' + p.loai + '"></div>' +
+          '<div class="tc-info">' +
+            '<div class="tc-danh-muc">' + (p.category_name || p.danh_muc || '—') + '</div>' +
+            '<div class="tc-mo-ta">' + (p.mo_ta || '') + (p.wallet_name ? ' · ' + p.wallet_name : '') + '</div>' +
+            '<div class="tc-ngay">' + fmtDate(p.ngay) + '</div>' +
+          '</div>' +
+          '<div class="tc-so-tien ' + p.loai + '">' + (p.loai === 'CHI' ? '−' : '+') + fmtVND(p.so_tien) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    // Update footer
+    document.getElementById('tc-total-thu').textContent = fmtVND(data.tong_thu || 0);
+    document.getElementById('tc-total-chi').textContent = fmtVND(data.tong_chi || 0);
+    document.getElementById('tc-net').textContent = fmtVND((data.tong_thu || 0) - (data.tong_chi || 0));
+  }, function(err) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + err.message + '</p></div>';
+  });
+}
+
+function openTcModal(loai) {
+  document.getElementById('tc-modal-loai').value = loai;
+  document.getElementById('tc-modal-title').textContent = loai === 'THU' ? '+ Thu tiền' : '+ Chi tiền';
+  document.getElementById('tc-so-tien').value = '';
+  document.getElementById('tc-mo-ta').value = '';
+  // Set today
+  var today = new Date();
+  document.getElementById('tc-ngay').value = today.getFullYear() + '-' +
+    ('0'+(today.getMonth()+1)).slice(-2) + '-' + ('0'+today.getDate()).slice(-2);
+  // Update category select theo loại
+  var cats = loai === 'THU' ? (tcState.categories.thu || []) : (tcState.categories.chi || []);
+  var sel = document.getElementById('tc-category');
+  sel.innerHTML = cats.map(function(c) {
+    return '<option value="' + c.id + '">' + (c.icon||'') + ' ' + c.name + '</option>';
+  }).join('');
+  document.getElementById('modal-tc').classList.remove('hidden');
+}
+
+function closeTcModal() { document.getElementById('modal-tc').classList.add('hidden'); }
+
+function saveTcPhieu() {
+  var soTien = parseInt(document.getElementById('tc-so-tien').value || 0, 10);
+  if (!soTien) { showBanner('warning', 'Nhập số tiền.'); return; }
+  var btn = document.getElementById('btn-save-tc');
+  setBtnLoading(btn, true);
+  GAS.createThuChi({
+    loai:        document.getElementById('tc-modal-loai').value,
+    category_id: document.getElementById('tc-category').value,
+    so_tien:     soTien,
+    wallet_id:   document.getElementById('tc-wallet-sel').value,
+    ngay:        document.getElementById('tc-ngay').value,
+    mo_ta:       document.getElementById('tc-mo-ta').value.trim()
+  }, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.error) { showBanner('error', r.error); return; }
+    closeTcModal();
+    loadTcList();
+    showBanner('success', 'Đã lưu phiếu ' + document.getElementById('tc-modal-loai').value.toLowerCase() + '!');
+  }, function(err) {
+    setBtnLoading(btn, false);
+    showBanner('error', err.message);
+  });
+}
+
+function doTransfer() {
+  var from   = document.getElementById('transfer-from').value;
+  var to     = document.getElementById('transfer-to').value;
+  var amount = parseInt(document.getElementById('transfer-amount').value || 0, 10);
+  if (!amount) { showBanner('warning', 'Nhập số tiền cần chuyển.'); return; }
+  if (from === to) { showBanner('warning', 'Không thể chuyển vào cùng 1 ví.'); return; }
+  GAS.transferWallet({ from_wallet_id: from, to_wallet_id: to, so_tien: amount }, function() {
+    showBanner('success', 'Chuyển tiền thành công!');
+    document.getElementById('transfer-amount').value = '';
+    loadWalletsForTc();
+  }, function(err) { showBanner('error', err.message); });
+}
+</script>

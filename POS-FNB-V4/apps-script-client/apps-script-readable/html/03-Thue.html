@@ -1,0 +1,389 @@
+<!--
+  03-Thue.html — Thuế & Cảnh báo ngưỡng
+  Port từ mockup/03-thue-canhbao.html
+  4 mốc cảnh báo NĐ 141 + 2 phương pháp tính + dự phóng
+-->
+<style>
+.thue-layout {
+  display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+}
+.thue-main {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+/* Ngưỡng cảnh báo */
+.threshold-bar {
+  padding: 18px 20px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect); -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border); border-radius: var(--radius-lg);
+}
+.threshold-title {
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-muted); margin-bottom: 12px;
+}
+.threshold-progress-wrap {
+  position: relative; height: 10px;
+  background: rgba(255,255,255,0.10); border-radius: var(--radius-full);
+  overflow: visible; margin-bottom: 8px;
+}
+.threshold-progress-fill {
+  height: 100%; border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--primary), var(--accent-light));
+  transition: width 0.8s ease;
+  position: relative;
+}
+.threshold-progress-fill::after {
+  content: ''; position: absolute; right: -1px; top: -3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent-light);
+  box-shadow: 0 0 10px rgba(255,193,7,0.6);
+}
+.threshold-markers {
+  display: flex; justify-content: space-between;
+  margin-top: 10px;
+}
+.threshold-marker { text-align: center; font-size: 10px; color: var(--text-muted); }
+.threshold-marker.hit { color: var(--danger); font-weight: 700; }
+.threshold-marker.next { color: var(--warning); font-weight: 700; }
+.threshold-marker-val { font-weight: 700; font-size: 11px; }
+
+/* Alert box */
+.alert-threshold {
+  padding: 14px 16px; border-radius: var(--radius-md);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.alert-threshold.green  { background: rgba(76,175,80,0.12);   border: 1px solid rgba(76,175,80,0.25); }
+.alert-threshold.yellow { background: rgba(255,183,77,0.12);  border: 1px solid rgba(255,183,77,0.25); }
+.alert-threshold.orange { background: rgba(255,152,0,0.15);   border: 1px solid rgba(255,152,0,0.30); }
+.alert-threshold.red    { background: rgba(229,115,115,0.15); border: 1px solid rgba(229,115,115,0.30); }
+
+/* Grid stats */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;
+}
+
+/* Method cards */
+.method-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+@media (max-width: 700px) { .method-grid { grid-template-columns: 1fr; } }
+
+.method-card {
+  padding: 18px; border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect); -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border-light);
+}
+.method-card.recommended {
+  border-color: var(--primary-light);
+  background: rgba(76,175,80,0.10);
+}
+.method-tag {
+  display: inline-block; padding: 2px 10px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  background: var(--primary); color: white; border-radius: var(--radius-full);
+  margin-bottom: 10px;
+}
+.method-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.method-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+.method-result {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--accent-light); margin-bottom: 4px;
+}
+.method-breakdown { font-size: 11px; color: var(--text-muted); }
+
+/* Forecast */
+.forecast-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+}
+@media (max-width: 700px) { .forecast-grid { grid-template-columns: 1fr 1fr; } }
+.forecast-item {
+  padding: 12px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  text-align: center;
+}
+.forecast-period { font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.forecast-val { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--text-primary); }
+
+/* Filter bar */
+.filter-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 20px; background: rgba(0,0,0,0.20);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.filter-select {
+  padding: 6px 12px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+  color: white; border-radius: var(--radius-sm); font-family: var(--font-main); outline: none;
+}
+</style>
+
+<div class="thue-layout" id="thue-page">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <div class="header-tabs">
+      <button class="header-tab active" onclick="switchThueTab('overview')">📊 Tổng quan</button>
+      <button class="header-tab" onclick="switchThueTab('calculate')">🧮 Tính thuế</button>
+      <button class="header-tab" onclick="switchThueTab('forecast')">📈 Dự phóng</button>
+    </div>
+    <button class="btn-icon" onclick="navigateTo('pos')" title="POS">🛒</button>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <select class="filter-select" id="thue-period" onchange="loadThuePage()">
+      <option value="month">Tháng này</option>
+      <option value="quarter">Quý này</option>
+      <option value="year">Năm nay</option>
+      <option value="custom">Tuỳ chỉnh</option>
+    </select>
+    <select class="filter-select" id="thue-branch">
+      <option value="ALL">Tất cả chi nhánh</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="loadThuePage()">🔄 Cập nhật</button>
+    <div style="margin-left:auto;font-size:12px;color:var(--text-muted)" id="thue-updated">—</div>
+  </div>
+
+  <!-- Main content -->
+  <div class="thue-main" id="thue-main">
+
+    <!-- TAB: Tổng quan -->
+    <div id="tab-overview">
+
+      <!-- Ngưỡng cảnh báo -->
+      <div class="threshold-bar">
+        <div class="threshold-title">⚠️ Ngưỡng thuế hộ kinh doanh — NĐ 141 · TT 40/2021</div>
+        <div class="threshold-progress-wrap">
+          <div class="threshold-progress-fill" id="threshold-bar" style="width:0%"></div>
+        </div>
+        <div class="threshold-markers">
+          <div class="threshold-marker"><div class="threshold-marker-val">100tr</div><div>Mốc 1</div></div>
+          <div class="threshold-marker"><div class="threshold-marker-val">200tr</div><div>Mốc 2</div></div>
+          <div class="threshold-marker"><div class="threshold-marker-val">300tr</div><div>Mốc 3</div></div>
+          <div class="threshold-marker"><div class="threshold-marker-val">500tr</div><div>Mốc 4</div></div>
+        </div>
+      </div>
+
+      <!-- Alert box -->
+      <div class="alert-threshold green" id="threshold-alert">
+        <span style="font-size:20px">✅</span>
+        <div>
+          <div style="font-weight:700;margin-bottom:2px">Doanh thu chưa đến ngưỡng nộp thuế</div>
+          <div style="font-size:12px;color:var(--text-secondary)">Đang tải dữ liệu...</div>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Doanh thu chịu thuế</div>
+          <div class="stat-value" id="stat-dt-chiu-thue">—</div>
+          <div class="stat-sub">kỳ đã chọn</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Doanh thu không chịu thuế</div>
+          <div class="stat-value" id="stat-dt-khong-thue">—</div>
+          <div class="stat-sub">vốn góp, hoàn NCC...</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Thuế GTGT ước tính</div>
+          <div class="stat-value" id="stat-thue-gtgt" style="color:var(--warning)">—</div>
+          <div class="stat-sub" id="stat-gtgt-pct">theo nhóm ngành</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Thuế TNCN ước tính</div>
+          <div class="stat-value" id="stat-thue-tncn" style="color:var(--warning)">—</div>
+          <div class="stat-sub" id="stat-tncn-pct">theo nhóm ngành</div>
+        </div>
+      </div>
+
+    </div><!-- /tab-overview -->
+
+    <!-- TAB: Tính thuế chi tiết (ẩn mặc định) -->
+    <div id="tab-calculate" class="hidden">
+      <div class="glass-card-strong" style="padding:20px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:4px">🧮 So sánh 2 phương pháp tính thuế</h3>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px">
+          Theo TT 40/2021 + NĐ 141/2013: hộ KD nộp cả GTGT + TNCN theo tỷ lệ % doanh thu.
+        </p>
+        <div class="field">
+          <label>Doanh thu tính thuế (nhập thủ công để so sánh)</label>
+          <input type="number" id="calc-doanhthu" placeholder="Ví dụ: 150000000"
+            style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+        </div>
+        <button class="btn btn-block" onclick="doCalculateTax()">Tính thuế ngay</button>
+      </div>
+
+      <div class="method-grid" id="method-results" style="margin-top:16px">
+        <div class="method-card">
+          <div class="method-tag" style="background:var(--secondary)">Phương pháp 1</div>
+          <div class="method-name">Kê khai theo tỷ lệ %</div>
+          <div class="method-desc">Nộp theo % doanh thu thực tế từng kỳ. Phổ biến nhất với hộ F&B.</div>
+          <div class="method-result" id="m1-result">—</div>
+          <div class="method-breakdown" id="m1-breakdown">Nhập doanh thu để tính</div>
+        </div>
+        <div class="method-card recommended">
+          <div class="method-tag">Phương pháp 2</div>
+          <div class="method-name">Nộp khoán cố định</div>
+          <div class="method-desc">Nộp mức khoán cố định do CQT ấn định. Phù hợp quán ổn định.</div>
+          <div class="method-result" id="m2-result">—</div>
+          <div class="method-breakdown" id="m2-breakdown">Nhập doanh thu để tính</div>
+        </div>
+      </div>
+    </div><!-- /tab-calculate -->
+
+    <!-- TAB: Dự phóng -->
+    <div id="tab-forecast" class="hidden">
+      <div class="glass-card-strong" style="padding:20px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:8px">📈 Dự phóng thuế cuối năm</h3>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px">
+          Tính dựa trên tốc độ doanh thu hiện tại. Giúp anh/chị biết khi nào sẽ chạm ngưỡng.
+        </p>
+        <div class="forecast-grid" id="forecast-grid">
+          <div class="forecast-item"><div class="forecast-period">Tuần này</div><div class="forecast-val" id="fc-week">—</div></div>
+          <div class="forecast-item"><div class="forecast-period">Tháng này</div><div class="forecast-val" id="fc-month">—</div></div>
+          <div class="forecast-item"><div class="forecast-period">Quý này</div><div class="forecast-val" id="fc-quarter">—</div></div>
+          <div class="forecast-item"><div class="forecast-period">Năm nay</div><div class="forecast-val" id="fc-year">—</div></div>
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding:18px;border-radius:var(--radius-lg);margin-top:0">
+        <h3 style="margin-bottom:12px">📅 Ngày dự kiến chạm ngưỡng</h3>
+        <div id="forecast-thresholds">
+          <div class="loading-state"><div class="spinner"></div><span>Đang tính...</span></div>
+        </div>
+      </div>
+    </div><!-- /tab-forecast -->
+
+  </div><!-- /thue-main -->
+</div>
+
+<script>
+var thueActiveTab = 'overview';
+
+function switchThueTab(tab) {
+  thueActiveTab = tab;
+  ['overview','calculate','forecast'].forEach(function(t) {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('#thue-page .header-tab').forEach(function(b, i) {
+    b.classList.toggle('active', ['overview','calculate','forecast'][i] === tab);
+  });
+  if (tab === 'forecast') loadForecast();
+}
+
+window.onMount_thue = function() {
+  loadThuePage();
+};
+
+function loadThuePage() {
+  var period   = document.getElementById('thue-period').value;
+  var branchId = document.getElementById('thue-branch').value || 'ALL';
+  var now      = new Date();
+  var from, to;
+
+  if (period === 'month') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    to   = new Date(now.getFullYear(), now.getMonth()+1, 0, 23, 59, 59).toISOString();
+  } else if (period === 'quarter') {
+    var q   = Math.floor(now.getMonth() / 3);
+    from    = new Date(now.getFullYear(), q*3, 1).toISOString();
+    to      = new Date(now.getFullYear(), q*3+3, 0, 23, 59, 59).toISOString();
+  } else {
+    from    = new Date(now.getFullYear(), 0, 1).toISOString();
+    to      = new Date(now.getFullYear(), 11, 31, 23, 59, 59).toISOString();
+  }
+
+  GAS.getTaxSummary({ from: from, to: to, branch_id: branchId }, function(data) {
+    if (!data) return;
+    renderThueSummary(data);
+    document.getElementById('thue-updated').textContent = 'Cập nhật: ' + fmtDate(new Date());
+  }, function(err) {
+    showBanner('error', err.message);
+  });
+}
+
+function renderThueSummary(data) {
+  var dtChiuThue = data.doanh_thu_chiu_thue || 0;
+  var dtKhong    = data.doanh_thu_khong_thue || 0;
+  var thueGTGT   = data.thue_gtgt || 0;
+  var thueTNCN   = data.thue_tncn || 0;
+
+  document.getElementById('stat-dt-chiu-thue').textContent = fmtVND(dtChiuThue);
+  document.getElementById('stat-dt-khong-thue').textContent = fmtVND(dtKhong);
+  document.getElementById('stat-thue-gtgt').textContent = fmtVND(thueGTGT);
+  document.getElementById('stat-thue-tncn').textContent = fmtVND(thueTNCN);
+
+  if (data.gtgt_pct) document.getElementById('stat-gtgt-pct').textContent = 'GTGT ' + data.gtgt_pct + '%';
+  if (data.tncn_pct) document.getElementById('stat-tncn-pct').textContent = 'TNCN ' + data.tncn_pct + '%';
+
+  // Progress bar (max = 500tr)
+  var pct = Math.min(100, (dtChiuThue / 500000000) * 100);
+  document.getElementById('threshold-bar').style.width = pct + '%';
+
+  // Alert box
+  var alertEl = document.getElementById('threshold-alert');
+  var alertClass, alertIcon, alertTitle, alertDesc;
+  if (dtChiuThue < 100000000) {
+    alertClass = 'green'; alertIcon = '✅';
+    alertTitle = 'Doanh thu chưa đến 100 triệu — Chưa phải nộp thuế';
+    alertDesc  = 'Còn ' + fmtVND(100000000 - dtChiuThue) + ' nữa đến mốc 100 triệu.';
+  } else if (dtChiuThue < 200000000) {
+    alertClass = 'yellow'; alertIcon = '⚠️';
+    alertTitle = 'Đã vượt 100 triệu — Phải kê khai thuế kỳ này';
+    alertDesc  = 'Còn ' + fmtVND(200000000 - dtChiuThue) + ' nữa đến mốc 200 triệu.';
+  } else if (dtChiuThue < 500000000) {
+    alertClass = 'orange'; alertIcon = '🔴';
+    alertTitle = 'Vượt ' + fmtVND(dtChiuThue) + ' — Đã ở vùng thuế cao';
+    alertDesc  = 'Liên hệ kế toán để tối ưu thuế theo TT 40.';
+  } else {
+    alertClass = 'red'; alertIcon = '🚨';
+    alertTitle = 'Vượt 500 triệu — Cần tư vấn thuế gấp!';
+    alertDesc  = 'Doanh thu năm đã vượt 500tr. Nguy cơ bị kiểm tra thuế cao.';
+  }
+  alertEl.className = 'alert-threshold ' + alertClass;
+  alertEl.innerHTML = '<span style="font-size:20px">' + alertIcon + '</span>' +
+    '<div><div style="font-weight:700;margin-bottom:2px">' + alertTitle + '</div>' +
+    '<div style="font-size:12px;color:var(--text-secondary)">' + alertDesc + '</div></div>';
+}
+
+function doCalculateTax() {
+  var dt = parseInt(document.getElementById('calc-doanhthu').value || 0, 10);
+  if (!dt) { showBanner('warning', 'Nhập doanh thu để tính.'); return; }
+  GAS.calculateTax({ doanh_thu: dt }, function(data) {
+    if (!data) return;
+    document.getElementById('m1-result').textContent = fmtVND(data.method1 && data.method1.total || 0);
+    document.getElementById('m1-breakdown').textContent =
+      'GTGT: ' + fmtVND(data.method1 && data.method1.gtgt || 0) + ' + TNCN: ' + fmtVND(data.method1 && data.method1.tncn || 0);
+    document.getElementById('m2-result').textContent = fmtVND(data.method2 && data.method2.total || 0);
+    document.getElementById('m2-breakdown').textContent =
+      'Khoán cố định theo CQT ấn định';
+  });
+}
+
+function loadForecast() {
+  GAS.getTaxForecast({}, function(data) {
+    if (!data) return;
+    document.getElementById('fc-week').textContent    = fmtVND(data.tuan || 0);
+    document.getElementById('fc-month').textContent   = fmtVND(data.thang || 0);
+    document.getElementById('fc-quarter').textContent = fmtVND(data.quy || 0);
+    document.getElementById('fc-year').textContent    = fmtVND(data.nam || 0);
+
+    var thresholds = document.getElementById('forecast-thresholds');
+    if (data.ngay_hit_moc && data.ngay_hit_moc.length > 0) {
+      thresholds.innerHTML = data.ngay_hit_moc.map(function(m) {
+        return '<div class="flex justify-between" style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.07)">' +
+          '<span style="color:var(--text-secondary)">Mốc ' + fmtVND(m.moc) + '</span>' +
+          '<span style="font-weight:700;color:' + (m.da_qua ? 'var(--danger)' : 'var(--accent-light)') + '">' +
+          (m.da_qua ? '✅ Đã vượt' : (m.ngay ? fmtDate(m.ngay) : 'Chưa chạm')) + '</span></div>';
+      }).join('');
+    } else {
+      thresholds.innerHTML = '<div class="empty-state" style="padding:24px"><div class="icon">📅</div><p>Chưa đủ dữ liệu để dự phóng</p></div>';
+    }
+  });
+}
+</script>

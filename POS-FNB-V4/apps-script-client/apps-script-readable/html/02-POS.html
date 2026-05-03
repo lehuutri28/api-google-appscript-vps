@@ -1,0 +1,717 @@
+<!--
+  02-POS.html — Trang POS bán hàng chính
+  Port từ mockup/02-pos-banhang.html
+  Layout: header tabs | menu grid | giỏ hàng
+-->
+<style>
+.pos-layout {
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-columns: 1fr var(--cart-width);
+  grid-template-areas: 'header header' 'main cart';
+  height: 100vh;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .pos-layout { grid-template-columns: 1fr; grid-template-areas: 'header' 'main'; }
+  .pos-cart { display: none; }
+}
+
+/* --- HEADER --- */
+.pos-header {
+  grid-area: header;
+  display: flex; align-items: center;
+  padding: 0 14px; gap: 12px;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.pos-branch-select {
+  padding: 6px 10px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.20);
+  color: white; border-radius: var(--radius-sm); cursor: pointer;
+  font-family: var(--font-main);
+}
+.pos-today-summary {
+  display: flex; gap: 16px; margin-left: auto;
+}
+.pos-stat { text-align: right; }
+.pos-stat-val { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--accent-light); }
+.pos-stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+
+/* --- MAIN: Menu --- */
+.pos-main {
+  grid-area: main;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.pos-category-bar {
+  display: flex; gap: 6px; padding: 10px 14px;
+  background: rgba(0,0,0,0.20);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+}
+.pos-category-bar::-webkit-scrollbar { display: none; }
+.cat-btn {
+  padding: 6px 14px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary); border-radius: var(--radius-full);
+  cursor: pointer; white-space: nowrap; transition: var(--transition);
+  font-family: var(--font-main);
+}
+.cat-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+.cat-btn.active {
+  background: rgba(76,175,80,0.20); border-color: var(--primary-light);
+  color: var(--primary-light);
+}
+
+.pos-search-bar {
+  padding: 8px 14px; flex-shrink: 0;
+}
+.pos-search-input {
+  width: 100%; padding: 8px 14px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-full); color: white;
+  font-family: var(--font-main); font-size: 13px; outline: none;
+}
+.pos-search-input:focus { border-color: var(--primary-light); background: rgba(255,255,255,0.13); }
+.pos-search-input::placeholder { color: rgba(255,255,255,0.35); }
+
+.pos-menu-grid {
+  flex: 1; overflow-y: auto; padding: 12px 14px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px;
+  align-content: start;
+}
+.menu-item-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: var(--glass-border-light); border-radius: var(--radius-md);
+  padding: 12px 10px; cursor: pointer; transition: var(--transition);
+  text-align: center; position: relative;
+}
+.menu-item-card:hover { background: rgba(255,255,255,0.16); transform: translateY(-2px); }
+.menu-item-card:active { transform: scale(0.97); }
+.menu-item-card.out-of-stock { opacity: 0.5; cursor: not-allowed; }
+.menu-item-emoji { font-size: 32px; margin-bottom: 6px; line-height: 1; }
+.menu-item-name { font-size: 12px; font-weight: 600; color: white; margin-bottom: 4px; line-height: 1.3; }
+.menu-item-price { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--accent-light); }
+.menu-item-badge {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--danger); color: white;
+  font-size: 9px; font-weight: 700; padding: 1px 5px;
+  border-radius: var(--radius-full);
+}
+
+/* --- CART --- */
+.pos-cart {
+  grid-area: cart;
+  display: flex; flex-direction: column;
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(24px);
+  border-left: 1px solid rgba(255,255,255,0.10);
+  overflow: hidden;
+}
+.cart-header {
+  padding: 12px 16px; font-weight: 700; font-size: 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cart-badge {
+  background: var(--primary); color: white;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: var(--radius-full);
+}
+.cart-items { flex: 1; overflow-y: auto; padding: 10px 14px; }
+.cart-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.cart-item:last-child { border-bottom: none; }
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 13px; font-weight: 600; color: white; margin-bottom: 2px; }
+.cart-item-opts { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+.cart-item-price { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--accent-light); white-space: nowrap; }
+.cart-qty-ctrl {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px;
+}
+.qty-btn {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.20);
+  color: white; font-size: 14px; cursor: pointer;
+  display: grid; place-items: center; transition: var(--transition);
+  font-family: var(--font-main); line-height: 1;
+}
+.qty-btn:hover { background: rgba(255,255,255,0.25); }
+.qty-num { font-size: 14px; font-weight: 700; min-width: 20px; text-align: center; }
+.cart-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 10px; color: var(--text-muted);
+}
+.cart-empty .icon { font-size: 40px; opacity: 0.4; }
+
+/* Cart footer */
+.cart-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.10); }
+.cart-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.cart-row.total { font-size: 16px; font-weight: 700; color: white; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); }
+.promo-row {
+  display: flex; gap: 8px; margin-bottom: 10px;
+}
+.promo-input {
+  flex: 1; padding: 8px 12px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-sm); color: white;
+  font-family: var(--font-main); font-size: 12px; outline: none;
+}
+.promo-input::placeholder { color: rgba(255,255,255,0.30); }
+.btn-checkout {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none; border-radius: var(--radius-md);
+  color: white; font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 20px rgba(58,143,0,0.35);
+  margin-top: 10px;
+}
+.btn-checkout:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(58,143,0,0.45); }
+.btn-checkout:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* Modal tuỳ chỉnh món */
+.option-group { margin-bottom: 16px; }
+.option-group-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--text-muted); margin-bottom: 8px;
+}
+.option-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-chip {
+  padding: 6px 12px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);
+  color: var(--text-secondary);
+}
+.choice-chip:hover { background: rgba(255,255,255,0.15); }
+.choice-chip.selected {
+  background: rgba(76,175,80,0.18); border-color: var(--primary-light);
+  color: var(--primary-light);
+}
+.choice-chip .extra { color: var(--accent); font-size: 11px; }
+</style>
+
+<div class="pos-layout" id="pos-page">
+
+  <!-- HEADER -->
+  <div class="pos-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <select class="pos-branch-select" id="pos-branch-select" onchange="onBranchChange(this.value)">
+      <option>Đang tải...</option>
+    </select>
+    <div class="header-tabs" id="pos-tabs">
+      <button class="header-tab active" onclick="switchPosTab('order')">🛒 Bán hàng</button>
+      <button class="header-tab" onclick="switchPosTab('history')">📋 Đơn hôm nay</button>
+    </div>
+    <div class="pos-today-summary" id="pos-today-summary">
+      <div class="pos-stat">
+        <div class="pos-stat-val" id="stat-revenue">—</div>
+        <div class="pos-stat-lbl">Doanh thu</div>
+      </div>
+      <div class="pos-stat">
+        <div class="pos-stat-val" id="stat-orders">—</div>
+        <div class="pos-stat-lbl">Đơn</div>
+      </div>
+    </div>
+    <button class="btn-icon" onclick="navigateTo('caidat')" title="Cài đặt">⚙️</button>
+  </div>
+
+  <!-- MAIN: Menu grid -->
+  <div class="pos-main" id="pos-main-order">
+    <div class="pos-category-bar" id="pos-categories">
+      <button class="cat-btn active" data-cat="" onclick="filterCategory(this, '')">Tất cả</button>
+    </div>
+    <div class="pos-search-bar">
+      <input class="pos-search-input" type="text" placeholder="🔍 Tìm món..." id="pos-search"
+        oninput="onSearchMenu(this.value)">
+    </div>
+    <div class="pos-menu-grid" id="pos-menu-grid">
+      <div class="loading-state"><div class="spinner"></div><span>Đang tải menu...</span></div>
+    </div>
+  </div>
+
+  <!-- CART -->
+  <div class="pos-cart">
+    <div class="cart-header">
+      <span>🛒 Giỏ hàng</span>
+      <span class="cart-badge" id="cart-count">0</span>
+    </div>
+
+    <div class="cart-items" id="cart-items">
+      <div class="cart-empty">
+        <div class="icon">🛒</div>
+        <div>Chưa có món nào</div>
+        <div style="font-size:12px">Chọn món từ menu →</div>
+      </div>
+    </div>
+
+    <div class="cart-footer">
+      <!-- Mã khuyến mãi -->
+      <div class="promo-row">
+        <input class="promo-input" type="text" id="promo-code" placeholder="Mã khuyến mãi (nếu có)">
+        <button class="btn btn-sm btn-ghost" onclick="doApplyPromo()">Áp</button>
+      </div>
+      <div id="promo-result" style="font-size:12px;color:var(--success);margin-bottom:8px;display:none"></div>
+
+      <!-- Tóm tắt tiền -->
+      <div class="cart-row"><span style="color:var(--text-secondary)">Tạm tính</span><span id="cart-subtotal">0đ</span></div>
+      <div class="cart-row" id="discount-row" style="display:none">
+        <span style="color:var(--success)">Giảm giá</span>
+        <span style="color:var(--success)" id="cart-discount">-0đ</span>
+      </div>
+      <div class="cart-row total"><span>Tổng thanh toán</span><span id="cart-total">0đ</span></div>
+
+      <!-- Nút thanh toán -->
+      <button class="btn-checkout" id="btn-checkout" onclick="doCheckout()" disabled>
+        💳 Thanh toán
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal tuỳ chỉnh món (topping, đường, đá) -->
+<div class="modal-overlay hidden" id="modal-options">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-item-name">Tuỳ chỉnh món</h3>
+      <button class="modal-close" onclick="closeOptionsModal()">✕</button>
+    </div>
+    <div id="modal-options-body">
+      <!-- Render động -->
+    </div>
+    <div style="display:flex;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost flex-1" onclick="closeOptionsModal()">Huỷ</button>
+      <button class="btn flex-1" onclick="addToCartWithOptions()">➕ Thêm vào giỏ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal thanh toán -->
+<div class="modal-overlay hidden" id="modal-checkout">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>💳 Thanh toán</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-checkout').classList.add('hidden')">✕</button>
+    </div>
+    <div class="field">
+      <label>Hình thức thanh toán</label>
+      <select id="checkout-wallet" class="field select" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;">
+        <option value="">Đang tải...</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tiền khách đưa</label>
+      <input type="number" id="checkout-received" placeholder="Nhập số tiền (để trống = đủ số)" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;" oninput="calcChange()">
+    </div>
+    <div id="change-display" style="text-align:center;font-size:16px;font-weight:700;color:var(--accent-light);padding:10px;display:none">
+      Tiền thừa: <span id="change-amount">0đ</span>
+    </div>
+    <div class="field">
+      <label>SĐT khách (tích điểm VIP, tuỳ chọn)</label>
+      <input type="tel" id="checkout-sdt" placeholder="0901 xxx xxx" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <button class="btn btn-block btn-lg" id="btn-confirm-checkout" onclick="confirmCheckout()" style="margin-top:8px">
+      ✅ Xác nhận thanh toán
+    </button>
+  </div>
+</div>
+
+<script>
+// ===================================================
+// POS State
+// ===================================================
+var posState = {
+  branchId:    null,
+  categories:  [],
+  menuItems:   [],
+  cart:        [],          // [{ item, qty, options, unit_price }]
+  currentOrderId: null,
+  discount:    0,
+  wallets:     [],
+  pendingItem: null         // item đang tuỳ chỉnh trong modal
+};
+
+// ===================================================
+// onMount — gọi khi vào trang POS
+// ===================================================
+window.onMount_pos = function() {
+  loadBranches();
+  loadTodaySummary();
+  loadWallets();
+};
+
+function loadBranches() {
+  GAS.call ? null : null; // đã có qua ApiClientJs
+  // Gọi trực tiếp apiGet wrapper
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      var sel = document.getElementById('pos-branch-select');
+      sel.innerHTML = '';
+      if (!branches || branches.length === 0) {
+        sel.innerHTML = '<option>Chưa có chi nhánh</option>';
+        return;
+      }
+      branches.forEach(function(b) {
+        var opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = b.ten;
+        sel.appendChild(opt);
+      });
+      // Chọn branch mặc định
+      posState.branchId = branches[0].id;
+      loadMenu();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e.message); })
+    .getBranches();
+}
+
+function onBranchChange(branchId) {
+  posState.branchId = branchId;
+  loadMenu();
+  loadTodaySummary();
+}
+
+function loadMenu() {
+  var grid = document.getElementById('pos-menu-grid');
+  grid.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Đang tải menu...</span></div>';
+  GAS.getMenu({ branch_id: posState.branchId }, function(data) {
+    posState.menuItems   = data.items || [];
+    posState.categories  = data.categories || [];
+    renderCategories();
+    renderMenu(posState.menuItems);
+  }, function(err) {
+    grid.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + err.message + '</p></div>';
+  });
+}
+
+function loadTodaySummary() {
+  GAS.getTodaySummary(function(data) {
+    if (!data) return;
+    document.getElementById('stat-revenue').textContent = fmtVND(data.tong_tien || 0);
+    document.getElementById('stat-orders').textContent  = (data.so_don_hoan_thanh || 0) + ' đơn';
+  });
+}
+
+function loadWallets() {
+  GAS.getWallets(function(wallets) {
+    posState.wallets = wallets || [];
+    var sel = document.getElementById('checkout-wallet');
+    sel.innerHTML = '';
+    posState.wallets.forEach(function(w) {
+      var opt = document.createElement('option');
+      opt.value = w.id;
+      opt.textContent = w.icon + ' ' + w.name;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+function renderCategories() {
+  var bar = document.getElementById('pos-categories');
+  bar.innerHTML = '<button class="cat-btn active" data-cat="" onclick="filterCategory(this, \'\')">Tất cả</button>';
+  posState.categories.forEach(function(cat) {
+    var btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.dataset.cat = cat.id;
+    btn.textContent = (cat.icon || '') + ' ' + cat.name;
+    btn.onclick = function() { filterCategory(btn, cat.id); };
+    bar.appendChild(btn);
+  });
+}
+
+function renderMenu(items) {
+  var grid = document.getElementById('pos-menu-grid');
+  if (!items || items.length === 0) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">🍵</div><h3>Chưa có món nào</h3><p>Thêm món ở trang Menu & Công thức</p></div>';
+    return;
+  }
+  grid.innerHTML = items.map(function(item) {
+    var outOfStock = item.ton_kho !== undefined && item.ton_kho <= 0;
+    return '<div class="menu-item-card' + (outOfStock ? ' out-of-stock' : '') + '" ' +
+      'onclick="' + (outOfStock ? '' : 'onMenuItemClick(\'' + item.id + '\')') + '">' +
+      '<div class="menu-item-emoji">' + (item.emoji || '🍵') + '</div>' +
+      '<div class="menu-item-name">' + item.ten + '</div>' +
+      '<div class="menu-item-price">' + fmtVND(item.gia_ban) + '</div>' +
+      (outOfStock ? '<div class="menu-item-badge">Hết</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function filterCategory(btn, catId) {
+  document.querySelectorAll('.cat-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  var filtered = catId ? posState.menuItems.filter(function(i) { return i.category_id === catId; }) : posState.menuItems;
+  renderMenu(filtered);
+}
+
+function onSearchMenu(val) {
+  var q = val.toLowerCase().trim();
+  var filtered = q ? posState.menuItems.filter(function(i) {
+    return i.ten.toLowerCase().indexOf(q) !== -1;
+  }) : posState.menuItems;
+  renderMenu(filtered);
+}
+
+// ===================================================
+// Cart logic
+// ===================================================
+function onMenuItemClick(itemId) {
+  var item = posState.menuItems.find(function(i) { return i.id === itemId; });
+  if (!item) return;
+  // Kiểm tra có options không
+  GAS.getMenuOptions(itemId, function(options) {
+    var hasOptions = options && options.length > 0;
+    if (hasOptions) {
+      openOptionsModal(item, options);
+    } else {
+      addToCart(item, [], item.gia_ban);
+    }
+  });
+}
+
+function addToCart(item, selectedOptions, unitPrice) {
+  // Tìm item giống hệt trong cart (cùng options)
+  var existIdx = posState.cart.findIndex(function(c) {
+    return c.item.id === item.id && JSON.stringify(c.options) === JSON.stringify(selectedOptions);
+  });
+  if (existIdx >= 0) {
+    posState.cart[existIdx].qty += 1;
+  } else {
+    posState.cart.push({ item: item, qty: 1, options: selectedOptions, unit_price: unitPrice });
+  }
+  renderCart();
+}
+
+function changeQty(idx, delta) {
+  posState.cart[idx].qty += delta;
+  if (posState.cart[idx].qty <= 0) posState.cart.splice(idx, 1);
+  renderCart();
+  // Reset order nếu đã tạo
+  posState.currentOrderId = null;
+  posState.discount = 0;
+  document.getElementById('discount-row').style.display = 'none';
+}
+
+function renderCart() {
+  var items   = document.getElementById('cart-items');
+  var count   = document.getElementById('cart-count');
+  var subtotalEl = document.getElementById('cart-subtotal');
+  var totalEl    = document.getElementById('cart-total');
+  var checkoutBtn = document.getElementById('btn-checkout');
+
+  var totalQty    = posState.cart.reduce(function(s, c) { return s + c.qty; }, 0);
+  var subtotal    = posState.cart.reduce(function(s, c) { return s + c.unit_price * c.qty; }, 0);
+  var total       = subtotal - posState.discount;
+
+  count.textContent       = totalQty;
+  subtotalEl.textContent  = fmtVND(subtotal);
+  totalEl.textContent     = fmtVND(total);
+  checkoutBtn.disabled    = posState.cart.length === 0;
+
+  if (posState.cart.length === 0) {
+    items.innerHTML = '<div class="cart-empty"><div class="icon">🛒</div><div>Chưa có món nào</div><div style="font-size:12px">Chọn món từ menu →</div></div>';
+    return;
+  }
+
+  items.innerHTML = posState.cart.map(function(c, idx) {
+    var optsText = c.options.map(function(o) { return o.label; }).join(', ');
+    return '<div class="cart-item">' +
+      '<div class="cart-item-info">' +
+        '<div class="cart-item-name">' + c.item.ten + '</div>' +
+        (optsText ? '<div class="cart-item-opts">' + optsText + '</div>' : '') +
+        '<div class="cart-qty-ctrl">' +
+          '<button class="qty-btn" onclick="changeQty(' + idx + ',-1)">−</button>' +
+          '<span class="qty-num">' + c.qty + '</span>' +
+          '<button class="qty-btn" onclick="changeQty(' + idx + ',1)">+</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cart-item-price">' + fmtVND(c.unit_price * c.qty) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ===================================================
+// Modal options (topping, đường, đá)
+// ===================================================
+var pendingOptions = {};  // { group_code: [choice_id] }
+
+function openOptionsModal(item, options) {
+  posState.pendingItem = item;
+  pendingOptions = {};
+  document.getElementById('modal-item-name').textContent = item.ten + ' — Tuỳ chỉnh';
+  var body = document.getElementById('modal-options-body');
+  body.innerHTML = options.map(function(grp) {
+    var chipsHtml = grp.choices.map(function(ch) {
+      var extraText = ch.extra_price > 0 ? ' <span class="extra">+' + fmtVND(ch.extra_price) + '</span>' : '';
+      return '<div class="choice-chip' + (ch.is_default ? ' selected' : '') + '" ' +
+        'data-group="' + grp.group_code + '" data-id="' + ch.id + '" ' +
+        'data-price="' + (ch.extra_price || 0) + '" data-label="' + ch.label + '" ' +
+        'onclick="toggleChoice(this, \'' + grp.group_type + '\')">' +
+        ch.label + extraText + '</div>';
+    }).join('');
+    return '<div class="option-group">' +
+      '<div class="option-group-title">' + grp.group_name + (grp.required ? ' *' : '') + '</div>' +
+      '<div class="option-choices">' + chipsHtml + '</div>' +
+    '</div>';
+  }).join('');
+  document.getElementById('modal-options').classList.remove('hidden');
+}
+
+function toggleChoice(el, groupType) {
+  var group = el.dataset.group;
+  if (groupType === 'single') {
+    el.closest('.option-choices').querySelectorAll('.choice-chip').forEach(function(c) {
+      c.classList.remove('selected');
+    });
+    el.classList.add('selected');
+  } else {
+    el.classList.toggle('selected');
+  }
+}
+
+function closeOptionsModal() {
+  document.getElementById('modal-options').classList.add('hidden');
+  posState.pendingItem = null;
+}
+
+function addToCartWithOptions() {
+  var item = posState.pendingItem;
+  if (!item) return;
+  var selectedOptions = [];
+  var extraTotal = 0;
+  document.querySelectorAll('#modal-options-body .choice-chip.selected').forEach(function(el) {
+    var price = parseInt(el.dataset.price || 0, 10);
+    extraTotal += price;
+    selectedOptions.push({ choice_id: el.dataset.id, label: el.dataset.label, extra_price: price });
+  });
+  addToCart(item, selectedOptions, item.gia_ban + extraTotal);
+  closeOptionsModal();
+}
+
+// ===================================================
+// Promo code
+// ===================================================
+function doApplyPromo() {
+  var code = document.getElementById('promo-code').value.trim();
+  if (!code) return;
+  if (!posState.currentOrderId) {
+    // Tạo order draft trước
+    createOrderDraft(function() { applyPromoToOrder(code); });
+  } else {
+    applyPromoToOrder(code);
+  }
+}
+
+function applyPromoToOrder(code) {
+  GAS.applyPromo(posState.currentOrderId, code, function(r) {
+    if (!r) return;
+    posState.discount = r.discount || 0;
+    var discRow = document.getElementById('discount-row');
+    discRow.style.display = posState.discount > 0 ? 'flex' : 'none';
+    document.getElementById('cart-discount').textContent = '-' + fmtVND(posState.discount);
+    document.getElementById('cart-total').textContent = fmtVND(
+      posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0) - posState.discount
+    );
+    var promoResult = document.getElementById('promo-result');
+    promoResult.style.display = 'block';
+    promoResult.textContent = '✅ Áp dụng: ' + (r.promo_name || code) + ' — Giảm ' + fmtVND(posState.discount);
+  }, function(err) {
+    showBanner('error', err.message);
+  });
+}
+
+// ===================================================
+// Checkout
+// ===================================================
+function doCheckout() {
+  if (posState.cart.length === 0) return;
+  document.getElementById('modal-checkout').classList.remove('hidden');
+  document.getElementById('checkout-received').value = '';
+  document.getElementById('change-display').style.display = 'none';
+  calcChange();
+}
+
+function calcChange() {
+  var total    = posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0) - posState.discount;
+  var received = parseInt(document.getElementById('checkout-received').value || 0, 10);
+  var display  = document.getElementById('change-display');
+  if (received > 0) {
+    display.style.display = 'block';
+    document.getElementById('change-amount').textContent = fmtVND(Math.max(0, received - total));
+  } else {
+    display.style.display = 'none';
+  }
+}
+
+function createOrderDraft(cb) {
+  var orderData = {
+    branch_id: posState.branchId,
+    items: posState.cart.map(function(c) {
+      return {
+        menu_item_id: c.item.id,
+        qty: c.qty,
+        options: c.options.map(function(o) { return { choice_id: o.choice_id }; })
+      };
+    })
+  };
+  GAS.createOrder(orderData, function(r) {
+    if (r && r.order_id) {
+      posState.currentOrderId = r.order_id;
+      if (cb) cb();
+    }
+  });
+}
+
+function confirmCheckout() {
+  var walletId = document.getElementById('checkout-wallet').value;
+  var received = parseInt(document.getElementById('checkout-received').value || 0, 10);
+  var sdt      = document.getElementById('checkout-sdt').value.trim();
+  var btn      = document.getElementById('btn-confirm-checkout');
+  if (!walletId) { showBanner('warning', 'Chọn hình thức thanh toán.'); return; }
+
+  setBtnLoading(btn, true, 'Đang xử lý...');
+
+  var doCheckoutApi = function(orderId) {
+    GAS.checkout(orderId, {
+      wallet_id: walletId,
+      so_tien_nhan: received || 0,
+      sdt_khach: sdt
+    }, function(r) {
+      setBtnLoading(btn, false);
+      document.getElementById('modal-checkout').classList.add('hidden');
+      // Reset cart
+      posState.cart = [];
+      posState.currentOrderId = null;
+      posState.discount = 0;
+      renderCart();
+      document.getElementById('promo-code').value = '';
+      document.getElementById('promo-result').style.display = 'none';
+      document.getElementById('discount-row').style.display = 'none';
+      // Reload summary
+      loadTodaySummary();
+      showBanner('success', '✅ Thanh toán thành công!' + (r.tien_thua > 0 ? ' Tiền thừa: ' + fmtVND(r.tien_thua) : ''));
+    }, function(err) {
+      setBtnLoading(btn, false);
+      showBanner('error', err.message);
+    });
+  };
+
+  if (!posState.currentOrderId) {
+    createOrderDraft(function() { doCheckoutApi(posState.currentOrderId); });
+  } else {
+    doCheckoutApi(posState.currentOrderId);
+  }
+}
+
+function switchPosTab(tab) {
+  document.querySelectorAll('#pos-tabs .header-tab').forEach(function(b) { b.classList.remove('active'); });
+  event.target.classList.add('active');
+  // TODO Sprint 4: render order history
+}
+</script>

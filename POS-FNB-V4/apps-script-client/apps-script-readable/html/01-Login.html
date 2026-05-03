@@ -494,9 +494,116 @@ function doCreateBranch() {
   });
 }
 
-// onMount — tự kiểm tra state khi render
+// =====================================================================
+// AUTO-LOAD: Đọc Sheet CaiDat → fill input + skip bước đã xong
+// =====================================================================
+//
+// Mỗi lần mở Wizard → KHÔNG bắt khách nhập lại nếu đã có dữ liệu trong
+// Sheet CaiDat (license key, tên quán, sđt, ngành, chi nhánh).
+// Chỉ hiện bước CHƯA hoàn thành.
+
+function _autoFillFromConfig(config) {
+  if (!config) return;
+  // Bước 1: license key
+  if (config.LICENSE_KEY) {
+    var inp = document.getElementById('inp-license');
+    if (inp) inp.value = config.LICENSE_KEY;
+  } else if (config.LICENSE_KEY_DRAFT) {
+    // Khách đã gõ key nhưng chưa kích hoạt
+    var inp = document.getElementById('inp-license');
+    if (inp) inp.value = config.LICENSE_KEY_DRAFT;
+  }
+  // Bước 2: thông tin quán
+  if (config.BUSINESS_NAME) document.getElementById('inp-ten-quan').value = config.BUSINESS_NAME;
+  if (config.PHONE)         document.getElementById('inp-sdt').value      = config.PHONE;
+  if (config.ZALO_PHONE)    document.getElementById('inp-zalo').value     = config.ZALO_PHONE;
+  if (config.ADDRESS)       document.getElementById('inp-dia-chi').value  = config.ADDRESS;
+  // Bước 3: ngành
+  if (config.INDUSTRY_CODE) {
+    wizardSelectedIndustry = config.INDUSTRY_CODE;
+    var item = document.querySelector('.industry-item[data-code="' + config.INDUSTRY_CODE + '"]');
+    if (item) {
+      document.querySelectorAll('.industry-item').forEach(function(i) { i.classList.remove('selected'); });
+      item.classList.add('selected');
+    }
+  }
+  // Bước 4: chi nhánh
+  if (config.BRANCH_DEFAULT_NAME)    document.getElementById('inp-branch-name').value = config.BRANCH_DEFAULT_NAME;
+  if (config.BRANCH_DEFAULT_ADDRESS) document.getElementById('inp-branch-addr').value = config.BRANCH_DEFAULT_ADDRESS;
+  if (config.BRANCH_DEFAULT_PHONE)   document.getElementById('inp-branch-sdt').value  = config.BRANCH_DEFAULT_PHONE;
+}
+
+function _gotoStepByNumber(n) {
+  if (n === 0) { navigateTo('pos'); return; }   // setup xong → vào POS
+  if (n === 1) { goScreen('license'); return; }
+  if (n === 2) { goScreen('step2');   return; }
+  if (n === 3) { goScreen('step3');   return; }
+  if (n === 4) { goScreen('step4');   return; }
+  goScreen('license');
+}
+
+// Debounce helper — tránh spam saveDraft mỗi keystroke
+function _debounce(fn, ms) {
+  var timer;
+  return function() {
+    var ctx = this, args = arguments;
+    clearTimeout(timer);
+    timer = setTimeout(function() { fn.apply(ctx, args); }, ms);
+  };
+}
+
+// Bind onBlur + debounced onInput → mỗi field tự lưu vào Sheet CaiDat
+function _bindAutoSave() {
+  var bindings = [
+    { id: 'inp-license',     key: 'LICENSE_KEY_DRAFT' },
+    { id: 'inp-ten-quan',    key: 'BUSINESS_NAME' },
+    { id: 'inp-sdt',         key: 'PHONE' },
+    { id: 'inp-zalo',        key: 'ZALO_PHONE' },
+    { id: 'inp-dia-chi',     key: 'ADDRESS' },
+    { id: 'inp-branch-name', key: 'BRANCH_DEFAULT_NAME' },
+    { id: 'inp-branch-addr', key: 'BRANCH_DEFAULT_ADDRESS' },
+    { id: 'inp-branch-sdt',  key: 'BRANCH_DEFAULT_PHONE' }
+  ];
+  bindings.forEach(function(b) {
+    var el = document.getElementById(b.id);
+    if (!el) return;
+    var save = _debounce(function() {
+      var val = el.value.trim();
+      if (typeof GAS !== 'undefined' && GAS.saveDraft) {
+        GAS.saveDraft(b.key, val);
+      } else {
+        google.script.run.wizard_saveDraft(b.key, val);
+      }
+    }, 600);
+    el.addEventListener('blur', save);
+    el.addEventListener('input', save);
+  });
+}
+
+// onMount — chạy khi screen Login render
 window.onMount_login = function() {
-  // Nếu đã có license key nhưng chưa xong → bắt đầu từ step2
-  // Logic này đã xử lý ở Index.html getAppState
+  // 1. Auto-bind onBlur saveDraft → KHÔNG mất dữ liệu khi khách F5
+  _bindAutoSave();
+
+  // 2. Đọc Sheet CaiDat → auto-fill + chuyển bước đã hoàn thành
+  google.script.run
+    .withSuccessHandler(function(loaded) {
+      if (!loaded || !loaded.config) return;
+      _autoFillFromConfig(loaded.config);
+
+      // Hiện banner thân thiện cho khách biết đã load lại data
+      var hasAny = !!(loaded.config.LICENSE_KEY || loaded.config.BUSINESS_NAME || loaded.config.LICENSE_KEY_DRAFT);
+      if (hasAny && typeof showBanner === 'function') {
+        showBanner('info', '✅ Đã khôi phục dữ liệu trước đó. Bạn không cần nhập lại.', 'license-banner');
+      }
+
+      // Chuyển sang bước chưa hoàn thành (nếu setup_done → vào POS)
+      if (loaded.next_step !== undefined) _gotoStepByNumber(loaded.next_step);
+    })
+    .withFailureHandler(function(err) {
+      // Không block — chỉ log
+      console.warn('Load config fail:', err && err.message);
+    })
+    .wizard_loadExistingConfig();
 };
 </script>
