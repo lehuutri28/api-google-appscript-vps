@@ -126,6 +126,19 @@ export class MenuService {
     return this.menuItemRepo.save(item);
   }
 
+  /**
+   * Soft delete: isActive=false + isAvailable=false.
+   * Không xoá row khỏi DB để giữ audit trail + lịch sử đơn hàng.
+   */
+  async deleteMenuItem(id: string): Promise<{ id: string; deleted: boolean }> {
+    const item = await this.menuItemRepo.findOneBy({ id });
+    if (!item) throw new NotFoundException('Món không tồn tại');
+
+    await this.menuItemRepo.update({ id }, { isActive: false, isAvailable: false });
+    this.logger.log(`Soft deleted menu item: ${item.ten} (${id})`);
+    return { id, deleted: true };
+  }
+
   async updateMenuItem(id: string, dto: UpdateMenuItemDto): Promise<ApiposPosMenuItems> {
     const item = await this.menuItemRepo.findOneBy({ id });
     if (!item) throw new NotFoundException('Món không tồn tại');

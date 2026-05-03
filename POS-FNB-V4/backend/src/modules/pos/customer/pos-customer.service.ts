@@ -112,6 +112,19 @@ export class PosCustomerService {
     return { customer, hang, giaTriDoiDiem, recentOrders };
   }
 
+  /**
+   * Tìm khách theo SĐT — dùng tại POS khi nhập SĐT để tích điểm.
+   * Trả về NotFoundException nếu không tìm thấy (caller xử lý null).
+   */
+  async lookupByPhone(sdt: string): Promise<ApiposPosCustomers & { hang: string; giaTriDoiDiem: number }> {
+    if (!sdt) throw new BadRequestException('SĐT không được để trống');
+    const customer = await this.customerRepo.findOneBy({ phone: sdt });
+    if (!customer) throw new NotFoundException(`Không tìm thấy khách với SĐT ${sdt}`);
+    const hang = this.getHang(parseInt(customer.tongChiTieu, 10));
+    const giaTriDoiDiem = Math.floor(customer.diemVip / DIEM_DOI_RATE) * DIEM_DOI_VALUE;
+    return { ...customer, hang, giaTriDoiDiem };
+  }
+
   async createCustomer(dto: CreateCustomerDto): Promise<ApiposPosCustomers> {
     if (dto.phone) {
       const existing = await this.customerRepo.findOneBy({ phone: dto.phone });

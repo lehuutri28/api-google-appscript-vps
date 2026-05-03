@@ -208,17 +208,23 @@ function renderMenuGrid(items) {
     return;
   }
   el.innerHTML = items.map(function(item) {
-    var margin = item.gia_von > 0 ? Math.round((1 - item.gia_von / item.gia_ban) * 100) : null;
+    var giaBan = item.giaBan || item.gia_ban || 0;
+    var giaVon = item.giaVon || item.gia_von || 0;
+    var margin = giaVon > 0 ? Math.round((1 - giaVon / giaBan) * 100) : null;
     var marginColor = margin === null ? 'var(--text-muted)' : margin >= 60 ? 'var(--primary-light)' : margin >= 40 ? 'var(--warning)' : 'var(--danger)';
+    var isActive = item.isActive !== undefined ? item.isActive : (item.is_active !== false);
+    var tenEscaped = (item.ten || '').replace(/'/g, '\\\'');
     return '<div class="menu-card" onclick="openMenuItemModal(\'' + item.id + '\')">' +
       '<div class="menu-card-emoji">' + (item.emoji || '🍵') + '</div>' +
-      '<div class="menu-card-name">' + item.ten + '</div>' +
-      '<div class="menu-card-price">' + fmtVND(item.gia_ban) + '</div>' +
-      (item.gia_von ? '<div class="menu-card-cost">Giá vốn: ' + fmtVND(item.gia_von) + '</div>' : '') +
+      '<div class="menu-card-name">' + (item.ten || '') + '</div>' +
+      '<div class="menu-card-price">' + fmtVND(giaBan) + '</div>' +
+      (giaVon ? '<div class="menu-card-cost">Giá vốn: ' + fmtVND(giaVon) + '</div>' : '') +
       (margin !== null ? '<div class="menu-card-margin" style="background:' + marginColor + '20;color:' + marginColor + '">Margin ' + margin + '%</div>' : '') +
       '<div class="menu-card-actions">' +
-        '<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();toggleItemStatus(\'' + item.id + '\',\'' + item.trang_thai + '\')">' +
-          (item.trang_thai === 'active' ? '👁 Ẩn' : '✅ Hiện') + '</button>' +
+        '<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openMenuItemModal(\'' + item.id + '\')" title="Sửa">✏️</button>' +
+        '<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();toggleItemStatus(\'' + item.id + '\',' + isActive + ')" title="' + (isActive ? 'Ẩn' : 'Hiện') + '">' +
+          (isActive ? '👁' : '🚫') + '</button>' +
+        '<button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="event.stopPropagation();deleteMenuItem(\'' + item.id + '\',\'' + tenEscaped + '\')" title="Xoá">🗑️</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -323,34 +329,52 @@ function saveMenuItem() {
   setBtnLoading(btn, true);
   var itemId = document.getElementById('edit-item-id').value;
   var data = {
-    emoji:       document.getElementById('item-emoji').value.trim(),
     ten:         ten,
     category_id: document.getElementById('item-category').value,
     gia_ban:     giaBan,
-    mo_ta:       document.getElementById('item-mo-ta').value.trim(),
-    recipe:      recipeLines.filter(function(l) { return l.nl_id && l.qty > 0; })
+    mo_ta:       document.getElementById('item-mo-ta').value.trim()
   };
-  var apiFn = itemId ? function(cb, errCb) {
-    google.script.run.withSuccessHandler(cb).withFailureHandler(errCb).apiPatch('/v1/pos/menu/' + itemId, data);
-  } : function(cb, errCb) {
-    google.script.run.withSuccessHandler(cb).withFailureHandler(errCb).apiPost('/v1/pos/menu', data);
-  };
-  apiFn(function() {
-    setBtnLoading(btn, false);
-    closeMenuItemModal();
+
+  if (itemId) {
+    // Cập nhật món
+    GAS.updateMenuItem(itemId, data, function() {
+      setBtnLoading(btn, false);
+      closeMenuItemModal();
+      loadMenuItems();
+      showBanner('success', 'Đã cập nhật: ' + ten);
+    }, function(e) {
+      setBtnLoading(btn, false);
+      showBanner('error', e.message);
+    });
+  } else {
+    // Tạo mới
+    GAS.createMenuItem(data, function() {
+      setBtnLoading(btn, false);
+      closeMenuItemModal();
+      loadMenuItems();
+      showBanner('success', 'Đã thêm món: ' + ten);
+    }, function(e) {
+      setBtnLoading(btn, false);
+      showBanner('error', e.message);
+    });
+  }
+}
+
+function deleteMenuItem(id, ten) {
+  if (!confirm('Xoá món "' + ten + '"? Dữ liệu sẽ được ẩn (có thể khôi phục).')) return;
+  GAS.deleteMenuItem(id, function() {
     loadMenuItems();
-    showBanner('success', 'Đã lưu món: ' + ten);
+    showBanner('success', 'Đã ẩn món: ' + ten);
   }, function(e) {
-    setBtnLoading(btn, false);
     showBanner('error', e.message);
   });
 }
 
-function toggleItemStatus(id, currentStatus) {
-  var newStatus = currentStatus === 'active' ? 'hidden' : 'active';
-  google.script.run
-    .withSuccessHandler(function() { loadMenuItems(); })
-    .withFailureHandler(function(e) { showBanner('error', e.message); })
-    .apiPatch('/v1/pos/menu/' + id, { trang_thai: newStatus });
+function toggleItemStatus(id, isActive) {
+  GAS.updateMenuItem(id, { isActive: !isActive, isAvailable: !isActive }, function() {
+    loadMenuItems();
+  }, function(e) {
+    showBanner('error', e.message);
+  });
 }
 </script>

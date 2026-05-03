@@ -44,6 +44,103 @@ function pos_getMenuOptions(menuItemId) {
   }
 }
 
+// === MENU CRUD ===
+
+/**
+ * Tạo món mới + ghi vào sheet Menu
+ * @param {Object} data - { ten, gia_ban, mo_ta, category_id, ... }
+ * @returns {Object} menu item từ backend
+ */
+function pos_createMenuItem(data) {
+  try {
+    var result = apiPost('/v1/pos/menu', {
+      ten:        data.ten || data.name,
+      giaBan:     data.gia_ban || data.giaBan || data.price,
+      mota:       data.mo_ta || data.mota || data.description,
+      categoryId: data.category_id || data.categoryId,
+      sortOrder:  data.sort_order || 0,
+      isActive:   true,
+      isAvailable: true
+    });
+    // Sync vào sheet Menu
+    if (result && result.id) {
+      sheetSync_appendRow('Menu', {
+        id:          result.id,
+        name:        result.ten,
+        category_id: result.categoryId || result.category_id || '',
+        price:       result.giaBan || result.gia_ban || 0,
+        cost:        result.giaVon || result.gia_von || 0,
+        unit:        result.unit || 'Ly',
+        image_url:   result.image_url || '',
+        is_active:   true,
+        description: result.mo_ta || '',
+        created_at:  new Date().toISOString()
+      });
+    }
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Cập nhật món + sync sheet Menu
+ * @param {string} menuItemId
+ * @param {Object} data - partial update fields
+ * @returns {Object} menu item đã cập nhật
+ */
+function pos_updateMenuItem(menuItemId, data) {
+  try {
+    if (!menuItemId) return { error: 'menuItemId bat buoc' };
+    var payload = {};
+    if (data.ten    !== undefined) payload.ten    = data.ten;
+    if (data.name   !== undefined) payload.name   = data.name;
+    if (data.gia_ban !== undefined) payload.giaBan = data.gia_ban;
+    if (data.giaBan !== undefined) payload.giaBan  = data.giaBan;
+    if (data.price  !== undefined) payload.price   = data.price;
+    if (data.mo_ta  !== undefined) payload.mota    = data.mo_ta;
+    if (data.mota   !== undefined) payload.mota    = data.mota;
+    if (data.category_id !== undefined) payload.categoryId = data.category_id;
+    if (data.isActive    !== undefined) payload.isActive    = data.isActive;
+    if (data.isAvailable !== undefined) payload.isAvailable = data.isAvailable;
+
+    var result = apiPatch('/v1/pos/menu/' + menuItemId, payload);
+
+    // Sync vào sheet Menu (partial update)
+    if (result && result.id) {
+      var syncData = {};
+      if (result.ten)    syncData.name   = result.ten;
+      if (result.giaBan) syncData.price  = result.giaBan;
+      if (result.giaVon) syncData.cost   = result.giaVon;
+      if (result.mo_ta)  syncData.description = result.mo_ta;
+      if (result.categoryId) syncData.category_id = result.categoryId;
+      syncData.is_active = result.isActive !== undefined ? result.isActive : true;
+      sheetSync_updateRow('Menu', result.id, syncData);
+    }
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Soft delete món + sync sheet Menu (is_deleted=true)
+ * @param {string} menuItemId
+ * @returns {Object} { id, deleted }
+ */
+function pos_deleteMenuItem(menuItemId) {
+  try {
+    if (!menuItemId) return { error: 'menuItemId bat buoc' };
+    var result = apiDelete('/v1/pos/menu/' + menuItemId);
+    // Soft delete trong sheet Menu — đánh dấu is_active=false + is_deleted=true
+    sheetSync_updateRow('Menu', menuItemId, { is_active: false });
+    sheetSync_deleteRow('Menu', menuItemId);
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 // === ORDERS ===
 
 /**
@@ -141,6 +238,139 @@ function pos_findCustomer(sdt) {
     return apiGet('/v1/pos/customers/lookup', { sdt: sdt });
   } catch (e) {
     if (e.code === 404) return null;
+    return { error: e.message };
+  }
+}
+
+/**
+ * Tra cứu hoặc tạo khách hàng theo SĐT (upsert).
+ * - Nếu đã có trong sheet KhachHang → trả thẳng từ sheet (nhanh hơn)
+ * - Nếu chưa có → gọi backend POST /v1/pos/customers → ghi sheet
+ *
+ * @param {string} phone - SĐT khách
+ * @param {string} [name] - Tên khách (dùng khi tạo mới)
+ * @returns {Object} customer data hoặc { error }
+ */
+function pos_lookupCustomer(phone, name) {
+  try {
+    if (!phone) return { error: 'SĐT bat buoc' };
+
+    // Thử tìm trong sheet trước (offline-friendly)
+    var fromSheet = sheetSync_findByKey('KhachHang', 'phone', phone);
+    if (fromSheet && fromSheet.id) {
+      return {
+        id:     fromSheet.id,
+        ten:    fromSheet.name,
+        phone:  fromSheet.phone,
+        points: fromSheet.points || 0,
+        hang:   fromSheet.hang || 'Thuong',
+        _source: 'sheet'
+      };
+    }
+
+    // Gọi backend lookup theo SĐT
+    var existing = null;
+    try {
+      existing = apiGet('/v1/pos/customers/lookup', { sdt: phone });
+    } catch (e) {
+      // 404 = chưa có → tiếp tục tạo mới. Lỗi khác thì throw lại.
+      if (e && e.statusCode !== 404) throw e;
+    }
+
+    if (existing && existing.id) {
+      var cust = existing;
+      // Ghi/cập nhật vào sheet KhachHang
+      sheetSync_updateRow('KhachHang', cust.phone || cust.id, {
+        id:          cust.id,
+        name:        cust.ten,
+        phone:       cust.phone,
+        email:       '',
+        points:      cust.points || cust.diemVip || 0,
+        total_spent: cust.tongChiTieu || cust.totalSpent || 0,
+        hang:        cust.hangVip || cust.hang || 'THUONG',
+        created_at:  cust.createdAt || new Date().toISOString()
+      });
+      return {
+        id:     cust.id,
+        ten:    cust.ten,
+        phone:  cust.phone,
+        points: cust.points || cust.diemVip || 0,
+        hang:   cust.hang || cust.hangVip || 'THUONG',
+        _source: 'backend'
+      };
+    }
+
+    // Tạo mới nếu chưa có
+    var newCust = apiPost('/v1/pos/customers', {
+      ten:   name || ('Khach ' + phone),
+      phone: phone
+    });
+
+    if (newCust && newCust.id) {
+      sheetSync_appendRow('KhachHang', {
+        id:     newCust.id,
+        name:   newCust.ten,
+        phone:  newCust.phone || phone,
+        email:  '',
+        points: 0,
+        total_spent: 0,
+        hang:   'THUONG',
+        created_at: new Date().toISOString()
+      });
+    }
+    return {
+      id:     newCust.id,
+      ten:    newCust.ten,
+      phone:  newCust.phone,
+      points: 0,
+      hang:   'THUONG',
+      _source: 'created'
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Đổi điểm thành tiền giảm.
+ * Ghi log vào sheet LogDiem.
+ *
+ * @param {string} customerId - UUID khách hàng
+ * @param {number} points - Số điểm đổi (phải là bội số 100)
+ * @param {string} [orderId] - ID đơn hàng tham chiếu (optional)
+ * @returns {Object} { soTienGiam } hoặc { error }
+ */
+function pos_redeemPoints(customerId, points, orderId) {
+  try {
+    if (!customerId) return { error: 'customerId bat buoc' };
+    if (!points || points <= 0) return { error: 'So diem phai > 0' };
+
+    var result = apiPost('/v1/pos/customers/' + customerId + '/redeem-points', {
+      points: points
+    });
+
+    if (result && result.soTienGiam !== undefined) {
+      // Ghi log vào sheet LogDiem
+      sheetSync_appendRow('LogDiem', {
+        id:          Utilities.getUuid(),
+        customer_id: customerId,
+        loai:        'doi_diem',
+        diem:        -points,
+        ly_do:       'Doi ' + points + ' diem lay ' + result.soTienGiam + 'đ giam gia',
+        order_id:    orderId || '',
+        ngay:        new Date().toISOString()
+      });
+
+      // Cập nhật điểm trong sheet KhachHang
+      // Không biết phone → update theo id (dùng sheetSync_findByKey rồi update)
+      var custRow = sheetSync_findByKey('KhachHang', 'id', customerId);
+      if (custRow) {
+        var newPoints = (custRow.points || 0) - points;
+        sheetSync_updateRow('KhachHang', custRow.phone, { points: newPoints });
+      }
+    }
+    return result;
+  } catch (e) {
     return { error: e.message };
   }
 }

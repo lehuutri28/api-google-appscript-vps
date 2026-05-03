@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Param,
   Body,
   Query,
@@ -47,6 +48,13 @@ export class MenuController {
   @ApiOperation({ summary: 'Tạo món mới' })
   createMenuItem(@Body() dto: CreateMenuItemDto) {
     return this.menuService.createMenuItem(dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Soft delete món (isActive=false, isAvailable=false)' })
+  deleteMenuItem(@Param('id', ParseUUIDPipe) id: string) {
+    return this.menuService.deleteMenuItem(id);
   }
 
   @Patch(':id')

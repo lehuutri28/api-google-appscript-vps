@@ -130,6 +130,25 @@ var GAS = (function() {
     findCustomer: function(sdt, ok, err) {
       call('pos_findCustomer', [sdt], ok, err);
     },
+
+    // --- Menu CRUD ---
+    createMenuItem: function(data, ok, err) {
+      call('pos_createMenuItem', [data], ok, err);
+    },
+    updateMenuItem: function(menuItemId, data, ok, err) {
+      call('pos_updateMenuItem', [menuItemId, data], ok, err);
+    },
+    deleteMenuItem: function(menuItemId, ok, err) {
+      call('pos_deleteMenuItem', [menuItemId], ok, err);
+    },
+
+    // --- Customer lookup + điểm ---
+    lookupCustomer: function(phone, name, ok, err) {
+      call('pos_lookupCustomer', [phone, name], ok, err);
+    },
+    redeemPoints: function(customerId, points, orderId, ok, err) {
+      call('pos_redeemPoints', [customerId, points, orderId], ok, err);
+    },
     getTodaySummary: function(ok, err) {
       call('pos_getTodaySummary', [], ok, err);
     },

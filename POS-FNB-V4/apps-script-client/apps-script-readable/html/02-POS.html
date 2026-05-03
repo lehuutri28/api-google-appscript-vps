@@ -314,7 +314,23 @@
     </div>
     <div class="field">
       <label>SĐT khách (tích điểm VIP, tuỳ chọn)</label>
-      <input type="tel" id="checkout-sdt" placeholder="0901 xxx xxx" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      <div style="display:flex;gap:6px">
+        <input type="tel" id="checkout-sdt" placeholder="0901 xxx xxx"
+          style="flex:1;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;"
+          oninput="onSdtInput(this.value)">
+        <button class="btn btn-sm btn-ghost" onclick="lookupCustomerByPhone()" title="Tra cứu">🔍</button>
+      </div>
+      <!-- Thông tin khách sau khi tra cứu -->
+      <div id="customer-info-box" style="display:none;margin-top:8px;padding:10px;background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.30);border-radius:var(--radius-md)">
+        <div style="font-size:13px;font-weight:600;color:var(--primary-light)" id="customer-name-display">—</div>
+        <div style="font-size:12px;color:var(--text-muted)" id="customer-points-display">0 điểm</div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <input type="number" id="redeem-points-input" placeholder="Số điểm đổi (bội số 100)" min="100" step="100"
+            style="flex:1;padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">
+          <button class="btn btn-sm" onclick="doRedeemPoints()" id="btn-redeem">Dùng điểm</button>
+        </div>
+        <div id="redeem-result" style="font-size:12px;color:var(--success);margin-top:6px;display:none"></div>
+      </div>
     </div>
     <button class="btn btn-block btn-lg" id="btn-confirm-checkout" onclick="confirmCheckout()" style="margin-top:8px">
       ✅ Xác nhận thanh toán
@@ -333,8 +349,10 @@ var posState = {
   cart:        [],          // [{ item, qty, options, unit_price }]
   currentOrderId: null,
   discount:    0,
+  redeemDiscount: 0,        // giảm giá từ đổi điểm
   wallets:     [],
-  pendingItem: null         // item đang tuỳ chỉnh trong modal
+  pendingItem: null,        // item đang tuỳ chỉnh trong modal
+  customer:    null         // { id, ten, phone, points, hang }
 };
 
 // ===================================================
@@ -679,20 +697,25 @@ function confirmCheckout() {
 
   var doCheckoutApi = function(orderId) {
     GAS.checkout(orderId, {
-      wallet_id: walletId,
+      wallet_id:    walletId,
       so_tien_nhan: received || 0,
-      sdt_khach: sdt
+      sdt_khach:    sdt,
+      customer_id:  posState.customer ? posState.customer.id : null
     }, function(r) {
       setBtnLoading(btn, false);
       document.getElementById('modal-checkout').classList.add('hidden');
-      // Reset cart
+      // Reset cart + customer
       posState.cart = [];
       posState.currentOrderId = null;
       posState.discount = 0;
+      posState.redeemDiscount = 0;
+      posState.customer = null;
       renderCart();
       document.getElementById('promo-code').value = '';
       document.getElementById('promo-result').style.display = 'none';
       document.getElementById('discount-row').style.display = 'none';
+      document.getElementById('checkout-sdt').value = '';
+      document.getElementById('customer-info-box').style.display = 'none';
       // Reload summary
       loadTodaySummary();
       showBanner('success', '✅ Thanh toán thành công!' + (r.tien_thua > 0 ? ' Tiền thừa: ' + fmtVND(r.tien_thua) : ''));
@@ -713,5 +736,76 @@ function switchPosTab(tab) {
   document.querySelectorAll('#pos-tabs .header-tab').forEach(function(b) { b.classList.remove('active'); });
   event.target.classList.add('active');
   // TODO Sprint 4: render order history
+}
+
+// ===================================================
+// Customer lookup + điểm VIP
+// ===================================================
+
+var _sdtDebounceTimer = null;
+
+/** Debounce 800ms khi gõ SĐT */
+function onSdtInput(val) {
+  clearTimeout(_sdtDebounceTimer);
+  if (val.length >= 10) {
+    _sdtDebounceTimer = setTimeout(function() { lookupCustomerByPhone(); }, 800);
+  } else {
+    // Reset nếu xoá SĐT
+    posState.customer = null;
+    posState.redeemDiscount = 0;
+    document.getElementById('customer-info-box').style.display = 'none';
+  }
+}
+
+/** Tra cứu hoặc tạo khách theo SĐT */
+function lookupCustomerByPhone() {
+  var sdt = document.getElementById('checkout-sdt').value.trim();
+  if (!sdt || sdt.length < 9) {
+    showBanner('warning', 'Nhập SĐT hợp lệ (ít nhất 9 số).');
+    return;
+  }
+  GAS.lookupCustomer(sdt, '', function(cust) {
+    if (!cust || cust.error) {
+      showBanner('warning', cust && cust.error ? cust.error : 'Không tìm thấy khách.');
+      return;
+    }
+    posState.customer = cust;
+    renderCustomerInfo(cust);
+  }, function(err) {
+    showBanner('error', err.message);
+  });
+}
+
+function renderCustomerInfo(cust) {
+  var box = document.getElementById('customer-info-box');
+  document.getElementById('customer-name-display').textContent = (cust.ten || cust.ten) + ' — ' + (cust.hang || 'Thường');
+  document.getElementById('customer-points-display').textContent = (cust.points || 0) + ' điểm (có thể đổi ' + Math.floor((cust.points || 0) / 100) * 20000 + 'đ)';
+  document.getElementById('redeem-result').style.display = 'none';
+  document.getElementById('redeem-points-input').max = cust.points || 0;
+  box.style.display = 'block';
+}
+
+/** Đổi điểm → cộng vào redeemDiscount */
+function doRedeemPoints() {
+  var cust = posState.customer;
+  if (!cust || !cust.id) { showBanner('warning', 'Tra cứu khách trước.'); return; }
+  var pts = parseInt(document.getElementById('redeem-points-input').value || 0, 10);
+  if (pts <= 0 || pts % 100 !== 0) { showBanner('warning', 'Số điểm phải là bội số 100.'); return; }
+  if (pts > (cust.points || 0)) { showBanner('warning', 'Không đủ điểm. Hiện có ' + (cust.points || 0) + ' điểm.'); return; }
+
+  var orderId = posState.currentOrderId || '';
+  GAS.redeemPoints(cust.id, pts, orderId, function(r) {
+    if (!r || r.error) { showBanner('error', r && r.error ? r.error : 'Lỗi đổi điểm.'); return; }
+    posState.redeemDiscount = (posState.redeemDiscount || 0) + (r.soTienGiam || 0);
+    posState.discount = (posState.discount || 0) + (r.soTienGiam || 0);
+    // Cập nhật điểm local
+    cust.points = (cust.points || 0) - pts;
+    document.getElementById('customer-points-display').textContent = cust.points + ' điểm còn lại';
+    document.getElementById('redeem-result').textContent = 'Đổi thành công! Giảm thêm ' + fmtVND(r.soTienGiam);
+    document.getElementById('redeem-result').style.display = 'block';
+    renderCart();
+  }, function(err) {
+    showBanner('error', err.message);
+  });
 }
 </script>

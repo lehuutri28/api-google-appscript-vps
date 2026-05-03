@@ -31,6 +31,13 @@ export class PosCustomerController {
     return this.customerService.listCustomers(filter);
   }
 
+  @Get('lookup')
+  @ApiOperation({ summary: 'Tìm khách theo SĐT (dùng khi nhập SĐT lúc thanh toán POS)' })
+  @ApiQuery({ name: 'sdt', required: true })
+  lookupByPhone(@Query('sdt') sdt: string) {
+    return this.customerService.lookupByPhone(sdt);
+  }
+
   @Get('insights/inactive')
   @ApiOperation({ summary: 'KH không mua trong N ngày' })
   @ApiQuery({ name: 'days', required: false, example: 30 })
