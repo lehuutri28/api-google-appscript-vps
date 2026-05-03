@@ -44,6 +44,19 @@ Role `phache_web_service` chỉ có 4 perm:
 - ❌ `users.*`, `roles.*`, `settings.*` (admin only)
 - ❌ `customers.view_debt`, `customers.view_secret` (PII nhạy cảm)
 
+## ✅ STATUS UPDATE 3/5/2026 — Em đã code xong (sớm 1 ngày so với deadline 4-5/5)
+
+| Việc | Commit | Trạng thái |
+|------|--------|-----------|
+| Endpoint `/auth/service-token` (admin mint) | `9d3c55a` n8n/005 | ✅ DONE — code offline, chưa deploy |
+| Endpoint `/auth/service-token/rotate` (phache tự rotate) | `9d3c55a` | ✅ DONE |
+| AdminGuard verify scope='all' | `9d3c55a` | ✅ DONE |
+| ServiceTokenGuard verify kind='service' | `646217b` | ✅ DONE |
+| Endpoint `/public/customers/lookup` (Blocker 2 fix) | `646217b` | ✅ DONE |
+| Verify Blocker 1 `/courses/available` | — | ✅ PASS không cần code (đã filter tenantId+branchId, KHÔNG trả costPrice) |
+| SQL skeleton tạo service user | `4c9cae9` chore-branch | ✅ DONE — `docs/seeds/2026-05-12-create-service-account-phache.sql` |
+| Deploy + cấp JWT lần đầu | — | ⏳ 12/5 sau pilot HCM ổn |
+
 ## 🔒 2 BLOCKER cần xử lý trước cấp JWT
 
 ### Blocker 1 — Endpoint `/courses/available` hiện yêu cầu JWT scope='all'
@@ -61,7 +74,7 @@ curl -H "Authorization: Bearer $PHACHE_JWT" \
 
 **Fix nếu fail**: Sửa `courses.service.getAvailableCourses` thêm filter `tenantId` mạnh + ẩn `costPrice` cho non-admin.
 
-### Blocker 2 — `customers.controller.findAll` đã được sửa scope='all' (commit `b5061cb` 2/5)
+### Blocker 2 — `/customers?search=` leak PII (notes, totalSpent, totalDebt...) — ✅ FIXED bằng endpoint riêng `/public/customers/lookup`
 
 **Vấn đề tiềm ẩn**: Service account scope='all' = thấy HẾT 14.756 KH của Vua An Toàn (không filter branch). Đây là design intent (phache cần tra SĐT toàn bộ) nhưng cần audit log MỖI lần phache gọi.
 
@@ -188,6 +201,55 @@ Trong 7 ngày đầu, em monitor `warehouse_access_log` + `customer_audit_log` x
 | 2 | JWT TTL | **30 ngày + auto-rotate** | Letri "auto càng sớm càng tốt" — ngắn an toàn hơn, web phache tự fetch token mới |
 | 3 | Mint token | **Endpoint chính thức `/auth/service-token`** | Reusable cho mọi service account tương lai (HRM, DMS...) |
 | 4 | Rate limit | **60 req/phút** | 1 req/giây trung bình, đủ cho form submit bình thường, chống bot scrape |
+
+## 🧪 cURL test sample (post-deploy 12/5)
+
+```bash
+# 1. Login admin lấy token (Letri tự gõ password)
+ADMIN_TOKEN=$(curl -s -X POST https://erp.wecha.vn/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"lehuutri@vuaantoan.com","password":"<PASS_LETRI>"}' \
+  | jq -r '.accessToken')
+
+# 2. Mint JWT 30 ngày cho service-phache (Letri lấy serviceUserId từ SQL Bước 4)
+PHACHE_SVC_USER_ID="<paste-uuid>"
+curl -X POST https://erp.wecha.vn/api/auth/service-token \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"serviceUserId\":\"$PHACHE_SVC_USER_ID\",\"label\":\"phache-web-2026-05\",\"ttlDays\":30}"
+# → trả {token, expiresAt, ttlDays, serviceUser, label}
+
+# 3. Test /public/customers/lookup với token vừa mint
+PHACHE_TOKEN="<paste-token-tu-buoc-2>"
+curl -H "Authorization: Bearer $PHACHE_TOKEN" \
+  "https://erp.wecha.vn/api/public/customers/lookup?phone=0901234567"
+# → expect: {hits, data: [{id, fullName, phone, email, classification}]}
+# → KHÔNG có notes, totalSpent, totalDebt (PII đã ẩn theo least privilege)
+
+# 4. Test rotate (phache tự gọi sau 25 ngày, hoặc test ngay)
+curl -X POST https://erp.wecha.vn/api/auth/service-token/rotate \
+  -H 'Content-Type: application/json' \
+  -d "{\"currentToken\":\"$PHACHE_TOKEN\"}"
+# → trả token mới TTL 30d, label cũ giữ nguyên
+
+# 5. Test rate limit: gọi 70 lần liên tiếp /public/customers/lookup
+for i in {1..70}; do
+  curl -s -o /dev/null -w "%{http_code}\n" \
+    -H "Authorization: Bearer $PHACHE_TOKEN" \
+    "https://erp.wecha.vn/api/public/customers/lookup?phone=test$i"
+done | sort | uniq -c
+# → expect: ~60 request 200, ~10 request 429 (Throttled — Letri chốt 60/phút)
+
+# 6. Test bảo mật: gửi token user thường (KHÔNG service) → 401
+USER_TOKEN=$ADMIN_TOKEN
+curl -H "Authorization: Bearer $USER_TOKEN" \
+  "https://erp.wecha.vn/api/public/customers/lookup?phone=0901234567"
+# → expect: 401 'Endpoint này chỉ cho service account (kind="service")'
+```
+
+→ Chạy script tự động: `./scripts/test-phache-endpoints.sh` (em sẽ tạo)
+
+---
 
 ## 🔧 Phần thêm: Endpoint `/auth/service-token` mint token (admin-only)
 
