@@ -24,27 +24,63 @@ function _getApiUrl_() {
 }
 
 /**
- * Lấy license key từ DocumentProperties (gắn với Sheet ID hiện tại)
+ * Lấy license key — ưu tiên DocumentProperties (Sheet bound),
+ * fallback UserProperties (web app /exec mode).
  * @returns {string|null}
  */
 function getLicenseKey() {
-  return PropertiesService.getDocumentProperties().getProperty('LICENSE_KEY');
+  try {
+    var docKey = PropertiesService.getDocumentProperties().getProperty('LICENSE_KEY');
+    if (docKey) return docKey;
+  } catch (e) {}
+  // Web app context: không có DocumentProperties → fallback UserProperties
+  return PropertiesService.getUserProperties().getProperty('LICENSE_KEY');
 }
 
 /**
- * Lưu license key vào DocumentProperties
+ * Lưu license key — ghi cả DocumentProperties (Sheet) + UserProperties (web app).
  * @param {string} key
  */
 function setLicenseKey(key) {
-  PropertiesService.getDocumentProperties().setProperty('LICENSE_KEY', key.trim());
+  var k = (key || '').trim();
+  try {
+    PropertiesService.getDocumentProperties().setProperty('LICENSE_KEY', k);
+  } catch (e) {}
+  PropertiesService.getUserProperties().setProperty('LICENSE_KEY', k);
 }
 
 /**
- * Lấy Sheet ID hiện tại (dùng để verify license bind)
+ * Lấy Sheet ID hiện tại — fallback UserProperties cho web app mode.
  * @returns {string}
  */
 function getSheetId() {
-  return SpreadsheetApp.getActiveSpreadsheet().getId();
+  try {
+    return SpreadsheetApp.getActiveSpreadsheet().getId();
+  } catch (e) {
+    // Web app /exec mode: không bind sheet → đọc từ UserProperties
+    return PropertiesService.getUserProperties().getProperty('SHEET_ID') || '';
+  }
+}
+
+/**
+ * Set Sheet ID — gọi từ web app khi user chọn sheet để sync.
+ * @param {string} sheetId
+ */
+function setSheetId(sheetId) {
+  PropertiesService.getUserProperties().setProperty('SHEET_ID', (sheetId || '').trim());
+}
+
+/**
+ * Detect đang chạy ở Sheet mode hay Web App mode.
+ * @returns {boolean} true nếu có Sheet active
+ */
+function hasActiveSheet() {
+  try {
+    SpreadsheetApp.getActiveSpreadsheet().getId();
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 /**
