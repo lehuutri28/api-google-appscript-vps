@@ -18,24 +18,45 @@ export class CreateMenuItemDto {
   @IsOptional()
   categoryId?: string;
 
+  // Hỗ trợ cả ten (vi) và name (en) — Apps Script Wizard cũ gửi name
   @ApiProperty({ description: 'Tên món', example: 'Trà Sữa Matcha' })
   @IsString()
-  ten!: string;
+  @IsOptional()
+  ten?: string;
+
+  @IsString()
+  @IsOptional()
+  name?: string;
 
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   mota?: string;
 
+  @IsString()
+  @IsOptional()
+  description?: string;
+
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   imageUrl?: string;
 
+  @IsString()
+  @IsOptional()
+  unit?: string;
+
+  // Hỗ trợ cả giaBan (vi) và price (en)
   @ApiProperty({ description: 'Giá bán (đồng)', minimum: 0 })
   @IsInt()
   @Min(0)
-  giaBan!: number;
+  @IsOptional()
+  giaBan?: number;
+
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  price?: number;
 
   @ApiPropertyOptional({ default: 0 })
   @IsInt()

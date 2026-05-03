@@ -1,6 +1,7 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -102,13 +103,22 @@ export class MenuService {
   }
 
   async createMenuItem(dto: CreateMenuItemDto): Promise<ApiposPosMenuItems> {
+    // Hỗ trợ alias en/vi: ten/name, giaBan/price, mota/description
+    const ten = dto.ten ?? dto.name;
+    const giaBan = dto.giaBan ?? dto.price;
+    const mota = dto.mota ?? dto.description;
+    if (!ten) throw new BadRequestException('Tên món bắt buộc (field: ten hoặc name)');
+    if (giaBan === undefined || giaBan === null) {
+      throw new BadRequestException('Giá bán bắt buộc (field: giaBan hoặc price)');
+    }
+
     const item = this.menuItemRepo.create({
       categoryId: dto.categoryId ?? null,
-      ten: dto.ten,
-      mo_ta: dto.mota ?? null,
+      ten,
+      mo_ta: mota ?? null,
       image_url: dto.imageUrl ?? null,
-      giaBan: dto.giaBan,
-      giaVon: 0,  // CostService của Opus tính sau
+      giaBan,
+      giaVon: 0,
       sortOrder: dto.sortOrder ?? 0,
       isActive: dto.isActive ?? true,
       isAvailable: dto.isAvailable ?? true,
@@ -120,12 +130,17 @@ export class MenuService {
     const item = await this.menuItemRepo.findOneBy({ id });
     if (!item) throw new NotFoundException('Món không tồn tại');
 
+    // Hỗ trợ alias en/vi (PATCH có thể partial — chỉ override field nào có giá trị)
+    const ten = dto.ten ?? dto.name ?? item.ten;
+    const giaBan = dto.giaBan ?? dto.price ?? item.giaBan;
+    const mota = dto.mota ?? dto.description ?? item.mo_ta;
+
     Object.assign(item, {
       categoryId: dto.categoryId ?? item.categoryId,
-      ten: dto.ten,
-      mo_ta: dto.mota ?? item.mo_ta,
+      ten,
+      mo_ta: mota,
       image_url: dto.imageUrl ?? item.image_url,
-      giaBan: dto.giaBan,
+      giaBan,
       sortOrder: dto.sortOrder ?? item.sortOrder,
       isActive: dto.isActive ?? item.isActive,
       isAvailable: dto.isAvailable ?? item.isAvailable,
