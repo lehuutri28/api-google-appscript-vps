@@ -162,6 +162,101 @@ function thuChi_getWalletSummary(params) {
   }
 }
 
+// === THU CHI NHANH (qua license key — không cần admin JWT) ===
+
+/**
+ * Tạo phiếu thu/chi nhanh từ Apps Script Wizard
+ * Gọi /v1/customers/me/finance/thuchi (LicenseKeyGuard)
+ * @param {Object} phieu - { loai, category_id, wallet_id, so_tien, ngay?, mo_ta?, branch_id? }
+ * @returns {Object} { id, success } hoặc { error }
+ */
+function thuChi_createNhanh(phieu) {
+  try {
+    if (!phieu.so_tien || phieu.so_tien <= 0) {
+      return { error: 'So tien phai lon hon 0.' };
+    }
+    if (!phieu.category_id) {
+      return { error: 'Vui long chon danh muc thu/chi.' };
+    }
+    if (!phieu.wallet_id) {
+      return { error: 'Vui long chon hinh thuc thanh toan (vi).' };
+    }
+    var result = apiPost('/v1/customers/me/finance/thuchi', phieu);
+    // Sync vào sheet ThuChi
+    if (result && result.id) {
+      try {
+        sheetSync_appendRow('ThuChi', {
+          id:          result.id,
+          loai:        phieu.loai,
+          category_id: phieu.category_id,
+          wallet_id:   phieu.wallet_id,
+          so_tien:     phieu.so_tien,
+          ngay:        phieu.ngay || new Date().toISOString().slice(0, 10),
+          mo_ta:       phieu.mo_ta || '',
+          created_at:  new Date().toISOString()
+        });
+      } catch (syncErr) {
+        Logger.log('SheetSync ThuChi error: ' + syncErr.message);
+      }
+    }
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lấy danh sách phiếu thu/chi (qua license key)
+ * @param {Object} filter - { loai?, from?, to?, wallet_id?, page?, limit? }
+ * @returns {Object} { items, total, tong_thu, tong_chi }
+ */
+function thuChi_listNhanh(filter) {
+  try {
+    filter = filter || {};
+    return apiGet('/v1/customers/me/finance/thuchi', filter);
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Danh mục thu/chi (qua license key)
+ * @returns {Object} { thu: [], chi: [] }
+ */
+function thuChi_getCategoriesNhanh() {
+  try {
+    return apiGet('/v1/customers/me/finance/categories', {});
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Tóm tắt sổ quỹ hôm nay (qua license key)
+ * @returns {Object} { today, tong_thu, tong_chi, con_lai }
+ */
+function thuChi_getSoQuy() {
+  try {
+    return apiGet('/v1/customers/me/finance/so-quy', {});
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Xoá phiếu thu/chi thủ công (qua license key)
+ * @param {string} id - UUID phiếu
+ * @returns {Object} { success: true }
+ */
+function thuChi_delete(id) {
+  try {
+    if (!id) return { error: 'Thieu ID phieu.' };
+    return callApi('DELETE', '/v1/customers/me/finance/thuchi/' + id, null);
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 // === BÁO CÁO ===
 
 /**

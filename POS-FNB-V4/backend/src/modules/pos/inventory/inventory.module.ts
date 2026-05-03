@@ -9,6 +9,8 @@ import { ApiposInvXuatKho } from '../entities/apipos-inv-xuat-kho.entity';
 import { ApiposInvLogKho } from '../entities/apipos-inv-log-kho.entity';
 import { ApiposFinanceThuChi } from '../../finance/entities/apipos-finance-thuchi.entity';
 import { ApiposCostRecipeBtp } from '../entities/apipos-cost-recipe-btp.entity';
+import { ApiposLicKeys } from '../../license/entities/apipos-lic-keys.entity';
+import { LicenseKeyGuard } from '../../../common/guards/license-key.guard';
 
 @Module({
   imports: [
@@ -20,10 +22,12 @@ import { ApiposCostRecipeBtp } from '../entities/apipos-cost-recipe-btp.entity';
       ApiposInvLogKho,
       ApiposFinanceThuChi,
       ApiposCostRecipeBtp,
+      // Cần để LicenseKeyGuard inject repository
+      ApiposLicKeys,
     ]),
   ],
   controllers: [InventoryController],
-  providers: [InventoryService],
+  providers: [InventoryService, LicenseKeyGuard],
   exports: [InventoryService],
 })
 export class InventoryModule {}

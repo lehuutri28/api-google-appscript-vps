@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Quản lý Khuyến mãi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================
+   WECHA CRYSTAL GLASS — Design tokens chính thức
+   Copy từ 02-pos-banhang.html — KHÔNG thay đổi tone
+   ===================================================== */
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C; --brand-gold: #D4A373;
+  --danger: #E57373; --danger-bg: rgba(229,115,115,0.18);
+  --warning: #FFB74D; --info: #64B5F6;
+
+  /* Glass effect */
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  /* Text */
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* === BACKGROUND — ảnh trà phache.com.vn === */
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.40);
+}
+
+.app {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  height: 100vh; overflow: hidden;
+}
+
+/* =====================================================
+   HEADER — logo + 5 tab + chi nhánh + avatar
+   ===================================================== */
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  height: var(--header-height);
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px;
+  white-space: nowrap;
+}
+.brand-mini .leaf { font-size: 22px; }
+.header-tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+.header-tabs::-webkit-scrollbar { display: none; }
+.header-tab {
+  padding: 8px 14px;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  font-family: var(--font-main);
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+/* Tab Khuyến mãi active — màu gold để phân biệt khuyến mãi */
+.header-tab.active {
+  background: linear-gradient(135deg, rgba(212,163,115,0.30), rgba(212,163,115,0.15));
+  border-color: rgba(212,163,115,0.50);
+  color: var(--accent-light);
+}
+.header-info { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.header-branch {
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  border: 2px solid rgba(255,255,255,0.30);
+  cursor: pointer;
+}
+
+/* =====================================================
+   MAIN CONTENT — cuộn được
+   ===================================================== */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 20px 80px;
+}
+.main-content::-webkit-scrollbar { width: 5px; }
+.main-content::-webkit-scrollbar-track { background: transparent; }
+.main-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); border-radius: 3px; }
+
+/* =====================================================
+   TOP SECTION — tiêu đề + 4 KPI + nút tạo mới
+   ===================================================== */
+.top-section {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.page-title-block {}
+.page-title {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 800;
+  margin-bottom: 4px;
+}
+.page-subtitle { color: var(--text-muted); font-size: 12px; }
+
+/* 4 KPI nhỏ */
+.kpi-row {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  min-width: 140px;
+  flex: 1;
+  transition: var(--transition);
+}
+.kpi-card:hover { background: var(--glass-bg-strong); transform: translateY(-1px); }
+.kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+.kpi-value { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: white; }
+.kpi-value.green { color: var(--primary-light); }
+.kpi-value.gold { color: var(--accent-light); }
+.kpi-value.red { color: #ffb3b3; }
+.kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+
+/* KPI MỚI - highlight & ROI & warning */
+.kpi-card.kpi-highlight {
+  background: linear-gradient(135deg, rgba(212,163,115,0.18), rgba(255,193,7,0.10));
+  border: 1px solid rgba(255,193,7,0.40);
+}
+.kpi-card.kpi-roi {
+  background: linear-gradient(135deg, rgba(76,175,80,0.18), rgba(76,175,80,0.04));
+  border: 1px solid rgba(76,175,80,0.40);
+}
+.kpi-card.kpi-warning {
+  background: linear-gradient(135deg, rgba(229,115,115,0.15), rgba(229,115,115,0.04));
+  border: 1px solid rgba(229,115,115,0.40);
+}
+.kpi-card.kpi-badge-good {
+  background: linear-gradient(135deg, rgba(76,175,80,0.20), rgba(76,175,80,0.05));
+  border: 1px solid rgba(76,175,80,0.45);
+}
+
+/* INSIGHT BAR */
+.insight-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(96,165,250,0.10), rgba(167,139,250,0.06));
+  border: 1px solid rgba(96,165,250,0.30);
+  border-radius: 14px;
+}
+.insight-icon { font-size: 28px; }
+.insight-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #BBDEFB;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 2px;
+}
+.insight-text {
+  font-size: 12.5px;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+.insight-text a { color: var(--accent-light); font-weight: 700; }
+.insight-action {
+  padding: 10px 16px;
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  color: #5a3914;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.insight-action:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(255,193,7,0.40); }
+
+/* KM ANALYTICS - Top 5 + Heatmap */
+.km-analytics {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1100px) { .km-analytics { grid-template-columns: 1fr; } }
+
+.analytics-card {
+  padding: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: 14px;
+}
+
+/* Top KM rank list */
+.km-rank-list { display: flex; flex-direction: column; gap: 8px; }
+.km-rank {
+  display: grid;
+  grid-template-columns: 32px 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+.km-rank:hover { background: rgba(255,255,255,0.08); }
+.rank-pos {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,0.08);
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.rank-pos.rank-1 { background: linear-gradient(135deg, #FFD700, #DAA520); color: #5a3914; }
+.rank-pos.rank-2 { background: linear-gradient(135deg, #C0C0C0, #A8A8A8); color: #333; }
+.rank-pos.rank-3 { background: linear-gradient(135deg, #CD7F32, #A0522D); color: white; }
+.rank-icon { font-size: 22px; text-align: center; }
+.rank-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 2px;
+}
+.rank-meta { font-size: 10.5px; color: var(--text-muted); }
+.rank-roi {
+  text-align: center;
+  padding: 4px 8px;
+  background: rgba(76,175,80,0.18);
+  border: 1px solid rgba(76,175,80,0.35);
+  border-radius: 8px;
+  min-width: 56px;
+}
+.roi-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #A5D6A7;
+}
+.roi-label {
+  font-size: 9px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* Heatmap khung giờ */
+.heatmap { display: flex; flex-direction: column; gap: 6px; }
+.hm-row {
+  display: grid;
+  grid-template-columns: 70px 1fr 40px;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+}
+.hm-time {
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: right;
+}
+.hm-bar {
+  background: rgba(255,255,255,0.06);
+  border-radius: 999px;
+  overflow: hidden;
+  height: 18px;
+  position: relative;
+}
+.hm-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+.hm-pct { font-weight: 700; color: white; text-align: right; font-family: var(--font-display); }
+.hm-row.hm-peak .hm-time { color: var(--accent-light); }
+.hm-row.hm-peak .hm-pct { color: var(--accent-light); }
+
+/* Đánh giá hấp dẫn — engagement */
+.engagement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 900px) { .engagement-grid { grid-template-columns: 1fr; } }
+.eng-card {
+  padding: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.eng-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+}
+.eng-card.eng-good::before  { background: linear-gradient(90deg, transparent, var(--primary-light), transparent); }
+.eng-card.eng-mid::before   { background: linear-gradient(90deg, transparent, var(--accent-light), transparent); }
+.eng-card.eng-low::before   { background: linear-gradient(90deg, transparent, #FF8A8A, transparent); }
+
+.eng-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.eng-emoji { font-size: 26px; }
+.eng-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.eng-main {
+  display: flex; align-items: baseline; gap: 8px;
+  margin-bottom: 6px;
+}
+.eng-percent {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.eng-card.eng-good .eng-percent { color: var(--primary-light); }
+.eng-card.eng-mid .eng-percent  { color: var(--accent-light); }
+.eng-card.eng-low .eng-percent  { color: #FFB4B4; }
+
+.eng-fraction {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.eng-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.eng-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+.eng-card.eng-good .eng-fill { background: linear-gradient(90deg, var(--primary), var(--primary-light)); }
+.eng-card.eng-mid .eng-fill  { background: linear-gradient(90deg, var(--accent), var(--accent-light)); }
+.eng-card.eng-low .eng-fill  { background: linear-gradient(90deg, #E57373, #FFB4B4); }
+
+.eng-bench {
+  display: flex; justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.eng-verdict {
+  display: inline-block;
+  padding: 3px 10px;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.eng-card.eng-good .eng-verdict { background: rgba(76,175,80,0.20); color: #A5D6A7; border: 1px solid rgba(76,175,80,0.40); }
+.eng-card.eng-mid .eng-verdict  { background: rgba(255,193,7,0.18); color: #FFE082; border: 1px solid rgba(255,193,7,0.35); }
+.eng-card.eng-low .eng-verdict  { background: rgba(229,115,115,0.18); color: #FFB4B4; border: 1px solid rgba(229,115,115,0.35); }
+
+/* Filter báo cáo KM */
+.km-report-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 14px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1000px) { .km-report-filter { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px)  { .km-report-filter { grid-template-columns: 1fr; } }
+.kr-field { display: flex; flex-direction: column; gap: 4px; }
+.kr-field label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.kr-field select, .kr-field input {
+  padding: 9px 12px;
+  font-family: var(--font-main);
+  font-size: 12.5px;
+  color: white;
+  background: rgba(0,0,0,0.30);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 8px;
+  outline: none;
+}
+.kr-field select:focus, .kr-field input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(76,175,80,0.20); }
+.kr-run {
+  padding: 11px 18px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.kr-run:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(58,143,0,0.40); }
+
+/* Bảng lợi nhuận thuần từ KM */
+.profit-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.profit-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background: rgba(0,0,0,0.30);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.profit-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+.profit-table tr:last-child td { border-bottom: none; }
+.profit-table tr:hover td { background: rgba(255,255,255,0.04); }
+.profit-table tr.profit-loss td { background: rgba(229,115,115,0.06); }
+.profit-table tr.profit-loss td:first-child { border-left: 3px solid #E57373; }
+.profit-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.profit-num.pos { color: #A5D6A7; }
+.profit-num.neg { color: #FFB4B4; }
+.profit-num.gold { color: var(--accent-light); }
+.profit-name { font-weight: 700; color: white; }
+
+/* AI SUGGEST — 6 KM gợi ý */
+.ai-suggest {
+  padding: 18px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(96,165,250,0.06));
+  border: 1px solid rgba(167,139,250,0.30);
+  border-radius: 16px;
+}
+.ai-head {
+  display: flex; gap: 14px;
+  margin-bottom: 16px;
+  align-items: flex-start;
+}
+.ai-icon {
+  font-size: 36px;
+  flex-shrink: 0;
+}
+.ai-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.ai-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.ai-suggest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1100px) { .ai-suggest-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px)  { .ai-suggest-grid { grid-template-columns: 1fr; } }
+
+.suggest-card {
+  position: relative;
+  padding: 14px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 12px;
+  display: flex; flex-direction: column;
+  transition: all 0.2s ease;
+}
+.suggest-card:hover { background: rgba(255,255,255,0.10); transform: translateY(-2px); }
+.suggest-card.priority-high {
+  background: linear-gradient(180deg, rgba(76,175,80,0.10), rgba(76,175,80,0.04));
+  border-color: rgba(76,175,80,0.40);
+}
+.suggest-card.priority-mid {
+  background: linear-gradient(180deg, rgba(255,193,7,0.10), rgba(255,193,7,0.04));
+  border-color: rgba(255,193,7,0.35);
+}
+.suggest-card.priority-low {
+  background: linear-gradient(180deg, rgba(96,165,250,0.08), rgba(96,165,250,0.03));
+  border-color: rgba(96,165,250,0.30);
+}
+
+.suggest-pri {
+  position: absolute;
+  top: -8px; right: 10px;
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.suggest-card.priority-high .suggest-pri { background: var(--primary); color: white; }
+.suggest-card.priority-mid .suggest-pri  { background: var(--accent-light); color: #5a3914; }
+.suggest-card.priority-low .suggest-pri  { background: rgba(96,165,250,0.30); color: #BBDEFB; }
+
+.suggest-emoji {
+  font-size: 32px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.suggest-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: white;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.suggest-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 10px;
+  flex: 1;
+}
+
+.suggest-bench {
+  display: flex; flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.25);
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.sb-row {
+  display: flex; justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.sb-row strong { color: white; font-weight: 700; }
+
+.suggest-btn {
+  padding: 9px 14px;
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.suggest-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(58,143,0,0.40); }
+.suggest-card.priority-mid .suggest-btn { background: linear-gradient(135deg, var(--accent-light), var(--accent)); color: #5a3914; }
+.suggest-card.priority-low .suggest-btn { background: rgba(96,165,250,0.25); border: 1px solid rgba(96,165,250,0.50); }
+
+.ai-warning {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(255,193,7,0.08);
+  border: 1px solid rgba(255,193,7,0.25);
+  border-radius: 10px;
+  font-size: 12px;
+  color: #FFE082;
+  line-height: 1.5;
+}
+.aiw-icon { font-size: 22px; }
+
+/* Nút tạo KM mới */
+.btn-create-km {
+  padding: 12px 24px;
+  font-size: 14px; font-weight: 700;
+  font-family: var(--font-main);
+  background: linear-gradient(135deg, var(--accent), #c8973a);
+  border: none; border-radius: var(--radius-lg);
+  color: #2a1800;
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 6px 20px rgba(212,163,115,0.35);
+  white-space: nowrap;
+}
+.btn-create-km:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(212,163,115,0.45); filter: brightness(1.08); }
+.btn-create-km:active { transform: translateY(0); }
+
+/* =====================================================
+   FILTER ROW — pills trạng thái + ngành + search
+   ===================================================== */
+.filter-section {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-label { font-size: 11px; color: var(--text-muted); font-weight: 600; min-width: 70px; }
+
+.pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.pill:hover { background: rgba(255,255,255,0.12); color: var(--text-primary); }
+.pill.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: var(--primary-light);
+  color: white;
+  box-shadow: 0 3px 10px rgba(58,143,0,0.30);
+}
+/* Pills ngành — màu khác để phân biệt */
+.pill.industry { }
+.pill.industry.active {
+  background: linear-gradient(135deg, var(--accent), #b8893a);
+  border-color: var(--accent-light);
+  color: #1a0d00;
+}
+
+.search-input-filter {
+  flex: 1; min-width: 180px;
+  padding: 8px 14px;
+  font-family: var(--font-main); font-size: 13px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  color: white; outline: none;
+  transition: var(--transition);
+}
+.search-input-filter:focus { background: rgba(255,255,255,0.12); border-color: var(--accent); }
+.search-input-filter::placeholder { color: var(--text-muted); }
+
+/* =====================================================
+   KM GRID — 2-3 cột responsive
+   ===================================================== */
+.km-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 768px) {
+  .km-grid { grid-template-columns: 1fr; }
+  .top-section { flex-direction: column; }
+  .kpi-row { gap: 8px; }
+}
+
+/* === KM Card === */
+.km-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.km-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); background: var(--glass-bg-strong); }
+.km-card:active { transform: translateY(-1px); }
+.km-card.highlighted {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(212,163,115,0.40), var(--shadow-hover);
+}
+
+/* Accent bar trái theo loại KM */
+.km-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: 20px 0 0 20px;
+  background: var(--km-accent, var(--primary));
+}
+
+/* Header card */
+.km-card-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 10px; gap: 8px;
+}
+.km-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px; font-weight: 700;
+  background: var(--km-badge-bg, rgba(76,175,80,0.20));
+  border: 1px solid var(--km-badge-border, rgba(76,175,80,0.40));
+  color: var(--km-badge-color, #a5d6a7);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.km-status {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+}
+.status-dot.running { background: #69f0ae; box-shadow: 0 0 6px rgba(105,240,174,0.60); animation: pulse-green 2s infinite; }
+.status-dot.paused { background: #FFB74D; }
+.status-dot.expired { background: rgba(255,255,255,0.30); }
+@keyframes pulse-green { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+
+.km-icon-big { font-size: 28px; line-height: 1; }
+
+.km-name {
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.km-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 4 chip thông tin */
+.km-chips {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.km-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-sm);
+  font-size: 10px; font-weight: 500;
+  color: var(--text-secondary);
+}
+.km-chip.warning { background: rgba(255,183,77,0.15); border-color: rgba(255,183,77,0.30); color: #FFB74D; }
+
+/* Progress bar sử dụng */
+.km-progress-wrap { margin-bottom: 14px; }
+.km-progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: var(--text-muted); margin-bottom: 4px;
+}
+.km-progress-bar {
+  height: 4px;
+  background: rgba(255,255,255,0.10);
+  border-radius: 2px; overflow: hidden;
+}
+.km-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+  transition: width 0.6s ease;
+}
+
+/* Nút action */
+.km-actions {
+  display: flex; gap: 6px;
+}
+.km-btn {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 11px; font-weight: 600;
+  font-family: var(--font-main);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.km-btn:hover { background: rgba(255,255,255,0.15); color: var(--text-primary); }
+.km-btn.view:hover { border-color: var(--info); color: var(--info); }
+.km-btn.edit:hover { border-color: var(--accent); color: var(--accent); }
+.km-btn.pause:hover { border-color: var(--warning); color: var(--warning); }
+.km-btn.resume:hover { border-color: var(--primary-light); color: var(--primary-light); }
+
+/* =====================================================
+   NOTE CUỐI TRANG
+   ===================================================== */
+.page-note {
+  background: rgba(212,163,115,0.10);
+  border: 1px solid rgba(212,163,115,0.25);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: rgba(255,220,150,0.85);
+  line-height: 1.6;
+}
+
+/* =====================================================
+   MODAL — Tạo KM mới
+   ===================================================== */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal-box {
+  background: rgba(30,40,20,0.92);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-xl);
+  width: 100%; max-width: 640px;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.50);
+  transform: translateY(20px);
+  transition: transform 0.25s ease;
+}
+.modal-overlay.open .modal-box { transform: translateY(0); }
+.modal-box::-webkit-scrollbar { width: 5px; }
+.modal-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.modal-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer; display: grid; place-items: center;
+  transition: var(--transition);
+}
+.modal-close:hover { background: rgba(229,115,115,0.20); color: var(--danger); }
+
+.modal-body { padding: 20px 24px; }
+
+/* Form elements */
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+.form-label .req { color: #ff8a80; margin-left: 2px; }
+.form-input, .form-textarea, .form-select {
+  width: 100%;
+  padding: 10px 14px;
+  font-family: var(--font-main); font-size: 13px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  color: white; outline: none;
+  transition: var(--transition);
+}
+.form-input:focus, .form-textarea:focus, .form-select:focus {
+  background: rgba(255,255,255,0.12);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(212,163,115,0.15);
+}
+.form-input::placeholder, .form-textarea::placeholder { color: var(--text-muted); }
+.form-textarea { resize: vertical; min-height: 70px; }
+.form-select option { background: #2a3520; color: white; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+
+/* Radio loại KM */
+.km-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+@media (max-width: 480px) { .km-type-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.km-type-radio { display: none; }
+.km-type-label {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 12px 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+  gap: 4px;
+}
+.km-type-label:hover { background: rgba(255,255,255,0.12); }
+.km-type-radio:checked + .km-type-label {
+  background: rgba(212,163,115,0.20);
+  border-color: var(--accent);
+  color: var(--accent-light);
+  box-shadow: 0 0 0 2px rgba(212,163,115,0.20);
+}
+.km-type-emoji { font-size: 22px; }
+.km-type-name { font-size: 10px; font-weight: 600; line-height: 1.3; }
+
+/* Conditional form sections */
+.cond-section { display: none; }
+.cond-section.visible { display: block; }
+
+/* Checkbox groups */
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 12px;
+  transition: var(--transition);
+}
+.check-item:hover { background: rgba(255,255,255,0.12); }
+.check-item input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
+.check-item.checked { background: rgba(76,175,80,0.12); border-color: rgba(76,175,80,0.30); }
+
+/* Modal footer */
+.modal-footer {
+  display: flex; gap: 10px; justify-content: flex-end;
+  padding: 16px 24px 20px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+}
+.btn-cancel {
+  padding: 10px 22px;
+  font-family: var(--font-main); font-size: 13px; font-weight: 600;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.btn-cancel:hover { background: rgba(255,255,255,0.14); color: var(--text-primary); }
+.btn-save {
+  padding: 10px 28px;
+  font-family: var(--font-main); font-size: 13px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), #b8893a);
+  border: none; border-radius: var(--radius-md);
+  color: #1a0d00;
+  cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 14px rgba(212,163,115,0.30);
+}
+.btn-save:hover { filter: brightness(1.10); transform: translateY(-1px); }
+
+/* Kho tặng progress */
+.stock-bar-wrap { margin-top: 8px; }
+.stock-bar-label { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+.stock-bar { height: 4px; background: rgba(255,255,255,0.10); border-radius: 2px; overflow: hidden; }
+.stock-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--warning), var(--accent-light)); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- =====================================================
+       HEADER — 5 tab, tab Khuyến mãi active
+       ===================================================== -->
+  <header class="header">
+    <div class="brand-mini">
+      <span class="leaf">🍵</span>
+      <span>Wecha POS</span>
+    </div>
+
+    <nav class="header-tabs">
+      <button class="header-tab" onclick="window.location='02-pos-banhang.html'">🛒 Bán hàng</button>
+      <button class="header-tab">📦 Kho hàng</button>
+      <button class="header-tab">📊 Báo cáo</button>
+      <button class="header-tab active">🎟️ Khuyến mãi</button>
+      <button class="header-tab">⚙️ Cài đặt</button>
+    </nav>
+
+    <div class="header-info">
+      <div class="header-branch">
+        <span>🏪</span>
+        <span>CN Hồ Chí Minh</span>
+        <span>▾</span>
+      </div>
+      <div class="user-avatar" title="Quản lý">QT</div>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MAIN CONTENT
+       ===================================================== -->
+  <main class="main-content">
+
+    <!-- TOP SECTION -->
+    <div class="top-section">
+      <div class="page-title-block">
+        <div class="page-title">🎟️ Quản lý Khuyến mãi</div>
+        <div class="page-subtitle">Đa ngành: F&amp;B · Thời trang · Mỹ phẩm · Đào tạo</div>
+      </div>
+      <button class="btn-create-km" id="btnOpenModal">＋ Tạo khuyến mãi mới</button>
+    </div>
+
+    <!-- 8 KPI — đầy đủ phân tích hiệu quả KM -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">🟢 Đang chạy</div>
+        <div class="kpi-value green">12</div>
+        <div class="kpi-sub">chương trình KM</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📊 Lượt áp dụng tháng</div>
+        <div class="kpi-value">47</div>
+        <div class="kpi-sub">đơn có KM / 142 tổng</div>
+      </div>
+
+      <!-- KPI MỚI ⭐: Tổng trị giá KM áp dụng = chiết khấu + trị giá quà -->
+      <div class="kpi-card kpi-highlight">
+        <div class="kpi-label">💸 Tổng trị giá KM đã áp</div>
+        <div class="kpi-value gold">2.450.000đ</div>
+        <div class="kpi-sub">
+          ↘ Chiết khấu giảm: 1.640.000đ<br>
+          🎁 Trị giá quà tặng: 810.000đ
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">💰 DT từ đơn có KM</div>
+        <div class="kpi-value gold">15.200.000đ</div>
+        <div class="kpi-sub">tháng 4/2026 (47/47 đơn)</div>
+      </div>
+
+      <!-- KPI MỚI ⭐: ROI -->
+      <div class="kpi-card kpi-roi">
+        <div class="kpi-label">📈 ROI khuyến mãi</div>
+        <div class="kpi-value green">6,2×</div>
+        <div class="kpi-sub">1đ KM → 6,2đ doanh thu<br><strong style="color:#A5D6A7">Hiệu quả tốt</strong></div>
+      </div>
+
+      <!-- KPI MỚI ⭐: Tỷ lệ đơn áp KM -->
+      <div class="kpi-card">
+        <div class="kpi-label">🎯 Tỷ lệ đơn áp KM</div>
+        <div class="kpi-value">33%</div>
+        <div class="kpi-sub">47/142 đơn — TB ngành 25-40%</div>
+      </div>
+
+      <!-- KPI MỚI ⭐: Quà sắp hết kho -->
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-label">⚠️ Quà sắp hết kho</div>
+        <div class="kpi-value red">2</div>
+        <div class="kpi-sub">Áo Wecha 12/50 · Son 8/30</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">🔴 KM hết hạn</div>
+        <div class="kpi-value red">3</div>
+        <div class="kpi-sub">cần gia hạn hoặc xoá</div>
+      </div>
+    </div>
+
+    <!-- ⭐ INSIGHT BAR — gợi ý KM hay (mới) -->
+    <div class="insight-bar">
+      <div class="insight-icon">💡</div>
+      <div class="insight-body">
+        <div class="insight-title">Gợi ý từ AI Wecha</div>
+        <div class="insight-text">
+          KM <strong>"Combo Đôi Lứa"</strong> mang lại ROI cao nhất (8,4×) — đề xuất nhân rộng. KM <strong>"Mua 5 ly tặng áo"</strong> đang hot, áo Wecha còn 12 chiếc — <a href="#" onclick="alert('Mở dialog nhập kho áo Wecha (mua thêm 50 chiếc).');return false;">đặt thêm ngay</a>.
+          Khung giờ vàng áp KM nhiều nhất: <strong>14h–17h</strong> (38% lượt) — cân nhắc mở Happy Hour theo khung giờ này.
+        </div>
+      </div>
+      <button class="insight-action" onclick="alert('Bật Happy Hour KM tự động: giảm thêm 5% giờ 14-17h. App tự apply theo khung giờ.')">
+        ⚡ Bật Happy Hour
+      </button>
+    </div>
+
+    <!-- ⭐ ĐÁNH GIÁ KM CÓ HẤP DẪN KHÔNG (3 tỷ lệ chính) -->
+    <div class="engagement-grid">
+
+      <!-- 1. Tỷ lệ DT từ đơn KM / Tổng DT -->
+      <div class="eng-card eng-good">
+        <div class="eng-head">
+          <div class="eng-emoji">💰</div>
+          <div>
+            <div class="eng-title">DT từ đơn có KM / Tổng DT</div>
+          </div>
+        </div>
+        <div class="eng-main">
+          <span class="eng-percent">38%</span>
+          <span class="eng-fraction">5,32 tr / 14 tr</span>
+        </div>
+        <div class="eng-bar"><div class="eng-fill" style="width:38%"></div></div>
+        <div class="eng-bench">
+          <span>Benchmark F&B: 25-40%</span>
+          <span>Kỳ trước: 32%</span>
+        </div>
+        <div class="eng-verdict">✅ Tốt — Trên TB ngành</div>
+      </div>
+
+      <!-- 2. Tỷ lệ KH nhận KM / Tổng KH -->
+      <div class="eng-card eng-mid">
+        <div class="eng-head">
+          <div class="eng-emoji">👥</div>
+          <div>
+            <div class="eng-title">KH nhận KM / Tổng KH</div>
+          </div>
+        </div>
+        <div class="eng-main">
+          <span class="eng-percent">32%</span>
+          <span class="eng-fraction">28 / 87 khách</span>
+        </div>
+        <div class="eng-bar"><div class="eng-fill" style="width:32%"></div></div>
+        <div class="eng-bench">
+          <span>Benchmark: 30-50%</span>
+          <span>Kỳ trước: 28%</span>
+        </div>
+        <div class="eng-verdict">⚠️ Trung bình — Cần đẩy mạnh</div>
+      </div>
+
+      <!-- 3. Tỷ lệ đơn áp KM / Tổng đơn -->
+      <div class="eng-card eng-good">
+        <div class="eng-head">
+          <div class="eng-emoji">📋</div>
+          <div>
+            <div class="eng-title">Đơn áp KM / Tổng đơn</div>
+          </div>
+        </div>
+        <div class="eng-main">
+          <span class="eng-percent">33%</span>
+          <span class="eng-fraction">47 / 142 đơn</span>
+        </div>
+        <div class="eng-bar"><div class="eng-fill" style="width:33%"></div></div>
+        <div class="eng-bench">
+          <span>Benchmark: 25-40%</span>
+          <span>Kỳ trước: 30%</span>
+        </div>
+        <div class="eng-verdict">✅ Tốt — KM hấp dẫn</div>
+      </div>
+    </div>
+
+    <!-- ⭐ FILTER & CHẠY BÁO CÁO HIỆU QUẢ KM -->
+    <div class="km-report-filter">
+      <div class="kr-field">
+        <label>📅 Kỳ phân tích</label>
+        <select>
+          <option>Tuần này (27/4 - 1/5/2026)</option>
+          <option>Tháng 4/2026</option>
+          <option>Quý 2/2026</option>
+          <option>So sánh 2 tuần (W17 vs W18)</option>
+          <option>Tuỳ chỉnh khoảng ngày</option>
+        </select>
+      </div>
+      <div class="kr-field">
+        <label>🎟️ Chương trình KM</label>
+        <select>
+          <option>Tất cả 12 KM đang chạy</option>
+          <option>🎁 Combo Đôi Lứa</option>
+          <option>🎉 Mua 2 cà phê tặng 1</option>
+          <option>📊 Giảm 10% đơn ≥100k</option>
+          <option>👕 Mua 5 ly tặng áo Wecha</option>
+          <option>💄 Đơn ≥500k tặng son</option>
+          <option>⭐ VIP đổi điểm</option>
+        </select>
+      </div>
+      <div class="kr-field">
+        <label>📍 Chi nhánh</label>
+        <select>
+          <option>Tất cả chi nhánh</option>
+          <option>📍 CN001 — HCM</option>
+          <option>📍 CN002 — Đà Nẵng</option>
+          <option>📍 NMVAT — Nhà máy</option>
+        </select>
+      </div>
+      <div class="kr-field">
+        <label>🔀 Kênh bán</label>
+        <select>
+          <option>Tất cả kênh</option>
+          <option>🛒 POS tại quán</option>
+          <option>🛵 Tự book ship</option>
+          <option>📲 Shopee Food</option>
+          <option>🟢 Grab Food</option>
+        </select>
+      </div>
+      <button class="kr-run" onclick="alert('🔄 Chạy báo cáo hiệu quả KM theo filter đã chọn.\\n\\nKết quả sẽ cập nhật:\\n- 8 KPI top\\n- Top 5 ROI\\n- Heatmap khung giờ\\n- Bảng lợi nhuận thuần\\n- Khách mới đến nhờ KM')">
+        ▶ Chạy báo cáo
+      </button>
+    </div>
+
+    <!-- ⭐ BẢNG LỢI NHUẬN THUẦN TỪNG KM (sau khi đã trừ chi phí KM) -->
+    <div class="analytics-card" style="margin-bottom:14px">
+      <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 style="font-size:14px;font-weight:700;color:white;margin:0">💎 Lợi nhuận thuần từng KM (đã trừ chi phí KM)</h3>
+        <span style="font-size:11px;color:var(--text-muted)">Kỳ Tuần này — 7 KM phát sinh</span>
+      </div>
+      <div style="overflow-x:auto">
+      <table class="profit-table">
+        <thead>
+          <tr>
+            <th>KM</th>
+            <th style="text-align:right">Lượt áp</th>
+            <th style="text-align:right">DT đơn</th>
+            <th style="text-align:right">Giá vốn món</th>
+            <th style="text-align:right">Chi phí KM</th>
+            <th style="text-align:right">Lợi nhuận thuần</th>
+            <th style="text-align:right">% Lãi</th>
+            <th style="text-align:center">Đánh giá</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="profit-name">🎁 Combo Đôi Lứa</span></td>
+            <td style="text-align:right">23</td>
+            <td style="text-align:right" class="profit-num">2.070.000đ</td>
+            <td style="text-align:right" class="profit-num">−621.000đ</td>
+            <td style="text-align:right" class="profit-num">−460.000đ</td>
+            <td style="text-align:right" class="profit-num pos">+989.000đ</td>
+            <td style="text-align:right" class="profit-num pos">47,8%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">⭐ Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td><span class="profit-name">🎉 Mua 2 CF tặng 1</span></td>
+            <td style="text-align:right">18</td>
+            <td style="text-align:right" class="profit-num">1.260.000đ</td>
+            <td style="text-align:right" class="profit-num">−380.000đ</td>
+            <td style="text-align:right" class="profit-num">−450.000đ</td>
+            <td style="text-align:right" class="profit-num pos">+430.000đ</td>
+            <td style="text-align:right" class="profit-num pos">34,1%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">✅ Tốt</span></td>
+          </tr>
+          <tr>
+            <td><span class="profit-name">📊 Giảm 10% đơn ≥100k</span></td>
+            <td style="text-align:right">15</td>
+            <td style="text-align:right" class="profit-num">1.875.000đ</td>
+            <td style="text-align:right" class="profit-num">−562.500đ</td>
+            <td style="text-align:right" class="profit-num">−187.500đ</td>
+            <td style="text-align:right" class="profit-num pos">+1.125.000đ</td>
+            <td style="text-align:right" class="profit-num pos">60%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">⭐ Xuất sắc</span></td>
+          </tr>
+          <tr class="profit-loss">
+            <td><span class="profit-name">👕 Mua 5 ly tặng áo</span></td>
+            <td style="text-align:right">8</td>
+            <td style="text-align:right" class="profit-num">1.840.000đ</td>
+            <td style="text-align:right" class="profit-num">−920.000đ</td>
+            <td style="text-align:right" class="profit-num">−800.000đ</td>
+            <td style="text-align:right" class="profit-num pos">+120.000đ</td>
+            <td style="text-align:right" class="profit-num">6,5%</td>
+            <td style="text-align:center"><span style="background:rgba(255,193,7,0.18);color:#FFE082;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">⚠️ Vốn quà cao</span></td>
+          </tr>
+          <tr>
+            <td><span class="profit-name">⭐ VIP đổi 100đ</span></td>
+            <td style="text-align:right">5</td>
+            <td style="text-align:right" class="profit-num">1.250.000đ</td>
+            <td style="text-align:right" class="profit-num">−375.000đ</td>
+            <td style="text-align:right" class="profit-num">−100.000đ</td>
+            <td style="text-align:right" class="profit-num pos">+775.000đ</td>
+            <td style="text-align:right" class="profit-num pos">62%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">⭐ Xuất sắc</span></td>
+          </tr>
+          <tr>
+            <td><span class="profit-name">💄 Đơn ≥500k tặng son</span></td>
+            <td style="text-align:right">2</td>
+            <td style="text-align:right" class="profit-num">1.150.000đ</td>
+            <td style="text-align:right" class="profit-num">−345.000đ</td>
+            <td style="text-align:right" class="profit-num">−160.000đ</td>
+            <td style="text-align:right" class="profit-num pos">+645.000đ</td>
+            <td style="text-align:right" class="profit-num pos">56%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">✅ Tốt</span></td>
+          </tr>
+          <tr class="profit-loss">
+            <td><span class="profit-name">🍦 Tặng Topping miễn phí</span></td>
+            <td style="text-align:right">3</td>
+            <td style="text-align:right" class="profit-num">180.000đ</td>
+            <td style="text-align:right" class="profit-num">−54.000đ</td>
+            <td style="text-align:right" class="profit-num">−180.000đ</td>
+            <td style="text-align:right" class="profit-num neg">−54.000đ</td>
+            <td style="text-align:right" class="profit-num neg">−30%</td>
+            <td style="text-align:center"><span style="background:rgba(229,115,115,0.20);color:#FFB4B4;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">🔴 Lỗ — Tạm dừng</span></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr style="background:rgba(212,163,115,0.10);border-top:2px solid rgba(212,163,115,0.40)">
+            <td style="font-weight:800;color:white">TỔNG (7 KM phát sinh)</td>
+            <td style="text-align:right;font-weight:800;color:white">74</td>
+            <td style="text-align:right;font-weight:800" class="profit-num gold">9.625.000đ</td>
+            <td style="text-align:right;font-weight:800" class="profit-num">−3.257.500đ</td>
+            <td style="text-align:right;font-weight:800" class="profit-num">−2.337.500đ</td>
+            <td style="text-align:right;font-weight:800" class="profit-num pos">+4.030.000đ</td>
+            <td style="text-align:right;font-weight:800" class="profit-num pos">41,9%</td>
+            <td style="text-align:center"><span style="background:rgba(76,175,80,0.20);color:#A5D6A7;padding:2px 10px;border-radius:999px;font-size:10px;font-weight:800">⭐ KM SINH LỜI</span></td>
+          </tr>
+        </tfoot>
+      </table>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;background:rgba(96,165,250,0.10);border:1px solid rgba(96,165,250,0.30);border-radius:10px;font-size:12px;color:#BBDEFB">
+        📊 <strong>Diễn giải Lợi nhuận thuần</strong> = DT đơn KM − (Giá vốn món bán) − (Trị giá KM giảm/quà tặng).
+        <strong>KM Tặng topping</strong> đang lỗ 54k (vốn quà cao hơn DT) → đề xuất <strong>tạm dừng</strong> hoặc đổi điều kiện (vd chỉ tặng cho đơn ≥150k).
+        Tổng kỳ KM mang về <strong>+4 triệu lợi nhuận</strong> sau khi trừ mọi chi phí KM — KM đang có lợi.
+      </div>
+    </div>
+
+    <!-- ⭐ AI ĐỀ XUẤT: NÊN LÀM THÊM KM GÌ ĐỂ TĂNG DT + LỢI NHUẬN -->
+    <div class="ai-suggest">
+      <div class="ai-head">
+        <div class="ai-icon">🤖</div>
+        <div>
+          <div class="ai-title">AI Wecha gợi ý — Bạn nên có thêm <strong style="color:var(--accent-light)">5 chương trình KM</strong> nữa</div>
+          <div class="ai-sub">
+            KM hiện đang sinh lời <strong style="color:#A5D6A7">+4 triệu</strong>/tuần (ROI 6,2×). Mỗi 1đ KM mang lại 6,2đ doanh thu.
+            <strong style="color:var(--accent-light)">Tăng số lượng + đa dạng KM</strong> sẽ giúp DT tăng 25-40% và lợi nhuận tăng 15-25% theo benchmark ngành F&B.
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 KM đề xuất theo data analytics -->
+      <div class="ai-suggest-grid">
+
+        <div class="suggest-card priority-high">
+          <div class="suggest-pri">⭐ Ưu tiên cao</div>
+          <div class="suggest-emoji">⏰</div>
+          <div class="suggest-name">Happy Hour 14-17h</div>
+          <div class="suggest-desc">Khung giờ vàng đã phát hiện (38% lượt KM). Giảm thêm 5% mọi món trong 14-17h để tăng tần suất.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>📈 DT dự kiến tăng</span><strong>+15-20%</strong></div>
+            <div class="sb-row"><span>💎 Lợi nhuận thuần</span><strong style="color:#A5D6A7">+1,2-1,8 tr/tuần</strong></div>
+            <div class="sb-row"><span>🎯 Áp cho</span><strong>Cafe + Trà sữa</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('🎉 Tạo KM Happy Hour:\\nLoại: Phần trăm + lọc giờ\\nGiảm: 5% mọi món\\nKhung giờ: 14h-17h hàng ngày\\nÁp dụng: 30 ngày\\n\\n→ Bấm Lưu để kích hoạt')">＋ Tạo ngay</button>
+        </div>
+
+        <div class="suggest-card priority-high">
+          <div class="suggest-pri">⭐ Ưu tiên cao</div>
+          <div class="suggest-emoji">🌧️</div>
+          <div class="suggest-name">KM theo Thời tiết</div>
+          <div class="suggest-desc">Trời mưa khách ít ra → giảm 15% đồ uống nóng. Trời nắng nóng → giảm 10% đá xay. App tự bật theo API thời tiết.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>📈 DT ngày mưa tăng</span><strong>+30-40%</strong></div>
+            <div class="sb-row"><span>💎 LN thêm</span><strong style="color:#A5D6A7">+400-700k/tuần</strong></div>
+            <div class="sb-row"><span>🎯 Tự động</span><strong>theo API thời tiết</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('🌧️ Tạo KM thời tiết auto:\\n- Trời mưa: giảm 15% Cà phê nóng/Trà nóng\\n- Trời nắng nóng (>33°C): giảm 10% Đá xay/Trà trái cây\\n- API: OpenWeatherMap miễn phí\\n\\n→ Cần config thời tiết cho khu vực')">＋ Tạo ngay</button>
+        </div>
+
+        <div class="suggest-card priority-mid">
+          <div class="suggest-pri">📊 Ưu tiên TB</div>
+          <div class="suggest-emoji">🎂</div>
+          <div class="suggest-name">KM Sinh nhật KH VIP</div>
+          <div class="suggest-desc">Tặng 1 món bất kỳ ngày sinh nhật khách. Đã có 87 KH có data sinh nhật. Tự gửi Zalo/SMS sáng sinh nhật.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>👥 Khách tiềm năng</span><strong>87 KH/năm</strong></div>
+            <div class="sb-row"><span>📈 KH quay lại tháng SN</span><strong style="color:#A5D6A7">75% (KH yêu thương)</strong></div>
+            <div class="sb-row"><span>💰 Vốn quà bình quân</span><strong>30k/lần</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('🎂 Tạo KM Sinh nhật VIP:\\nĐiều kiện: KH có data sinh nhật\\nQuà: 1 món bất kỳ ≤50k\\nÁp dụng: 7 ngày quanh ngày SN\\nKênh: tự gửi Zalo OA + SMS sáng SN')">＋ Tạo ngay</button>
+        </div>
+
+        <div class="suggest-card priority-mid">
+          <div class="suggest-pri">📊 Ưu tiên TB</div>
+          <div class="suggest-emoji">📅</div>
+          <div class="suggest-name">KM Cuối tuần & Lễ</div>
+          <div class="suggest-desc">Combo gia đình T7-CN: 4 món + 2 bánh = 250k (tiết kiệm 80k). Đẩy nhóm gia đình đến quán cuối tuần.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>📈 DT cuối tuần</span><strong>+25%</strong></div>
+            <div class="sb-row"><span>💎 LN/combo</span><strong style="color:#A5D6A7">~110k</strong></div>
+            <div class="sb-row"><span>🎯 Mục tiêu</span><strong>Nhóm gia đình</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('📅 Tạo KM Cuối tuần:\\nLoại: Combo\\nMón: 4 đồ uống + 2 bánh tự chọn\\nGiá combo: 250.000đ\\nKhung: T7-CN + ngày lễ\\nÁp dụng: 60 ngày')">＋ Tạo ngay</button>
+        </div>
+
+        <div class="suggest-card priority-low">
+          <div class="suggest-pri">💡 Tham khảo</div>
+          <div class="suggest-emoji">📱</div>
+          <div class="suggest-name">KM Check-in mạng XH</div>
+          <div class="suggest-desc">Khách post FB/Insta tag quán → tặng thêm 1 topping. Tăng nhận diện thương hiệu free.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>📣 Marketing free</span><strong style="color:#A5D6A7">~100 lượt/tháng</strong></div>
+            <div class="sb-row"><span>💰 Vốn topping</span><strong>3-5k/lần</strong></div>
+            <div class="sb-row"><span>🎯 Khách trẻ</span><strong>18-30 tuổi</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('📱 Tạo KM Check-in:\\nĐiều kiện: KH show post FB/Insta tag @phache.cafe\\nQuà: 1 topping miễn phí\\nLimit: 1 lần/khách/ngày')">＋ Tạo ngay</button>
+        </div>
+
+        <div class="suggest-card priority-low">
+          <div class="suggest-pri">💡 Tham khảo</div>
+          <div class="suggest-emoji">🎓</div>
+          <div class="suggest-name">KM Học sinh - Sinh viên</div>
+          <div class="suggest-desc">Show thẻ HS/SV giảm 15% giờ 8-11h và 14-17h (giờ vắng). Đẩy DT giờ thấp điểm.</div>
+          <div class="suggest-bench">
+            <div class="sb-row"><span>📈 DT giờ vắng</span><strong>+40-60%</strong></div>
+            <div class="sb-row"><span>💎 LN thêm</span><strong style="color:#A5D6A7">+300-500k/tuần</strong></div>
+            <div class="sb-row"><span>🎯 Khu vực</span><strong>Gần trường</strong></div>
+          </div>
+          <button class="suggest-btn" onclick="alert('🎓 Tạo KM HS-SV:\\nĐiều kiện: show thẻ HS/SV còn hạn\\nGiảm: 15% mọi món\\nKhung giờ: 8-11h và 14-17h\\nMục tiêu: lấp giờ vắng + xây fan trẻ')">＋ Tạo ngay</button>
+        </div>
+      </div>
+
+      <!-- Cảnh báo nếu KM không sinh lời -->
+      <div class="ai-warning">
+        <div class="aiw-icon">⚠️</div>
+        <div>
+          <strong>Lưu ý quan trọng:</strong> KM chỉ nên tăng số lượng <strong style="color:#A5D6A7">KHI ROI &gt; 3×</strong> (đang ở 6,2× — rất tốt). Nếu kỳ tiếp theo ROI giảm dưới 3× → tạm dừng KM mới và tối ưu KM hiện có. Tự động cảnh báo khi KM nào lỗ &gt; 3 ngày liên tiếp.
+        </div>
+      </div>
+    </div>
+
+    <!-- ⭐ Card khách mới + quay lại nhờ KM -->
+    <div class="km-analytics" style="grid-template-columns: 1fr 1fr;">
+      <div class="analytics-card">
+        <h3 style="font-size:14px;font-weight:700;color:white;margin:0 0 10px">🆕 Khách mới đến nhờ KM</h3>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
+          <span style="font-family:var(--font-display);font-size:36px;font-weight:800;color:var(--primary-light)">14</span>
+          <span style="color:var(--text-muted);font-size:13px">khách lần đầu (50% KH mới)</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+          • <strong style="color:white">9 khách</strong> đến nhờ KM "Combo Đôi Lứa" (qua FB Ads)<br>
+          • <strong style="color:white">3 khách</strong> đến nhờ KM "Mua 5 ly tặng áo" (chia sẻ FB)<br>
+          • <strong style="color:white">2 khách</strong> đến nhờ giới thiệu khách VIP
+        </div>
+      </div>
+
+      <div class="analytics-card">
+        <h3 style="font-size:14px;font-weight:700;color:white;margin:0 0 10px">🔁 Tỷ lệ KH quay lại sau nhận KM</h3>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px">
+          <span style="font-family:var(--font-display);font-size:36px;font-weight:800;color:var(--accent-light)">68%</span>
+          <span style="color:var(--text-muted);font-size:13px">19/28 KH đã nhận KM quay lại trong 14 ngày</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+          • <strong style="color:#A5D6A7">Tốt:</strong> Cao hơn KH chưa nhận KM (51%)<br>
+          • <strong style="color:white">11 khách</strong> quay lại 2+ lần (39%)<br>
+          • Trung bình KH nhận KM mua thêm 2,3 đơn nữa<br>
+          • Đề xuất: gửi Zalo nhắc 9 KH chưa quay lại
+        </div>
+      </div>
+    </div>
+
+    <!-- ⭐ HIỆU QUẢ KM — Top 5 + Heatmap khung giờ (mới) -->
+    <div class="km-analytics">
+      <!-- Top 5 KM hiệu quả nhất -->
+      <div class="analytics-card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="font-size:14px;font-weight:700;color:white;margin:0">🏆 Top 5 KM hiệu quả tháng 4</h3>
+          <span style="font-size:11px;color:var(--text-muted)">Sắp xếp theo ROI</span>
+        </div>
+        <div class="km-rank-list">
+          <div class="km-rank">
+            <div class="rank-pos rank-1">1</div>
+            <div class="rank-icon">🎁</div>
+            <div class="rank-body">
+              <div class="rank-name">Combo Đôi Lứa: 2 trà sữa + bánh = 90k</div>
+              <div class="rank-meta">23 lượt · DT 2.070.000đ · KM trị giá 460.000đ</div>
+            </div>
+            <div class="rank-roi">
+              <div class="roi-num">8,4×</div>
+              <div class="roi-label">ROI</div>
+            </div>
+          </div>
+          <div class="km-rank">
+            <div class="rank-pos rank-2">2</div>
+            <div class="rank-icon">🎉</div>
+            <div class="rank-body">
+              <div class="rank-name">Mua 2 cà phê tặng 1 cà phê size S</div>
+              <div class="rank-meta">18 lượt · DT 1.260.000đ · KM trị giá 450.000đ</div>
+            </div>
+            <div class="rank-roi">
+              <div class="roi-num">7,2×</div>
+              <div class="roi-label">ROI</div>
+            </div>
+          </div>
+          <div class="km-rank">
+            <div class="rank-pos rank-3">3</div>
+            <div class="rank-icon">📊</div>
+            <div class="rank-body">
+              <div class="rank-name">Giảm 10% đơn ≥100k</div>
+              <div class="rank-meta">15 lượt · DT 1.875.000đ · KM trị giá 187.500đ</div>
+            </div>
+            <div class="rank-roi">
+              <div class="roi-num">6,8×</div>
+              <div class="roi-label">ROI</div>
+            </div>
+          </div>
+          <div class="km-rank">
+            <div class="rank-pos">4</div>
+            <div class="rank-icon">👕</div>
+            <div class="rank-body">
+              <div class="rank-name">Mua 5 ly tặng áo thun Wecha</div>
+              <div class="rank-meta">8 lượt · DT 1.840.000đ · Quà trị giá 800.000đ</div>
+            </div>
+            <div class="rank-roi">
+              <div class="roi-num">2,3×</div>
+              <div class="roi-label">ROI</div>
+            </div>
+          </div>
+          <div class="km-rank">
+            <div class="rank-pos">5</div>
+            <div class="rank-icon">⭐</div>
+            <div class="rank-body">
+              <div class="rank-name">VIP đổi 100đ = giảm 20k</div>
+              <div class="rank-meta">5 lượt · DT 1.250.000đ · KM trị giá 100.000đ</div>
+            </div>
+            <div class="rank-roi">
+              <div class="roi-num">12,5×</div>
+              <div class="roi-label">ROI</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heatmap khung giờ áp KM -->
+      <div class="analytics-card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="font-size:14px;font-weight:700;color:white;margin:0">⏰ Heatmap giờ áp KM (tuần này)</h3>
+          <span style="font-size:11px;color:var(--text-muted)">% lượt KM theo khung giờ</span>
+        </div>
+        <div class="heatmap">
+          <div class="hm-row"><span class="hm-time">7-9h</span><div class="hm-bar"><div class="hm-fill" style="width:8%"></div></div><span class="hm-pct">8%</span></div>
+          <div class="hm-row"><span class="hm-time">9-11h</span><div class="hm-bar"><div class="hm-fill" style="width:12%"></div></div><span class="hm-pct">12%</span></div>
+          <div class="hm-row"><span class="hm-time">11-14h</span><div class="hm-bar"><div class="hm-fill" style="width:22%"></div></div><span class="hm-pct">22%</span></div>
+          <div class="hm-row hm-peak"><span class="hm-time">⚡ 14-17h</span><div class="hm-bar"><div class="hm-fill" style="width:38%;background:linear-gradient(90deg,var(--accent-light),var(--accent))"></div></div><span class="hm-pct">38%</span></div>
+          <div class="hm-row"><span class="hm-time">17-20h</span><div class="hm-bar"><div class="hm-fill" style="width:15%"></div></div><span class="hm-pct">15%</span></div>
+          <div class="hm-row"><span class="hm-time">20-22h</span><div class="hm-bar"><div class="hm-fill" style="width:5%"></div></div><span class="hm-pct">5%</span></div>
+        </div>
+        <div style="margin-top:10px;padding:10px;background:rgba(255,193,7,0.10);border:1px solid rgba(255,193,7,0.30);border-radius:10px;font-size:12px;color:#FFE082">
+          🎯 <strong>Giờ vàng:</strong> 14-17h — đề xuất bật <strong>Happy Hour</strong> giảm thêm 5% trong khung này để tăng tần suất.
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER ROW -->
+    <div class="filter-section">
+      <!-- Pills trạng thái -->
+      <div class="filter-row">
+        <span class="filter-label">Trạng thái:</span>
+        <button class="pill active" onclick="filterPill(this,'status')">Tất cả</button>
+        <button class="pill" onclick="filterPill(this,'status')">🟢 Đang chạy</button>
+        <button class="pill" onclick="filterPill(this,'status')">🔴 Hết hạn</button>
+        <button class="pill" onclick="filterPill(this,'status')">⏸️ Tạm dừng</button>
+        <button class="pill" onclick="filterPill(this,'status')">🕐 Sắp tới</button>
+      </div>
+      <!-- Pills ngành -->
+      <div class="filter-row">
+        <span class="filter-label">Ngành:</span>
+        <button class="pill industry active" onclick="filterPill(this,'industry')">Tất cả ngành</button>
+        <button class="pill industry" onclick="filterPill(this,'industry')">🍔 F&amp;B</button>
+        <button class="pill industry" onclick="filterPill(this,'industry')">🛒 Thời trang &amp; Mỹ phẩm</button>
+        <button class="pill industry" onclick="filterPill(this,'industry')">🎓 Đào tạo</button>
+        <button class="pill industry" onclick="filterPill(this,'industry')">🏠 Cho thuê</button>
+      </div>
+      <!-- Search -->
+      <div class="filter-row">
+        <span class="filter-label">Tìm kiếm:</span>
+        <input class="search-input-filter" type="text" placeholder="🔍  Tên khuyến mãi, mã KM…" oninput="filterSearch(this.value)">
+      </div>
+    </div>
+
+    <!-- =====================================================
+         KM GRID — 6 loại KM mẫu
+         ===================================================== -->
+    <div class="km-grid" id="kmGrid">
+
+      <!-- ─────────────────────────────────────
+           Card 1 — Giảm theo %
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #4CAF50;" onclick="highlightCard(this)" data-name="giảm 10%">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(76,175,80,0.20);--km-badge-border:rgba(76,175,80,0.40);--km-badge-color:#a5d6a7;">
+            🏷️ Giảm %
+          </span>
+          <div class="km-status">
+            <div class="status-dot running"></div>
+            <span style="color:#69f0ae;">Đang chạy</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">🏷️</div>
+          <div style="flex:1;">
+            <div class="km-name">Giảm 10% đơn ≥100k</div>
+            <div class="km-desc">Áp dụng cho tất cả món F&amp;B khi tổng đơn từ 100.000đ. Giảm tối đa 50.000đ/đơn.</div>
+          </div>
+        </div>
+
+        <div class="km-chips">
+          <span class="km-chip">📅 01/04/2026</span>
+          <span class="km-chip">⏰ 30/06/2026</span>
+          <span class="km-chip">✅ 145/500 lần</span>
+          <span class="km-chip">🍔 F&amp;B</span>
+        </div>
+
+        <div class="km-progress-wrap">
+          <div class="km-progress-label">
+            <span>Đã dùng: 145 lần</span>
+            <span>Giới hạn: 500</span>
+          </div>
+          <div class="km-progress-bar">
+            <div class="km-progress-fill" style="width:29%;"></div>
+          </div>
+        </div>
+
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem chi tiết KM #1')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa KM #1')">✏️ Sửa</button>
+          <button class="km-btn pause" onclick="event.stopPropagation();toggleStatus(this,'Giảm 10% đơn ≥100k')">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────
+           Card 2 — Combo rẻ hơn
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #D4A373;" onclick="highlightCard(this)" data-name="combo đôi lứa">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(212,163,115,0.20);--km-badge-border:rgba(212,163,115,0.40);--km-badge-color:#ffe0b2;">
+            🎁 Combo
+          </span>
+          <div class="km-status">
+            <div class="status-dot running"></div>
+            <span style="color:#69f0ae;">Đang chạy</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">🎁</div>
+          <div style="flex:1;">
+            <div class="km-name">Combo Đôi Lứa: 2 trà sữa + 1 bánh = 90k</div>
+            <div class="km-desc">Bộ đôi trà sữa bất kỳ kèm một bánh tự chọn. Giá combo 90.000đ, tiết kiệm ~20.000đ so với mua lẻ.</div>
+          </div>
+        </div>
+
+        <div class="km-chips">
+          <span class="km-chip">📅 15/03/2026</span>
+          <span class="km-chip">⏰ 15/06/2026</span>
+          <span class="km-chip">✅ 23 lần</span>
+          <span class="km-chip">🍔 F&amp;B</span>
+        </div>
+
+        <div class="km-progress-wrap">
+          <div class="km-progress-label">
+            <span>Đã dùng: 23 lần</span>
+            <span>Không giới hạn</span>
+          </div>
+          <div class="km-progress-bar">
+            <div class="km-progress-fill" style="width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-light));"></div>
+          </div>
+        </div>
+
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem chi tiết Combo Đôi Lứa')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa Combo Đôi Lứa')">✏️ Sửa</button>
+          <button class="km-btn pause" onclick="event.stopPropagation();toggleStatus(this,'Combo Đôi Lứa')">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────
+           Card 3 — Mua X tặng Y
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #64B5F6;" onclick="highlightCard(this)" data-name="mua 2 cà phê tặng 1">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(100,181,246,0.20);--km-badge-border:rgba(100,181,246,0.40);--km-badge-color:#bbdefb;">
+            🎉 Mua X tặng Y
+          </span>
+          <div class="km-status">
+            <div class="status-dot running"></div>
+            <span style="color:#69f0ae;">Đang chạy</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">🎉</div>
+          <div style="flex:1;">
+            <div class="km-name">Mua 2 cà phê tặng 1 cà phê size S</div>
+            <div class="km-desc">Mua bất kỳ 2 món Cà Phê trong menu, được tặng ngay 1 Cà Phê Đen size S (trị giá 25.000đ).</div>
+          </div>
+        </div>
+
+        <div class="km-chips">
+          <span class="km-chip">📅 01/04/2026</span>
+          <span class="km-chip">⏰ 30/04/2026</span>
+          <span class="km-chip">✅ 18 lần</span>
+          <span class="km-chip">🍔 F&amp;B</span>
+        </div>
+
+        <div class="km-progress-wrap">
+          <div class="km-progress-label">
+            <span>Đã dùng: 18 lần</span>
+            <span>Giới hạn: 100</span>
+          </div>
+          <div class="km-progress-bar">
+            <div class="km-progress-fill" style="width:18%;background:linear-gradient(90deg,var(--info),#90caf9);"></div>
+          </div>
+        </div>
+
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem Mua 2 tặng 1 Cà Phê')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa Mua 2 tặng 1')">✏️ Sửa</button>
+          <button class="km-btn pause" onclick="event.stopPropagation();toggleStatus(this,'Mua 2 Cà Phê tặng 1')">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────
+           Card 4 — Quà theo số lượng ly (áo Wecha)
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #CE93D8;" onclick="highlightCard(this)" data-name="mua 5 ly tặng áo">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(206,147,216,0.20);--km-badge-border:rgba(206,147,216,0.40);--km-badge-color:#e1bee7;">
+            👕 Quà SL ly
+          </span>
+          <div class="km-status">
+            <div class="status-dot running"></div>
+            <span style="color:#69f0ae;">Đang chạy</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">👕</div>
+          <div style="flex:1;">
+            <div class="km-name">Mua 5 ly tặng 1 áo thun Wecha</div>
+            <div class="km-desc">Đơn có từ 5 ly bất kỳ (F&amp;B) sẽ được tặng kèm 1 áo thun Wecha size M màu đen. Kho tặng có giới hạn!</div>
+          </div>
+        </div>
+
+        <!-- Chip kho tặng — cảnh báo sắp hết -->
+        <div class="km-chips">
+          <span class="km-chip">📅 01/05/2026</span>
+          <span class="km-chip">⏰ 31/05/2026</span>
+          <span class="km-chip">✅ 38 lần</span>
+          <span class="km-chip warning">⚠️ Kho: 12/50 áo</span>
+        </div>
+
+        <!-- Progress kho quà tặng -->
+        <div class="stock-bar-wrap">
+          <div class="stock-bar-label">Kho áo tặng còn lại: 12/50 (24%)</div>
+          <div class="stock-bar">
+            <div class="stock-bar-fill" style="width:24%;"></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;"></div>
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem KM áo tặng')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa KM áo tặng')">✏️ Sửa</button>
+          <button class="km-btn pause" onclick="event.stopPropagation();toggleStatus(this,'Mua 5 ly tặng áo')">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────
+           Card 5 — Quà theo số tiền (son Wecha)
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #F48FB1;" onclick="highlightCard(this)" data-name="đơn 500k tặng son">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(244,143,177,0.20);--km-badge-border:rgba(244,143,177,0.40);--km-badge-color:#fce4ec;">
+            💄 Quà theo tiền
+          </span>
+          <div class="km-status">
+            <div class="status-dot running"></div>
+            <span style="color:#69f0ae;">Đang chạy</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">💄</div>
+          <div style="flex:1;">
+            <div class="km-name">Đơn ≥500k tặng son Wecha Lipstick</div>
+            <div class="km-desc">Mua thời trang &amp; mỹ phẩm từ 500.000đ, tặng kèm 1 Son Wecha (trị giá 80.000đ). Áp dụng mọi màu.</div>
+          </div>
+        </div>
+
+        <div class="km-chips">
+          <span class="km-chip">📅 01/05/2026</span>
+          <span class="km-chip">⏰ 30/05/2026</span>
+          <span class="km-chip">✅ 6 lần</span>
+          <span class="km-chip warning">⚠️ Kho: 8/30 son</span>
+        </div>
+
+        <div class="stock-bar-wrap">
+          <div class="stock-bar-label">Kho son tặng còn lại: 8/30 (27%)</div>
+          <div class="stock-bar">
+            <div class="stock-bar-fill" style="width:27%;background:linear-gradient(90deg,#f48fb1,#f06292);"></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;"></div>
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem KM son tặng')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa KM son tặng')">✏️ Sửa</button>
+          <button class="km-btn pause" onclick="event.stopPropagation();toggleStatus(this,'Đơn 500k tặng son')">⏸️ Tạm dừng</button>
+        </div>
+      </div>
+
+      <!-- ─────────────────────────────────────
+           Card 6 — Tích điểm VIP
+           ───────────────────────────────────── -->
+      <div class="km-card" style="--km-accent: #FFB74D;" onclick="highlightCard(this)" data-name="vip 100 điểm">
+        <div class="km-card-header">
+          <span class="km-badge" style="--km-badge-bg:rgba(255,183,77,0.20);--km-badge-border:rgba(255,183,77,0.40);--km-badge-color:#fff3e0;">
+            ⭐ Đổi điểm VIP
+          </span>
+          <div class="km-status">
+            <div class="status-dot paused"></div>
+            <span style="color:#FFB74D;">Tạm dừng</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="km-icon-big">⭐</div>
+          <div style="flex:1;">
+            <div class="km-name">Khách VIP đổi 100 điểm = giảm 20k</div>
+            <div class="km-desc">Khách có từ 100 điểm tích luỹ trong app có thể đổi giảm 20.000đ cho đơn từ 200.000đ. Mọi ngành.</div>
+          </div>
+        </div>
+
+        <div class="km-chips">
+          <span class="km-chip">📅 01/01/2026</span>
+          <span class="km-chip">⏰ 31/12/2026</span>
+          <span class="km-chip">✅ 89 lần</span>
+          <span class="km-chip">⭐ Mọi ngành</span>
+        </div>
+
+        <div class="km-progress-wrap">
+          <div class="km-progress-label">
+            <span>Đã dùng: 89 lần</span>
+            <span>Không giới hạn</span>
+          </div>
+          <div class="km-progress-bar">
+            <div class="km-progress-fill" style="width:0%;background:linear-gradient(90deg,#FFB74D,#FFC107);"></div>
+          </div>
+        </div>
+
+        <div class="km-actions">
+          <button class="km-btn view" onclick="event.stopPropagation();cardAction('Xem KM VIP điểm')">👁️ Xem</button>
+          <button class="km-btn edit" onclick="event.stopPropagation();cardAction('Sửa KM VIP điểm')">✏️ Sửa</button>
+          <button class="km-btn resume" onclick="event.stopPropagation();toggleStatus(this,'VIP Đổi điểm')">▶️ Kích hoạt</button>
+        </div>
+      </div>
+
+    </div><!-- end km-grid -->
+
+    <!-- NOTE CUỐI TRANG -->
+    <div class="page-note">
+      💡 <strong>Mẹo:</strong> Khuyến mãi tự áp dụng khi khách bấm thanh toán. Kho quà tặng giảm tự động khi xuất, cảnh báo khi sắp hết. Các KM đổi điểm cần app khách hàng tích hợp.
+    </div>
+
+  </main><!-- end main-content -->
+</div><!-- end app -->
+
+<!-- =====================================================
+     MODAL — Tạo khuyến mãi mới
+     ===================================================== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🎟️ Tạo khuyến mãi mới</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Loại KM -->
+      <div class="form-group">
+        <label class="form-label">Loại khuyến mãi <span class="req">*</span></label>
+        <div class="km-type-grid">
+          <input type="radio" name="kmType" id="type_pct" value="phan_tram" class="km-type-radio" checked onchange="onTypeChange()">
+          <label for="type_pct" class="km-type-label">
+            <span class="km-type-emoji">🏷️</span>
+            <span class="km-type-name">Giảm theo %</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_amt" value="so_tien" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_amt" class="km-type-label">
+            <span class="km-type-emoji">💸</span>
+            <span class="km-type-name">Giảm số tiền</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_combo" value="combo" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_combo" class="km-type-label">
+            <span class="km-type-emoji">🎁</span>
+            <span class="km-type-name">Combo rẻ hơn</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_xy" value="mua_x_tang_y" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_xy" class="km-type-label">
+            <span class="km-type-emoji">🎉</span>
+            <span class="km-type-name">Mua X tặng Y</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_gift_qty" value="tang_qua_so_luong" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_gift_qty" class="km-type-label">
+            <span class="km-type-emoji">👕</span>
+            <span class="km-type-name">Quà theo SL ly</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_gift_amt" value="tang_qua_so_tien" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_gift_amt" class="km-type-label">
+            <span class="km-type-emoji">💄</span>
+            <span class="km-type-name">Quà theo tiền</span>
+          </label>
+
+          <input type="radio" name="kmType" id="type_point" value="diem" class="km-type-radio" onchange="onTypeChange()">
+          <label for="type_point" class="km-type-label">
+            <span class="km-type-emoji">⭐</span>
+            <span class="km-type-name">Đổi điểm VIP</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Tên + mô tả -->
+      <div class="form-group">
+        <label class="form-label">Tên khuyến mãi <span class="req">*</span></label>
+        <input class="form-input" type="text" placeholder="VD: Giảm 10% cuối tuần, Combo Đôi Lứa…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mô tả ngắn</label>
+        <textarea class="form-textarea" placeholder="Ghi rõ điều kiện để nhân viên giải thích với khách…"></textarea>
+      </div>
+
+      <!-- Ngày hiệu lực -->
+      <div class="form-row form-group">
+        <div>
+          <label class="form-label">Ngày bắt đầu <span class="req">*</span></label>
+          <input class="form-input" type="date" value="2026-05-01">
+        </div>
+        <div>
+          <label class="form-label">Ngày kết thúc <span class="req">*</span></label>
+          <input class="form-input" type="date" value="2026-05-31">
+        </div>
+      </div>
+
+      <!-- ─── Điều kiện thay đổi theo loại ─── -->
+
+      <!-- Loại: Giảm % (mặc định hiện) -->
+      <div class="cond-section visible" id="cond_phan_tram">
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Phần trăm giảm (%)</label>
+            <input class="form-input" type="number" placeholder="10" min="1" max="100">
+          </div>
+          <div>
+            <label class="form-label">Giảm tối đa (đ)</label>
+            <input class="form-input" type="number" placeholder="50000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Giá trị đơn tối thiểu (đ)</label>
+          <input class="form-input" type="number" placeholder="100000">
+        </div>
+      </div>
+
+      <!-- Loại: Giảm số tiền -->
+      <div class="cond-section" id="cond_so_tien">
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Số tiền giảm (đ)</label>
+            <input class="form-input" type="number" placeholder="20000">
+          </div>
+          <div>
+            <label class="form-label">Giá trị đơn tối thiểu (đ)</label>
+            <input class="form-input" type="number" placeholder="150000">
+          </div>
+        </div>
+      </div>
+
+      <!-- Loại: Combo -->
+      <div class="cond-section" id="cond_combo">
+        <div class="form-group">
+          <label class="form-label">Bao gồm các món (mô tả hoặc chọn nhóm)</label>
+          <textarea class="form-textarea" placeholder="VD: 2x Trà sữa bất kỳ + 1x Bánh tự chọn trong menu…"></textarea>
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Giá combo (đ) <span class="req">*</span></label>
+            <input class="form-input" type="number" placeholder="90000">
+          </div>
+          <div>
+            <label class="form-label">Giá thị trường (để tính tiết kiệm)</label>
+            <input class="form-input" type="number" placeholder="110000">
+          </div>
+        </div>
+      </div>
+
+      <!-- Loại: Mua X tặng Y -->
+      <div class="cond-section" id="cond_mua_x_tang_y">
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Mua bao nhiêu (X)</label>
+            <input class="form-input" type="number" placeholder="2" min="1">
+          </div>
+          <div>
+            <label class="form-label">Nhóm sản phẩm mua</label>
+            <input class="form-input" type="text" placeholder="VD: Cà Phê, Trà Sữa, bất kỳ…">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sản phẩm tặng (Y) + giá trị</label>
+          <input class="form-input" type="text" placeholder="VD: Cà Phê Đen size S (25.000đ)">
+        </div>
+      </div>
+
+      <!-- Loại: Quà theo số lượng ly -->
+      <div class="cond-section" id="cond_tang_qua_so_luong">
+        <div class="form-group">
+          <label class="form-label">Số lượng ly tối thiểu trong 1 đơn</label>
+          <input class="form-input" type="number" placeholder="5" min="1">
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Sản phẩm tặng <span class="req">*</span></label>
+            <input class="form-input" type="text" placeholder="VD: Áo thun Wecha size M đen">
+          </div>
+          <div>
+            <label class="form-label">Số lượng kho quà</label>
+            <input class="form-input" type="number" placeholder="50">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Giá trị quà tặng (đ)</label>
+          <input class="form-input" type="number" placeholder="180000">
+        </div>
+      </div>
+
+      <!-- Loại: Quà theo số tiền -->
+      <div class="cond-section" id="cond_tang_qua_so_tien">
+        <div class="form-group">
+          <label class="form-label">Giá trị đơn tối thiểu (đ)</label>
+          <input class="form-input" type="number" placeholder="500000">
+        </div>
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Sản phẩm tặng <span class="req">*</span></label>
+            <input class="form-input" type="text" placeholder="VD: Son Wecha Lipstick, áo, sticker…">
+          </div>
+          <div>
+            <label class="form-label">Số lượng kho quà</label>
+            <input class="form-input" type="number" placeholder="30">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Giá trị quà (đ)</label>
+          <input class="form-input" type="number" placeholder="80000">
+        </div>
+      </div>
+
+      <!-- Loại: Đổi điểm VIP -->
+      <div class="cond-section" id="cond_diem">
+        <div class="form-row form-group">
+          <div>
+            <label class="form-label">Điểm cần có (tối thiểu)</label>
+            <input class="form-input" type="number" placeholder="100" min="1">
+          </div>
+          <div>
+            <label class="form-label">Giảm bao nhiêu (đ)</label>
+            <input class="form-input" type="number" placeholder="20000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Đơn tối thiểu để đổi (đ)</label>
+          <input class="form-input" type="number" placeholder="200000">
+        </div>
+      </div>
+
+      <!-- Số lần tối đa -->
+      <div class="form-group">
+        <label class="form-label">Số lần sử dụng tối đa (để trống = không giới hạn)</label>
+        <input class="form-input" type="number" placeholder="VD: 500">
+      </div>
+
+      <!-- Áp dụng ngành -->
+      <div class="form-group">
+        <label class="form-label">Áp dụng ngành</label>
+        <div class="checkbox-group">
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox" checked> 🍔 F&amp;B
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> 🛒 Thời trang &amp; Mỹ phẩm
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> 🎓 Đào tạo
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> 🏠 Cho thuê
+          </label>
+        </div>
+      </div>
+
+      <!-- Áp dụng chi nhánh -->
+      <div class="form-group">
+        <label class="form-label">Áp dụng chi nhánh</label>
+        <div class="checkbox-group">
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox" checked> Hồ Chí Minh
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> Hà Nội
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> Đà Nẵng
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> Cần Thơ
+          </label>
+          <label class="check-item" onclick="this.classList.toggle('checked')">
+            <input type="checkbox"> NMVAT (Nhà máy)
+          </label>
+        </div>
+      </div>
+
+    </div><!-- end modal-body -->
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Huỷ</button>
+      <button class="btn-save" onclick="saveKM()">💾 Lưu khuyến mãi</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     JAVASCRIPT — toggle, filter, modal
+     ===================================================== -->
+<script>
+/* ── Mở / đóng modal ── */
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+document.getElementById('btnOpenModal').addEventListener('click', openModal);
+
+/* Click ngoài modal box → đóng */
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ── Thay đổi form theo loại KM ── */
+// Map: value radio → id div điều kiện tương ứng
+const COND_MAP = {
+  'phan_tram'       : 'cond_phan_tram',
+  'so_tien'         : 'cond_so_tien',
+  'combo'           : 'cond_combo',
+  'mua_x_tang_y'    : 'cond_mua_x_tang_y',
+  'tang_qua_so_luong': 'cond_tang_qua_so_luong',
+  'tang_qua_so_tien': 'cond_tang_qua_so_tien',
+  'diem'            : 'cond_diem',
+};
+
+function onTypeChange() {
+  const selected = document.querySelector('input[name="kmType"]:checked').value;
+
+  // Ẩn tất cả
+  Object.values(COND_MAP).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('visible'); }
+  });
+
+  // Hiện đúng loại
+  const targetId = COND_MAP[selected];
+  if (targetId) {
+    const target = document.getElementById(targetId);
+    if (target) target.classList.add('visible');
+  }
+}
+
+/* ── Filter pills (trạng thái + ngành) ── */
+function filterPill(el, group) {
+  // Lấy tất cả pill cùng nhóm
+  const siblings = el.closest('.filter-row').querySelectorAll('.pill');
+  siblings.forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+
+  /* Demo: log để sau tích hợp real filter */
+  console.log('[Wecha KM] Filter', group, '=', el.textContent.trim());
+}
+
+/* ── Search ── */
+function filterSearch(query) {
+  const q = query.toLowerCase();
+  const cards = document.querySelectorAll('.km-card');
+  cards.forEach(card => {
+    const name = (card.dataset.name || '') + card.querySelector('.km-name').textContent.toLowerCase();
+    card.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+}
+
+/* ── Click card → highlight ── */
+function highlightCard(card) {
+  // Xoá highlight cũ
+  document.querySelectorAll('.km-card').forEach(c => c.classList.remove('highlighted'));
+  card.classList.add('highlighted');
+
+  const name = card.querySelector('.km-name').textContent;
+  /* Không alert spam — chỉ log nhẹ */
+  console.log('[Wecha KM] Chọn:', name);
+}
+
+/* ── Nút action ── */
+function cardAction(msg) {
+  /* Demo: thay bằng modal chi tiết thật */
+  alert('⚙️ ' + msg + '\n\n(Chức năng đầy đủ sẽ tích hợp trong version tiếp theo)');
+}
+
+/* ── Toggle trạng thái Tạm dừng / Kích hoạt ── */
+function toggleStatus(btn, kmName) {
+  const card = btn.closest('.km-card');
+  const dot = card.querySelector('.status-dot');
+  const statusText = card.querySelector('.km-status span');
+  const isPaused = dot.classList.contains('paused');
+
+  if (isPaused) {
+    // Kích hoạt lại
+    dot.classList.remove('paused'); dot.classList.add('running');
+    statusText.textContent = 'Đang chạy'; statusText.style.color = '#69f0ae';
+    btn.textContent = '⏸️ Tạm dừng'; btn.className = 'km-btn pause';
+    btn.onclick = function(e) { e.stopPropagation(); toggleStatus(btn, kmName); };
+  } else {
+    // Tạm dừng
+    dot.classList.remove('running'); dot.classList.add('paused');
+    statusText.textContent = 'Tạm dừng'; statusText.style.color = '#FFB74D';
+    btn.textContent = '▶️ Kích hoạt'; btn.className = 'km-btn resume';
+    btn.onclick = function(e) { e.stopPropagation(); toggleStatus(btn, kmName); };
+  }
+
+  console.log('[Wecha KM] Toggle:', kmName, '→', isPaused ? 'Đang chạy' : 'Tạm dừng');
+}
+
+/* ── Lưu KM (demo) ── */
+function saveKM() {
+  const name = document.querySelector('.modal-body .form-input').value.trim();
+  if (!name) {
+    alert('⚠️ Vui lòng nhập tên khuyến mãi trước khi lưu.');
+    return;
+  }
+  const type = document.querySelector('input[name="kmType"]:checked').value;
+  alert('✅ Đã tạo khuyến mãi!\n\nTên: ' + name + '\nLoại: ' + type + '\n\n(Sẽ đồng bộ vào sheet Google / DB khi tích hợp backend)');
+  closeModal();
+}
+
+/* Phím Escape → đóng modal */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>

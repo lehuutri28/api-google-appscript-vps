@@ -15,7 +15,7 @@ import { ApiposInvLogKho } from '../entities/apipos-inv-log-kho.entity';
 import { ApiposFinanceThuChi } from '../../finance/entities/apipos-finance-thuchi.entity';
 import { LoaiThuChi } from '../../finance/entities/apipos-finance-categories.entity';
 import { ApiposCostRecipeBtp } from '../entities/apipos-cost-recipe-btp.entity';
-import { ImportNguyenLieuDto, ExportNguyenLieuDto, ProduceBtpDto } from './inventory.dto';
+import { ImportNguyenLieuDto, ExportNguyenLieuDto, ProduceBtpDto, CreateNguyenLieuDto, CreateBtpDto } from './inventory.dto';
 
 /** Snapshot dùng để trừ kho khi bán */
 export interface OrderItemSnapshot {
@@ -68,10 +68,96 @@ export class InventoryService {
   // ─── Nguyên liệu ─────────────────────────────────────────────────────────
 
   /**
+   * List gộp NL + BTP — dùng cho Apps Script Wizard (endpoint GET /pos/inventory)
+   */
+  async listAll(branchId?: string): Promise<{ nl: ApiposInvNguyenLieu[]; btp: ApiposInvBtp[]; total: number; low_stock_count: number; out_of_stock_count: number; total_value: number }> {
+    const [nl, btp] = await Promise.all([
+      this.nlRepo.find({ where: { isActive: true }, order: { ten: 'ASC' } }),
+      this.btpRepo.find({ where: { isActive: true }, order: { ten: 'ASC' } }),
+    ]);
+
+    const allItems = [
+      ...nl.map(i => ({ ...i, item_type: 'nguyen_lieu' })),
+      ...btp.map(i => ({ ...i, item_type: 'btp' })),
+    ];
+    const total = allItems.length;
+    const lowStockCount = allItems.filter(i => Number(i.tonKho) > 0 && Number(i.tonKho) <= Number(i.tonToiThieu)).length;
+    const outOfStockCount = allItems.filter(i => Number(i.tonKho) <= 0).length;
+    const totalValue = nl.reduce((sum, i) => sum + Number(i.tonKho) * Number(i.donGiaTb), 0);
+
+    return { nl, btp, total, low_stock_count: lowStockCount, out_of_stock_count: outOfStockCount, total_value: totalValue };
+  }
+
+  /**
    * Danh sách NL theo chi nhánh — RBAC bảo vệ ở controller, staff POS KHÔNG được gọi
    */
   async listNguyenLieu(branchId?: string): Promise<ApiposInvNguyenLieu[]> {
     return this.nlRepo.find({ where: { isActive: true }, order: { ten: 'ASC' } });
+  }
+
+  /**
+   * Tạo nguyên liệu mới — gọi từ Apps Script Wizard
+   * Auto-generate code từ tên (slug-like).
+   */
+  async createNguyenLieu(dto: CreateNguyenLieuDto): Promise<ApiposInvNguyenLieu> {
+    // Sinh code từ tên — loại dấu, viết hoa, replace space → underscore
+    const baseCode = dto.ten
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/đ/gi, 'd')
+      .replace(/[^a-z0-9\s]/gi, '')
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, '_')
+      .slice(0, 40);
+
+    let code = baseCode;
+    let suffix = 1;
+    while (await this.nlRepo.findOneBy({ code })) {
+      code = baseCode.slice(0, 37) + '_' + suffix++;
+    }
+
+    const nl = this.nlRepo.create({
+      code,
+      ten: dto.ten,
+      don_vi: dto.don_vi,
+      tonToiThieu: dto.nguong_canh_bao ?? 0,
+      ghi_chu: dto.ghi_chu ?? null,
+      isActive: true,
+    });
+
+    return this.nlRepo.save(nl);
+  }
+
+  /**
+   * Tạo bán thành phẩm mới — gọi từ Apps Script Wizard
+   */
+  async createBtp(dto: CreateBtpDto): Promise<ApiposInvBtp> {
+    const baseCode = dto.ten
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/đ/gi, 'd')
+      .replace(/[^a-z0-9\s]/gi, '')
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, '_')
+      .slice(0, 40);
+
+    let code = 'BTP_' + baseCode;
+    let suffix = 1;
+    while (await this.btpRepo.findOneBy({ code })) {
+      code = ('BTP_' + baseCode).slice(0, 37) + '_' + suffix++;
+    }
+
+    const btp = this.btpRepo.create({
+      code,
+      ten: dto.ten,
+      don_vi: dto.don_vi ?? 'phan',
+      tonToiThieu: dto.nguong_canh_bao ?? 0,
+      isActive: true,
+    });
+
+    return this.btpRepo.save(btp);
   }
 
   /**

@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Báo cáo Doanh thu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===========================
+   DESIGN TOKENS — Wecha Crystal Glass
+   Copy y nguyên từ 02-pos-banhang.html
+   =========================== */
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C;
+  --danger: #E57373; --danger-bg: rgba(229,115,115,0.18);
+  --warning: #FFB74D; --info: #64B5F6;
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Màu riêng trang báo cáo */
+  --gold-grad: linear-gradient(135deg, #D4A373 0%, #FFC107 60%, #D4A373 100%);
+  --gold-glow: 0 4px 18px rgba(212,163,115,0.35);
+  --green-grad: linear-gradient(135deg, #3A8F00, #4CAF50);
+  --profit-color: #6FCF74;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.42);
+}
+
+/* ===========================
+   LAYOUT TỔNG THỂ
+   =========================== */
+.app {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  min-height: 100vh;
+}
+
+/* ===========================
+   HEADER — giống 02/03
+   =========================== */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  position: sticky; top: 0; z-index: 100;
+}
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700; font-size: 16px;
+  white-space: nowrap;
+}
+.brand-mini .leaf { font-size: 22px; }
+.header-tabs { display: flex; gap: 4px; flex: 1; }
+.header-tab {
+  padding: 8px 14px; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition); white-space: nowrap;
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.header-tab.active {
+  background: rgba(76,175,80,0.20);
+  border-color: rgba(76,175,80,0.40);
+  color: white;
+}
+.header-info { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.header-branch {
+  padding: 6px 10px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 5px;
+}
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  border: 2px solid rgba(255,255,255,0.30);
+}
+
+/* ===========================
+   MAIN CONTENT
+   =========================== */
+.main {
+  padding: 20px 24px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+/* ===========================
+   B. FILTER KỲ
+   =========================== */
+.filter-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 10px 16px;
+}
+.filter-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+.period-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.period-pill {
+  padding: 6px 12px; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 999px; cursor: pointer; transition: var(--transition);
+}
+.period-pill:hover { background: rgba(255,255,255,0.12); color: white; }
+.period-pill.active {
+  background: var(--green-grad);
+  border-color: var(--primary-light);
+  color: white;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.30);
+}
+.filter-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+.date-range {
+  display: flex; align-items: center; gap: 6px; font-size: 12px;
+}
+.date-input {
+  padding: 5px 10px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-sm); color: white; outline: none;
+  cursor: pointer;
+}
+.date-input:focus { border-color: var(--primary-light); background: rgba(255,255,255,0.10); }
+.branch-select {
+  padding: 6px 12px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); color: white; outline: none; cursor: pointer;
+  margin-left: auto;
+}
+.branch-select option { background: #2d4a22; color: white; }
+
+/* ===========================
+   C. KPI CARDS
+   =========================== */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px)  { .kpi-grid { grid-template-columns: 1fr; } }
+
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+  position: relative; overflow: hidden;
+  transition: var(--transition);
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+/* Card chính — gradient gold */
+.kpi-card.gold {
+  background: linear-gradient(135deg, rgba(212,163,115,0.28) 0%, rgba(255,193,7,0.18) 100%);
+  border-color: rgba(212,163,115,0.45);
+  box-shadow: var(--gold-glow);
+}
+.kpi-card.gold::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,193,7,0.06), transparent 60%);
+  pointer-events: none;
+}
+.kpi-icon { font-size: 28px; margin-bottom: 8px; }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.kpi-value {
+  font-family: var(--font-display); font-size: 26px; font-weight: 800;
+  color: white; margin-bottom: 4px; line-height: 1.1;
+}
+.kpi-card.gold .kpi-value { color: #FFC107; }
+.kpi-sub { font-size: 12px; color: var(--text-secondary); }
+.kpi-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  margin-left: 6px;
+}
+.kpi-badge.up { background: rgba(76,175,80,0.20); color: #6FCF74; border: 1px solid rgba(76,175,80,0.30); }
+.kpi-badge.down { background: rgba(229,115,115,0.18); color: #E57373; border: 1px solid rgba(229,115,115,0.30); }
+.kpi-detail { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+/* ===========================
+   SECTION TIÊU ĐỀ
+   =========================== */
+.section-head {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: white;
+}
+.section-badge {
+  padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,0.10); color: var(--text-secondary);
+}
+
+/* ===========================
+   D. BIỂU ĐỒ DOANH THU
+   =========================== */
+.chart-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+}
+.chart-legend {
+  display: flex; gap: 16px; margin-bottom: 14px;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.legend-dot.current { background: linear-gradient(135deg, #4CAF50, #FFC107); }
+.legend-dot.prev { background: rgba(255,255,255,0.25); }
+
+/* Container SVG responsive */
+.chart-svg-wrap { overflow-x: auto; }
+svg.bar-chart { display: block; width: 100%; min-width: 560px; }
+
+/* Tooltip hover */
+.bar-group { cursor: pointer; }
+.bar-group .bar-current { transition: opacity 0.15s; }
+.bar-group:hover .bar-current { opacity: 0.85; }
+.bar-tooltip {
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.bar-group:hover .bar-tooltip { opacity: 1; }
+
+/* ===========================
+   E. TOP MON BAN CHAY — TABLE
+   =========================== */
+.glass-table-wrap {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.glass-table { width: 100%; border-collapse: collapse; }
+.glass-table thead tr {
+  background: rgba(0,0,0,0.20);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.glass-table th {
+  padding: 10px 14px; font-size: 10px; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px;
+  text-align: left;
+}
+.glass-table td { padding: 11px 14px; font-size: 12px; color: var(--text-secondary); vertical-align: middle; }
+.glass-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.06); transition: var(--transition); }
+.glass-table tbody tr:last-child { border-bottom: none; }
+.glass-table tbody tr:hover { background: rgba(255,255,255,0.05); }
+/* Hàng top 1 highlight gold */
+.glass-table tbody tr.rank-1 { background: rgba(212,163,115,0.12); }
+.glass-table tbody tr.rank-1 td { color: var(--text-primary); }
+
+.rank-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  font-weight: 800; font-size: 11px;
+  background: rgba(255,255,255,0.08);
+  color: var(--text-muted);
+}
+.rank-1 .rank-num { background: var(--gold-grad); color: #3A2A00; }
+.trend-up { color: #6FCF74; font-size: 14px; }
+.trend-down { color: #E57373; font-size: 14px; }
+.amount-green { color: #6FCF74; font-weight: 700; }
+.amount-gold { color: #FFC107; font-weight: 800; }
+
+/* ===========================
+   F. PHÂN TÍCH KÊNH
+   =========================== */
+.channel-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+@media (max-width: 1100px) { .channel-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 600px)  { .channel-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.channel-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  transition: var(--transition);
+}
+.channel-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); background: var(--glass-bg-strong); }
+.channel-icon { font-size: 28px; margin-bottom: 6px; }
+.channel-name { font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-bottom: 4px; }
+.channel-amount { font-family: var(--font-display); font-size: 16px; font-weight: 800; color: white; }
+.channel-pct { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+.mini-bar-track {
+  height: 5px; border-radius: 999px;
+  background: rgba(255,255,255,0.10); overflow: hidden;
+}
+.mini-bar-fill { height: 100%; border-radius: 999px; background: var(--green-grad); transition: width 0.6s ease; }
+
+/* ===========================
+   G. BIỂU ĐỒ THANH TOÁN (SVG donut)
+   =========================== */
+.payment-section {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+@media (max-width: 768px) { .payment-section { grid-template-columns: 1fr; } }
+.donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.donut-center-text {
+  text-align: center; margin-top: -4px;
+}
+.donut-center-text .big { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: white; }
+.donut-center-text .small { font-size: 11px; color: var(--text-muted); }
+.payment-legend { display: flex; flex-direction: column; gap: 10px; }
+.pay-row { display: flex; align-items: center; gap: 10px; }
+.pay-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.pay-name { font-size: 12px; color: var(--text-secondary); flex: 1; }
+.pay-pct { font-size: 13px; font-weight: 700; color: white; }
+.pay-bar-track { flex: 1.5; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
+.pay-bar-fill { height: 100%; border-radius: 999px; }
+
+/* ===========================
+   H. KHÁCH HÀNG VIP
+   =========================== */
+.vip-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  border: 2px solid rgba(255,255,255,0.20);
+  flex-shrink: 0;
+}
+.vip-info { display: flex; align-items: center; gap: 10px; }
+.vip-badge {
+  padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+}
+.vip-gold   { background: rgba(212,163,115,0.25); color: #FFC107; border: 1px solid rgba(212,163,115,0.40); }
+.vip-silver { background: rgba(200,200,200,0.15); color: #CFD8DC; border: 1px solid rgba(200,200,200,0.25); }
+.vip-bronze { background: rgba(139,94,60,0.20);  color: #BCAAA4; border: 1px solid rgba(139,94,60,0.30); }
+
+/* ===========================
+   I. NHÂN VIÊN
+   =========================== */
+/* Dùng chung glass-table */
+
+/* ===========================
+   J. SO SÁNH CHUỖI
+   =========================== */
+.chain-table-wrap {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.chain-table { width: 100%; border-collapse: collapse; }
+.chain-table th {
+  padding: 10px 16px; font-size: 10px; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px;
+  text-align: left; background: rgba(0,0,0,0.20);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.chain-table td { padding: 12px 16px; font-size: 13px; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,0.06); }
+.chain-table tbody tr:last-child { border-bottom: none; background: rgba(212,163,115,0.10); }
+.chain-table tbody tr:last-child td { color: white; font-weight: 700; }
+.chain-name { display: flex; align-items: center; gap: 8px; }
+.chain-flag { width: 6px; height: 24px; border-radius: 3px; }
+
+/* ===========================
+   K. NÚT EXPORT
+   =========================== */
+.export-bar {
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;
+  padding-bottom: 8px;
+}
+.btn-export {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 18px; border-radius: var(--radius-md);
+  font-family: var(--font-main); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: var(--transition); border: none;
+}
+.btn-excel {
+  background: linear-gradient(135deg, #2E7D32, #4CAF50);
+  color: white; box-shadow: 0 4px 14px rgba(46,125,50,0.35);
+}
+.btn-pdf {
+  background: linear-gradient(135deg, #B71C1C, #E53935);
+  color: white; box-shadow: 0 4px 14px rgba(183,28,28,0.35);
+}
+.btn-email {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.22);
+  color: white;
+}
+.btn-export:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.btn-export:active { transform: translateY(0); }
+
+/* ===========================
+   TIỆN ÍCH
+   =========================== */
+.two-col {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.glass-section {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===========================
+       A. HEADER
+       =========================== -->
+  <header class="header">
+    <div class="brand-mini">
+      <span class="leaf">🍵</span>
+      <span>Wecha</span>
+    </div>
+
+    <nav class="header-tabs">
+      <button class="header-tab">🛒 Bán hàng</button>
+      <button class="header-tab active">📈 Báo cáo</button>
+      <button class="header-tab">🧾 Thuế</button>
+      <button class="header-tab">📦 Kho</button>
+      <button class="header-tab">⚙️ Cài đặt</button>
+    </nav>
+
+    <div class="header-info">
+      <div class="header-branch">🏪 CN001 HCM <span style="color:var(--text-muted);margin-left:2px">▾</span></div>
+      <div style="font-size:11px;color:var(--text-muted);">Tuần 18 · 2026</div>
+      <div class="user-avatar">T</div>
+    </div>
+  </header>
+
+  <!-- ===========================
+       MAIN CONTENT
+       =========================== -->
+  <main class="main">
+
+    <!-- ===========================
+         B. FILTER KỲ
+         =========================== -->
+    <div class="filter-bar">
+      <span class="filter-label">Kỳ:</span>
+      <div class="period-pills">
+        <button class="period-pill">Hôm nay</button>
+        <button class="period-pill">Hôm qua</button>
+        <button class="period-pill active">Tuần này</button>
+        <button class="period-pill">Tháng này</button>
+        <button class="period-pill">Quý</button>
+        <button class="period-pill">Năm</button>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Custom date range -->
+      <div class="date-range">
+        <span style="color:var(--text-muted);font-size:11px;">Từ</span>
+        <input type="date" class="date-input" value="2026-04-27">
+        <span style="color:var(--text-muted);font-size:11px;">→</span>
+        <input type="date" class="date-input" value="2026-05-01">
+      </div>
+
+      <!-- Chọn chi nhánh -->
+      <select class="branch-select">
+        <option value="cn001">🏪 CN001 HCM</option>
+        <option value="cn002">🏪 CN002 ĐN</option>
+        <option value="all">🌐 Tổng chuỗi</option>
+      </select>
+    </div>
+
+    <!-- ===========================
+         C. KPI CARDS
+         =========================== -->
+    <div class="kpi-grid">
+      <!-- Card 1: Doanh thu — GOLD (quan trọng nhất) -->
+      <div class="kpi-card gold">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-label">Doanh thu kỳ này</div>
+        <div class="kpi-value">14.000.000đ</div>
+        <div class="kpi-sub">
+          So kỳ trước 11.0tr
+          <span class="kpi-badge up">▲ +27%</span>
+        </div>
+        <div class="kpi-detail">Tuần 18 · 27/4 – 1/5/2026</div>
+      </div>
+
+      <!-- Card 2: Lợi nhuận thật -->
+      <div class="kpi-card">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-label">Lợi nhuận thật</div>
+        <div class="kpi-value" style="color:#6FCF74;">2.200.000đ</div>
+        <div class="kpi-sub">Biên lợi nhuận <strong style="color:#6FCF74;">15.7%</strong></div>
+        <div class="kpi-detail">Sau trừ NVL · vận hành · phí sàn</div>
+      </div>
+
+      <!-- Card 3: Số đơn -->
+      <div class="kpi-card">
+        <div class="kpi-icon">🛒</div>
+        <div class="kpi-label">Số đơn hàng</div>
+        <div class="kpi-value" style="color:#64B5F6;">142 đơn</div>
+        <div class="kpi-sub">
+          TB <strong style="color:white;">98.500đ</strong>/đơn
+          <span class="kpi-badge up">▲ +8%</span>
+        </div>
+        <div class="kpi-detail">Đơn cao nhất: 850.000đ · thấp nhất: 25.000đ</div>
+      </div>
+
+      <!-- Card 4: Khách hàng -->
+      <div class="kpi-card">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-label">Khách hàng</div>
+        <div class="kpi-value" style="color:#C4916A;">87 khách</div>
+        <div class="kpi-sub">
+          <span style="color:#6FCF74;">45 mới</span> · <span style="color:#FFC107;">42 cũ quay lại</span>
+        </div>
+        <div class="kpi-detail">Tỷ lệ quay lại <strong style="color:#FFC107;">48%</strong></div>
+      </div>
+    </div>
+
+    <!-- ===========================
+         D. BIỂU ĐỒ DOANH THU THEO NGÀY
+         Bar chart SVG thuần — 7 ngày tuần 18 vs 7 ngày tuần 17
+         =========================== -->
+    <div class="chart-card">
+      <div class="section-head">
+        <div class="section-title">📊 Doanh thu theo ngày</div>
+        <div class="section-badge">Tuần 18 vs tuần 17</div>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot current"></div> Tuần 18 (hiện tại)</div>
+        <div class="legend-item"><div class="legend-dot prev"></div> Tuần 17 (so sánh)</div>
+      </div>
+
+      <div class="chart-svg-wrap">
+        <!-- SVG bar chart thuần, KHÔNG dùng Chart.js -->
+        <!-- Trục Y: 0 → 3.000.000đ | 7 cặp bar: T2-CN -->
+        <!-- Dữ liệu tuần 18: T2=1.8tr T3=2.1tr T4=2.5tr T5=1.9tr T6=2.2tr T7=2.0tr CN=1.5tr -->
+        <!-- Dữ liệu tuần 17: T2=1.4tr T3=1.7tr T4=1.9tr T5=1.5tr T6=1.8tr T7=1.6tr CN=1.1tr -->
+        <svg class="bar-chart" viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Gradient cột hiện tại: xanh → vàng -->
+            <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="#FFC107" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#4CAF50" stop-opacity="0.85"/>
+            </linearGradient>
+            <!-- Gradient cột tuần trước: trắng nhạt -->
+            <linearGradient id="barPrev" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"   stop-color="rgba(255,255,255,0.35)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.10)"/>
+            </linearGradient>
+            <!-- Tooltip box -->
+            <filter id="tooltipShadow">
+              <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="rgba(0,0,0,0.4)"/>
+            </filter>
+          </defs>
+
+          <!-- Trục Y: đường kẻ ngang 5 mức (0 / 750k / 1.5tr / 2.25tr / 3tr) -->
+          <!-- Chiều cao vẽ: top=20, bottom=220 → height=200 → 1px = 200/3.000.000 = 1/15000 -->
+          <line x1="56" y1="20"  x2="690" y2="20"  stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <line x1="56" y1="70"  x2="690" y2="70"  stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <line x1="56" y1="120" x2="690" y2="120" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <line x1="56" y1="170" x2="690" y2="170" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <line x1="56" y1="220" x2="690" y2="220" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+
+          <!-- Nhãn trục Y -->
+          <text x="50" y="223" text-anchor="end" font-size="10" fill="rgba(255,255,255,0.45)">0</text>
+          <text x="50" y="173" text-anchor="end" font-size="10" fill="rgba(255,255,255,0.45)">750k</text>
+          <text x="50" y="123" text-anchor="end" font-size="10" fill="rgba(255,255,255,0.45)">1,5tr</text>
+          <text x="50" y="73"  text-anchor="end" font-size="10" fill="rgba(255,255,255,0.45)">2,25tr</text>
+          <text x="50" y="23"  text-anchor="end" font-size="10" fill="rgba(255,255,255,0.45)">3tr</text>
+
+          <!-- ========= NHÓM BAR — mỗi ngày cách nhau 90px, bắt đầu x=66 ========= -->
+          <!-- Công thức chiều cao: h = value / 3000000 * 200; y = 220 - h -->
+          <!-- T2: hiện=1.8tr(h=120,y=100) | trước=1.4tr(h=93,y=127) -->
+          <g class="bar-group">
+            <rect x="66"  y="127" width="22" height="93"  rx="4" fill="url(#barPrev)"/>
+            <rect x="90"  y="100" width="22" height="120" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(78,90)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">1.800.000đ</text>
+            </g>
+            <text x="89" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T2</text>
+          </g>
+
+          <!-- T3: hiện=2.1tr(h=140,y=80) | trước=1.7tr(h=113,y=107) -->
+          <g class="bar-group">
+            <rect x="156" y="107" width="22" height="113" rx="4" fill="url(#barPrev)"/>
+            <rect x="180" y="80"  width="22" height="140" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(169,70)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">2.100.000đ</text>
+            </g>
+            <text x="179" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T3</text>
+          </g>
+
+          <!-- T4: hiện=2.5tr(h=167,y=53) | trước=1.9tr(h=127,y=93) — ngày cao nhất -->
+          <g class="bar-group">
+            <rect x="246" y="93"  width="22" height="127" rx="4" fill="url(#barPrev)"/>
+            <rect x="270" y="53"  width="22" height="167" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(259,43)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">2.500.000đ</text>
+            </g>
+            <text x="269" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T4</text>
+            <!-- Nhãn "cao nhất" -->
+            <text x="281" y="46" text-anchor="middle" font-size="9" fill="#FFC107">🏆</text>
+          </g>
+
+          <!-- T5: hiện=1.9tr(h=127,y=93) | trước=1.5tr(h=100,y=120) -->
+          <g class="bar-group">
+            <rect x="336" y="120" width="22" height="100" rx="4" fill="url(#barPrev)"/>
+            <rect x="360" y="93"  width="22" height="127" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(349,83)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">1.900.000đ</text>
+            </g>
+            <text x="359" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T5</text>
+          </g>
+
+          <!-- T6: hiện=2.2tr(h=147,y=73) | trước=1.8tr(h=120,y=100) -->
+          <g class="bar-group">
+            <rect x="426" y="100" width="22" height="120" rx="4" fill="url(#barPrev)"/>
+            <rect x="450" y="73"  width="22" height="147" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(439,63)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">2.200.000đ</text>
+            </g>
+            <text x="449" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T6</text>
+          </g>
+
+          <!-- T7: hiện=2.0tr(h=133,y=87) | trước=1.6tr(h=107,y=113) -->
+          <g class="bar-group">
+            <rect x="516" y="113" width="22" height="107" rx="4" fill="url(#barPrev)"/>
+            <rect x="540" y="87"  width="22" height="133" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(529,77)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">2.000.000đ</text>
+            </g>
+            <text x="539" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">T7</text>
+          </g>
+
+          <!-- CN: hiện=1.5tr(h=100,y=120) | trước=1.1tr(h=73,y=147) -->
+          <g class="bar-group">
+            <rect x="606" y="147" width="22" height="73"  rx="4" fill="url(#barPrev)"/>
+            <rect x="630" y="120" width="22" height="100" rx="4" fill="url(#barGrad)"/>
+            <g class="bar-tooltip" transform="translate(619,110)">
+              <rect x="-28" y="-22" width="56" height="20" rx="4" fill="rgba(0,0,0,0.75)" filter="url(#tooltipShadow)"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="9" fill="#FFC107" font-weight="700">1.500.000đ</text>
+            </g>
+            <text x="629" y="238" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">CN</text>
+          </g>
+
+          <!-- Nhãn đơn vị trục Y -->
+          <text x="56" y="268" font-size="9" fill="rgba(255,255,255,0.35)">Đơn vị: đồng (VND)</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- ===========================
+         E. TOP 10 MÓN BÁN CHẠY
+         =========================== -->
+    <div>
+      <div class="section-head">
+        <div class="section-title">🏆 Top 10 món bán chạy</div>
+        <div class="section-badge">Tuần 18 · 2026</div>
+      </div>
+      <div class="glass-table-wrap">
+        <table class="glass-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Món</th>
+              <th>SL bán</th>
+              <th>Doanh thu</th>
+              <th>Lợi nhuận</th>
+              <th>Trend 7 ngày</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Rank 1 highlight gold -->
+            <tr class="rank-1">
+              <td><span class="rank-num">1</span></td>
+              <td>🍵 <strong>Trà Sữa Hoàng Kim Wecha 500ml</strong></td>
+              <td><strong style="color:white;">318 ly</strong></td>
+              <td><span class="amount-gold">2.862.000đ</span></td>
+              <td><span class="amount-green">+445.000đ</span></td>
+              <td><span class="trend-up">▲ +12%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">2</span></td>
+              <td>🍃 Trà Xanh Matcha Wecha 500ml</td>
+              <td>276 ly</td>
+              <td>2.208.000đ</td>
+              <td><span class="amount-green">+330.000đ</span></td>
+              <td><span class="trend-up">▲ +8%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">3</span></td>
+              <td>🌺 Atiso Đỏ Lạnh 500ml</td>
+              <td>210 ly</td>
+              <td>1.890.000đ</td>
+              <td><span class="amount-green">+283.000đ</span></td>
+              <td><span class="trend-up">▲ +5%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">4</span></td>
+              <td>🍋 Chanh Sả Gừng 400ml</td>
+              <td>198 ly</td>
+              <td>1.386.000đ</td>
+              <td><span class="amount-green">+208.000đ</span></td>
+              <td><span class="trend-down">▼ -2%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">5</span></td>
+              <td>🫖 Hồng Trà Sữa Trân Châu 500ml</td>
+              <td>184 ly</td>
+              <td>1.380.000đ</td>
+              <td><span class="amount-green">+207.000đ</span></td>
+              <td><span class="trend-up">▲ +3%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">6</span></td>
+              <td>🍵 Oolong Sữa 500ml</td>
+              <td>162 ly</td>
+              <td>1.296.000đ</td>
+              <td><span class="amount-green">+194.000đ</span></td>
+              <td><span class="trend-up">▲ +6%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">7</span></td>
+              <td>🌿 Bạch Trà Wecha 500g (gói)</td>
+              <td>45 gói</td>
+              <td>1.125.000đ</td>
+              <td><span class="amount-green">+169.000đ</span></td>
+              <td><span class="trend-up">▲ +10%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">8</span></td>
+              <td>🟢 Matcha Latte Đá 400ml</td>
+              <td>138 ly</td>
+              <td>1.104.000đ</td>
+              <td><span class="amount-green">+166.000đ</span></td>
+              <td><span class="trend-down">▼ -4%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">9</span></td>
+              <td>🍊 Cam Vắt Sả 400ml</td>
+              <td>127 ly</td>
+              <td>889.000đ</td>
+              <td><span class="amount-green">+133.000đ</span></td>
+              <td><span class="trend-up">▲ +1%</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">10</span></td>
+              <td>🎋 Trà Phô Mai Wecha 500ml</td>
+              <td>110 ly</td>
+              <td>880.000đ</td>
+              <td><span class="amount-green">+132.000đ</span></td>
+              <td><span class="trend-down">▼ -1%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===========================
+         F. PHÂN TÍCH THEO KÊNH
+         =========================== -->
+    <div>
+      <div class="section-head">
+        <div class="section-title">📡 Phân tích theo kênh bán</div>
+        <div class="section-badge">Tổng 14.000.000đ</div>
+      </div>
+      <div class="channel-grid">
+        <div class="channel-card">
+          <div class="channel-icon">🛒</div>
+          <div class="channel-name">POS tại quán</div>
+          <div class="channel-amount">8.200.000đ</div>
+          <div class="channel-pct">59% doanh thu</div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:59%; background:linear-gradient(90deg,#4CAF50,#6FCF74);"></div></div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">🛵</div>
+          <div class="channel-name">Giao hàng tự book</div>
+          <div class="channel-amount">1.900.000đ</div>
+          <div class="channel-pct">14% doanh thu</div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:14%; background:linear-gradient(90deg,#D4A373,#FFC107);"></div></div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">📲</div>
+          <div class="channel-name">Shopee Food</div>
+          <div class="channel-amount">1.800.000đ</div>
+          <div class="channel-pct">13% doanh thu</div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:13%; background:linear-gradient(90deg,#E53935,#FF7043);"></div></div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">🟢</div>
+          <div class="channel-name">Grab Food</div>
+          <div class="channel-amount">1.500.000đ</div>
+          <div class="channel-pct">11% doanh thu</div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:11%; background:linear-gradient(90deg,#00897B,#26A69A);"></div></div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">🟠</div>
+          <div class="channel-name">GoFood</div>
+          <div class="channel-amount">600.000đ</div>
+          <div class="channel-pct">4% doanh thu</div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:4%; background:linear-gradient(90deg,#F57C00,#FF9800);"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===========================
+         G. THANH TOÁN + H. KHÁCH VIP
+         (hai section ngang nhau)
+         =========================== -->
+    <div class="two-col">
+
+      <!-- G. Phương thức thanh toán — SVG donut -->
+      <div class="glass-section">
+        <div class="section-head">
+          <div class="section-title">💳 Phương thức thanh toán</div>
+        </div>
+        <div class="payment-section">
+          <!-- Donut SVG thuần -->
+          <div class="donut-wrap">
+            <svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Mỗi arc dùng màu khác nhau, không cần gradient phức tạp -->
+              </defs>
+              <!-- Bán kính ngoài=80, bán kính trong=52, tâm=(90,90) -->
+              <!-- Tổng 360° chia theo %: Tiền mặt 45%=162° | CK 30%=108° | MoMo 12%=43.2° | Zalo 6%=21.6° | Shopee 4%=14.4° | Grab 3%=10.8° -->
+              <!-- Dùng stroke-dasharray trên circle để tạo donut (kỹ thuật cơ bản) -->
+              <!-- Chu vi đường tròn r=66: C = 2π×66 ≈ 414.7 -->
+
+              <!-- Tiền mặt 45% = 186.6 -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#4CAF50" stroke-width="28"
+                stroke-dasharray="186.6 414.7"
+                stroke-dashoffset="103.7"
+                transform="rotate(-90 90 90)"/>
+              <!-- Chuyển khoản 30% = 124.4 (offset = 103.7 - 186.6 = -82.9 → 414.7-82.9=331.8... dùng offset cộng dần) -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#64B5F6" stroke-width="28"
+                stroke-dasharray="124.4 414.7"
+                stroke-dashoffset="-82.9"
+                transform="rotate(-90 90 90)"/>
+              <!-- MoMo 12% = 49.8 -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#E91E63" stroke-width="28"
+                stroke-dasharray="49.8 414.7"
+                stroke-dashoffset="-207.3"
+                transform="rotate(-90 90 90)"/>
+              <!-- ZaloPay 6% = 24.9 -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#00BCD4" stroke-width="28"
+                stroke-dasharray="24.9 414.7"
+                stroke-dashoffset="-257.1"
+                transform="rotate(-90 90 90)"/>
+              <!-- ShopeePay 4% = 16.6 -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#E53935" stroke-width="28"
+                stroke-dasharray="16.6 414.7"
+                stroke-dashoffset="-282"
+                transform="rotate(-90 90 90)"/>
+              <!-- GrabPay 3% = 12.4 -->
+              <circle cx="90" cy="90" r="66"
+                fill="none" stroke="#00897B" stroke-width="28"
+                stroke-dasharray="12.4 414.7"
+                stroke-dashoffset="-298.6"
+                transform="rotate(-90 90 90)"/>
+
+              <!-- Vòng trong trắng để tạo hiệu ứng donut -->
+              <circle cx="90" cy="90" r="52" fill="rgba(0,0,0,0.35)"/>
+              <!-- Text giữa donut -->
+              <text x="90" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="white" font-family="Lexend,sans-serif">14.0tr</text>
+              <text x="90" y="102" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.55)">tổng thu</text>
+            </svg>
+          </div>
+
+          <!-- Legend thanh toán -->
+          <div class="payment-legend">
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#4CAF50;"></div>
+              <div class="pay-name">Tiền mặt</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:45%;background:#4CAF50;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">45%</div>
+            </div>
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#64B5F6;"></div>
+              <div class="pay-name">Chuyển khoản</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:30%;background:#64B5F6;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">30%</div>
+            </div>
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#E91E63;"></div>
+              <div class="pay-name">MoMo</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:12%;background:#E91E63;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">12%</div>
+            </div>
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#00BCD4;"></div>
+              <div class="pay-name">ZaloPay</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:6%;background:#00BCD4;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">6%</div>
+            </div>
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#E53935;"></div>
+              <div class="pay-name">ShopeePay</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:4%;background:#E53935;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">4%</div>
+            </div>
+            <div class="pay-row">
+              <div class="pay-dot" style="background:#00897B;"></div>
+              <div class="pay-name">GrabPay</div>
+              <div class="pay-bar-track"><div class="pay-bar-fill" style="width:3%;background:#00897B;height:5px;border-radius:999px;"></div></div>
+              <div class="pay-pct">3%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- H. Khách hàng VIP top 10 -->
+      <div class="glass-section">
+        <div class="section-head">
+          <div class="section-title">👑 Top 10 khách VIP</div>
+          <div class="section-badge">Chi nhiều nhất tuần 18</div>
+        </div>
+        <div class="glass-table-wrap" style="border-radius:var(--radius-md);margin:0;">
+          <table class="glass-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Khách hàng</th>
+                <th>SĐT</th>
+                <th>Tổng chi</th>
+                <th>Lần ghé</th>
+                <th>Hạng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="rank-1">
+                <td><span class="rank-num">1</span></td>
+                <td>
+                  <div class="vip-info">
+                    <div class="vip-avatar" style="background:linear-gradient(135deg,#D4A373,#FFC107);color:#3A2A00;">M</div>
+                    <span><strong>Minh Châu</strong></span>
+                  </div>
+                </td>
+                <td style="color:var(--text-muted);">0909 ***  321</td>
+                <td><span class="amount-gold">485.000đ</span></td>
+                <td><strong style="color:white;">6 lần</strong></td>
+                <td><span class="vip-badge vip-gold">⭐ Vàng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">2</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:linear-gradient(135deg,#607D8B,#90A4AE);color:white;">T</div><span>Thanh Hà</span></div></td>
+                <td style="color:var(--text-muted);">0912 *** 445</td>
+                <td>420.000đ</td>
+                <td>5 lần</td>
+                <td><span class="vip-badge vip-gold">⭐ Vàng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">3</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:linear-gradient(135deg,#8B5E3C,#C4916A);color:white;">N</div><span>Ngọc Bích</span></div></td>
+                <td style="color:var(--text-muted);">0935 *** 778</td>
+                <td>395.000đ</td>
+                <td>5 lần</td>
+                <td><span class="vip-badge vip-silver">🥈 Bạc</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">4</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:linear-gradient(135deg,#4CAF50,#3A8F00);color:white;">H</div><span>Hoàng Long</span></div></td>
+                <td style="color:var(--text-muted);">0901 *** 112</td>
+                <td>360.000đ</td>
+                <td>4 lần</td>
+                <td><span class="vip-badge vip-silver">🥈 Bạc</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">5</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:linear-gradient(135deg,#5C6BC0,#7986CB);color:white;">P</div><span>Phúc An</span></div></td>
+                <td style="color:var(--text-muted);">0918 *** 556</td>
+                <td>320.000đ</td>
+                <td>4 lần</td>
+                <td><span class="vip-badge vip-silver">🥈 Bạc</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">6</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;">L</div><span>Lan Anh</span></div></td>
+                <td style="color:var(--text-muted);">0977 *** 890</td>
+                <td>285.000đ</td>
+                <td>3 lần</td>
+                <td><span class="vip-badge vip-bronze">🥉 Đồng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">7</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;">Đ</div><span>Đức Khải</span></div></td>
+                <td style="color:var(--text-muted);">0898 *** 234</td>
+                <td>265.000đ</td>
+                <td>3 lần</td>
+                <td><span class="vip-badge vip-bronze">🥉 Đồng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">8</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;">Y</div><span>Yến Trinh</span></div></td>
+                <td style="color:var(--text-muted);">0903 *** 667</td>
+                <td>240.000đ</td>
+                <td>3 lần</td>
+                <td><span class="vip-badge vip-bronze">🥉 Đồng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">9</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;">B</div><span>Bảo Ngân</span></div></td>
+                <td style="color:var(--text-muted);">0922 *** 991</td>
+                <td>215.000đ</td>
+                <td>2 lần</td>
+                <td><span class="vip-badge vip-bronze">🥉 Đồng</span></td>
+              </tr>
+              <tr>
+                <td><span class="rank-num">10</span></td>
+                <td><div class="vip-info"><div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;">K</div><span>Kim Ngọc</span></div></td>
+                <td style="color:var(--text-muted);">0945 *** 123</td>
+                <td>190.000đ</td>
+                <td>2 lần</td>
+                <td><span class="vip-badge vip-bronze">🥉 Đồng</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- end two-col -->
+
+    <!-- ===========================
+         I. BÁO CÁO NHÂN VIÊN
+         =========================== -->
+    <div>
+      <div class="section-head">
+        <div class="section-title">👨‍💼 Hiệu suất nhân viên</div>
+        <div class="section-badge">Top 5 · Tuần 18</div>
+      </div>
+      <div class="glass-table-wrap">
+        <table class="glass-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nhân viên</th>
+              <th>Số ca làm</th>
+              <th>Đơn xử lý</th>
+              <th>Doanh thu thuộc về</th>
+              <th>Hoa hồng (2%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="rank-1">
+              <td><span class="rank-num">1</span></td>
+              <td>
+                <div class="vip-info">
+                  <div class="vip-avatar" style="background:linear-gradient(135deg,#D4A373,#FFC107);color:#3A2A00;font-size:12px;">TN</div>
+                  <div>
+                    <div style="color:white;font-weight:700;">Trần Như Ý</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Ca sáng chủ lực</div>
+                  </div>
+                </div>
+              </td>
+              <td><strong style="color:white;">5 ca</strong></td>
+              <td><strong style="color:white;">42 đơn</strong></td>
+              <td><span class="amount-gold">4.120.000đ</span></td>
+              <td><span class="amount-green">82.400đ</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">2</span></td>
+              <td>
+                <div class="vip-info">
+                  <div class="vip-avatar" style="background:linear-gradient(135deg,#4CAF50,#3A8F00);color:white;font-size:12px;">MH</div>
+                  <div>
+                    <div>Minh Hiếu</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Ca chiều</div>
+                  </div>
+                </div>
+              </td>
+              <td>5 ca</td>
+              <td>38 đơn</td>
+              <td>3.720.000đ</td>
+              <td><span class="amount-green">74.400đ</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">3</span></td>
+              <td>
+                <div class="vip-info">
+                  <div class="vip-avatar" style="background:linear-gradient(135deg,#8B5E3C,#C4916A);color:white;font-size:12px;">LA</div>
+                  <div>
+                    <div>Lê Anh Tuấn</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Ca tối</div>
+                  </div>
+                </div>
+              </td>
+              <td>4 ca</td>
+              <td>31 đơn</td>
+              <td>3.040.000đ</td>
+              <td><span class="amount-green">60.800đ</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">4</span></td>
+              <td>
+                <div class="vip-info">
+                  <div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;font-size:12px;">NT</div>
+                  <div>
+                    <div>Nguyễn Thu Nga</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Linh hoạt</div>
+                  </div>
+                </div>
+              </td>
+              <td>3 ca</td>
+              <td>21 đơn</td>
+              <td>2.060.000đ</td>
+              <td><span class="amount-green">41.200đ</span></td>
+            </tr>
+            <tr>
+              <td><span class="rank-num">5</span></td>
+              <td>
+                <div class="vip-info">
+                  <div class="vip-avatar" style="background:rgba(255,255,255,0.15);color:white;font-size:12px;">BD</div>
+                  <div>
+                    <div>Bùi Đăng Khoa</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Cuối tuần</div>
+                  </div>
+                </div>
+              </td>
+              <td>2 ca</td>
+              <td>10 đơn</td>
+              <td>980.000đ</td>
+              <td><span class="amount-green">19.600đ</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===========================
+         J. SO SÁNH CHUỖI
+         =========================== -->
+    <div>
+      <div class="section-head">
+        <div class="section-title">🌐 So sánh giữa các chi nhánh</div>
+        <div class="section-badge">Tuần 18 · 2026</div>
+      </div>
+      <div class="chain-table-wrap">
+        <table class="chain-table">
+          <thead>
+            <tr>
+              <th>Chi nhánh</th>
+              <th>Doanh thu</th>
+              <th>Lợi nhuận</th>
+              <th>Biên LN</th>
+              <th>Số đơn</th>
+              <th>TB/đơn</th>
+              <th>Tỷ trọng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="chain-name">
+                  <div class="chain-flag" style="background:linear-gradient(180deg,#4CAF50,#3A8F00);"></div>
+                  <div>
+                    <div style="font-weight:600;color:var(--text-primary);">CN001 TP.HCM</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Quận 3 · 8 nhân viên</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color:white;font-weight:600;">14.000.000đ</td>
+              <td><span class="amount-green">2.200.000đ</span></td>
+              <td style="color:#6FCF74;">15.7%</td>
+              <td>142 đơn</td>
+              <td>98.600đ</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <div style="flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden;">
+                    <div style="width:60%;height:100%;background:linear-gradient(90deg,#4CAF50,#6FCF74);border-radius:999px;"></div>
+                  </div>
+                  <span style="color:var(--text-secondary);font-size:11px;">60%</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="chain-name">
+                  <div class="chain-flag" style="background:linear-gradient(180deg,#D4A373,#8B5E3C);"></div>
+                  <div>
+                    <div style="font-weight:600;color:var(--text-primary);">CN002 Đà Nẵng</div>
+                    <div style="font-size:10px;color:var(--text-muted);">Hải Châu · 5 nhân viên</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color:white;font-weight:600;">9.300.000đ</td>
+              <td><span class="amount-green">1.395.000đ</span></td>
+              <td style="color:#6FCF74;">15.0%</td>
+              <td>95 đơn</td>
+              <td>97.900đ</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <div style="flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden;">
+                    <div style="width:40%;height:100%;background:linear-gradient(90deg,#D4A373,#FFC107);border-radius:999px;"></div>
+                  </div>
+                  <span style="color:var(--text-secondary);font-size:11px;">40%</span>
+                </div>
+              </td>
+            </tr>
+            <!-- Dòng tổng cộng — highlight -->
+            <tr>
+              <td>
+                <div class="chain-name">
+                  <div class="chain-flag" style="background:linear-gradient(180deg,#FFC107,#D4A373);"></div>
+                  <div>
+                    <div>🌐 Tổng chuỗi</div>
+                    <div style="font-size:10px;color:var(--text-muted);">2 chi nhánh · 13 NV</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="amount-gold">23.300.000đ</span></td>
+              <td><span class="amount-green">3.595.000đ</span></td>
+              <td style="color:#6FCF74;">15.4%</td>
+              <td>237 đơn</td>
+              <td>98.300đ</td>
+              <td><span style="color:#FFC107;font-weight:800;">100%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===========================
+         K. NÚT EXPORT
+         =========================== -->
+    <div class="export-bar">
+      <button class="btn-export btn-excel">
+        📥 Xuất Excel báo cáo
+      </button>
+      <button class="btn-export btn-pdf">
+        📊 Xuất PDF
+      </button>
+      <button class="btn-export btn-email">
+        📧 Gửi email báo cáo
+      </button>
+    </div>
+
+  </main><!-- end .main -->
+</div><!-- end .app -->
+
+<script>
+/* ===========================
+   Tương tác UI — Period pills active toggle
+   =========================== */
+document.querySelectorAll('.period-pill').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+/* ===========================
+   Branch select trong header
+   =========================== */
+document.querySelector('.branch-select').addEventListener('change', function() {
+  const branchLabel = document.querySelector('.header-branch');
+  const labels = { cn001: '🏪 CN001 HCM', cn002: '🏪 CN002 ĐN', all: '🌐 Tổng chuỗi' };
+  branchLabel.innerHTML = (labels[this.value] || '🏪 CN001 HCM') + ' <span style="color:var(--text-muted);margin-left:2px">▾</span>';
+});
+
+/* ===========================
+   Mini bar fill animation khi load
+   =========================== */
+window.addEventListener('load', () => {
+  // Animate mini bars
+  document.querySelectorAll('.mini-bar-fill, .pay-bar-fill').forEach(bar => {
+    const targetWidth = bar.style.width;
+    bar.style.width = '0%';
+    requestAnimationFrame(() => {
+      setTimeout(() => { bar.style.width = targetWidth; }, 200);
+    });
+  });
+});
+
+/* ===========================
+   Export buttons — placeholder alert
+   =========================== */
+document.querySelectorAll('.btn-export').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const label = this.textContent.trim();
+    alert(`[Demo] Chức năng "${label}" sẽ được tích hợp với Google Sheets / Apps Script khi deploy thật.`);
+  });
+});
+</script>
+</body>
+</html>

@@ -192,7 +192,21 @@ var tcState = { wallets: [], categories: {}, selectedWallet: null };
 window.onMount_thuchi = function() {
   loadWalletsForTc();
   loadTcList();
+  loadSoQuyHomNay();
 };
+
+function loadSoQuyHomNay() {
+  GAS.thuChiGetSoQuy(function(data) {
+    if (!data || data.error) return;
+    // Cập nhật footer summary ngay từ sổ quỹ thực
+    var thuEl = document.getElementById('tc-total-thu');
+    var chiEl = document.getElementById('tc-total-chi');
+    var netEl = document.getElementById('tc-net');
+    if (thuEl) thuEl.textContent = fmtVND(data.tong_thu || 0);
+    if (chiEl) chiEl.textContent = fmtVND(data.tong_chi || 0);
+    if (netEl) netEl.textContent = fmtVND(data.con_lai || 0);
+  });
+}
 
 function switchTcTab(tab) {
   ['list','wallets'].forEach(function(t) {

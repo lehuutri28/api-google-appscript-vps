@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Sổ Thu Chi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* === DESIGN TOKENS — Wecha Crystal Glass === */
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C;
+  --danger: #E57373; --danger-dark: #C62828;
+  --warning: #FFB74D; --info: #64B5F6;
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.40);
+}
+
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* === HEADER === */
+.header {
+  height: var(--header-height);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 12px;
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  position: sticky; top: 0; z-index: 100;
+}
+
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display); font-weight: 700; font-size: 15px;
+  white-space: nowrap;
+}
+.brand-mini .leaf { font-size: 20px; }
+
+.header-tabs { display: flex; gap: 3px; flex: 1; overflow-x: auto; }
+.header-tabs::-webkit-scrollbar { display: none; }
+.header-tab {
+  padding: 7px 12px; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition); white-space: nowrap;
+  position: relative;
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.header-tab.active {
+  background: rgba(212,163,115,0.22);
+  border-color: rgba(212,163,115,0.45);
+  color: #D4A373;
+}
+/* Dropdown indicator */
+.header-tab .tab-dropdown { font-size: 9px; margin-left: 3px; opacity: 0.7; }
+
+/* Submenu popup */
+.tab-with-menu { position: relative; }
+.tab-submenu {
+  display: none;
+  position: absolute; top: calc(100% + 6px); left: 0;
+  background: rgba(20,30,20,0.95); backdrop-filter: blur(20px);
+  border: var(--glass-border); border-radius: var(--radius-md);
+  min-width: 180px; padding: 6px;
+  box-shadow: var(--shadow); z-index: 200;
+}
+.tab-with-menu:hover .tab-submenu { display: block; }
+.submenu-item {
+  padding: 8px 12px; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 8px;
+}
+.submenu-item:hover { background: rgba(255,255,255,0.10); color: white; }
+.submenu-item.active { background: rgba(212,163,115,0.20); color: #D4A373; }
+
+.header-info { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-left: auto; }
+.header-branch {
+  padding: 5px 10px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 5px;
+  white-space: nowrap; cursor: pointer;
+}
+.user-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--secondary-dark));
+  display: grid; place-items: center; font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.30); font-size: 12px;
+  cursor: pointer;
+}
+
+/* === LAYOUT: main + sidebar === */
+.layout {
+  display: flex; flex: 1; gap: 0;
+}
+
+/* === MAIN CONTENT === */
+.main {
+  flex: 1; padding: 16px 16px 40px;
+  min-width: 0;
+  animation: fadeInUp 0.35s ease both;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* === FILTER BAR === */
+.filter-section {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.filter-row1 {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.filter-row2 {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+
+.type-tabs { display: flex; gap: 4px; }
+.type-tab {
+  padding: 7px 16px; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.20); border-radius: 999px;
+  cursor: pointer; transition: var(--transition);
+  background: rgba(255,255,255,0.06); color: var(--text-secondary);
+}
+.type-tab:hover { background: rgba(255,255,255,0.12); color: white; }
+.type-tab.all.active { background: linear-gradient(135deg, rgba(212,163,115,0.35), rgba(196,145,106,0.35)); border-color: var(--accent); color: #D4A373; }
+.type-tab.thu.active { background: linear-gradient(135deg, rgba(76,175,80,0.30), rgba(58,143,0,0.30)); border-color: var(--primary-light); color: #6FCF74; }
+.type-tab.chi.active { background: linear-gradient(135deg, rgba(229,115,115,0.30), rgba(198,40,40,0.30)); border-color: #E57373; color: #E57373; }
+
+.filter-sep { width: 1px; height: 22px; background: rgba(255,255,255,0.18); margin: 0 2px; }
+
+.filter-label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+
+.fselect {
+  padding: 6px 10px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); color: white; outline: none; cursor: pointer;
+  min-width: 130px;
+}
+.fselect option { background: #1a2a1a; color: white; }
+
+.finput {
+  padding: 6px 10px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); color: white; outline: none;
+}
+.finput::placeholder { color: rgba(255,255,255,0.40); }
+.finput::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.7); }
+
+.search-box {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); padding: 6px 10px;
+  flex: 1; min-width: 160px;
+}
+.search-box input {
+  background: none; border: none; outline: none;
+  color: white; font-size: 12px; font-family: var(--font-main); flex: 1;
+}
+.search-box input::placeholder { color: rgba(255,255,255,0.40); }
+
+/* === KPI CARDS === */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+  position: relative; overflow: hidden;
+  transition: var(--transition);
+  cursor: default;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+.kpi-thu::before { background: linear-gradient(90deg, #3A8F00, #6FCF74); }
+.kpi-chi::before { background: linear-gradient(90deg, #C62828, #E57373); }
+.kpi-sodu::before { background: linear-gradient(90deg, #D4A373, #FFC107); animation: shimmer 2.5s linear infinite; background-size: 200% 100%; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+.kpi-thu { background: linear-gradient(135deg, rgba(76,175,80,0.15), rgba(58,143,0,0.12)); border-color: rgba(76,175,80,0.30); }
+.kpi-chi { background: linear-gradient(135deg, rgba(229,115,115,0.15), rgba(198,40,40,0.12)); border-color: rgba(229,115,115,0.30); }
+.kpi-sodu { background: linear-gradient(135deg, rgba(212,163,115,0.18), rgba(255,193,7,0.12)); border-color: rgba(212,163,115,0.35); }
+
+.kpi-icon { font-size: 22px; margin-bottom: 6px; }
+.kpi-label { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.kpi-value {
+  font-family: var(--font-display); font-size: 22px; font-weight: 800;
+  line-height: 1.15;
+}
+.kpi-thu .kpi-value { color: #6FCF74; }
+.kpi-chi .kpi-value { color: #E57373; }
+.kpi-sodu .kpi-value { color: #D4A373; }
+.kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+/* === QUICK ADD FORM === */
+.quick-add {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  position: relative;
+}
+.quick-add-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.quick-add-title {
+  font-family: var(--font-display); font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; gap: 7px;
+}
+.qa-collapse-btn {
+  padding: 4px 10px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px; color: var(--text-muted); cursor: pointer;
+  transition: var(--transition);
+}
+.qa-collapse-btn:hover { color: white; background: rgba(255,255,255,0.14); }
+
+.quick-add-body { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+
+/* Type radio pills */
+.type-radio-group { display: flex; gap: 4px; align-items: center; }
+.type-radio { display: none; }
+.type-radio-label {
+  padding: 8px 16px; font-size: 12px; font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.20); border-radius: 999px;
+  cursor: pointer; transition: var(--transition);
+  background: rgba(255,255,255,0.06); color: var(--text-secondary);
+  user-select: none;
+}
+#qa-thu:checked ~ .type-radio-group label[for="qa-thu"] { background: rgba(76,175,80,0.28); border-color: #6FCF74; color: #6FCF74; }
+#qa-chi:checked ~ .type-radio-group label[for="qa-chi"] { background: rgba(229,115,115,0.28); border-color: #E57373; color: #E57373; }
+
+.qa-field { display: flex; flex-direction: column; gap: 4px; }
+.qa-field label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.qa-amount-input {
+  padding: 10px 14px; font-size: 18px; font-weight: 800;
+  font-family: var(--font-display);
+  background: rgba(255,255,255,0.10); border: 2px solid rgba(255,255,255,0.25);
+  border-radius: var(--radius-md); color: white; outline: none; width: 170px;
+  text-align: right;
+}
+.qa-amount-input:focus { border-color: var(--accent); }
+
+.qa-select {
+  padding: 8px 10px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); color: white; outline: none; cursor: pointer;
+  min-width: 150px;
+}
+.qa-select option { background: #1a2a1a; color: white; }
+
+.qa-input {
+  padding: 8px 10px; font-size: 12px; font-family: var(--font-main);
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-sm); color: white; outline: none;
+  width: 200px;
+}
+.qa-input::placeholder { color: rgba(255,255,255,0.40); }
+.qa-date { width: 130px; }
+
+.qa-save-btn {
+  padding: 10px 22px; font-size: 13px; font-weight: 700;
+  font-family: var(--font-display);
+  background: linear-gradient(135deg, var(--secondary), var(--accent));
+  border: none; border-radius: var(--radius-md); color: white;
+  cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 16px rgba(196,145,106,0.35);
+  white-space: nowrap; align-self: flex-end;
+}
+.qa-save-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,145,106,0.50); }
+.qa-save-btn:active { transform: translateY(0); }
+
+/* === TABLE SECTION === */
+.table-section {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.table-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; gap: 8px; flex-wrap: wrap;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.table-title {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.table-actions { display: flex; gap: 6px; }
+.tbl-btn {
+  padding: 6px 12px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm); color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.tbl-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+.tbl-btn.green { background: rgba(76,175,80,0.15); border-color: rgba(76,175,80,0.35); color: #6FCF74; }
+.tbl-btn.green:hover { background: rgba(76,175,80,0.25); }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%; border-collapse: collapse;
+  min-width: 900px;
+}
+
+thead tr {
+  background: rgba(0,0,0,0.20);
+}
+thead th {
+  padding: 10px 12px; text-align: left;
+  font-size: 10px; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+thead th.th-check { width: 36px; text-align: center; }
+thead th.th-amount { text-align: right; }
+
+tbody tr {
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  transition: var(--transition);
+  cursor: pointer;
+}
+tbody tr:hover { background: rgba(255,255,255,0.06); }
+tbody tr.expanded { background: rgba(255,255,255,0.08); }
+
+tbody td {
+  padding: 10px 12px; vertical-align: middle;
+}
+td.td-check { text-align: center; }
+td.td-amount { text-align: right; font-family: var(--font-display); font-weight: 700; font-size: 13px; }
+td.td-amount.thu { color: #6FCF74; }
+td.td-amount.chi { color: #E57373; }
+
+/* Row expand detail */
+.row-detail {
+  display: none;
+  background: rgba(0,0,0,0.18);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.row-detail.open { display: table-row; }
+.row-detail td {
+  padding: 12px 48px;
+}
+.detail-inner {
+  display: flex; gap: 24px; flex-wrap: wrap;
+}
+.detail-item { display: flex; flex-direction: column; gap: 2px; }
+.detail-key { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.detail-val { font-size: 12px; color: var(--text-primary); font-weight: 600; }
+
+/* Badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  white-space: nowrap;
+}
+.badge-thu { background: rgba(76,175,80,0.22); color: #6FCF74; border: 1px solid rgba(76,175,80,0.38); }
+.badge-chi { background: rgba(229,115,115,0.22); color: #E57373; border: 1px solid rgba(229,115,115,0.38); }
+
+.cat-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+}
+/* Group color by nhom */
+.cat-a { background: rgba(100,181,246,0.18); color: #90CAF9; border: 1px solid rgba(100,181,246,0.28); }
+.cat-b { background: rgba(186,104,200,0.18); color: #CE93D8; border: 1px solid rgba(186,104,200,0.28); }
+.cat-c { background: rgba(255,183,77,0.18); color: #FFD54F; border: 1px solid rgba(255,183,77,0.28); }
+.cat-d { background: rgba(77,208,225,0.18); color: #80DEEA; border: 1px solid rgba(77,208,225,0.28); }
+.cat-e { background: rgba(255,138,101,0.18); color: #FFAB91; border: 1px solid rgba(255,138,101,0.28); }
+.cat-f { background: rgba(200,200,200,0.12); color: #BDBDBD; border: 1px solid rgba(200,200,200,0.20); }
+.cat-thu-chiu { background: rgba(76,175,80,0.18); color: #A5D6A7; border: 1px solid rgba(76,175,80,0.28); }
+.cat-thu-mien { background: rgba(212,163,115,0.18); color: #D4A373; border: 1px solid rgba(212,163,115,0.28); }
+
+.tax-flag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
+  white-space: nowrap; margin-left: 4px;
+}
+.tax-chiu { background: rgba(76,175,80,0.20); color: #6FCF74; border: 1px solid rgba(76,175,80,0.35); }
+.tax-mien { background: rgba(150,150,150,0.15); color: rgba(255,255,255,0.50); border: 1px solid rgba(255,255,255,0.15); }
+
+.vi-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+}
+
+/* Action buttons in table */
+.row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.act-btn {
+  width: 26px; height: 26px; border-radius: var(--radius-sm);
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06);
+  color: var(--text-muted); cursor: pointer; display: grid; place-items: center; font-size: 12px;
+  transition: var(--transition);
+}
+.act-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+.act-btn.del:hover { background: rgba(229,115,115,0.20); color: #E57373; border-color: rgba(229,115,115,0.35); }
+
+.auto-tag {
+  font-size: 10px; color: var(--text-muted); font-style: italic;
+}
+
+/* Checkbox custom */
+.cb {
+  width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer;
+}
+
+/* === TABLE FOOTER === */
+.table-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; gap: 8px; flex-wrap: wrap;
+  border-top: 1px solid rgba(255,255,255,0.10);
+  background: rgba(0,0,0,0.15);
+}
+.table-footer-stats { display: flex; gap: 20px; flex-wrap: wrap; }
+.footer-stat { display: flex; flex-direction: column; gap: 1px; }
+.footer-stat-label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.footer-stat-val { font-size: 13px; font-weight: 700; font-family: var(--font-display); }
+.footer-stat-val.green { color: #6FCF74; }
+.footer-stat-val.red { color: #E57373; }
+.footer-stat-val.gold { color: #D4A373; }
+
+.pagination { display: flex; gap: 4px; align-items: center; }
+.page-btn {
+  padding: 5px 10px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm); color: var(--text-secondary); cursor: pointer;
+  transition: var(--transition);
+}
+.page-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+.page-btn.active { background: linear-gradient(135deg, var(--secondary-dark), var(--accent)); border-color: var(--accent); color: white; }
+
+/* === SIDEBAR === */
+.sidebar {
+  width: 240px; min-width: 240px;
+  padding: 16px 12px;
+  background: rgba(0,0,0,0.18);
+  backdrop-filter: blur(20px);
+  border-left: 1px solid rgba(255,255,255,0.10);
+  position: sticky; top: var(--header-height);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  transition: var(--transition);
+}
+.sidebar.collapsed { width: 0; min-width: 0; padding: 0; overflow: hidden; }
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); border-radius: 2px; }
+
+.sidebar-title {
+  font-family: var(--font-display); font-size: 12px; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em;
+  margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+}
+.sb-collapse-btn {
+  font-size: 14px; cursor: pointer; color: var(--text-muted);
+  transition: var(--transition); background: none; border: none; color: var(--text-muted);
+}
+.sb-collapse-btn:hover { color: white; }
+
+.wallet-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.wallet-card {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  transition: var(--transition);
+  cursor: pointer;
+}
+.wallet-card:hover { background: var(--glass-bg-strong); transform: translateX(-2px); }
+.wallet-card.active-filter { border-color: var(--accent); background: rgba(212,163,115,0.15); }
+.wc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.wc-name { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+.wc-bal { font-family: var(--font-display); font-size: 14px; font-weight: 800; color: white; }
+.wc-change { font-size: 10px; color: var(--text-muted); }
+.wc-change.pos { color: #6FCF74; }
+.wc-change.neg { color: #E57373; }
+
+.transfer-btn {
+  width: 100%; padding: 8px; font-size: 11px; font-weight: 700;
+  background: linear-gradient(135deg, rgba(196,145,106,0.25), rgba(212,163,115,0.25));
+  border: 1px solid rgba(212,163,115,0.40); border-radius: var(--radius-md);
+  color: var(--accent); cursor: pointer; transition: var(--transition);
+  margin-top: 4px;
+}
+.transfer-btn:hover { background: linear-gradient(135deg, rgba(196,145,106,0.40), rgba(212,163,115,0.40)); }
+
+/* === TIPS NOTE === */
+.tips-note {
+  background: rgba(212,163,115,0.10);
+  border: 1px solid rgba(212,163,115,0.25);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  font-size: 11px; color: var(--text-secondary);
+  line-height: 1.6; margin-bottom: 20px;
+}
+.tips-note strong { color: var(--accent); }
+
+/* === SIDEBAR TOGGLE (mobile) === */
+.sidebar-toggle-btn {
+  position: fixed; right: 16px; bottom: 80px; z-index: 50;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--secondary-dark), var(--accent));
+  border: none; color: white; font-size: 18px; cursor: pointer;
+  box-shadow: var(--shadow); display: none;
+}
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; min-width: 100%; height: auto; position: static; border-left: none; border-top: 1px solid rgba(255,255,255,0.10); }
+  .sidebar-toggle-btn { display: grid; place-items: center; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ========== HEADER ========== -->
+  <header class="header">
+    <div class="brand-mini">
+      <span class="leaf">🍃</span>
+      <span>Wecha</span>
+    </div>
+
+    <nav class="header-tabs">
+      <button class="header-tab" onclick="alert('Chuyển sang POS Bán hàng')">🛒 POS Bán hàng</button>
+      <button class="header-tab" onclick="alert('Chuyển sang Kho')">📦 Kho</button>
+      <button class="header-tab" onclick="alert('Chuyển sang Báo cáo')">📊 Báo cáo</button>
+      <div class="tab-with-menu">
+        <button class="header-tab active">💰 Tài chính <span class="tab-dropdown">▾</span></button>
+        <div class="tab-submenu">
+          <div class="submenu-item active">📒 Sổ Thu Chi</div>
+          <div class="submenu-item" onclick="alert('Chuyển sang Tài sản cố định')">🏭 Tài sản cố định</div>
+          <div class="submenu-item" onclick="alert('Chuyển sang Công nợ')">🔁 Công nợ</div>
+          <div class="submenu-item" onclick="alert('Chuyển sang báo cáo Thuế')">📋 Thuế &amp; NĐ 141</div>
+          <div class="submenu-item" onclick="alert('Chuyển sang P&L')">📈 Báo cáo P&amp;L</div>
+        </div>
+      </div>
+      <button class="header-tab" onclick="alert('Chuyển sang Cài đặt')">⚙️ Cài đặt</button>
+    </nav>
+
+    <div class="header-info">
+      <div class="header-branch">🏪 CN001 — Cần Thơ ▾</div>
+      <div class="user-avatar" title="ND004 — Nguyễn Dung">ND</div>
+    </div>
+  </header>
+
+  <!-- ========== LAYOUT ========== -->
+  <div class="layout">
+
+    <!-- ========== MAIN ========== -->
+    <main class="main">
+
+      <!-- FILTER -->
+      <div class="filter-section">
+        <div class="filter-row1">
+          <div class="type-tabs">
+            <button class="type-tab all active" onclick="setTypeTab(this,'all')">💰 Tất cả</button>
+            <button class="type-tab thu" onclick="setTypeTab(this,'thu')">↓ Thu</button>
+            <button class="type-tab chi" onclick="setTypeTab(this,'chi')">↑ Chi</button>
+          </div>
+          <div class="filter-sep"></div>
+          <span class="filter-label">Kỳ</span>
+          <select class="fselect" style="min-width:110px">
+            <option>Tuần này</option>
+            <option>Tháng này</option>
+            <option>Tháng trước</option>
+            <option>Quý này</option>
+            <option>Tùy chọn</option>
+          </select>
+          <input type="date" class="finput" value="2026-04-25" style="width:120px">
+          <span class="filter-label">→</span>
+          <input type="date" class="finput" value="2026-05-01" style="width:120px">
+          <div class="filter-sep"></div>
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" placeholder="Tìm theo mô tả...">
+          </div>
+        </div>
+        <div class="filter-row2">
+          <span class="filter-label">Danh mục</span>
+          <select class="fselect" style="min-width:180px">
+            <option value="">-- Tất cả danh mục --</option>
+            <optgroup label="● THU — Chịu thuế">
+              <option>Bán hàng POS / sàn</option>
+              <option>Bán phế liệu</option>
+              <option>Thu dịch vụ phụ</option>
+              <option>Lãi tiền gửi NH (TNCN 5%)</option>
+              <option>Cho thuê tài sản (10%)</option>
+              <option>Thu khác thông thường</option>
+            </optgroup>
+            <optgroup label="○ THU — Không chịu thuế">
+              <option>Vốn góp</option>
+              <option>Hoàn tiền NCC</option>
+              <option>Hoàn thuế</option>
+              <option>Thu nội bộ</option>
+              <option>Bồi thường bảo hiểm</option>
+              <option>Thu khác không chịu</option>
+            </optgroup>
+            <optgroup label="A — Giá vốn">
+              <option>Nguyên liệu</option>
+              <option>Bao bì đóng gói</option>
+              <option>Công cụ dụng cụ</option>
+              <option>Khấu hao TSCĐ</option>
+            </optgroup>
+            <optgroup label="B — Nhân sự">
+              <option>Lương nhân viên</option>
+              <option>BHXH / BHYT / BHTN</option>
+              <option>Thưởng</option>
+              <option>Đào tạo</option>
+              <option>Đồng phục</option>
+            </optgroup>
+            <optgroup label="C — Mặt bằng">
+              <option>Thuê mặt bằng</option>
+              <option>Điện nước</option>
+              <option>Internet / điện thoại</option>
+              <option>Bảo trì thiết bị</option>
+              <option>Vệ sinh</option>
+            </optgroup>
+            <optgroup label="D — Bán hàng">
+              <option>Marketing / quảng cáo</option>
+              <option>Phí sàn TMĐT</option>
+              <option>Phí giao hàng mình chịu</option>
+              <option>Hoa hồng</option>
+              <option>Quà khuyến mãi</option>
+            </optgroup>
+            <optgroup label="E — Tài chính">
+              <option>Phí ngân hàng</option>
+              <option>Lãi vay</option>
+              <option>Thuế đã nộp</option>
+              <option>Dịch vụ thuê ngoài</option>
+              <option>VPP / quản lý</option>
+            </optgroup>
+            <optgroup label="F — Khác">
+              <option>Vận chuyển</option>
+              <option>Chi khác</option>
+            </optgroup>
+          </select>
+          <div class="filter-sep"></div>
+          <span class="filter-label">Ví</span>
+          <select class="fselect" style="min-width:130px">
+            <option value="">-- Tất cả ví --</option>
+            <option>💵 Tiền mặt</option>
+            <option>🏦 Vietcombank</option>
+            <option>💗 MoMo</option>
+            <option>🟦 ZaloPay</option>
+            <option>🛒 ShopeePay</option>
+            <option>🚗 GrabPay</option>
+            <option>🟠 VNPay</option>
+          </select>
+          <div class="filter-sep"></div>
+          <span class="filter-label">Chi nhánh</span>
+          <select class="fselect" style="min-width:120px">
+            <option>CN001 Cần Thơ</option>
+            <option>CN002 Đà Nẵng</option>
+            <option>CN003 Hà Nội</option>
+            <option>CN004 HCM</option>
+            <option>CN005 NMVAT</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-thu">
+          <div class="kpi-icon">↓</div>
+          <div class="kpi-label">Tổng thu kỳ</div>
+          <div class="kpi-value">14.500.000đ</div>
+          <div class="kpi-sub">4 phiếu thu · Tuần 18/2026</div>
+        </div>
+        <div class="kpi-card kpi-chi">
+          <div class="kpi-icon">↑</div>
+          <div class="kpi-label">Tổng chi kỳ</div>
+          <div class="kpi-value">11.795.000đ</div>
+          <div class="kpi-sub">11 phiếu chi · Tuần 18/2026</div>
+        </div>
+        <div class="kpi-card kpi-sodu">
+          <div class="kpi-icon">=</div>
+          <div class="kpi-label">Số dư kỳ</div>
+          <div class="kpi-value">+2.705.000đ</div>
+          <div class="kpi-sub">Dương — Lành mạnh ✓</div>
+        </div>
+      </div>
+
+      <!-- QUICK ADD FORM -->
+      <div class="quick-add">
+        <div class="quick-add-header">
+          <div class="quick-add-title">✏️ Thêm phiếu thu / chi nhanh</div>
+          <button class="qa-collapse-btn" onclick="toggleQuickAdd(this)">Thu gọn ▲</button>
+        </div>
+        <div class="quick-add-body" id="qaBody">
+          <!-- Type radio -->
+          <input type="radio" name="qa-type" id="qa-thu" class="type-radio" checked>
+          <input type="radio" name="qa-type" id="qa-chi" class="type-radio">
+          <div class="type-radio-group">
+            <label for="qa-thu" class="type-radio-label" style="color:#6FCF74;background:rgba(76,175,80,0.28);border-color:#6FCF74;">↓ THU</label>
+            <label for="qa-chi" class="type-radio-label">↑ CHI</label>
+          </div>
+
+          <div class="qa-field">
+            <label>Số tiền (đ)</label>
+            <input type="number" class="qa-amount-input" placeholder="0" id="qaAmount">
+          </div>
+
+          <div class="qa-field">
+            <label>Danh mục</label>
+            <select class="qa-select" id="qaCat">
+              <optgroup label="● THU — Chịu thuế">
+                <option value="thu-banhang" data-tax="chiu">Bán hàng POS / sàn 🔓</option>
+                <option value="thu-laink" data-tax="chiu">Lãi tiền gửi NH 🔓 (TNCN 5%)</option>
+                <option value="thu-dvphu" data-tax="chiu">Thu dịch vụ phụ 🔓</option>
+                <option value="thu-khabg" data-tax="chiu">Cho thuê tài sản 🔓 (10%)</option>
+              </optgroup>
+              <optgroup label="○ THU — Không chịu thuế">
+                <option value="thu-vongop" data-tax="mien">Vốn góp ⊘</option>
+                <option value="thu-hoanncc" data-tax="mien">Hoàn tiền NCC ⊘</option>
+                <option value="thu-noibo" data-tax="mien">Thu nội bộ ⊘</option>
+              </optgroup>
+              <optgroup label="A — Giá vốn (CHI)">
+                <option value="chi-nlieu">Nguyên liệu</option>
+                <option value="chi-baobì">Bao bì đóng gói</option>
+                <option value="chi-ccdc">Công cụ dụng cụ</option>
+                <option value="chi-khauhao">Khấu hao TSCĐ</option>
+              </optgroup>
+              <optgroup label="B — Nhân sự (CHI)">
+                <option value="chi-luong">Lương nhân viên</option>
+                <option value="chi-bhxh">BHXH / BHYT / BHTN</option>
+                <option value="chi-thuong">Thưởng</option>
+              </optgroup>
+              <optgroup label="C — Mặt bằng (CHI)">
+                <option value="chi-matbang">Thuê mặt bằng</option>
+                <option value="chi-dienco">Điện nước</option>
+              </optgroup>
+              <optgroup label="D — Bán hàng (CHI)">
+                <option value="chi-mkt">Marketing / quảng cáo</option>
+                <option value="chi-phi-san">Phí sàn TMĐT</option>
+                <option value="chi-ship">Phí giao hàng mình chịu</option>
+              </optgroup>
+              <optgroup label="E — Tài chính (CHI)">
+                <option value="chi-phiNH">Phí ngân hàng</option>
+                <option value="chi-lavay">Lãi vay</option>
+              </optgroup>
+              <optgroup label="F — Khác (CHI)">
+                <option value="chi-vc">Vận chuyển</option>
+                <option value="chi-khac">Chi khác</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="qa-field">
+            <label>Ví thanh toán</label>
+            <select class="qa-select" id="qaVi">
+              <option>💵 Tiền mặt</option>
+              <option>🏦 Vietcombank</option>
+              <option>💗 MoMo</option>
+              <option>🟦 ZaloPay</option>
+              <option>🛒 ShopeePay</option>
+              <option>🚗 GrabPay</option>
+              <option>🟠 VNPay</option>
+            </select>
+          </div>
+
+          <div class="qa-field" style="flex:1">
+            <label>Mô tả</label>
+            <input type="text" class="qa-input" placeholder="Ghi chú ngắn về phiếu..." id="qaMoTa">
+          </div>
+
+          <div class="qa-field">
+            <label>Ngày</label>
+            <input type="date" class="qa-input qa-date" value="2026-05-01" id="qaDate">
+          </div>
+
+          <button class="qa-save-btn" onclick="savePhieu()">+ Lưu phiếu</button>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-section">
+        <div class="table-header">
+          <div class="table-title">📒 Danh sách phiếu thu chi <span class="badge" style="background:rgba(255,255,255,0.10);color:var(--text-secondary);border:1px solid rgba(255,255,255,0.18);font-size:11px;">15 phiếu</span></div>
+          <div class="table-actions">
+            <button class="tbl-btn" onclick="alert('Xuất Excel toàn bộ danh sách phiếu thu chi')">📥 Xuất Excel</button>
+            <button class="tbl-btn green" onclick="alert('Mở báo cáo P&L — Thu/Chi theo nhóm')">📊 Báo cáo P&amp;L</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="th-check"><input type="checkbox" class="cb" onclick="toggleAll(this)"></th>
+                <th>Mã phiếu</th>
+                <th>Ngày</th>
+                <th>Loại</th>
+                <th>Danh mục</th>
+                <th>Mô tả</th>
+                <th class="th-amount">Số tiền</th>
+                <th>Ví</th>
+                <th>Chi nhánh</th>
+                <th>Người nhập</th>
+                <th>⚙️</th>
+              </tr>
+            </thead>
+            <tbody id="mainTbody">
+
+              <!-- TC001 -->
+              <tr onclick="toggleDetail('d001',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC001</strong></td>
+                <td>01/05/2026</td>
+                <td><span class="badge badge-thu">↓ THU</span></td>
+                <td>
+                  <span class="cat-tag cat-thu-chiu">🛒 Bán hàng POS</span>
+                  <span class="tax-flag tax-chiu">🔓 Chịu thuế</span>
+                </td>
+                <td>Đơn DH001–DH015 hoàn thành <span class="auto-tag">(auto POS)</span></td>
+                <td class="td-amount thu">+13.800.000đ</td>
+                <td><span class="vi-chip">💵 TM</span> <span class="vi-chip">🏦 NH</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" title="Sửa" onclick="event.stopPropagation();alert('Sửa TC001')">✏️</button>
+                    <button class="act-btn" title="Nhân bản" onclick="event.stopPropagation();alert('Nhân bản TC001')">⧉</button>
+                    <button class="act-btn del" title="Xoá" onclick="event.stopPropagation();alert('Xoá TC001?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d001">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nguồn tạo</div><div class="detail-val">Auto từ POS — 15 đơn hàng</div></div>
+                    <div class="detail-item"><div class="detail-key">Nhóm thuế</div><div class="detail-val">BAN_HANG — Chịu thuế GTGT 10%</div></div>
+                    <div class="detail-item"><div class="detail-key">Tiền mặt</div><div class="detail-val">8.500.000đ</div></div>
+                    <div class="detail-item"><div class="detail-key">Chuyển khoản VCB</div><div class="detail-val">5.300.000đ</div></div>
+                    <div class="detail-item"><div class="detail-key">Ghi chú</div><div class="detail-val">Ca sáng 7h–14h + ca chiều 14h–21h</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC002 -->
+              <tr onclick="toggleDetail('d002',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC002</strong></td>
+                <td>01/05/2026</td>
+                <td><span class="badge badge-thu">↓ THU</span></td>
+                <td>
+                  <span class="cat-tag cat-thu-chiu">🏦 Lãi tiền gửi NH</span>
+                  <span class="tax-flag tax-chiu">🔓 TNCN 5%</span>
+                </td>
+                <td>Lãi tháng 4 sổ tiết kiệm VCB</td>
+                <td class="td-amount thu">+200.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC002')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC002')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC002?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d002">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm thuế</div><div class="detail-val">LAI_NH — Thuế TNCN 5% = 10.000đ</div></div>
+                    <div class="detail-item"><div class="detail-key">Lưu ý</div><div class="detail-val">VCB đã khấu trừ tại nguồn, cần bổ sung vào tờ khai TNCN</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC003 -->
+              <tr onclick="toggleDetail('d003',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC003</strong></td>
+                <td>01/05/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-a">🍃 Nguyên liệu</span></td>
+                <td>Nhập trà đen + sữa Vinamilk <span class="auto-tag">(auto Nhập kho)</span></td>
+                <td class="td-amount chi">−4.500.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC003')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC003')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC003?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d003">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">A — Giá vốn sản xuất</div></div>
+                    <div class="detail-item"><div class="detail-key">Phiếu nhập kho</div><div class="detail-val">NK-2026-0412</div></div>
+                    <div class="detail-item"><div class="detail-key">Nhà cung cấp</div><div class="detail-val">Công ty CP Vinamilk — Hóa đơn VAT 01GTKT</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC004 -->
+              <tr onclick="toggleDetail('d004',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC004</strong></td>
+                <td>01/05/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-a">🏭 Khấu hao TSCĐ</span></td>
+                <td>Phân bổ ngày: máy pha 27k/ngày × 7 <span class="auto-tag">(hệ thống tính)</span></td>
+                <td class="td-amount chi">−700.000đ</td>
+                <td><span class="vi-chip">⚙️ Auto</span></td>
+                <td>CN001</td>
+                <td style="font-style:italic;color:var(--text-muted)">Hệ thống</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Xem chi tiết phân bổ khấu hao')">👁</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d004">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Tài sản</div><div class="detail-val">Máy pha cà phê La Marzocca — TSCĐ-001</div></div>
+                    <div class="detail-item"><div class="detail-key">Nguyên giá</div><div class="detail-val">97.200.000đ / 10 năm = 27.000đ/ngày</div></div>
+                    <div class="detail-item"><div class="detail-key">Kỳ phân bổ</div><div class="detail-val">25/04 → 01/05 (7 ngày)</div></div>
+                    <div class="detail-item"><div class="detail-key">Ghi chú</div><div class="detail-val">Không thể sửa — do hệ thống tính tự động</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC005 -->
+              <tr onclick="toggleDetail('d005',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC005</strong></td>
+                <td>30/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-d">🚗 Phí giao hàng</span></td>
+                <td>Đơn DH012 ship Grab Q7→Q1</td>
+                <td class="td-amount chi">−25.000đ</td>
+                <td><span class="vi-chip">💵 TM</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC005')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC005')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC005?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d005">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">D — Chi phí bán hàng (Phí giao hàng mình chịu)</div></div>
+                    <div class="detail-item"><div class="detail-key">Đơn liên quan</div><div class="detail-val">DH012 — Khách Trần Minh Đức</div></div>
+                    <div class="detail-item"><div class="detail-key">Nền tảng</div><div class="detail-val">Grab Food — mình chịu toàn bộ ship</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC006 -->
+              <tr onclick="toggleDetail('d006',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC006</strong></td>
+                <td>30/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-b">👤 Lương NV</span></td>
+                <td>Lương cứng 2 NV ca sáng tuần 18</td>
+                <td class="td-amount chi">−3.000.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC006')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC006')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC006?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d006">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">B — Chi phí nhân sự</div></div>
+                    <div class="detail-item"><div class="detail-key">Nhân viên</div><div class="detail-val">ND002 Nguyễn Thị Lan + ND003 Trần Văn Bình</div></div>
+                    <div class="detail-item"><div class="detail-key">Kỳ lương</div><div class="detail-val">Tuần 18 (28/04 – 04/05/2026)</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC007 -->
+              <tr onclick="toggleDetail('d007',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC007</strong></td>
+                <td>30/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-b">🛡 BHXH</span></td>
+                <td>Đóng BHXH/BHYT/BHTN tháng 4</td>
+                <td class="td-amount chi">−400.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC007')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC007')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC007?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d007">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">B — Nhân sự (BHXH)</div></div>
+                    <div class="detail-item"><div class="detail-key">Tháng</div><div class="detail-val">04/2026 — Hạn nộp 30/04</div></div>
+                    <div class="detail-item"><div class="detail-key">Cơ quan</div><div class="detail-val">BHXH Quận Ninh Kiều, Cần Thơ</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC008 -->
+              <tr onclick="toggleDetail('d008',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC008</strong></td>
+                <td>30/04/2026</td>
+                <td><span class="badge badge-thu">↓ THU</span></td>
+                <td>
+                  <span class="cat-tag cat-thu-mien">💼 Vốn góp</span>
+                  <span class="tax-flag tax-mien">⊘ Miễn thuế</span>
+                </td>
+                <td>Bổ sung vốn quán từ chủ sở hữu</td>
+                <td class="td-amount thu">+500.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC008')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC008')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC008?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d008">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Loại</div><div class="detail-val">VON_GOP — Không chịu thuế, không khai GTGT</div></div>
+                    <div class="detail-item"><div class="detail-key">Người góp</div><div class="detail-val">Nguyễn Văn Đức — Chủ quán</div></div>
+                    <div class="detail-item"><div class="detail-key">Lưu ý</div><div class="detail-val">Không đưa vào doanh thu tính thuế môn bài</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC009 -->
+              <tr onclick="toggleDetail('d009',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC009</strong></td>
+                <td>29/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-c">🏠 Mặt bằng</span></td>
+                <td>Tiền thuê mặt bằng tháng 5/2026</td>
+                <td class="td-amount chi">−1.200.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC009')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC009')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC009?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d009">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">C — Mặt bằng</div></div>
+                    <div class="detail-item"><div class="detail-key">Chủ nhà</div><div class="detail-val">Bà Trần Thị Mai — SĐT 0912 xxx xxx</div></div>
+                    <div class="detail-item"><div class="detail-key">Hợp đồng</div><div class="detail-val">HD-MB-2025-001 — đến 31/12/2026</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC010 -->
+              <tr onclick="toggleDetail('d010',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC010</strong></td>
+                <td>29/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-d">📣 Marketing</span></td>
+                <td>Boost FB Ads quán — 3 ngày chiến dịch</td>
+                <td class="td-amount chi">−300.000đ</td>
+                <td><span class="vi-chip">💗 MoMo</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC010')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC010')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC010?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d010">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">D — Bán hàng / Marketing</div></div>
+                    <div class="detail-item"><div class="detail-key">Nền tảng</div><div class="detail-val">Facebook Ads — Page Wecha Cần Thơ</div></div>
+                    <div class="detail-item"><div class="detail-key">Target</div><div class="detail-val">Tăng đơn cuối tuần 1/5 – 4/5</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC011 -->
+              <tr onclick="toggleDetail('d011',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC011</strong></td>
+                <td>29/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-c">⚡ Điện nước</span></td>
+                <td>Tiền điện tháng 4/2026</td>
+                <td class="td-amount chi">−600.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC011')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC011')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC011?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d011">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">C — Mặt bằng / Điện nước</div></div>
+                    <div class="detail-item"><div class="detail-key">Số kWh</div><div class="detail-val">245 kWh × 2.450đ bình quân</div></div>
+                    <div class="detail-item"><div class="detail-key">Nhà cung cấp</div><div class="detail-val">EVNSPC Cần Thơ — Mã KH 12345678</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC012 -->
+              <tr onclick="toggleDetail('d012',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC012</strong></td>
+                <td>28/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-d">🛒 Phí sàn TMĐT</span></td>
+                <td>Shopee Food trừ 25% × DT 1.4tr</td>
+                <td class="td-amount chi">−350.000đ</td>
+                <td><span class="vi-chip">🛒 SPay</span></td>
+                <td>CN001</td>
+                <td style="font-style:italic;color:var(--text-muted)">Hệ thống</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Xem chi tiết quyết toán Shopee')">👁</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d012">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">D — Bán hàng (Phí sàn TMĐT)</div></div>
+                    <div class="detail-item"><div class="detail-key">Nguồn</div><div class="detail-val">Auto khi Shopee Food quyết toán kỳ</div></div>
+                    <div class="detail-item"><div class="detail-key">DT nền tảng</div><div class="detail-val">1.400.000đ × phí 25% = 350.000đ</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC013 -->
+              <tr onclick="toggleDetail('d013',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC013</strong></td>
+                <td>27/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-a">🔧 Công cụ DC</span></td>
+                <td>Mua thay 12 ly thuỷ tinh bể</td>
+                <td class="td-amount chi">−200.000đ</td>
+                <td><span class="vi-chip">💵 TM</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC013')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC013')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC013?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d013">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">A — Giá vốn (Công cụ dụng cụ)</div></div>
+                    <div class="detail-item"><div class="detail-key">Số lượng</div><div class="detail-val">12 cái × 16.700đ/cái</div></div>
+                    <div class="detail-item"><div class="detail-key">Nơi mua</div><div class="detail-val">Chợ An Lạc — tiền mặt, không HĐ</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC014 -->
+              <tr onclick="toggleDetail('d014',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC014</strong></td>
+                <td>27/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-e">🏦 Phí NH</span></td>
+                <td>Phí CK + POS swipe tuần <span class="auto-tag">(auto trừ NH)</span></td>
+                <td class="td-amount chi">−100.000đ</td>
+                <td><span class="vi-chip">🏦 VCB</span></td>
+                <td>CN001</td>
+                <td style="font-style:italic;color:var(--text-muted)">VCB Auto</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Xem chi tiết sao kê phí NH')">👁</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d014">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">E — Tài chính (Phí ngân hàng)</div></div>
+                    <div class="detail-item"><div class="detail-key">Phí chuyển khoản</div><div class="detail-val">7 giao dịch × 8.800đ = 61.600đ</div></div>
+                    <div class="detail-item"><div class="detail-key">Phí POS swipe</div><div class="detail-val">38.400đ (0.4% DT quẹt thẻ)</div></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- TC015 -->
+              <tr onclick="toggleDetail('d015',this)">
+                <td class="td-check"><input type="checkbox" class="cb" onclick="event.stopPropagation()"></td>
+                <td><strong>TC015</strong></td>
+                <td>26/04/2026</td>
+                <td><span class="badge badge-chi">↑ CHI</span></td>
+                <td><span class="cat-tag cat-f">🚛 Vận chuyển</span></td>
+                <td>Vận chuyển trà cổ thụ từ Bảo Lộc</td>
+                <td class="td-amount chi">−120.000đ</td>
+                <td><span class="vi-chip">💵 TM</span></td>
+                <td>CN001</td>
+                <td>ND004</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Sửa TC015')">✏️</button>
+                    <button class="act-btn" onclick="event.stopPropagation();alert('Nhân bản TC015')">⧉</button>
+                    <button class="act-btn del" onclick="event.stopPropagation();alert('Xoá TC015?')">🗑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="row-detail" id="d015">
+                <td colspan="11">
+                  <div class="detail-inner">
+                    <div class="detail-item"><div class="detail-key">Nhóm</div><div class="detail-val">F — Khác (Vận chuyển)</div></div>
+                    <div class="detail-item"><div class="detail-key">Hàng</div><div class="detail-val">Trà Ô Long Cổ Thụ Bảo Lộc 5kg</div></div>
+                    <div class="detail-item"><div class="detail-key">Đơn vị vận chuyển</div><div class="detail-val">Xe tải tư nhân — không hóa đơn</div></div>
+                  </div>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+
+        <!-- TABLE FOOTER -->
+        <div class="table-footer">
+          <div class="table-footer-stats">
+            <div class="footer-stat">
+              <div class="footer-stat-label">Tổng phiếu</div>
+              <div class="footer-stat-val" style="color:white">15 phiếu</div>
+            </div>
+            <div class="footer-stat">
+              <div class="footer-stat-label">Tổng thu</div>
+              <div class="footer-stat-val green">+14.500.000đ</div>
+            </div>
+            <div class="footer-stat">
+              <div class="footer-stat-label">Tổng chi</div>
+              <div class="footer-stat-val red">−11.795.000đ</div>
+            </div>
+            <div class="footer-stat">
+              <div class="footer-stat-label">Số dư</div>
+              <div class="footer-stat-val gold">+2.705.000đ</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="tbl-btn" onclick="alert('Xuất Excel toàn bộ')">📥 Xuất Excel</button>
+            <button class="tbl-btn green" onclick="alert('Mở báo cáo P&L chi tiết theo nhóm A-F + Thu chịu thuế')">📊 P&amp;L Report</button>
+            <div class="pagination">
+              <button class="page-btn active">1</button>
+              <button class="page-btn" onclick="alert('Trang 2')">2</button>
+              <button class="page-btn" onclick="alert('Trang 3')">3</button>
+              <button class="page-btn" onclick="alert('Trang kế')">›</button>
+            </div>
+          </div>
+        </div>
+      </div><!-- end table-section -->
+
+      <!-- TIPS NOTE -->
+      <div class="tips-note">
+        💡 <strong>Mẹo tiết kiệm thời gian:</strong>
+        Đơn POS hoàn thành <strong>tự ghi vào sổ Thu</strong> mục Bán hàng.
+        Phí giao Grab Food / Shopee Food <strong>tự động</strong> khi sàn quyết toán.
+        Khấu hao TSCĐ <strong>tự cộng theo ngày</strong> từ bảng Tài sản.
+        Phí ngân hàng <strong>tự trừ</strong> theo sao kê VCB hàng tuần.
+        Anh/chị chỉ cần nhập tay phiếu chi đặc biệt: <strong>lương, mặt bằng, marketing thủ công</strong>.
+      </div>
+
+    </main><!-- end main -->
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-title">
+        <span>💳 Số dư 7 ví</span>
+        <button class="sb-collapse-btn" onclick="toggleSidebar()" title="Thu/mở sidebar">⇢</button>
+      </div>
+
+      <div class="wallet-cards">
+        <div class="wallet-card" onclick="filterByVi(this,'Tiền mặt')">
+          <div class="wc-top">
+            <div class="wc-name">💵 Tiền mặt</div>
+            <div style="font-size:10px;color:var(--text-muted)">TM</div>
+          </div>
+          <div class="wc-bal">5.250.000đ</div>
+          <div class="wc-change neg">−825.000đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'VCB')">
+          <div class="wc-top">
+            <div class="wc-name">🏦 Vietcombank</div>
+            <div style="font-size:10px;color:var(--text-muted)">NH</div>
+          </div>
+          <div class="wc-bal">95.200.000đ</div>
+          <div class="wc-change neg">−5.300.000đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'MoMo')">
+          <div class="wc-top">
+            <div class="wc-name">💗 MoMo</div>
+            <div style="font-size:10px;color:var(--text-muted)">VĐT</div>
+          </div>
+          <div class="wc-bal">8.500.000đ</div>
+          <div class="wc-change neg">−300.000đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'ZaloPay')">
+          <div class="wc-top">
+            <div class="wc-name">🟦 ZaloPay</div>
+            <div style="font-size:10px;color:var(--text-muted)">VĐT</div>
+          </div>
+          <div class="wc-bal">2.100.000đ</div>
+          <div class="wc-change pos">+0đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'ShopeePay')">
+          <div class="wc-top">
+            <div class="wc-name">🛒 ShopeePay</div>
+            <div style="font-size:10px;color:var(--text-muted)">VĐT</div>
+          </div>
+          <div class="wc-bal">1.400.000đ</div>
+          <div class="wc-change neg">−350.000đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'GrabPay')">
+          <div class="wc-top">
+            <div class="wc-name">🚗 GrabPay</div>
+            <div style="font-size:10px;color:var(--text-muted)">VĐT</div>
+          </div>
+          <div class="wc-bal">980.000đ</div>
+          <div class="wc-change pos">+0đ tuần này</div>
+        </div>
+
+        <div class="wallet-card" onclick="filterByVi(this,'VNPay')">
+          <div class="wc-top">
+            <div class="wc-name">🟠 VNPay</div>
+            <div style="font-size:10px;color:var(--text-muted)">VĐT</div>
+          </div>
+          <div class="wc-bal">520.000đ</div>
+          <div class="wc-change pos">+0đ tuần này</div>
+        </div>
+      </div>
+
+      <!-- Tổng tất cả ví -->
+      <div style="background:rgba(212,163,115,0.12);border:1px solid rgba(212,163,115,0.28);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:12px;">
+        <div style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">Tổng tất cả ví</div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:800;color:#D4A373;">113.950.000đ</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Cập nhật: 01/05/2026 · 08:45</div>
+      </div>
+
+      <button class="transfer-btn" onclick="alert('Mở form chuyển tiền giữa các ví:\nVí nguồn → Ví đích → Số tiền → Ghi chú\n(Demo mockup)')">
+        🔄 Chuyển giữa ví
+      </button>
+
+      <!-- Shortcuts -->
+      <div style="margin-top:16px;">
+        <div class="sidebar-title" style="margin-bottom:8px;">⚡ Thao tác nhanh</div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="tbl-btn" style="width:100%;text-align:left;padding:8px 10px;" onclick="alert('Mở Tài sản cố định — xem khấu hao')">🏭 Xem TSCĐ & khấu hao</button>
+          <button class="tbl-btn" style="width:100%;text-align:left;padding:8px 10px;" onclick="alert('Mở trang Thuế NĐ 141')">📋 Kiểm tra mốc thuế</button>
+          <button class="tbl-btn" style="width:100%;text-align:left;padding:8px 10px;" onclick="alert('Xuất P&L tháng này')">📊 P&amp;L tháng 5/2026</button>
+          <button class="tbl-btn" style="width:100%;text-align:left;padding:8px 10px;" onclick="alert('Đồng bộ sao kê VCB')">🔄 Đồng bộ sao kê NH</button>
+        </div>
+      </div>
+    </aside>
+
+  </div><!-- end layout -->
+
+</div><!-- end app -->
+
+<script>
+// === Toggle row detail expand ===
+function toggleDetail(id, row) {
+  const detail = document.getElementById(id);
+  const isOpen = detail.classList.contains('open');
+  // Close all others
+  document.querySelectorAll('.row-detail.open').forEach(el => {
+    el.classList.remove('open');
+  });
+  document.querySelectorAll('tbody tr.expanded').forEach(el => {
+    el.classList.remove('expanded');
+  });
+  if (!isOpen) {
+    detail.classList.add('open');
+    row.classList.add('expanded');
+  }
+}
+
+// === Toggle quick add form ===
+function toggleQuickAdd(btn) {
+  const body = document.getElementById('qaBody');
+  if (body.style.display === 'none') {
+    body.style.display = 'flex';
+    btn.textContent = 'Thu gọn ▲';
+  } else {
+    body.style.display = 'none';
+    btn.textContent = 'Mở rộng ▼';
+  }
+}
+
+// === Type tab filter ===
+function setTypeTab(el, type) {
+  document.querySelectorAll('.type-tab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// === Save phieu demo ===
+function savePhieu() {
+  const amount = document.getElementById('qaAmount').value;
+  const cat = document.getElementById('qaCat');
+  const vi = document.getElementById('qaVi').value;
+  const moTa = document.getElementById('qaMoTa').value;
+  const date = document.getElementById('qaDate').value;
+  const type = document.querySelector('input[name="qa-type"]:checked').id === 'qa-thu' ? 'THU' : 'CHI';
+  const catText = cat.options[cat.selectedIndex].text;
+
+  if (!amount || amount <= 0) {
+    alert('Vui lòng nhập số tiền hợp lệ!');
+    return;
+  }
+  if (!moTa.trim()) {
+    alert('Vui lòng nhập mô tả ngắn cho phiếu!');
+    return;
+  }
+  const fmt = Number(amount).toLocaleString('vi-VN') + 'đ';
+  alert(`Phiếu đã lưu thành công!\n\n` +
+    `Loại: ${type}\n` +
+    `Danh mục: ${catText}\n` +
+    `Số tiền: ${fmt}\n` +
+    `Ví: ${vi}\n` +
+    `Mô tả: ${moTa}\n` +
+    `Ngày: ${date}\n\n` +
+    `(Trong phiên bản thật, phiếu sẽ được ghi vào Google Sheets + cập nhật số dư ví tức thì)`
+  );
+}
+
+// === Filter by vi (sidebar click) ===
+function filterByVi(el, viName) {
+  document.querySelectorAll('.wallet-card').forEach(c => c.classList.remove('active-filter'));
+  if (el.classList.contains('active-filter')) {
+    el.classList.remove('active-filter');
+    return;
+  }
+  el.classList.add('active-filter');
+  alert(`Đã lọc bảng theo ví: ${viName}\n(Demo: trong thật sẽ lọc bảng ngay)`)
+}
+
+// === Toggle sidebar collapse ===
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+}
+
+// === Toggle all checkboxes ===
+function toggleAll(master) {
+  document.querySelectorAll('tbody .cb').forEach(cb => { cb.checked = master.checked; });
+}
+
+// === Type radio visual update ===
+document.querySelectorAll('input[name="qa-type"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    const thuLabel = document.querySelector('label[for="qa-thu"]');
+    const chiLabel = document.querySelector('label[for="qa-chi"]');
+    if (this.id === 'qa-thu') {
+      thuLabel.style.cssText = 'color:#6FCF74;background:rgba(76,175,80,0.28);border-color:#6FCF74;';
+      chiLabel.style.cssText = '';
+    } else {
+      chiLabel.style.cssText = 'color:#E57373;background:rgba(229,115,115,0.28);border-color:#E57373;';
+      thuLabel.style.cssText = '';
+    }
+  });
+});
+</script>
+</body>
+</html>

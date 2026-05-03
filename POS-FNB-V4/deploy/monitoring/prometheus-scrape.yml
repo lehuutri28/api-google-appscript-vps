@@ -1,0 +1,47 @@
+# ============================================================
+# Prometheus scrape config — Phache POS API
+#
+# Thêm snippet này vào /etc/prometheus/prometheus.yml
+# trong phần scrape_configs:
+#
+#   scrape_configs:
+#     - ... (các job hiện có)
+#     - ... (paste phần dưới)
+#
+# Sau đó: systemctl reload prometheus
+# hoặc:   kill -HUP $(pidof prometheus)
+# ============================================================
+
+# NestJS expose /metrics via prom-client (PrometheusModule)
+# Endpoint chỉ accessible từ localhost (nginx block external access)
+- job_name: 'phache-api'
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  static_configs:
+    - targets: ['localhost:3110']
+      labels:
+        app: 'phache-pos'
+        env: 'production'
+        instance: 'vps-157'
+  metrics_path: '/metrics'
+  # Nếu NestJS dùng BasicAuth cho /metrics, thêm:
+  # basic_auth:
+  #   username: 'prometheus'
+  #   password: '<secret>'
+
+# Health check endpoint (blackbox exporter style — optional)
+# Cần cài blackbox_exporter riêng nếu muốn probe HTTPS
+# - job_name: 'phache-api-probe'
+#   metrics_path: /probe
+#   params:
+#     module: [http_2xx]
+#   static_configs:
+#     - targets:
+#       - https://api.phache.com.vn/v1/health
+#   relabel_configs:
+#     - source_labels: [__address__]
+#       target_label: __param_target
+#     - source_labels: [__param_target]
+#       target_label: instance
+#     - target_label: __address__
+#       replacement: localhost:9115  # blackbox_exporter

@@ -1,0 +1,114 @@
+{
+  "_comment": "Import file này vào Uptime Kuma: Settings > Backup > Restore",
+  "_note": "Nếu Uptime Kuma chưa hỗ trợ import JSON trực tiếp, tạo thủ công theo thông số dưới",
+  "version": "1.23.0",
+  "notificationList": [],
+  "monitorList": [
+    {
+      "name": "Phache API — Health Check",
+      "description": "HTTPS check cho endpoint /v1/health của api.phache.com.vn",
+      "type": "http",
+      "url": "https://api.phache.com.vn/v1/health",
+      "method": "GET",
+      "interval": 60,
+      "retryInterval": 20,
+      "maxretries": 2,
+      "timeout": 15,
+      "keyword": null,
+      "invertKeyword": false,
+      "expiryNotification": true,
+      "ignoreTls": false,
+      "upsideDown": false,
+      "packetSize": 56,
+      "maxredirects": 5,
+      "accepted_statuscodes": ["200-299"],
+      "dns_resolve_type": "A",
+      "dns_resolve_server": "1.1.1.1",
+      "dns_last_result": null,
+      "pushToken": null,
+      "authMethod": null,
+      "httpBodyEncoding": "json",
+      "active": true,
+      "tags": [
+        { "name": "phache", "color": "#1a73e8" },
+        { "name": "production", "color": "#e53935" }
+      ],
+      "notificationIDList": {}
+    },
+    {
+      "name": "Phache API — DB Status",
+      "description": "Kiểm tra kết nối DB qua admin endpoint (gọi nội bộ)",
+      "type": "http",
+      "url": "https://api.phache.com.vn/v1/admin/db-status",
+      "method": "GET",
+      "interval": 300,
+      "retryInterval": 60,
+      "maxretries": 3,
+      "timeout": 30,
+      "keyword": "ok",
+      "invertKeyword": false,
+      "expiryNotification": false,
+      "ignoreTls": false,
+      "upsideDown": false,
+      "maxredirects": 3,
+      "accepted_statuscodes": ["200-299"],
+      "active": true,
+      "tags": [
+        { "name": "phache", "color": "#1a73e8" },
+        { "name": "database", "color": "#43a047" }
+      ],
+      "notificationIDList": {},
+      "_note": "Endpoint /v1/admin/db-status cần auth admin JWT. Nếu chưa có → thay bằng /v1/health"
+    },
+    {
+      "name": "Phache API — Webhook Fire Test",
+      "description": "Test webhook endpoint phản hồi (interval 5 phút)",
+      "type": "http",
+      "url": "https://api.phache.com.vn/v1/health",
+      "method": "GET",
+      "interval": 300,
+      "retryInterval": 60,
+      "maxretries": 2,
+      "timeout": 15,
+      "keyword": null,
+      "invertKeyword": false,
+      "expiryNotification": false,
+      "ignoreTls": false,
+      "upsideDown": false,
+      "maxredirects": 3,
+      "accepted_statuscodes": ["200-299"],
+      "active": true,
+      "tags": [
+        { "name": "phache", "color": "#1a73e8" },
+        { "name": "webhook", "color": "#f9a825" }
+      ],
+      "notificationIDList": {},
+      "_note": "Đổi URL thành webhook test endpoint thật khi đã build xong webhook module"
+    }
+  ],
+  "statusPageList": [
+    {
+      "slug": "phache-status",
+      "title": "Phache POS API — Status",
+      "description": "Trạng thái hệ thống Phache POS API",
+      "icon": "https://api.phache.com.vn/favicon.ico",
+      "theme": "light",
+      "published": true,
+      "showTags": true,
+      "domainNameList": [],
+      "customCSS": "",
+      "footerText": "Phache POS v4",
+      "showPoweredBy": false
+    }
+  ],
+  "_setup_guide": {
+    "steps": [
+      "1. Vào Uptime Kuma dashboard (đã có trên VPS)",
+      "2. Settings > Backup > chọn 'Import' nếu có nút",
+      "3. Hoặc tạo thủ công theo thông số trong monitorList",
+      "4. Monitor 1 (Health Check): quan trọng nhất, luôn bật",
+      "5. Monitor 2 (DB Status): bật sau khi /v1/admin/db-status hoàn thiện",
+      "6. Monitor 3 (Webhook): cập nhật URL khi webhook module ready"
+    ]
+  }
+}

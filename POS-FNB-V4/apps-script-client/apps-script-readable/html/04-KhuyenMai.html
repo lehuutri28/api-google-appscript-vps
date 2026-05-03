@@ -150,14 +150,22 @@ window.onMount_khuyenmai = function() { loadKmList(); };
 function loadKmList() {
   var el = document.getElementById('km-list');
   el.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>';
-  // Dùng apiGet trực tiếp qua google.script.run
-  google.script.run
-    .withSuccessHandler(function(data) { renderKmList(data && data.items || []); })
-    .withFailureHandler(function(e) { el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>'; })
-    .apiGet('/v1/pos/promotions', {
-      loai:    document.getElementById('km-filter-type').value || null,
-      trang_thai: document.getElementById('km-filter-status').value || null
-    });
+  // Gọi endpoint /customers/me/promotions (LicenseKey — chủ quán tự quản lý)
+  GAS.kmList(function(data) {
+    if (data && data.error) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + data.error + '</p></div>';
+      return;
+    }
+    var items = data && data.data || [];
+    // Filter client-side theo loai/status nếu cần
+    var filterLoai   = document.getElementById('km-filter-type').value;
+    var filterStatus = document.getElementById('km-filter-status').value;
+    if (filterLoai)   items = items.filter(function(i) { return i.loai === filterLoai; });
+    if (filterStatus) items = items.filter(function(i) { return i.trangThai === filterStatus; });
+    renderKmList(items);
+  }, function(e) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>';
+  });
 }
 
 function renderKmList(items) {
@@ -239,43 +247,52 @@ function saveKm() {
   if (!ten) { showBanner('warning', 'Nhập tên khuyến mãi.'); return; }
   var btn = document.getElementById('btn-save-km');
   setBtnLoading(btn, true);
+  var loai = document.getElementById('km-loai').value;
   var data = {
-    ten_km:     ten,
-    loai:       document.getElementById('km-loai').value,
-    min_order:  parseInt(document.getElementById('km-min-order').value || 0, 10),
+    ten_km:        ten,
+    loai:          loai,
+    min_order:     parseInt(document.getElementById('km-min-order').value || 0, 10),
     so_lan_toi_da: parseInt(document.getElementById('km-quota').value || 0, 10),
-    ngay_bat_dau:  document.getElementById('km-start').value,
-    ngay_ket_thuc: document.getElementById('km-end').value,
-    trang_thai: 'active'
+    kenh_ap_dung:  ['pos']
   };
-  // Thêm fields theo loại
-  var loai = data.loai;
+  // Ngày bắt đầu / kết thúc
+  var startEl = document.getElementById('km-start');
+  var endEl   = document.getElementById('km-end');
+  if (startEl && startEl.value) data.ngay_bat_dau  = startEl.value + 'T00:00:00Z';
+  if (endEl   && endEl.value)   data.ngay_ket_thuc = endEl.value + 'T23:59:59Z';
+  // Dynamic fields theo loại
   if (loai === 'percent') {
-    data.value_pct    = parseFloat(document.getElementById('km-pct') && document.getElementById('km-pct').value || 0);
-    data.max_discount = parseInt(document.getElementById('km-max-discount') && document.getElementById('km-max-discount').value || 0, 10);
+    var pctEl  = document.getElementById('km-pct');
+    var maxEl  = document.getElementById('km-max-discount');
+    data.gia_tri     = pctEl  ? parseFloat(pctEl.value  || 0) : 0;
+    data.max_discount = maxEl ? parseInt(maxEl.value || 0, 10) : 0;
   } else if (loai === 'amount') {
-    data.value_amount = parseInt(document.getElementById('km-amount') && document.getElementById('km-amount').value || 0, 10);
+    var amtEl = document.getElementById('km-amount');
+    data.value_amount = amtEl ? parseInt(amtEl.value || 0, 10) : 0;
   } else if (loai === 'combo') {
-    data.combo_price  = parseInt(document.getElementById('km-combo-price') && document.getElementById('km-combo-price').value || 0, 10);
+    var comboEl = document.getElementById('km-combo-price');
+    data.gia_tri = comboEl ? parseInt(comboEl.value || 0, 10) : 0;
   }
-  google.script.run
-    .withSuccessHandler(function(r) {
-      setBtnLoading(btn, false);
-      closeKmModal();
-      loadKmList();
-      showBanner('success', 'Đã lưu khuyến mãi: ' + ten);
-    })
-    .withFailureHandler(function(e) {
-      setBtnLoading(btn, false);
-      showBanner('error', e.message);
-    })
-    .apiPost('/v1/pos/promotions', data);
+  // Gọi endpoint /customers/me/promotions (LicenseKey)
+  GAS.kmCreate(data, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.error) { showBanner('error', r.error); return; }
+    closeKmModal();
+    loadKmList();
+    showBanner('success', 'Đã tạo khuyến mãi: ' + ten);
+  }, function(e) {
+    setBtnLoading(btn, false);
+    showBanner('error', e.message);
+  });
 }
 
-function toggleKmStatus(id, status) {
-  google.script.run
-    .withSuccessHandler(function() { loadKmList(); })
-    .withFailureHandler(function(e) { showBanner('error', e.message); })
-    .apiPatch('/v1/pos/promotions/' + id, { trang_thai: status });
+function toggleKmStatus(id, action) {
+  // Soft-delete KM (set EXPIRED) nếu action = 'expired'
+  if (action === 'expired') {
+    GAS.kmDelete(id, function() { loadKmList(); }, function(e) { showBanner('error', e.message); });
+    return;
+  }
+  // Sửa trạng thái
+  GAS.kmUpdate(id, {}, function() { loadKmList(); }, function(e) { showBanner('error', e.message); });
 }
 </script>

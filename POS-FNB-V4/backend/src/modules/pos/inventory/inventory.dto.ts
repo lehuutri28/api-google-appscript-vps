@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsPositive,
   Min,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { NguyenLieuDonVi } from '../entities/apipos-inv-nguyen-lieu.entity';
@@ -87,4 +88,51 @@ export class ProduceBtpDto {
   @IsUUID()
   @IsOptional()
   branchId?: string;
+}
+
+/** DTO tạo nguyên liệu mới — gọi từ Apps Script qua LicenseKeyGuard */
+export class CreateNguyenLieuDto {
+  @ApiProperty({ description: 'Tên nguyên liệu', example: 'Trà ô long' })
+  @IsString()
+  @MaxLength(200)
+  ten!: string;
+
+  @ApiProperty({ enum: NguyenLieuDonVi, description: 'Đơn vị tính', example: NguyenLieuDonVi.KG })
+  @IsEnum(NguyenLieuDonVi)
+  don_vi!: NguyenLieuDonVi;
+
+  @ApiPropertyOptional({ description: 'Ngưỡng cảnh báo tồn thấp', default: 0 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  nguong_canh_bao?: number;
+
+  @ApiPropertyOptional({ description: 'Ghi chú thêm' })
+  @IsString()
+  @IsOptional()
+  ghi_chu?: string;
+}
+
+/** DTO tạo BTP mới — gọi từ Apps Script qua LicenseKeyGuard */
+export class CreateBtpDto {
+  @ApiProperty({ description: 'Tên bán thành phẩm', example: 'Trà ô long brewed' })
+  @IsString()
+  @MaxLength(200)
+  ten!: string;
+
+  @ApiPropertyOptional({ description: 'Đơn vị BTP (phan, hop, chai, ...)', default: 'phan' })
+  @IsString()
+  @IsOptional()
+  don_vi?: string;
+
+  @ApiPropertyOptional({ description: 'Ngưỡng cảnh báo tồn thấp', default: 0 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  nguong_canh_bao?: number;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  ghi_chu?: string;
 }

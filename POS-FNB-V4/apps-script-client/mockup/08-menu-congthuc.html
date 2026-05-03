@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Menu & Công Thức Món</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C;
+  --danger: #E57373; --danger-bg: rgba(229,115,115,0.18);
+  --warning: #FFB74D; --warning-bg: rgba(255,183,77,0.18);
+  --info: #64B5F6; --info-bg: rgba(100,181,246,0.15);
+  --success: #66BB6A; --success-bg: rgba(102,187,106,0.18);
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.40);
+}
+
+/* === LAYOUT === */
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* === HEADER === */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; padding: 0 16px; gap: 16px;
+  height: var(--header-height);
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px;
+  white-space: nowrap;
+}
+.brand-mini .leaf { font-size: 22px; }
+.header-tabs { display: flex; gap: 4px; flex: 1; }
+.header-tab {
+  padding: 8px 14px; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition); white-space: nowrap;
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.header-tab.active {
+  background: rgba(76,175,80,0.20); border-color: rgba(76,175,80,0.40); color: white;
+}
+.header-info { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.header-branch {
+  padding: 6px 12px; background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18); border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 6px;
+}
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: grid; place-items: center; font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.30);
+}
+
+/* === MAIN CONTENT === */
+.main { flex: 1; padding: 20px 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+/* === KPI CARDS === */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+@media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .kpi-row { grid-template-columns: 1fr; } }
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border); border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  transition: var(--transition);
+}
+.kpi-card:hover { background: var(--glass-bg-strong); transform: translateY(-2px); }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.kpi-value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: white; margin-bottom: 4px; }
+.kpi-sub { font-size: 11px; color: var(--text-secondary); }
+.kpi-card.warning .kpi-value { color: var(--warning); }
+.kpi-card.danger .kpi-value { color: var(--danger); }
+.kpi-card.success .kpi-value { color: var(--success); }
+
+/* === FILTER BAR === */
+.filter-bar {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border: var(--glass-border); border-radius: var(--radius-lg);
+  padding: 14px 16px; margin-bottom: 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-pill {
+  padding: 7px 14px; background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition); white-space: nowrap;
+}
+.cat-pill:hover { background: rgba(255,255,255,0.14); color: var(--text-primary); }
+.cat-pill.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: var(--primary-light); color: white;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.30);
+}
+.search-input {
+  flex: 1; min-width: 200px; padding: 9px 14px;
+  font-family: var(--font-main); font-size: 13px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md); color: white; outline: none;
+}
+.search-input:focus { background: rgba(255,255,255,0.12); border-color: var(--primary-light); }
+.search-input::placeholder { color: var(--text-muted); }
+.sort-select {
+  padding: 9px 12px; background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-md);
+  color: white; font-family: var(--font-main); font-size: 12px; cursor: pointer; outline: none;
+}
+.sort-select option { background: #2a4a1a; color: white; }
+.filter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; }
+
+/* === MENU GRID === */
+.section-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: white; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.section-title .count-badge {
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.20);
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--text-secondary);
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.menu-card {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border: var(--glass-border); border-radius: var(--radius-lg);
+  overflow: hidden; transition: var(--transition); cursor: default;
+  position: relative;
+}
+.menu-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); background: var(--glass-bg-strong); }
+.menu-card-header {
+  padding: 14px 14px 10px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.menu-emoji-wrap {
+  width: 44px; height: 44px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.12); display: grid; place-items: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.menu-card-info { flex: 1; }
+.menu-name { font-weight: 700; font-size: 13px; color: white; line-height: 1.3; margin-bottom: 3px; }
+.menu-cat { font-size: 11px; color: var(--text-muted); }
+.margin-badge {
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  white-space: nowrap; align-self: flex-start; flex-shrink: 0;
+}
+.margin-badge.high { background: rgba(102,187,106,0.25); color: #a5d6a7; border: 1px solid rgba(102,187,106,0.35); }
+.margin-badge.mid  { background: rgba(255,183,77,0.22);  color: #ffe082;  border: 1px solid rgba(255,183,77,0.35); }
+.margin-badge.low  { background: rgba(229,115,115,0.22); color: #ef9a9a;  border: 1px solid rgba(229,115,115,0.35); }
+.menu-card-prices { padding: 0 14px 10px; }
+.price-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.price-sell { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent-light); }
+.price-cost { font-size: 11px; color: var(--text-muted); }
+.price-profit { font-size: 12px; font-weight: 600; color: #a5d6a7; }
+.menu-card-stats {
+  padding: 8px 14px; background: rgba(0,0,0,0.12);
+  border-top: 1px solid rgba(255,255,255,0.07);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.stats-sold { font-size: 11px; color: var(--text-secondary); }
+.stats-rev { font-size: 11px; color: var(--accent); font-weight: 600; }
+.menu-card-actions {
+  padding: 8px 14px 12px;
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.action-btn {
+  padding: 5px 9px; border-radius: var(--radius-sm);
+  font-size: 11px; font-weight: 600; cursor: pointer; border: none;
+  transition: var(--transition);
+}
+.action-btn.edit   { background: rgba(100,181,246,0.15); color: #90caf9; border: 1px solid rgba(100,181,246,0.25); }
+.action-btn.recipe { background: rgba(102,187,106,0.15); color: #a5d6a7; border: 1px solid rgba(102,187,106,0.25); }
+.action-btn.report { background: rgba(212,163,115,0.15); color: #ffcc80; border: 1px solid rgba(212,163,115,0.25); }
+.action-btn.hide   { background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12); }
+.action-btn:hover  { filter: brightness(1.2); transform: translateY(-1px); }
+.action-btn:active { transform: translateY(0); }
+
+/* === CHARTS SECTION === */
+.charts-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 32px; }
+@media (max-width: 800px) { .charts-section { grid-template-columns: 1fr; } }
+.chart-card {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border: var(--glass-border); border-radius: var(--radius-lg); padding: 18px;
+}
+.chart-title { font-weight: 700; font-size: 13px; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.bar-item { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.bar-rank { width: 20px; font-size: 11px; color: var(--text-muted); font-weight: 700; text-align: right; }
+.bar-name { width: 130px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
+.bar-fill.green { background: linear-gradient(90deg, var(--primary-dark), var(--primary-light)); }
+.bar-fill.gold  { background: linear-gradient(90deg, #8B5E3C, #D4A373); }
+.bar-val { font-size: 11px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; min-width: 60px; text-align: right; }
+
+/* === MODAL OVERLAY === */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.70); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: linear-gradient(160deg, rgba(30,55,20,0.96) 0%, rgba(55,30,15,0.96) 100%);
+  border: 1px solid rgba(255,255,255,0.18); border-radius: var(--radius-xl);
+  box-shadow: 0 32px 80px rgba(0,0,0,0.55);
+  width: 100%; max-width: 860px; max-height: 92vh;
+  display: flex; flex-direction: column;
+  transform: translateY(20px) scale(0.97); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+/* Modal Header */
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.modal-header-left { flex: 1; }
+.modal-mon-name { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: white; margin-bottom: 8px; }
+.modal-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+.modal-meta-item { display: flex; flex-direction: column; gap: 2px; }
+.modal-meta-label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.modal-meta-value { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.modal-meta-value.sell { color: var(--accent-light); }
+.modal-meta-value.cost { color: #ef9a9a; }
+.modal-meta-value.margin { color: #a5d6a7; }
+.modal-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.08); color: white; cursor: pointer; font-size: 18px;
+  display: grid; place-items: center; transition: var(--transition); flex-shrink: 0;
+}
+.modal-close:hover { background: var(--danger-bg); border-color: var(--danger); }
+
+/* Modal Body */
+.modal-body {
+  flex: 1; overflow-y: auto; padding: 20px 24px;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+.modal-body::-webkit-scrollbar { width: 4px; }
+.modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+.modal-section { margin-bottom: 24px; }
+.modal-section-title {
+  font-weight: 700; font-size: 12px; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.modal-section-title::after {
+  content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.08);
+}
+
+/* ══ RECIPE TREE ══ */
+.recipe-tree { font-size: 12.5px; line-height: 1.6; }
+.tree-node {
+  position: relative; padding-left: 0;
+}
+.tree-node.root > .tree-node-line { font-size: 14px; font-weight: 700; color: white; padding: 8px 12px; background: rgba(255,255,255,0.07); border-radius: var(--radius-md); margin-bottom: 4px; }
+.tree-children { padding-left: 24px; border-left: 2px solid rgba(255,255,255,0.12); margin-left: 16px; margin-top: 2px; }
+.tree-node-line {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  transition: background 0.15s; cursor: default; position: relative;
+}
+.tree-node-line::before {
+  content: ''; position: absolute; left: -26px; top: 50%;
+  width: 18px; height: 1px; background: rgba(255,255,255,0.12);
+}
+.tree-children > .tree-node:first-child > .tree-node-line::before { top: 50%; }
+.tree-node-line:hover { background: rgba(255,255,255,0.06); }
+.tree-icon { font-size: 15px; flex-shrink: 0; }
+.tree-name { flex: 1; color: var(--text-primary); font-weight: 500; }
+.tree-qty  { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+.tree-cost-val { font-weight: 700; color: var(--accent); font-size: 12px; white-space: nowrap; min-width: 70px; text-align: right; }
+.tree-type-badge {
+  padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  white-space: nowrap;
+}
+.tree-type-badge.nl  { background: rgba(100,181,246,0.18); color: #90caf9; }
+.tree-type-badge.btp { background: rgba(212,163,115,0.18); color: #ffcc80; }
+.tree-total-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; margin-top: 10px;
+  background: rgba(212,163,115,0.10); border: 1px solid rgba(212,163,115,0.20);
+  border-radius: var(--radius-md);
+}
+.tree-total-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.tree-total-val { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--accent-light); }
+.tree-note { font-size: 11px; color: var(--text-muted); margin-top: 8px; font-style: italic; }
+
+/* ══ COST TABLE ══ */
+.cost-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cost-table th {
+  padding: 7px 12px; text-align: left; font-size: 10px; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.cost-table td {
+  padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+}
+.cost-table tr:hover td { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+.cost-table .mono { font-family: 'Courier New', monospace; font-size: 11px; color: #a5d6a7; }
+.cost-table td.right { text-align: right; font-weight: 600; color: var(--accent); }
+.cost-table tfoot td {
+  font-weight: 700; color: white; border-top: 1px solid rgba(255,255,255,0.15);
+  border-bottom: none; background: rgba(212,163,115,0.10);
+}
+.decimal-note {
+  font-size: 10px; color: var(--text-muted); margin-top: 6px; font-style: italic;
+  padding: 6px 10px; background: rgba(100,181,246,0.08); border-radius: var(--radius-sm);
+  border-left: 2px solid rgba(100,181,246,0.30);
+}
+
+/* ══ FORECAST ══ */
+.forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 600px) { .forecast-grid { grid-template-columns: 1fr; } }
+.forecast-item {
+  padding: 12px 14px; background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10); border-radius: var(--radius-md);
+}
+.forecast-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+.forecast-val { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.forecast-val.green { color: #a5d6a7; }
+.forecast-val.yellow { color: var(--accent-light); }
+.forecast-val.red { color: #ef9a9a; }
+.forecast-detail {
+  margin-top: 12px; padding: 12px 14px;
+  background: rgba(0,0,0,0.15); border-radius: var(--radius-md);
+  font-size: 12px; line-height: 2;
+}
+.forecast-detail .row { display: flex; justify-content: space-between; color: var(--text-secondary); }
+.forecast-detail .row.strong { color: white; font-weight: 700; border-top: 1px solid rgba(255,255,255,0.10); padding-top: 6px; margin-top: 4px; }
+.forecast-detail .row .right { text-align: right; }
+.forecast-detail .deduct { color: #ef9a9a; }
+.forecast-detail .profit { color: #a5d6a7; font-weight: 700; }
+
+/* ══ AI SUGGEST ══ */
+.ai-suggest {
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(76,175,80,0.12), rgba(212,163,115,0.10));
+  border: 1px solid rgba(76,175,80,0.25); border-radius: var(--radius-md);
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.ai-icon { font-size: 22px; flex-shrink: 0; line-height: 1; }
+.ai-text { font-size: 12.5px; line-height: 1.7; color: var(--text-secondary); }
+.ai-text strong { color: var(--accent-light); }
+
+/* Modal Footer */
+.modal-footer {
+  padding: 14px 24px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.modal-btn {
+  padding: 9px 16px; border-radius: var(--radius-md);
+  font-size: 12px; font-weight: 600; cursor: pointer; border: none;
+  font-family: var(--font-main); transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+.modal-btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; }
+.modal-btn.secondary { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: var(--text-secondary); }
+.modal-btn.danger   { background: var(--danger-bg); border: 1px solid rgba(229,115,115,0.30); color: #ef9a9a; }
+.modal-btn:hover { filter: brightness(1.12); }
+.toggle-wrap { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
+.toggle-switch {
+  width: 36px; height: 20px; border-radius: 999px; position: relative; cursor: pointer;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.20);
+  transition: background 0.2s;
+}
+.toggle-switch.on { background: var(--primary); border-color: var(--primary-light); }
+.toggle-switch::after {
+  content: ''; position: absolute; width: 14px; height: 14px;
+  background: white; border-radius: 50%; top: 2px; left: 2px;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle-switch.on::after { transform: translateX(16px); }
+
+/* Tooltip hover for tree nodes */
+.tree-tooltip {
+  position: absolute; right: -10px; top: calc(100% + 4px); z-index: 10;
+  background: rgba(20,40,12,0.97); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-md); padding: 8px 12px; font-size: 11px;
+  min-width: 160px; pointer-events: none; display: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+.tree-node-line:hover .tree-tooltip { display: block; }
+
+/* Scrollbar global */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ HEADER ══ -->
+  <header class="header">
+    <div class="brand-mini">
+      <span class="leaf">🌿</span>
+      <span>Wecha Crystal</span>
+    </div>
+    <nav class="header-tabs">
+      <button class="header-tab" onclick="location.href='02-pos-banhang.html'">🛒 Bán hàng</button>
+      <button class="header-tab" onclick="location.href='05-baocao-doanhthu.html'">📊 Báo cáo</button>
+      <button class="header-tab active">🍔 Menu &amp; Công thức</button>
+      <button class="header-tab" onclick="location.href='06-thuchi-soquan.html'">💰 Thu chi</button>
+      <button class="header-tab">⚙️ Cài đặt</button>
+    </nav>
+    <div class="header-info">
+      <div class="header-branch">🏪 <span>Quận 1 HCM</span></div>
+      <div class="user-avatar">A</div>
+    </div>
+  </header>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">🍔 Tổng món menu</div>
+        <div class="kpi-value">24</div>
+        <div class="kpi-sub">8 trà sữa · 6 cafe · 5 trái cây · 3 đá xay · 2 topping</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">💰 Doanh thu TB/món</div>
+        <div class="kpi-value">583.000đ</div>
+        <div class="kpi-sub">Kỳ 7 ngày qua · tính trên các món đang bán</div>
+      </div>
+      <div class="kpi-card success">
+        <div class="kpi-label">📈 Biên LN trung bình</div>
+        <div class="kpi-value">65%</div>
+        <div class="kpi-sub">Giá bán − giá vốn công thức</div>
+      </div>
+      <div class="kpi-card danger">
+        <div class="kpi-label">⚠️ Biên LN &lt; 50%</div>
+        <div class="kpi-value">3</div>
+        <div class="kpi-sub">Cần xem lại giá bán hoặc công thức</div>
+      </div>
+    </div>
+
+    <!-- FILTER -->
+    <div class="filter-bar">
+      <div class="filter-row">
+        <span class="filter-label">Danh mục:</span>
+        <div class="cat-pills" id="catPills">
+          <button class="cat-pill active" data-cat="all">Tất cả</button>
+          <button class="cat-pill" data-cat="CAT01">🧋 Trà sữa</button>
+          <button class="cat-pill" data-cat="CAT02">🍹 Trà trái cây</button>
+          <button class="cat-pill" data-cat="CAT04">☕ Cafe</button>
+          <button class="cat-pill" data-cat="CAT05">🍧 Đá xay</button>
+          <button class="cat-pill" data-cat="CAT06">⭐ Topping</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Tìm kiếm:</span>
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍 Tìm tên món...">
+        <span class="filter-label">Sắp xếp:</span>
+        <select class="sort-select" id="sortSelect">
+          <option value="hot">🔥 Bán chạy</option>
+          <option value="margin">💹 Lợi nhuận cao</option>
+          <option value="new">🆕 Mới thêm</option>
+          <option value="cost_asc">📉 Giá vốn thấp</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- MENU GRID -->
+    <div class="section-title">
+      🍔 Danh sách món
+      <span class="count-badge" id="itemCount">20 món</span>
+    </div>
+    <div class="menu-grid" id="menuGrid"></div>
+
+    <!-- CHARTS -->
+    <div class="charts-section">
+      <div class="chart-card">
+        <div class="chart-title">🔥 Top 10 bán chạy nhất (7 ngày)</div>
+        <div id="chartSold"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💹 Top 5 lãi cao nhất / cốc</div>
+        <div id="chartProfit"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ MODAL CÔNG THỨC ══ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-mon-name" id="modalTitle">🧋 Trà Sữa WECHA</div>
+        <div class="modal-meta">
+          <div class="modal-meta-item">
+            <span class="modal-meta-label">Giá bán</span>
+            <span class="modal-meta-value sell" id="mSell">35.000đ</span>
+          </div>
+          <div class="modal-meta-item">
+            <span class="modal-meta-label">Giá vốn</span>
+            <span class="modal-meta-value cost" id="mCost">12.000đ</span>
+          </div>
+          <div class="modal-meta-item">
+            <span class="modal-meta-label">Lợi nhuận / ly</span>
+            <span class="modal-meta-value" style="color:#a5d6a7" id="mProfit">23.000đ</span>
+          </div>
+          <div class="modal-meta-item">
+            <span class="modal-meta-label">Biên LN</span>
+            <span class="modal-meta-value margin" id="mMargin">65.7%</span>
+          </div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- E2: Recipe Tree -->
+      <div class="modal-section">
+        <div class="modal-section-title">🌳 Sơ đồ công thức (cây nguyên liệu)</div>
+        <div class="recipe-tree" id="recipeTree">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+
+      <!-- E3: Cost Calculator -->
+      <div class="modal-section">
+        <div class="modal-section-title">🧮 Bảng tính cost (chính xác đến 0.01đ)</div>
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th>Nguyên liệu / BTP</th>
+              <th>Số lượng</th>
+              <th>Đơn giá</th>
+              <th>Phép tính</th>
+              <th style="text-align:right">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody id="costTableBody"></tbody>
+          <tfoot id="costTableFoot"></tfoot>
+        </table>
+        <div class="decimal-note">
+          💡 Hệ thống dùng <strong>Decimal.js</strong> để tránh lỗi dấu phẩy động (floating point). Ví dụ: 0.1 + 0.2 ≠ 0.3 trong JavaScript thuần — Decimal.js tính đúng đến 0.01đ. Với 10.000 cốc/tháng, sai 0.01đ/cốc = lệch 100đ/ngày, tức ~3.000đ/tháng mất chính xác kế toán.
+        </div>
+      </div>
+
+      <!-- E4: Forecast -->
+      <div class="modal-section">
+        <div class="modal-section-title">📈 Dự báo lợi nhuận</div>
+        <div class="forecast-grid">
+          <div class="forecast-item">
+            <div class="forecast-label">Doanh thu (100 ly/ngày)</div>
+            <div class="forecast-val yellow" id="fRevDay">3.500.000đ</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-label">Giá vốn (100 ly/ngày)</div>
+            <div class="forecast-val red" id="fCostDay">1.200.000đ</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-label">LN gộp / ngày</div>
+            <div class="forecast-val green" id="fGrossDay">2.300.000đ</div>
+          </div>
+          <div class="forecast-item">
+            <div class="forecast-label">LN thuần est. / ngày</div>
+            <div class="forecast-val green" id="fNetDay">~1.500.000đ</div>
+          </div>
+        </div>
+        <div class="forecast-detail">
+          <div class="row"><span>DT = 100 ly × <span id="fSellPrice">35.000đ</span></span><span class="right yellow" id="fRev2">= 3.500.000đ</span></div>
+          <div class="row deduct"><span>− Vốn nguyên liệu 100 ly × <span id="fCostPrice">12.000đ</span></span><span class="right" id="fCost2">= −1.200.000đ</span></div>
+          <div class="row profit strong"><span>= LN gộp</span><span class="right" id="fGross2">2.300.000đ</span></div>
+          <div class="row deduct"><span>− Chi phí phân bổ ước tính (lương + mặt bằng)</span><span class="right">= −800.000đ</span></div>
+          <div class="row profit strong"><span>≈ LN thuần / ngày (1 món)</span><span class="right" id="fNet2">~1.500.000đ</span></div>
+        </div>
+      </div>
+
+      <!-- E5: AI Suggest -->
+      <div class="modal-section">
+        <div class="modal-section-title">🤖 Đề xuất tối ưu AI Wecha</div>
+        <div class="ai-suggest" id="aiSuggest">
+          <div class="ai-icon">💡</div>
+          <div class="ai-text" id="aiText">
+            <strong>Trà Đen Cổ Thụ</strong> dự báo tăng giá 5% tháng tới → giá vốn món tăng ~90đ/ly.
+            Đề xuất: <strong>tăng giá bán thêm 1.000đ</strong> hoặc đổi sang BTP B (<em>Trà Ô Long Ủ Sẵn</em>) tiết kiệm 2.000đ/cốc.
+            Với 100 ly/ngày, tiết kiệm 200.000đ/ngày nếu đổi BTP.
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <div class="modal-footer">
+      <button class="modal-btn primary">✏️ Sửa công thức</button>
+      <button class="modal-btn secondary">💾 Lưu phiên bản</button>
+      <button class="modal-btn secondary">📜 Lịch sử thay đổi</button>
+      <div class="toggle-wrap">
+        <span>🔄 Tự cập nhật cost khi giá NL đổi</span>
+        <div class="toggle-switch on" id="autoUpdateToggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// MOCK DATA — đồng bộ với KhoiTao.gs + 02-pos-banhang.html
+// ══════════════════════════════════════════════
+var MENU_DATA = [
+  { id:'SP001', name:'🧋 Trà Sữa WECHA',       cat:'CAT01', catName:'Trà Sữa',      price:35000, cost:12000, sold:312, new:false },
+  { id:'SP002', name:'🧋 Trà Sữa Okinawa',      cat:'CAT01', catName:'Trà Sữa',      price:40000, cost:14000, sold:275, new:false },
+  { id:'SP003', name:'🧋 Trà Sữa Hokkaido',     cat:'CAT01', catName:'Trà Sữa',      price:42000, cost:14000, sold:240, new:true  },
+  { id:'SP004', name:'🍵 Hồng Trà Cổ Thụ',     cat:'CAT01', catName:'Trà Sữa',      price:30000, cost:10000, sold:189, new:false },
+  { id:'SP005', name:'🍵 Ô Long Sữa',           cat:'CAT01', catName:'Trà Sữa',      price:38000, cost:12000, sold:210, new:false },
+  { id:'SP006', name:'🍹 Trà Đào Cam Sả',       cat:'CAT02', catName:'Trà Trái Cây', price:45000, cost:15000, sold:302, new:false },
+  { id:'SP007', name:'🍹 Trà Vải Lài',          cat:'CAT02', catName:'Trà Trái Cây', price:45000, cost:15000, sold:198, new:false },
+  { id:'SP008', name:'🍹 Trà Dâu Tằm',          cat:'CAT02', catName:'Trà Trái Cây', price:48000, cost:16000, sold:176, new:true  },
+  { id:'SP009', name:'🍸 Lục Trà Macchiato',    cat:'CAT02', catName:'Trà Trái Cây', price:45000, cost:16000, sold:155, new:false },
+  { id:'SP010', name:'🍸 Hồng Trà Macchiato',   cat:'CAT02', catName:'Trà Trái Cây', price:45000, cost:16000, sold:144, new:false },
+  { id:'SP011', name:'☕ Cà Phê Đen Đá',        cat:'CAT04', catName:'Cafe',          price:29000, cost:9000,  sold:287, new:false },
+  { id:'SP012', name:'☕ Cà Phê Sữa Đá',        cat:'CAT04', catName:'Cafe',          price:35000, cost:12000, sold:260, new:false },
+  { id:'SP013', name:'☕ Bạc Xỉu',              cat:'CAT04', catName:'Cafe',          price:39000, cost:14000, sold:198, new:false },
+  { id:'SP014', name:'☕ Phin Sữa Tươi',         cat:'CAT04', catName:'Cafe',          price:42000, cost:15000, sold:143, new:true  },
+  { id:'SP015', name:'🍧 Matcha Đá Xay',        cat:'CAT05', catName:'Đá Xay',        price:55000, cost:20000, sold:165, new:false },
+  { id:'SP016', name:'🍧 Chocolate Đá Xay',     cat:'CAT05', catName:'Đá Xay',        price:55000, cost:19000, sold:132, new:false },
+  { id:'SP017', name:'🍧 Xoài Đá Xay',          cat:'CAT05', catName:'Đá Xay',        price:50000, cost:18000, sold:110, new:true  },
+  { id:'SP018', name:'⚫ Trân Châu Đen',         cat:'CAT06', catName:'Topping',       price:10000, cost:3000,  sold:520, new:false },
+  { id:'SP019', name:'🟡 Trân Châu Hoàng Kim',  cat:'CAT06', catName:'Topping',       price:15000, cost:4000,  sold:380, new:false },
+  { id:'SP020', name:'🍮 Thạch Phô Mai',         cat:'CAT06', catName:'Topping',       price:15000, cost:5000,  sold:290, new:false },
+];
+
+// Công thức cho SP001 (Trà Sữa WECHA) — dùng cho modal
+var RECIPE_SP001 = {
+  id: 'SP001',
+  name: '🧋 Trà Sữa WECHA',
+  unit: '1 ly · 350ml',
+  totalCostRaw: 18400,  // tổng raw trước tối ưu
+  totalCostOpt: 12000,  // sau tối ưu bulk/nhập lô
+  ingredients: [
+    {
+      type: 'btp', icon: '🫖', name: 'BTP: Trà Đen Ủ Sẵn',
+      qty: '200ml', unitCost: '0.04đ/ml', cost: 8000,
+      tooltip: 'Tồn kho: 2.000ml · Đủ ~10 ly',
+      children: [
+        { type:'nl', icon:'🍃', name:'Trà Đen Cổ Thụ', qty:'15g', unitCost:'120đ/g', cost: 1800, tooltip:'Tồn: 5.000g · Nhà cung cấp: Wecha Tea' },
+        { type:'nl', icon:'💧', name:'Đường Nước',      qty:'30ml', unitCost:'0.025đ/ml', cost: 750, tooltip:'Tồn: 2.000ml · Pha sẵn hàng ngày' },
+        { type:'nl', icon:'💧', name:'Nước tinh khiết', qty:'155ml',unitCost:'0đ/ml',  cost: 0,   tooltip:'Nước RO — không tính chi phí' },
+      ]
+    },
+    { type:'nl', icon:'🥛', name:'Sữa Tươi',         qty:'130ml', unitCost:'0.045đ/ml', cost: 5850, tooltip:'Tồn: 40L · Hạn dùng: 2 ngày' },
+    { type:'nl', icon:'🧊', name:'Đá viên',           qty:'50g',   unitCost:'0.01đ/g',   cost: 500,  tooltip:'Tồn: vô hạn (máy làm đá)' },
+    { type:'nl', icon:'🥤', name:'Ly nhựa + ống hút', qty:'1 cái', unitCost:'1.500đ/cái',cost: 1500, tooltip:'Ly 500ml PET · Nhập lô 1.000 cái' },
+    { type:'nl', icon:'🏷️', name:'Túi zip + sticker', qty:'1 set', unitCost:'300đ/set',  cost: 300,  tooltip:'Đóng gói mang về · Wecha branding' },
+  ]
+};
+
+// Công thức theo SP id (simplified — các món khác dùng simple flat)
+var RECIPES = { SP001: RECIPE_SP001 };
+
+// Công thức generic cho các món khác
+function buildGenericRecipe(item) {
+  var nl = [
+    { type:'nl', icon:'🫖', name:'Nguyên liệu chính', qty:'200ml', unitCost:(item.cost*0.55/200).toFixed(3)+'đ/ml', cost: Math.round(item.cost*0.55), tooltip:'Tồn: đủ ~50 ly' },
+    { type:'nl', icon:'🥛', name:'Sữa / kem',         qty:'100ml', unitCost:(item.cost*0.25/100).toFixed(3)+'đ/ml', cost: Math.round(item.cost*0.25), tooltip:'Nhập hàng ngày' },
+    { type:'nl', icon:'🧊', name:'Đá + ly + phụ liệu', qty:'1 bộ', unitCost:Math.round(item.cost*0.20)+'đ/bộ',     cost: Math.round(item.cost*0.20), tooltip:'Bao gồm ly, ống hút, nhãn' },
+  ];
+  return {
+    id: item.id, name: item.name, unit: '1 ly', totalCostRaw: item.cost+500, totalCostOpt: item.cost,
+    ingredients: nl
+  };
+}
+
+// ══ Tính margin ══
+function calcMargin(price, cost) {
+  return Math.round(((price - cost) / price) * 1000) / 10;
+}
+function marginClass(pct) {
+  return pct >= 70 ? 'high' : pct >= 50 ? 'mid' : 'low';
+}
+function fmtCur(n) {
+  return n.toLocaleString('vi-VN') + 'đ';
+}
+
+// ══ Render menu grid ══
+var currentCat = 'all';
+var currentSearch = '';
+var currentSort = 'hot';
+
+function renderGrid() {
+  var data = MENU_DATA.slice();
+
+  // Filter category
+  if (currentCat !== 'all') data = data.filter(function(d){ return d.cat === currentCat; });
+
+  // Search
+  if (currentSearch) {
+    var q = currentSearch.toLowerCase();
+    data = data.filter(function(d){ return d.name.toLowerCase().includes(q); });
+  }
+
+  // Sort
+  if (currentSort === 'hot')       data.sort(function(a,b){ return b.sold - a.sold; });
+  else if (currentSort === 'margin') data.sort(function(a,b){ return calcMargin(b.price,b.cost) - calcMargin(a.price,a.cost); });
+  else if (currentSort === 'new')  { data.sort(function(a,b){ return (b.new?1:0)-(a.new?1:0); }); }
+  else if (currentSort === 'cost_asc') data.sort(function(a,b){ return a.cost - b.cost; });
+
+  document.getElementById('itemCount').textContent = data.length + ' món';
+  var grid = document.getElementById('menuGrid');
+  grid.innerHTML = '';
+
+  data.forEach(function(item) {
+    var margin = calcMargin(item.price, item.cost);
+    var mClass = marginClass(margin);
+    var profit = item.price - item.cost;
+    var rev = item.price * item.sold;
+
+    var card = document.createElement('div');
+    card.className = 'menu-card';
+    card.innerHTML =
+      '<div class="menu-card-header">' +
+        '<div class="menu-emoji-wrap">' + item.name.match(/^[\u{1F000}-\u{1FFFF}☕🍵🍹🍸🍧⚫🟡🍮🍦]/u)[0] + '</div>' +
+        '<div class="menu-card-info">' +
+          '<div class="menu-name">' + item.name.replace(/^[\u{1F000}-\u{1FFFF}☕🍵🍹🍸🍧⚫🟡🍮🍦]\s*/u,'') + '</div>' +
+          '<div class="menu-cat">' + item.catName + (item.new ? ' · <span style="color:#a5d6a7;font-weight:700">Mới</span>' : '') + '</div>' +
+        '</div>' +
+        '<span class="margin-badge ' + mClass + '">' + margin.toFixed(1) + '%</span>' +
+      '</div>' +
+      '<div class="menu-card-prices">' +
+        '<div class="price-row">' +
+          '<span class="price-sell">' + fmtCur(item.price) + '</span>' +
+          '<span class="price-cost">vốn ' + fmtCur(item.cost) + '</span>' +
+        '</div>' +
+        '<div class="price-profit">+' + fmtCur(profit) + ' / ly</div>' +
+      '</div>' +
+      '<div class="menu-card-stats">' +
+        '<span class="stats-sold">Bán kỳ này: <strong>' + item.sold + ' ly</strong></span>' +
+        '<span class="stats-rev">' + (rev >= 1000000 ? (rev/1000000).toFixed(1) + 'M' : (rev/1000).toFixed(0) + 'K') + 'đ</span>' +
+      '</div>' +
+      '<div class="menu-card-actions">' +
+        '<button class="action-btn edit"   onclick="event.stopPropagation()">✏️ Giá</button>' +
+        '<button class="action-btn recipe" onclick="openModal(\'' + item.id + '\')">🧪 Công thức</button>' +
+        '<button class="action-btn report" onclick="event.stopPropagation()">📊 BC</button>' +
+        '<button class="action-btn hide"   onclick="event.stopPropagation()">⏸️</button>' +
+      '</div>';
+    grid.appendChild(card);
+  });
+}
+
+// ══ Category filter ══
+document.getElementById('catPills').addEventListener('click', function(e) {
+  var btn = e.target.closest('.cat-pill');
+  if (!btn) return;
+  document.querySelectorAll('.cat-pill').forEach(function(p){ p.classList.remove('active'); });
+  btn.classList.add('active');
+  currentCat = btn.dataset.cat;
+  renderGrid();
+});
+
+document.getElementById('searchInput').addEventListener('input', function() {
+  currentSearch = this.value.trim();
+  renderGrid();
+});
+
+document.getElementById('sortSelect').addEventListener('change', function() {
+  currentSort = this.value;
+  renderGrid();
+});
+
+// ══ Bar Charts ══
+function renderCharts() {
+  var sorted = MENU_DATA.slice().sort(function(a,b){ return b.sold - a.sold; });
+  var top10 = sorted.slice(0, 10);
+  var maxSold = top10[0].sold;
+
+  var soldHtml = '';
+  top10.forEach(function(item, i) {
+    var pct = Math.round((item.sold / maxSold) * 100);
+    var shortName = item.name.replace(/^[\u{1F000}-\u{1FFFF}☕🍵🍹🍸🍧⚫🟡🍮🍦]\s*/u,'');
+    soldHtml += '<div class="bar-item">' +
+      '<span class="bar-rank">' + (i+1) + '</span>' +
+      '<span class="bar-name" title="' + shortName + '">' + shortName + '</span>' +
+      '<div class="bar-track"><div class="bar-fill green" style="width:' + pct + '%"></div></div>' +
+      '<span class="bar-val">' + item.sold + ' ly</span>' +
+    '</div>';
+  });
+  document.getElementById('chartSold').innerHTML = soldHtml;
+
+  // Top 5 profit / ly
+  var byProfit = MENU_DATA.slice().sort(function(a,b){ return (b.price-b.cost)-(a.price-a.cost); });
+  var top5 = byProfit.slice(0, 5);
+  var maxP = top5[0].price - top5[0].cost;
+  var profitHtml = '';
+  top5.forEach(function(item, i) {
+    var p = item.price - item.cost;
+    var pct = Math.round((p / maxP) * 100);
+    var shortName = item.name.replace(/^[\u{1F000}-\u{1FFFF}☕🍵🍹🍸🍧⚫🟡🍮🍦]\s*/u,'');
+    profitHtml += '<div class="bar-item">' +
+      '<span class="bar-rank">' + (i+1) + '</span>' +
+      '<span class="bar-name" title="' + shortName + '">' + shortName + '</span>' +
+      '<div class="bar-track"><div class="bar-fill gold" style="width:' + pct + '%"></div></div>' +
+      '<span class="bar-val">+' + fmtCur(p) + '</span>' +
+    '</div>';
+  });
+  document.getElementById('chartProfit').innerHTML = profitHtml;
+}
+
+// ══ MODAL ══
+function openModal(itemId) {
+  var item = MENU_DATA.find(function(d){ return d.id === itemId; });
+  if (!item) return;
+
+  var recipe = RECIPES[itemId] || buildGenericRecipe(item);
+  var margin = calcMargin(item.price, item.cost);
+  var profit = item.price - item.cost;
+
+  // Header
+  document.getElementById('modalTitle').textContent = item.name;
+  document.getElementById('mSell').textContent = fmtCur(item.price);
+  document.getElementById('mCost').textContent  = fmtCur(item.cost);
+  document.getElementById('mProfit').textContent = '+' + fmtCur(profit);
+  document.getElementById('mMargin').textContent = margin.toFixed(1) + '%';
+
+  // Recipe tree
+  document.getElementById('recipeTree').innerHTML = buildTreeHTML(recipe);
+
+  // Cost table
+  buildCostTable(recipe, item);
+
+  // Forecast
+  var qty = 100;
+  document.getElementById('fRevDay').textContent  = fmtCur(item.price * qty);
+  document.getElementById('fCostDay').textContent = fmtCur(item.cost * qty);
+  document.getElementById('fGrossDay').textContent= fmtCur((item.price - item.cost) * qty);
+  document.getElementById('fNetDay').textContent  = '~' + fmtCur((item.price - item.cost) * qty - 800000);
+  document.getElementById('fSellPrice').textContent = fmtCur(item.price);
+  document.getElementById('fCostPrice').textContent = fmtCur(item.cost);
+  document.getElementById('fRev2').textContent   = '= ' + fmtCur(item.price * qty);
+  document.getElementById('fCost2').textContent  = '= −' + fmtCur(item.cost * qty);
+  document.getElementById('fGross2').textContent = fmtCur((item.price - item.cost) * qty);
+  document.getElementById('fNet2').textContent   = '~' + fmtCur((item.price - item.cost) * qty - 800000);
+
+  // AI suggest
+  buildAISuggest(item);
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+
+// ══ Build Tree HTML ══
+function buildTreeHTML(recipe) {
+  var html = '<div class="tree-node root">';
+  html += '<div class="tree-node-line">';
+  html += '<span class="tree-icon">🧋</span>';
+  html += '<span class="tree-name"><strong>' + recipe.name + '</strong></span>';
+  html += '<span class="tree-qty">(' + recipe.unit + ')</span>';
+  html += '</div>';
+
+  html += '<div class="tree-children">';
+  recipe.ingredients.forEach(function(ing) {
+    html += buildIngNode(ing);
+  });
+  html += '</div>';
+
+  // Total row
+  html += '<div class="tree-total-row">';
+  html += '<span class="tree-total-label">📊 Tổng vốn nguyên liệu (raw)</span>';
+  html += '<span class="tree-total-val">' + fmtCur(recipe.totalCostRaw) + '</span>';
+  html += '</div>';
+  if (recipe.totalCostRaw !== recipe.totalCostOpt) {
+    html += '<p class="tree-note">* Sau tối ưu bulk/lô nhập → Giá vốn dùng trong hệ thống: <strong>' + fmtCur(recipe.totalCostOpt) + '</strong> (bao gồm chiết khấu nhà cung cấp + lô lớn)</p>';
+  }
+  html += '</div>'; // root
+
+  return html;
+}
+
+function buildIngNode(ing) {
+  var html = '<div class="tree-node">';
+  html += '<div class="tree-node-line" style="position:relative">';
+  html += '<span class="tree-icon">' + ing.icon + '</span>';
+  html += '<span class="tree-type-badge ' + ing.type + '">' + (ing.type === 'btp' ? 'BTP' : 'NL') + '</span>';
+  html += '<span class="tree-name">' + ing.name + '</span>';
+  html += '<span class="tree-qty">' + ing.qty + ' × ' + ing.unitCost + '</span>';
+  html += '<span class="tree-cost-val">' + fmtCur(ing.cost) + '</span>';
+  if (ing.tooltip) {
+    html += '<div class="tree-tooltip">📦 ' + ing.tooltip + '</div>';
+  }
+  html += '</div>';
+
+  if (ing.children && ing.children.length) {
+    html += '<div class="tree-children">';
+    ing.children.forEach(function(child) {
+      html += buildIngNode(child);
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// ══ Cost Table ══
+function buildCostTable(recipe, item) {
+  // Flatten ingredients for table
+  var rows = [];
+
+  function flattenForTable(ings, prefix) {
+    ings.forEach(function(ing) {
+      rows.push({
+        name: (prefix || '') + ing.name,
+        qty: ing.qty,
+        unitCost: ing.unitCost,
+        cost: ing.cost,
+        type: ing.type
+      });
+      if (ing.children) flattenForTable(ing.children, '  └─ ');
+    });
+  }
+  flattenForTable(recipe.ingredients, '');
+
+  var tbody = document.getElementById('costTableBody');
+  tbody.innerHTML = '';
+  var runningTotal = 0;
+
+  // Decimal-style precise calculation display
+  rows.forEach(function(row) {
+    // Skip children of BTP (they sum into BTP cost) from total
+    var isSub = row.name.startsWith('  └─ ');
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + (isSub ? '<span style="color:var(--text-muted);font-size:11px">' + row.name + '</span>' : '<strong>' + row.name + '</strong>') + '</td>' +
+      '<td>' + row.qty + '</td>' +
+      '<td>' + row.unitCost + '</td>' +
+      '<td class="mono">' + buildDecimalExpr(row.qty, row.unitCost, row.cost) + '</td>' +
+      '<td class="right"' + (isSub ? ' style="color:var(--text-muted)"' : '') + '>' + fmtCur(row.cost) + '</td>';
+    tbody.appendChild(tr);
+    if (!isSub) runningTotal += row.cost;
+  });
+
+  var tfoot = document.getElementById('costTableFoot');
+  tfoot.innerHTML =
+    '<tr>' +
+      '<td colspan="3">Tổng chi phí nguyên liệu (Decimal.js — precision: 2)</td>' +
+      '<td class="mono" style="color:#ffe082">Σ = ' + runningTotal.toFixed(2) + '</td>' +
+      '<td class="right" style="color:#ffe082;font-size:14px">' + fmtCur(runningTotal) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td colspan="4" style="color:var(--text-muted);font-size:11px">Giá vốn hệ thống (sau tối ưu bulk)</td>' +
+      '<td class="right" style="color:var(--accent-light);font-size:14px">' + fmtCur(item.cost) + '</td>' +
+    '</tr>';
+}
+
+function buildDecimalExpr(qty, unitCost, cost) {
+  // Build a readable decimal expression string
+  var qtyNum = parseFloat(qty.replace(/[^\d.]/g,'')) || 1;
+  var unitNum = parseFloat(unitCost.replace(/[^\d.]/g,'')) || 0;
+  return 'new Decimal(' + qtyNum + ').mul(' + unitNum + ') = ' + cost.toFixed(2);
+}
+
+// ══ AI Suggest ══
+function buildAISuggest(item) {
+  var margin = calcMargin(item.price, item.cost);
+  var texts = {
+    SP001: '<strong>Trà Đen Cổ Thụ</strong> dự báo tăng giá 5% tháng tới → giá vốn món tăng ~90đ/ly. Đề xuất: <strong>tăng giá bán thêm 1.000đ</strong> hoặc đổi sang BTP B (<em>Trà Ô Long Ủ Sẵn</em>) tiết kiệm 2.000đ/cốc. Với 100 ly/ngày = tiết kiệm 200.000đ/ngày.',
+    SP011: '<strong>Cà Phê Hạt</strong> (Cà Phê Đen Đá) đang có biên LN ' + margin.toFixed(1) + '%. Tối ưu bằng cách pha đặc hơn 5% + giảm đá sẽ tiết kiệm 200đ/ly. Hoặc tăng giá bán lên 32.000đ vẫn trong vùng cạnh tranh.',
+    SP015: '<strong>Matcha Đá Xay</strong> có biên LN ' + margin.toFixed(1) + '%. Bột matcha Uji chiếm 60% giá vốn. Đề xuất blend 70% Uji + 30% matcha thường → tiết kiệm 1.500đ/ly mà ít ảnh hưởng chất lượng cảm quan.',
+  };
+  var defaultText = 'Biên LN hiện tại ' + margin.toFixed(1) + '% — ' + (margin >= 65 ? '✅ Trong vùng tốt. Giữ nguyên công thức.' : margin >= 50 ? '⚠️ Cần theo dõi. Xem xét tối ưu nguyên liệu phụ (ly, ống hút, nhãn) để giảm 200-500đ/cốc.' : '🔴 Biên thấp! Cần xem lại giá bán hoặc đổi nhà cung cấp nguyên liệu chính.');
+  document.getElementById('aiText').innerHTML = texts[item.id] || defaultText;
+}
+
+// ══ Init ══
+renderGrid();
+renderCharts();
+</script>
+</body>
+</html>

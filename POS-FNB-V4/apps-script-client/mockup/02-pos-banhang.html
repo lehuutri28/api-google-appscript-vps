@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Bán hàng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C;
+  --danger: #E57373; --danger-bg: rgba(229,115,115,0.18);
+  --warning: #FFB74D; --info: #64B5F6;
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.40);
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-columns: 1fr 380px;
+  grid-template-areas: 'header header' 'main cart';
+  height: 100vh;
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-areas: 'header' 'main'; }
+  .cart { display: none; }
+}
+
+/* === HEADER === */
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700; font-size: 16px;
+}
+.brand-mini .leaf { font-size: 22px; }
+.header-tabs { display: flex; gap: 4px; flex: 1; }
+.header-tab {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.header-tab.active {
+  background: rgba(76,175,80,0.20);
+  border-color: rgba(76,175,80,0.40);
+  color: white;
+}
+.header-info { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.header-branch {
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 6px;
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: grid; place-items: center;
+  font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.30);
+}
+
+/* === MAIN — MENU GRID === */
+.main {
+  grid-area: main;
+  overflow-y: auto;
+  padding: 16px;
+}
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+.search-input {
+  flex: 1;
+  padding: 10px 14px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  color: white;
+  outline: none;
+}
+.search-input:focus { background: rgba(255,255,255,0.12); border-color: var(--primary-light); }
+.search-input::placeholder { color: var(--text-muted); }
+
+.cat-pills {
+  display: flex; gap: 6px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.cat-pill {
+  padding: 8px 14px;
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+.cat-pill:hover { background: var(--glass-bg-strong); color: var(--text-primary); }
+.cat-pill.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: var(--primary-light);
+  color: white;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.30);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.menu-item {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+}
+.menu-item:hover { transform: translateY(-2px); box-shadow: var(--shadow); background: var(--glass-bg-strong); }
+.menu-item:active { transform: translateY(0); }
+.menu-emoji { font-size: 36px; text-align: center; margin-bottom: 6px; }
+.menu-name { font-size: 12px; font-weight: 600; color: white; text-align: center; line-height: 1.3; min-height: 32px; }
+.menu-price {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-light);
+}
+.menu-stock-low {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+/* === CART === */
+.cart {
+  grid-area: cart;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(20px);
+  border-left: 1px solid rgba(255,255,255,0.10);
+  display: flex;
+  flex-direction: column;
+}
+.cart-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cart-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.cart-counter {
+  background: var(--primary);
+  color: white;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cart-body { flex: 1; overflow-y: auto; padding: 8px 12px; }
+
+.cart-item {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  font-size: 12px;
+}
+.cart-item-name { font-weight: 600; color: white; }
+.cart-item-price { color: var(--accent-light); font-weight: 700; text-align: right; }
+.cart-item-row2 {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 4px;
+}
+.qty-ctrl {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 999px;
+  padding: 2px;
+}
+.qty-btn {
+  width: 24px; height: 24px;
+  border: none; border-radius: 50%;
+  background: rgba(255,255,255,0.10);
+  color: white;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.qty-btn:hover { background: var(--primary); }
+.qty-num { font-weight: 700; min-width: 20px; text-align: center; }
+.cart-item-sub { font-size: 11px; color: var(--text-muted); }
+
+.cart-foot {
+  border-top: 1px solid rgba(255,255,255,0.10);
+  padding: 14px 16px;
+  background: rgba(0,0,0,0.20);
+}
+.summary-row {
+  display: flex; justify-content: space-between;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.summary-row .label { color: var(--text-secondary); }
+.summary-row .value { font-weight: 600; color: white; }
+.summary-row.total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255,255,255,0.20);
+  font-size: 18px;
+  font-family: var(--font-display);
+}
+.summary-row.total .value { color: var(--accent-light); font-weight: 800; }
+
+.promo-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255,193,7,0.15);
+  border: 1px solid rgba(255,193,7,0.40);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-light);
+  margin: 8px 0;
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 4px 16px rgba(58,143,0,0.30);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(58,143,0,0.40); }
+.btn-block { width: 100%; }
+.btn-pay {
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  color: #5a3914;
+  font-size: 16px;
+  padding: 14px;
+  box-shadow: 0 6px 24px rgba(255,193,7,0.40);
+}
+.btn-ghost {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: none;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.15); }
+
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+/* Empty cart state */
+.cart-empty {
+  display: grid; place-items: center;
+  flex: 1;
+  text-align: center;
+  padding: 32px;
+  color: var(--text-muted);
+}
+.cart-empty-emoji { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); }
+
+/* === MODAL TUỲ CHỈNH MÓN (F&B) === */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  width: 100%; max-width: 520px;
+  max-height: 92vh;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(58,143,0,0.20), transparent 50%),
+    rgba(20,30,20,0.85);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.50);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  animation: scaleIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.modal-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  display: flex; align-items: center; gap: 14px;
+}
+.modal-head .item-emoji { font-size: 42px; }
+.modal-head .item-info { flex: 1; }
+.modal-head .item-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 2px;
+}
+.modal-head .item-base-price {
+  font-size: 13px;
+  color: var(--accent-light);
+  font-weight: 700;
+}
+.modal-close {
+  width: 32px; height: 32px;
+  border: none; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.modal-close:hover { background: rgba(229,115,115,0.25); }
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px;
+}
+.modal-section { margin-bottom: 20px; }
+.modal-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* Đường + Đá pill row */
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill-opt {
+  flex: 1;
+  min-width: 60px;
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255,255,255,0.06);
+  border: 1.5px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.pill-opt:hover { background: rgba(255,255,255,0.12); color: white; }
+.pill-opt.selected {
+  background: linear-gradient(135deg, rgba(76,175,80,0.30), rgba(58,143,0,0.20));
+  border-color: var(--primary-light);
+  color: white;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.30);
+}
+
+/* Topping checkbox list */
+.topping-list { display: grid; gap: 8px; }
+.topping-item {
+  display: flex; align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.topping-item:hover { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.20); }
+.topping-item.checked {
+  background: rgba(76,175,80,0.12);
+  border-color: var(--primary-light);
+}
+.topping-checkbox {
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.30);
+  border-radius: 6px;
+  display: grid; place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: transparent;
+  transition: var(--transition);
+}
+.topping-item.checked .topping-checkbox {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+.topping-emoji { font-size: 22px; }
+.topping-name { flex: 1; font-size: 13px; font-weight: 600; color: white; }
+.topping-price { font-weight: 700; color: var(--accent-light); font-size: 13px; }
+
+/* Note textarea */
+.note-input {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  color: white;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  outline: none;
+  resize: vertical;
+  min-height: 56px;
+  max-height: 120px;
+}
+.note-input:focus { background: rgba(255,255,255,0.12); border-color: var(--primary-light); }
+.note-input::placeholder { color: var(--text-muted); }
+
+/* Quick note tags */
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tag-quick {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.tag-quick:hover { background: var(--primary); border-color: var(--primary-light); color: white; }
+
+/* Footer modal */
+.modal-foot {
+  padding: 14px 22px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+  background: rgba(0,0,0,0.25);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.qty-big {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+.qty-big .qty-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  font-size: 18px;
+}
+.qty-big .qty-num {
+  font-weight: 700;
+  font-size: 16px;
+  min-width: 28px;
+  text-align: center;
+}
+.modal-foot .btn-add {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  font-size: 14px;
+  padding: 12px;
+  font-weight: 700;
+}
+.modal-foot .btn-add .total-amt {
+  font-family: var(--font-display);
+  font-weight: 800;
+  margin-left: 6px;
+}
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.92) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- === HEADER === -->
+  <div class="header">
+    <div class="brand-mini"><span class="leaf">🍵</span><span>Wecha POS</span></div>
+    <div class="header-tabs">
+      <button class="header-tab active">🛒 Bán hàng</button>
+      <button class="header-tab">📈 Báo cáo</button>
+      <button class="header-tab">🧮 Thuế</button>
+      <button class="header-tab">📦 Kho</button>
+      <button class="header-tab">⚙️ Cài đặt</button>
+    </div>
+    <div class="header-info">
+      <div class="header-branch">📍 CN001 — Quận 7</div>
+      <div class="user-avatar">L</div>
+    </div>
+  </div>
+
+  <!-- === MAIN: MENU GRID === -->
+  <div class="main">
+    <div class="search-bar">
+      <input class="search-input" placeholder="🔍 Tìm món... (Ctrl+K)">
+      <button class="btn btn-ghost" style="padding: 10px 14px">📋 Đơn chờ (3)</button>
+    </div>
+
+    <div class="cat-pills">
+      <div class="cat-pill active">⭐ Tất cả (24)</div>
+      <div class="cat-pill">🧋 Trà sữa (8)</div>
+      <div class="cat-pill">☕ Cà phê (6)</div>
+      <div class="cat-pill">🍹 Trà trái cây (5)</div>
+      <div class="cat-pill">🍧 Đá xay (3)</div>
+      <div class="cat-pill">🍮 Topping (2)</div>
+    </div>
+
+    <div class="menu-grid">
+      <div class="menu-item" onclick="addToCart(this, 'Trà Sữa Wecha', 35000)">
+        <div class="menu-emoji">🧋</div>
+        <div class="menu-name">Trà Sữa Wecha</div>
+        <div class="menu-price">35.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trà Sữa Okinawa', 40000)">
+        <div class="menu-emoji">🧋</div>
+        <div class="menu-name">Trà Sữa Okinawa</div>
+        <div class="menu-price">40.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Hồng Trà Sữa', 38000)">
+        <div class="menu-emoji">🧋</div>
+        <div class="menu-name">Hồng Trà Sữa</div>
+        <div class="menu-price">38.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Ô Long Sữa', 38000)">
+        <div class="menu-emoji">🍵</div>
+        <div class="menu-name">Ô Long Sữa</div>
+        <div class="menu-price">38.000đ</div>
+        <div class="menu-stock-low">⚠️ Sắp hết</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trà Đào Cam Sả', 45000)">
+        <div class="menu-emoji">🍹</div>
+        <div class="menu-name">Trà Đào Cam Sả</div>
+        <div class="menu-price">45.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trà Vải Lài', 45000)">
+        <div class="menu-emoji">🍹</div>
+        <div class="menu-name">Trà Vải Lài</div>
+        <div class="menu-price">45.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trà Dâu Tằm', 48000)">
+        <div class="menu-emoji">🍹</div>
+        <div class="menu-name">Trà Dâu Tằm</div>
+        <div class="menu-price">48.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Lục Trà Macchiato', 45000)">
+        <div class="menu-emoji">🍸</div>
+        <div class="menu-name">Lục Trà Macchiato</div>
+        <div class="menu-price">45.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Hồng Trà Macchiato', 45000)">
+        <div class="menu-emoji">🍸</div>
+        <div class="menu-name">Hồng Trà Macchiato</div>
+        <div class="menu-price">45.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Cà Phê Đen Đá', 29000)">
+        <div class="menu-emoji">☕</div>
+        <div class="menu-name">Cà Phê Đen Đá</div>
+        <div class="menu-price">29.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Cà Phê Sữa Đá', 35000)">
+        <div class="menu-emoji">☕</div>
+        <div class="menu-name">Cà Phê Sữa Đá</div>
+        <div class="menu-price">35.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Bạc Xỉu', 39000)">
+        <div class="menu-emoji">☕</div>
+        <div class="menu-name">Bạc Xỉu</div>
+        <div class="menu-price">39.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Phin Sữa Tươi', 42000)">
+        <div class="menu-emoji">☕</div>
+        <div class="menu-name">Phin Sữa Tươi</div>
+        <div class="menu-price">42.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Matcha Đá Xay', 55000)">
+        <div class="menu-emoji">🍧</div>
+        <div class="menu-name">Matcha Đá Xay</div>
+        <div class="menu-price">55.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Chocolate Đá Xay', 55000)">
+        <div class="menu-emoji">🍧</div>
+        <div class="menu-name">Chocolate Đá Xay</div>
+        <div class="menu-price">55.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trân Châu Đen', 10000)">
+        <div class="menu-emoji">⚫</div>
+        <div class="menu-name">Trân Châu Đen</div>
+        <div class="menu-price">10.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Trân Châu Hoàng Kim', 15000)">
+        <div class="menu-emoji">🟡</div>
+        <div class="menu-name">Trân Châu Hoàng Kim</div>
+        <div class="menu-price">15.000đ</div>
+      </div>
+      <div class="menu-item" onclick="addToCart(this, 'Thạch Phô Mai', 15000)">
+        <div class="menu-emoji">🍮</div>
+        <div class="menu-name">Thạch Phô Mai</div>
+        <div class="menu-price">15.000đ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === CART === -->
+  <div class="cart">
+    <div class="cart-head">
+      <div class="cart-title">🛒 Giỏ hàng</div>
+      <div class="cart-counter" id="cartCounter">3 món</div>
+    </div>
+
+    <div class="cart-body" id="cartBody">
+      <div class="cart-item">
+        <div class="cart-item-name">🧋 Trà Sữa Wecha</div>
+        <div class="cart-item-price">35.000đ</div>
+        <div class="cart-item-row2">
+          <span class="cart-item-sub">Đường 70%, Đá 50%</span>
+          <div class="qty-ctrl">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">2</span>
+            <button class="qty-btn">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-item">
+        <div class="cart-item-name">☕ Cà Phê Sữa Đá</div>
+        <div class="cart-item-price">35.000đ</div>
+        <div class="cart-item-row2">
+          <span class="cart-item-sub">×1</span>
+          <div class="qty-ctrl">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-item">
+        <div class="cart-item-name">🍹 Trà Đào Cam Sả</div>
+        <div class="cart-item-price">45.000đ</div>
+        <div class="cart-item-row2">
+          <span class="cart-item-sub">Đường 50%, Đá 100%</span>
+          <div class="qty-ctrl">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-foot">
+      <div class="promo-badge">🎟️ KM001: Giảm 10% đơn ≥100k</div>
+
+      <div class="summary-row"><span class="label">Tạm tính (4 món)</span><span class="value">150.000đ</span></div>
+      <div class="summary-row"><span class="label">Giảm giá</span><span class="value" style="color:var(--accent-light)">−15.000đ</span></div>
+      <div class="summary-row"><span class="label">VAT 3% (đã gộp)</span><span class="value" style="color:var(--text-muted);font-size:11px">4.050đ</span></div>
+
+      <div class="summary-row total">
+        <span class="label">TỔNG</span>
+        <span class="value">135.000đ</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost">💾 Tạm lưu</button>
+        <button class="btn btn-ghost">🎟️ Mã KM</button>
+      </div>
+      <button class="btn btn-pay btn-block" style="margin-top:8px" onclick="alert('💳 Mở dialog chọn phương thức thanh toán: Tiền mặt / Chuyển khoản / MoMo / ShopeePay / GrabPay')">
+        💳 Thanh toán · 135.000đ
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL TUỲ CHỈNH MÓN F&B ===== -->
+<div class="modal-overlay" id="customizeModal">
+  <div class="modal">
+
+    <!-- Header: emoji + tên + giá gốc + nút đóng -->
+    <div class="modal-head">
+      <div class="item-emoji" id="m_emoji">🧋</div>
+      <div class="item-info">
+        <div class="item-name" id="m_name">Trà Sữa Wecha</div>
+        <div class="item-base-price" id="m_base">35.000đ</div>
+      </div>
+      <button class="modal-close" onclick="closeCustomize()">×</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- ĐƯỜNG -->
+      <div class="modal-section">
+        <div class="modal-section-title">🍯 Mức đường</div>
+        <div class="pill-row" data-group="duong">
+          <div class="pill-opt" onclick="pick(this)">0%</div>
+          <div class="pill-opt" onclick="pick(this)">30%</div>
+          <div class="pill-opt" onclick="pick(this)">50%</div>
+          <div class="pill-opt selected" onclick="pick(this)">70%</div>
+          <div class="pill-opt" onclick="pick(this)">100%</div>
+        </div>
+      </div>
+
+      <!-- ĐÁ -->
+      <div class="modal-section">
+        <div class="modal-section-title">🧊 Mức đá</div>
+        <div class="pill-row" data-group="da">
+          <div class="pill-opt" onclick="pick(this)">0% (nóng)</div>
+          <div class="pill-opt" onclick="pick(this)">30%</div>
+          <div class="pill-opt selected" onclick="pick(this)">50%</div>
+          <div class="pill-opt" onclick="pick(this)">70%</div>
+          <div class="pill-opt" onclick="pick(this)">100%</div>
+        </div>
+      </div>
+
+      <!-- TOPPING -->
+      <div class="modal-section">
+        <div class="modal-section-title">🧁 Thêm topping (chọn nhiều)</div>
+        <div class="topping-list">
+          <div class="topping-item" data-price="10000" onclick="toggleTopping(this)">
+            <div class="topping-checkbox">✓</div>
+            <span class="topping-emoji">⚫</span>
+            <span class="topping-name">Trân Châu Đen</span>
+            <span class="topping-price">+10.000đ</span>
+          </div>
+          <div class="topping-item" data-price="15000" onclick="toggleTopping(this)">
+            <div class="topping-checkbox">✓</div>
+            <span class="topping-emoji">🟡</span>
+            <span class="topping-name">Trân Châu Hoàng Kim</span>
+            <span class="topping-price">+15.000đ</span>
+          </div>
+          <div class="topping-item" data-price="15000" onclick="toggleTopping(this)">
+            <div class="topping-checkbox">✓</div>
+            <span class="topping-emoji">🍮</span>
+            <span class="topping-name">Thạch Phô Mai</span>
+            <span class="topping-price">+15.000đ</span>
+          </div>
+          <div class="topping-item" data-price="10000" onclick="toggleTopping(this)">
+            <div class="topping-checkbox">✓</div>
+            <span class="topping-emoji">🍯</span>
+            <span class="topping-name">Pudding Trứng</span>
+            <span class="topping-price">+10.000đ</span>
+          </div>
+          <div class="topping-item" data-price="15000" onclick="toggleTopping(this)">
+            <div class="topping-checkbox">✓</div>
+            <span class="topping-emoji">🍦</span>
+            <span class="topping-name">Kem Macchiato</span>
+            <span class="topping-price">+15.000đ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GHI CHÚ -->
+      <div class="modal-section">
+        <div class="modal-section-title">📝 Ghi chú riêng</div>
+        <textarea class="note-input" id="m_note" placeholder="Vd: Ít đắng, ly to, gói riêng..."></textarea>
+        <div class="tag-row">
+          <span class="tag-quick" onclick="addTag(this)">Ít đắng</span>
+          <span class="tag-quick" onclick="addTag(this)">Mang đi</span>
+          <span class="tag-quick" onclick="addTag(this)">Gói riêng</span>
+          <span class="tag-quick" onclick="addTag(this)">Ly to</span>
+          <span class="tag-quick" onclick="addTag(this)">Không sữa</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer: số lượng + nút thêm -->
+    <div class="modal-foot">
+      <div class="qty-big">
+        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+        <span class="qty-num" id="m_qty">1</span>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+      </div>
+      <button class="btn btn-add" onclick="confirmAdd()">
+        ➕ Thêm vào giỏ <span class="total-amt" id="m_total">35.000đ</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// === Mockup state ===
+const state = { name: '', emoji: '', basePrice: 0, qty: 1 };
+
+// Mở modal khi click món (override addToCart cũ)
+function addToCart(el, name, price) {
+  const emoji = el.querySelector('.menu-emoji').textContent;
+  state.name = name;
+  state.emoji = emoji;
+  state.basePrice = price;
+  state.qty = 1;
+  document.getElementById('m_emoji').textContent = emoji;
+  document.getElementById('m_name').textContent = name;
+  document.getElementById('m_base').textContent = formatVND(price) + ' / ly';
+  document.getElementById('m_qty').textContent = '1';
+  document.getElementById('m_note').value = '';
+  // Reset topping
+  document.querySelectorAll('.topping-item').forEach(t => t.classList.remove('checked'));
+  // Reset đường về 70%, đá 50%
+  document.querySelectorAll('.pill-row[data-group=duong] .pill-opt').forEach((p,i) => p.classList.toggle('selected', i===3));
+  document.querySelectorAll('.pill-row[data-group=da] .pill-opt').forEach((p,i) => p.classList.toggle('selected', i===2));
+  updateTotal();
+  document.getElementById('customizeModal').classList.add('active');
+}
+
+function closeCustomize() {
+  document.getElementById('customizeModal').classList.remove('active');
+}
+
+function pick(el) {
+  el.parentElement.querySelectorAll('.pill-opt').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function toggleTopping(el) {
+  el.classList.toggle('checked');
+  updateTotal();
+}
+
+function changeQty(d) {
+  state.qty = Math.max(1, state.qty + d);
+  document.getElementById('m_qty').textContent = state.qty;
+  updateTotal();
+}
+
+function updateTotal() {
+  let total = state.basePrice;
+  document.querySelectorAll('.topping-item.checked').forEach(t => {
+    total += parseInt(t.dataset.price, 10) || 0;
+  });
+  total *= state.qty;
+  document.getElementById('m_total').textContent = formatVND(total);
+}
+
+function addTag(el) {
+  const note = document.getElementById('m_note');
+  const txt = el.textContent;
+  if (!note.value.includes(txt)) {
+    note.value += (note.value ? ', ' : '') + txt;
+  }
+}
+
+function confirmAdd() {
+  const duong = document.querySelector('.pill-row[data-group=duong] .selected')?.textContent || '';
+  const da    = document.querySelector('.pill-row[data-group=da] .selected')?.textContent || '';
+  const toppings = [...document.querySelectorAll('.topping-item.checked .topping-name')].map(e => e.textContent);
+  const note = document.getElementById('m_note').value;
+  alert(
+    '🛒 ĐÃ THÊM VÀO GIỎ\n\n' +
+    state.emoji + ' ' + state.name + ' × ' + state.qty + '\n' +
+    '🍯 Đường: ' + duong + '\n' +
+    '🧊 Đá: ' + da + '\n' +
+    '🧁 Topping: ' + (toppings.length ? toppings.join(', ') : '(không)') + '\n' +
+    '📝 Ghi chú: ' + (note || '(không)') + '\n' +
+    '💰 Tổng: ' + document.getElementById('m_total').textContent
+  );
+  closeCustomize();
+}
+
+function formatVND(n) {
+  return new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+}
+
+// Đóng modal khi click overlay
+document.getElementById('customizeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeCustomize();
+});
+// ESC để đóng
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCustomize(); });
+</script>
+</body>
+</html>

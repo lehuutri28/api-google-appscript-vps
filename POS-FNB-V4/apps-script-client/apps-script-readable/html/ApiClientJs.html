@@ -191,6 +191,69 @@ var GAS = (function() {
     },
     getIncomeSummary: function(params, ok, err) {
       call('baoCao_getIncomeSummary', [params], ok, err);
+    },
+
+    // --- Kho NL/BTP (Module 4) ---
+    khoList: function(branchId, ok, err) {
+      call('kho_list', [branchId || null], ok, err);
+    },
+    khoListNL: function(branchId, ok, err) {
+      call('kho_listNL', [branchId || null], ok, err);
+    },
+    khoListBTP: function(branchId, ok, err) {
+      call('kho_listBTP', [branchId || null], ok, err);
+    },
+    khoCreateNL: function(nlData, ok, err) {
+      call('kho_createNL', [nlData], ok, err);
+    },
+    khoCreateBTP: function(btpData, ok, err) {
+      call('kho_createBTP', [btpData], ok, err);
+    },
+    khoNhap: function(importData, ok, err) {
+      call('kho_nhap', [importData], ok, err);
+    },
+    khoXuat: function(exportData, ok, err) {
+      call('kho_xuat', [exportData], ok, err);
+    },
+    khoAlertLowStock: function(branchId, ok, err) {
+      call('kho_alertLowStock', [branchId || null], ok, err);
+    },
+    khoGetLog: function(itemId, days, ok, err) {
+      call('kho_getLog', [itemId, days || 30], ok, err);
+    },
+
+    // --- Thu Chi nhanh qua LicenseKey (Module 5) ---
+    thuChiCreateNhanh: function(phieu, ok, err) {
+      call('thuChi_createNhanh', [phieu], ok, err);
+    },
+    thuChiListNhanh: function(filter, ok, err) {
+      call('thuChi_listNhanh', [filter || {}], ok, err);
+    },
+    thuChiGetCategoriesNhanh: function(ok, err) {
+      call('thuChi_getCategoriesNhanh', [], ok, err);
+    },
+    thuChiGetSoQuy: function(ok, err) {
+      call('thuChi_getSoQuy', [], ok, err);
+    },
+    thuChiDelete: function(id, ok, err) {
+      call('thuChi_delete', [id], ok, err);
+    },
+
+    // --- Khuyến mãi quán (Module 6) ---
+    kmList: function(ok, err) {
+      call('km_list', [], ok, err);
+    },
+    kmCreate: function(kmData, ok, err) {
+      call('km_create', [kmData], ok, err);
+    },
+    kmUpdate: function(id, updateData, ok, err) {
+      call('km_update', [id, updateData], ok, err);
+    },
+    kmDelete: function(id, ok, err) {
+      call('km_delete', [id], ok, err);
+    },
+    kmApply: function(orderId, code, ok, err) {
+      call('km_apply', [orderId, code], ok, err);
     }
   };
 })();

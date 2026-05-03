@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha — Kho NL & BTP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4CAF50; --primary-light: #6FCF74; --primary-dark: #3A8F00;
+  --secondary: #C4916A; --secondary-dark: #8B5E3C;
+  --accent: #D4A373; --accent-light: #FFC107;
+  --brand-green: #3A8F00; --brand-brown: #8B5E3C;
+  --danger: #E57373; --danger-bg: rgba(229,115,115,0.18);
+  --warning: #FFB74D; --warning-bg: rgba(255,183,77,0.15);
+  --info: #64B5F6; --info-bg: rgba(100,181,246,0.15);
+  --success: #81C784; --success-bg: rgba(129,199,132,0.15);
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary: rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted: rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+
+  --header-height: 56px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(58,143,0,0.20), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(139,94,60,0.25), transparent 50%),
+    rgba(0,0,0,0.40);
+}
+
+.app {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* === HEADER === */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  background: rgba(0,0,0,0.30);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.brand-mini {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700; font-size: 16px;
+  white-space: nowrap;
+}
+.brand-mini .leaf { font-size: 22px; }
+.header-tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+.header-tab {
+  padding: 8px 14px;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.header-tab:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.header-tab.active {
+  background: rgba(76,175,80,0.20);
+  border-color: rgba(76,175,80,0.40);
+  color: white;
+}
+.header-info { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.header-branch {
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: grid; place-items: center;
+  font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.30);
+  flex-shrink: 0;
+}
+
+/* === MAIN CONTENT === */
+.main {
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* === ALERT BANNER === */
+.alert-banner {
+  background: rgba(255,140,0,0.20);
+  border: 1px solid rgba(255,140,0,0.50);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  backdrop-filter: var(--glass-effect);
+  animation: pulse-border 2s ease-in-out infinite;
+}
+@keyframes pulse-border {
+  0%, 100% { border-color: rgba(255,140,0,0.50); }
+  50% { border-color: rgba(255,140,0,0.90); }
+}
+.alert-banner-text { flex: 1; font-weight: 600; color: var(--warning); font-size: 13px; }
+.alert-banner-text span { color: var(--text-secondary); font-weight: 400; font-size: 12px; }
+.btn-alert {
+  padding: 8px 14px;
+  background: rgba(255,140,0,0.30);
+  border: 1px solid rgba(255,140,0,0.60);
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.btn-alert:hover { background: rgba(255,140,0,0.45); }
+
+/* === KPI ROW === */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: var(--transition);
+}
+.kpi-card:hover { background: var(--glass-bg-strong); transform: translateY(-1px); }
+.kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.03em; }
+.kpi-value { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: white; }
+.kpi-sub { font-size: 11px; color: var(--text-secondary); }
+.kpi-icon { font-size: 22px; margin-bottom: 4px; }
+.kpi-card.danger .kpi-value { color: var(--danger); }
+.kpi-card.warning .kpi-value { color: var(--warning); }
+.kpi-card.success .kpi-value { color: var(--success); }
+
+/* === TAB SECTION === */
+.tab-section {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  flex: 1;
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+.tab-nav {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  background: rgba(0,0,0,0.10);
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 9px 18px;
+  font-size: 13px; font-weight: 700;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.tab-btn:hover { background: rgba(255,255,255,0.08); color: white; }
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(76,175,80,0.30), rgba(58,143,0,0.20));
+  border-color: rgba(76,175,80,0.50);
+  color: white;
+  box-shadow: 0 4px 12px rgba(58,143,0,0.20);
+}
+.tab-spacer { flex: 1; }
+.btn-primary {
+  padding: 9px 18px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none;
+  border-radius: var(--radius-md);
+  color: white; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(58,143,0,0.40); }
+.tab-pane { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+.tab-pane.active { display: block; }
+
+/* === NL / BTP TABLE === */
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.stock-card {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  transition: var(--transition);
+  position: relative;
+}
+.stock-card:hover { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22); }
+.stock-card.low-stock { border-color: rgba(229,115,115,0.50); background: rgba(229,115,115,0.06); }
+.stock-card-header {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 10px;
+}
+.stock-emoji { font-size: 28px; line-height: 1; }
+.stock-info { flex: 1; }
+.stock-name { font-size: 14px; font-weight: 700; color: white; line-height: 1.3; }
+.stock-unit { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.badge-low {
+  padding: 3px 8px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 10px; font-weight: 700;
+  border-radius: 999px;
+  white-space: nowrap;
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.badge-ok {
+  padding: 3px 8px;
+  background: var(--success-bg);
+  border: 1px solid rgba(129,199,132,0.50);
+  color: var(--success);
+  font-size: 10px; font-weight: 700;
+  border-radius: 999px;
+}
+
+.stock-nums {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; margin-bottom: 10px;
+}
+.stock-num-box {
+  background: rgba(0,0,0,0.15);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.stock-num-label { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+.stock-num-val { font-size: 18px; font-weight: 800; font-family: var(--font-display); }
+.stock-num-val.ok { color: var(--primary-light); }
+.stock-num-val.low { color: var(--danger); }
+.stock-num-val.price { color: var(--accent); font-size: 14px; }
+
+/* Progress bar tồn kho */
+.stock-bar-wrap { margin-bottom: 10px; }
+.stock-bar-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+.stock-bar-bg { height: 5px; background: rgba(255,255,255,0.10); border-radius: 99px; overflow: hidden; }
+.stock-bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+.stock-bar-fill.ok { background: linear-gradient(90deg, var(--primary), var(--primary-light)); }
+.stock-bar-fill.low { background: linear-gradient(90deg, var(--danger), #EF9A9A); }
+.stock-bar-fill.warn { background: linear-gradient(90deg, var(--warning), #FFD54F); }
+
+/* Trend pills */
+.trend-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.trend-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  display: flex; align-items: center; gap: 3px;
+}
+.trend-in { background: rgba(76,175,80,0.20); color: var(--primary-light); border: 1px solid rgba(76,175,80,0.30); }
+.trend-out { background: rgba(229,115,115,0.15); color: var(--danger); border: 1px solid rgba(229,115,115,0.30); }
+
+.stock-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-action {
+  padding: 6px 11px;
+  font-size: 11px; font-weight: 700;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: var(--text-primary);
+  cursor: pointer; transition: var(--transition);
+}
+.btn-action:hover { background: rgba(255,255,255,0.18); }
+.btn-action.import { border-color: rgba(76,175,80,0.50); color: var(--primary-light); background: rgba(76,175,80,0.12); }
+.btn-action.import:hover { background: rgba(76,175,80,0.25); }
+.btn-action.export { border-color: rgba(229,115,115,0.50); color: var(--danger); background: rgba(229,115,115,0.10); }
+.btn-action.export:hover { background: rgba(229,115,115,0.20); }
+.btn-action.order-now { border-color: rgba(255,183,77,0.60); color: var(--warning); background: rgba(255,183,77,0.15); }
+.btn-action.order-now:hover { background: rgba(255,183,77,0.30); }
+
+/* Suggest order */
+.suggest-order {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(255,183,77,0.10);
+  border: 1px dashed rgba(255,183,77,0.40);
+  border-radius: var(--radius-sm);
+  font-size: 11px; color: var(--warning);
+}
+
+/* BTP extra */
+.btp-formula {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: rgba(100,181,246,0.10);
+  border: 1px solid rgba(100,181,246,0.25);
+  border-radius: var(--radius-sm);
+  font-size: 11px; color: var(--info);
+  display: flex; align-items: center; gap: 6px;
+}
+.btp-formula a { color: var(--info); font-weight: 700; cursor: pointer; }
+
+/* === LOG TABLE === */
+.log-table-wrap { overflow-x: auto; }
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.log-table th {
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.20);
+  color: var(--text-muted);
+  font-weight: 700; font-size: 11px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  white-space: nowrap;
+}
+.log-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  vertical-align: middle;
+  color: var(--text-primary);
+}
+.log-table tr:hover td { background: rgba(255,255,255,0.04); }
+.log-type {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px; font-weight: 700;
+  white-space: nowrap;
+}
+.log-type.nhap { background: var(--success-bg); color: var(--success); border: 1px solid rgba(129,199,132,0.40); }
+.log-type.xuat { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(229,115,115,0.40); }
+.log-type.auto { background: var(--info-bg); color: var(--info); border: 1px solid rgba(100,181,246,0.40); }
+.log-id { color: var(--text-muted); font-size: 10px; font-family: monospace; }
+.log-money { font-weight: 700; font-family: var(--font-display); }
+.log-money.in { color: var(--success); }
+.log-money.out { color: var(--danger); }
+
+/* === NCC SECTION === */
+.ncc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.ncc-header-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px;
+}
+.ncc-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; flex: 1; }
+.ncc-card {
+  background: rgba(212,163,115,0.10);
+  border: 1px solid rgba(212,163,115,0.25);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  transition: var(--transition);
+}
+.ncc-card:hover { border-color: rgba(212,163,115,0.50); background: rgba(212,163,115,0.18); }
+.ncc-name { font-size: 14px; font-weight: 700; color: white; margin-bottom: 4px; }
+.ncc-detail { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+.ncc-debt {
+  margin-top: 8px; padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+}
+.ncc-debt.no-debt { background: var(--success-bg); color: var(--success); }
+.ncc-debt.has-debt { background: var(--danger-bg); color: var(--danger); }
+.ncc-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+/* === MODAL === */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: rgba(20,30,15,0.90);
+  backdrop-filter: blur(40px) saturate(160%);
+  border: 1px solid rgba(76,175,80,0.30);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.50);
+  transform: translateY(10px); transition: transform 0.25s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 800;
+  margin-bottom: 20px; color: white;
+  display: flex; align-items: center; gap: 10px;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row.single { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; }
+.form-input, .form-select {
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-md);
+  color: white; font-family: var(--font-main); font-size: 13px;
+  outline: none; transition: var(--transition);
+}
+.form-input:focus, .form-select:focus { border-color: var(--primary-light); background: rgba(255,255,255,0.12); }
+.form-input::placeholder { color: var(--text-muted); }
+.form-select option { background: #1a2e1a; color: white; }
+.form-total {
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(76,175,80,0.15), rgba(58,143,0,0.10));
+  border: 1px solid rgba(76,175,80,0.30);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.form-total-label { font-size: 13px; color: var(--text-secondary); }
+.form-total-value { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--primary-light); }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.btn-cancel {
+  padding: 10px 20px; font-size: 13px; font-weight: 700;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-md); color: var(--text-secondary); cursor: pointer;
+  transition: var(--transition);
+}
+.btn-cancel:hover { background: rgba(255,255,255,0.15); }
+.btn-submit {
+  padding: 10px 24px; font-size: 13px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none; border-radius: var(--radius-md); color: white; cursor: pointer;
+  transition: var(--transition);
+}
+.btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(58,143,0,0.40); }
+
+/* === TYPE TOGGLE === */
+.type-toggle { display: flex; gap: 0; margin-bottom: 12px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(255,255,255,0.15); }
+.type-toggle-btn {
+  flex: 1; padding: 9px; font-size: 12px; font-weight: 700;
+  background: transparent; border: none; color: var(--text-muted);
+  cursor: pointer; transition: var(--transition);
+}
+.type-toggle-btn.active { background: rgba(76,175,80,0.30); color: white; }
+
+/* === TIP BAR === */
+.tip-bar {
+  background: rgba(0,0,0,0.20);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 11px; color: var(--text-muted);
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+.tip-bar strong { color: var(--accent); }
+
+/* === SEARCH BAR === */
+.search-row {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.search-input {
+  flex: 1; padding: 9px 14px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md); color: white; font-family: var(--font-main); font-size: 13px;
+  outline: none;
+}
+.search-input:focus { border-color: var(--primary-light); background: rgba(255,255,255,0.12); }
+.search-input::placeholder { color: var(--text-muted); }
+.filter-select {
+  padding: 9px 12px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md); color: white; font-family: var(--font-main); font-size: 12px;
+  outline: none; cursor: pointer;
+}
+.filter-select option { background: #1a2e1a; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); }
+
+.section-divider {
+  height: 1px; background: rgba(255,255,255,0.08); margin: 16px 0;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <div class="brand-mini">
+    <span class="leaf">🍃</span>
+    <span>Wecha</span>
+  </div>
+  <nav class="header-tabs">
+    <button class="header-tab">🏪 Bán hàng</button>
+    <button class="header-tab">📋 Menu</button>
+    <button class="header-tab">📊 Báo cáo</button>
+    <button class="header-tab active">📦 Kho</button>
+    <button class="header-tab">💰 Thu Chi</button>
+  </nav>
+  <div class="header-info">
+    <div class="header-branch">🏢 <span>HCM — Q.1</span></div>
+    <div class="user-avatar">T</div>
+  </div>
+</header>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner">
+    <span style="font-size:20px">⚠️</span>
+    <div class="alert-banner-text">
+      3 nguyên liệu dưới ngưỡng cảnh báo — cần đặt mua ngay
+      <br><span>Sữa Tươi, Trà Đen, Whipping Cream</span>
+    </div>
+    <button class="btn-alert" onclick="showModal()">📞 Gọi NCC tự động</button>
+    <button class="btn-alert" onclick="closeAlert(this)">✕</button>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-label">TỔNG GIÁ TRỊ KHO</div>
+      <div class="kpi-value">28.500.000đ</div>
+      <div class="kpi-sub">NL + BTP · cập nhật vừa xong</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-label">NL/BTP SẮP HẾT</div>
+      <div class="kpi-value">3 mục</div>
+      <div class="kpi-sub">Dưới ngưỡng cảnh báo</div>
+    </div>
+    <div class="kpi-card success">
+      <div class="kpi-icon">🚚</div>
+      <div class="kpi-label">NHẬP KHO TUẦN NÀY</div>
+      <div class="kpi-value">8.500.000đ</div>
+      <div class="kpi-sub">6 phiếu nhập · 4 NCC</div>
+    </div>
+    <div class="kpi-card warning">
+      <div class="kpi-icon">🍱</div>
+      <div class="kpi-label">XUẤT KHO TUẦN NÀY</div>
+      <div class="kpi-value">4.200.000đ</div>
+      <div class="kpi-sub">Auto từ POS · 9 phiếu</div>
+    </div>
+  </div>
+
+  <!-- TAB SECTION -->
+  <div class="tab-section">
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('nl',this)">📦 Nguyên liệu (12)</button>
+      <button class="tab-btn" onclick="switchTab('btp',this)">🥤 Bán thành phẩm (6)</button>
+      <button class="tab-btn" onclick="switchTab('log',this)">🚚 Nhập / Xuất kho</button>
+      <button class="tab-btn" onclick="switchTab('ncc',this)">🏭 Nhà cung cấp</button>
+      <div class="tab-spacer"></div>
+      <button class="btn-primary" onclick="showModal()">➕ Nhập kho mới</button>
+    </div>
+
+    <!-- === TAB NL === -->
+    <div class="tab-pane active" id="tab-nl">
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 Tìm nguyên liệu..." />
+        <select class="filter-select">
+          <option>Tất cả trạng thái</option>
+          <option>⚠️ Sắp hết</option>
+          <option>✅ Đủ hàng</option>
+        </select>
+        <select class="filter-select">
+          <option>Tất cả chi nhánh</option>
+          <option>HCM Q.1</option>
+          <option>Hà Nội</option>
+          <option>Đà Nẵng</option>
+        </select>
+      </div>
+      <div class="stock-grid">
+
+        <!-- NL001 - Sữa Tươi (SẮP HẾT) -->
+        <div class="stock-card low-stock">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🥛</div>
+            <div class="stock-info">
+              <div class="stock-name">Sữa Tươi Vinamilk</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: NL001</div>
+            </div>
+            <div class="badge-low">⚠️ Sắp hết</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val low">200 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--warning);font-size:14px">2.000 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>10%</span><span>Ngưỡng an toàn 2L</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill low" style="width:10%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">32.000đ/L</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">6.400đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 10L</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 9.8L</div>
+          </div>
+          <div class="suggest-order">💡 Đề xuất đặt thêm: <strong>20L</strong> từ Vinamilk (đủ ~2 tuần)</div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+            <button class="btn-action order-now">📞 Đặt thêm</button>
+          </div>
+        </div>
+
+        <!-- NL002 - Trà Đen (SẮP HẾT) -->
+        <div class="stock-card low-stock">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍃</div>
+            <div class="stock-info">
+              <div class="stock-name">Trà Đen Bảo Lộc</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL002</div>
+            </div>
+            <div class="badge-low">⚠️ Sắp hết</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val low">100 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--warning);font-size:14px">1.000 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>10%</span><span>Ngưỡng an toàn 1kg</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill low" style="width:10%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">280.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">28.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 2kg</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 1.9kg</div>
+          </div>
+          <div class="suggest-order">💡 Đề xuất đặt thêm: <strong>5kg</strong> từ Trà Bảo Lộc (đủ ~3 tuần)</div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+            <button class="btn-action order-now">📞 Đặt thêm</button>
+          </div>
+        </div>
+
+        <!-- NL003 - Whipping Cream (SẮP HẾT) -->
+        <div class="stock-card low-stock">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍦</div>
+            <div class="stock-info">
+              <div class="stock-name">Whipping Cream Anchor</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL003</div>
+            </div>
+            <div class="badge-low">⚠️ Sắp hết</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val low">5 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--warning);font-size:14px">50 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>10%</span><span>Ngưỡng an toàn 50g</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill low" style="width:10%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">95.000đ/hộp</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Chi nhánh</div>
+              <div class="stock-num-val" style="color:var(--info);font-size:12px">HCM Q.1</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 5 hộp</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 4.9 hộp</div>
+          </div>
+          <div class="suggest-order">💡 Đề xuất đặt thêm: <strong>10 hộp</strong> từ Topping Hoa Mỹ</div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+            <button class="btn-action order-now">📞 Đặt thêm</button>
+          </div>
+        </div>
+
+        <!-- NL004 - Trà Ô Long (ĐỦ HÀNG) -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🌿</div>
+            <div class="stock-info">
+              <div class="stock-name">Trà Ô Long Đà Lạt</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL004</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">3.500 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">500 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>70%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:70%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">320.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">1.120.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 2kg</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 800g</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL005 - Đường Nước -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍬</div>
+            <div class="stock-info">
+              <div class="stock-name">Đường Nước Sài Gòn</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: NL005</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">8.000 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">1.000 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>80%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:80%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">18.000đ/L</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">144.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 10L</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 5.5L</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL006 - Bột Matcha -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍵</div>
+            <div class="stock-info">
+              <div class="stock-name">Bột Matcha Nhật 100g</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL006</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">450 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">100 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>65%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:65%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">1.200.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">540.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 500g</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 280g</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL007 - Trân Châu Đen -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">⚫</div>
+            <div class="stock-info">
+              <div class="stock-name">Trân Châu Đen 3Q</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL007</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">2.200 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">300 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>73%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:73%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">85.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">187.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 3kg</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 1.8kg</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL008 - Sốt Caramel -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍯</div>
+            <div class="stock-info">
+              <div class="stock-name">Sốt Caramel Topping</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: NL008</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">1.500 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">200 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>75%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:75%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">68.000đ/chai</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">102.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 2 chai</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 0.8 chai</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL009 - Cốc Giấy -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🥤</div>
+            <div class="stock-info">
+              <div class="stock-name">Cốc Giấy 500ml</div>
+              <div class="stock-unit">Đơn vị: cái · Mã: NL009</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">850 cái</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">100 cái</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>85%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:85%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">450đ/cái</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">382.500đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 500 cái</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 320 cái</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL010 - Đá viên -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🧊</div>
+            <div class="stock-info">
+              <div class="stock-name">Đá Viên Sạch</div>
+              <div class="stock-unit">Đơn vị: kg · Mã: NL010</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">25 kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">5 kg</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>83%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:83%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">8.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">200.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 50kg</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 42kg</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL011 - Lá Dứa -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🌱</div>
+            <div class="stock-info">
+              <div class="stock-name">Lá Dứa Tươi</div>
+              <div class="stock-unit">Đơn vị: gram · Mã: NL011</div>
+            </div>
+            <div class="badge-ok" style="background:rgba(255,183,77,0.15);color:var(--warning);border-color:rgba(255,183,77,0.50)">⚡ Trung bình</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val" style="color:var(--warning)">380 g</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">300 g</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>27%</span><span>Chú ý</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill warn" style="width:27%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">25.000đ/kg</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">9.500đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 1kg</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 850g</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- NL012 - Ống hút -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🥢</div>
+            <div class="stock-info">
+              <div class="stock-name">Ống Hút Giấy Wecha</div>
+              <div class="stock-unit">Đơn vị: cái · Mã: NL012</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">1.200 cái</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">150 cái</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>88%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:88%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá nhập TB</div>
+              <div class="stock-num-val price">200đ/cái</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">240.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ Nhập 7 ngày: 500 cái</div>
+            <div class="trend-pill trend-out">⬇ Xuất 7 ngày: 320 cái</div>
+          </div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Nhập</button>
+            <button class="btn-action export">➖ Xuất</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+      </div><!-- /stock-grid NL -->
+    </div><!-- /tab-nl -->
+
+    <!-- === TAB BTP === -->
+    <div class="tab-pane" id="tab-btp">
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 Tìm bán thành phẩm..." />
+        <select class="filter-select">
+          <option>Tất cả trạng thái</option>
+          <option>⚠️ Sắp hết</option>
+          <option>✅ Đủ hàng</option>
+        </select>
+      </div>
+      <div class="stock-grid">
+
+        <!-- BTP001 - Trà Đen Ủ Sẵn -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍶</div>
+            <div class="stock-info">
+              <div class="stock-name">Trà Đen Ủ Sẵn</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: BTP001</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">4.500 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">1.000 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>82%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:82%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/ml</div>
+              <div class="stock-num-val price">420đ/ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">1.890.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 10L</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 8.5L</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: 15g Trà Đen / 200ml nước 95°C / ủ 4 phút · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- BTP002 - Trà Sữa Pha Sẵn -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🧋</div>
+            <div class="stock-info">
+              <div class="stock-name">Trà Sữa Base Pha Sẵn</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: BTP002</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">3.200 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">800 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>78%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:78%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/ml</div>
+              <div class="stock-num-val price">680đ/ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">2.176.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 8L</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 7.2L</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: Trà Đen ủ 200ml + Sữa Tươi 60ml + Đường 20ml · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- BTP003 - Sốt Macchiato -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍮</div>
+            <div class="stock-info">
+              <div class="stock-name">Sốt Macchiato Cream</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: BTP003</div>
+            </div>
+            <div class="badge-ok" style="background:rgba(255,183,77,0.15);color:var(--warning);border-color:rgba(255,183,77,0.50)">⚡ Trung bình</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val" style="color:var(--warning)">320 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">200 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>35%</span><span>Chú ý</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill warn" style="width:35%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/ml</div>
+              <div class="stock-num-val price">1.200đ/ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">384.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 1L</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 900ml</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: Whipping Cream 80% + Caramel 15% + Muối 5% · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- BTP004 - Topping Pudding -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍮</div>
+            <div class="stock-info">
+              <div class="stock-name">Topping Pudding Trứng</div>
+              <div class="stock-unit">Đơn vị: phần · Mã: BTP004</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">48 phần</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">10 phần</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>80%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:80%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/phần</div>
+              <div class="stock-num-val price">4.500đ</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">216.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 80 phần</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 62 phần</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: Sữa Tươi + Trứng + Đường · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- BTP005 - Trà Matcha Base -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🍵</div>
+            <div class="stock-info">
+              <div class="stock-name">Trà Matcha Base Lạnh</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: BTP005</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">2.800 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">600 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>74%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:74%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/ml</div>
+              <div class="stock-num-val price">850đ/ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">2.380.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 5L</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 4.2L</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: Bột Matcha 8g / nước lạnh 200ml · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+        <!-- BTP006 - Siro Đường Nâu -->
+        <div class="stock-card">
+          <div class="stock-card-header">
+            <div class="stock-emoji">🟫</div>
+            <div class="stock-info">
+              <div class="stock-name">Siro Đường Nâu Wecha</div>
+              <div class="stock-unit">Đơn vị: ml · Mã: BTP006</div>
+            </div>
+            <div class="badge-ok">✅ Đủ hàng</div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Tồn hiện tại</div>
+              <div class="stock-num-val ok">5.500 ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Ngưỡng cảnh báo</div>
+              <div class="stock-num-val" style="color:var(--text-muted);font-size:14px">1.000 ml</div>
+            </div>
+          </div>
+          <div class="stock-bar-wrap">
+            <div class="stock-bar-label"><span>88%</span><span>Tốt</span></div>
+            <div class="stock-bar-bg"><div class="stock-bar-fill ok" style="width:88%"></div></div>
+          </div>
+          <div class="stock-nums">
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá thành/ml</div>
+              <div class="stock-num-val price">280đ/ml</div>
+            </div>
+            <div class="stock-num-box">
+              <div class="stock-num-label">Giá trị tồn</div>
+              <div class="stock-num-val price">1.540.000đ</div>
+            </div>
+          </div>
+          <div class="trend-row">
+            <div class="trend-pill trend-in">⬆ SX 7 ngày: 8L</div>
+            <div class="trend-pill trend-out">⬇ Dùng 7 ngày: 4.5L</div>
+          </div>
+          <div class="btp-formula">📖 Công thức: Đường Nâu + Nước + Quế · <a onclick="alert('Mở trang Menu')">Xem công thức →</a></div>
+          <div class="stock-actions" style="margin-top:10px">
+            <button class="btn-action import" onclick="showModal()">➕ Sản xuất</button>
+            <button class="btn-action export">➖ Xuất dùng</button>
+            <button class="btn-action">📜 Log</button>
+            <button class="btn-action">✏️ Sửa</button>
+          </div>
+        </div>
+
+      </div><!-- /stock-grid BTP -->
+    </div><!-- /tab-btp -->
+
+    <!-- === TAB LOG === -->
+    <div class="tab-pane" id="tab-log">
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 Tìm theo tên, mã phiếu..." />
+        <select class="filter-select">
+          <option>Tất cả loại</option>
+          <option>🟢 Nhập kho</option>
+          <option>🔴 Xuất kho</option>
+          <option>🔵 Auto POS</option>
+        </select>
+        <select class="filter-select">
+          <option>7 ngày gần nhất</option>
+          <option>Tháng này</option>
+          <option>Tuần này</option>
+        </select>
+      </div>
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Mã phiếu</th>
+              <th>Ngày</th>
+              <th>Loại</th>
+              <th>Tên hàng</th>
+              <th>Số lượng</th>
+              <th>Đơn giá</th>
+              <th>Thành tiền</th>
+              <th>Chi nhánh</th>
+              <th>Lý do / NCC</th>
+              <th>Người nhập</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="log-id">NK001</span></td>
+              <td>25/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Sữa Tươi Vinamilk</td>
+              <td>10 L</td>
+              <td>32.000đ</td>
+              <td class="log-money in">+320.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Vinamilk — ĐH tuần</td>
+              <td>Minh Trí</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">NK002</span></td>
+              <td>25/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Trà Đen Bảo Lộc</td>
+              <td>5 kg</td>
+              <td>280.000đ</td>
+              <td class="log-money in">+1.400.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Trà Bảo Lộc — ĐH tuần</td>
+              <td>Minh Trí</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">NK003</span></td>
+              <td>26/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Trân Châu Đen 3Q</td>
+              <td>3 kg</td>
+              <td>85.000đ</td>
+              <td class="log-money in">+255.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Topping Hoa Mỹ</td>
+              <td>Thu Hà</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">NK004</span></td>
+              <td>26/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Whipping Cream Anchor</td>
+              <td>5 hộp</td>
+              <td>95.000đ</td>
+              <td class="log-money in">+475.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Topping Hoa Mỹ</td>
+              <td>Thu Hà</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">NK005</span></td>
+              <td>27/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Đường Nước Sài Gòn</td>
+              <td>20 L</td>
+              <td>18.000đ</td>
+              <td class="log-money in">+360.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Đường Sài Gòn</td>
+              <td>Minh Trí</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">NK006</span></td>
+              <td>28/04/2026</td>
+              <td><span class="log-type nhap">🟢 Nhập kho</span></td>
+              <td>Bột Matcha Nhật 100g</td>
+              <td>500 g</td>
+              <td>1.200đ/g</td>
+              <td class="log-money in">+600.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Topping Hoa Mỹ</td>
+              <td>Thu Hà</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK001</span></td>
+              <td>25/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Trà Đen Bảo Lộc</td>
+              <td>-120 g</td>
+              <td>—</td>
+              <td class="log-money out">-33.600đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH001</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK002</span></td>
+              <td>25/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Sữa Tươi Vinamilk</td>
+              <td>-1.800 ml</td>
+              <td>—</td>
+              <td class="log-money out">-57.600đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH001–012</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK003</span></td>
+              <td>26/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Trân Châu Đen 3Q</td>
+              <td>-450 g</td>
+              <td>—</td>
+              <td class="log-money out">-38.250đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH013–024</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK004</span></td>
+              <td>26/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Bột Matcha Nhật 100g</td>
+              <td>-200 g</td>
+              <td>—</td>
+              <td class="log-money out">-240.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH025–031</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK005</span></td>
+              <td>27/04/2026</td>
+              <td><span class="log-type xuat">🔴 Xuất kho</span></td>
+              <td>Sữa Tươi Vinamilk</td>
+              <td>-500 ml</td>
+              <td>—</td>
+              <td class="log-money out">-16.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Hết hạn — hủy</td>
+              <td>Thu Hà</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK006</span></td>
+              <td>27/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Đường Nước Sài Gòn</td>
+              <td>-2.500 ml</td>
+              <td>—</td>
+              <td class="log-money out">-45.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH032–048</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK007</span></td>
+              <td>28/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Whipping Cream Anchor</td>
+              <td>-80 g</td>
+              <td>—</td>
+              <td class="log-money out">-7.600đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH049–060</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK008</span></td>
+              <td>29/04/2026</td>
+              <td><span class="log-type auto">🔵 Auto POS</span></td>
+              <td>Trà Ô Long Đà Lạt</td>
+              <td>-300 g</td>
+              <td>—</td>
+              <td class="log-money out">-96.000đ</td>
+              <td>HCM Q.1</td>
+              <td>Bán hàng POS #DH061–072</td>
+              <td>Hệ thống</td>
+            </tr>
+            <tr>
+              <td><span class="log-id">XK009</span></td>
+              <td>30/04/2026</td>
+              <td><span class="log-type xuat">🔴 Xuất kho</span></td>
+              <td>Cốc Giấy 500ml</td>
+              <td>-50 cái</td>
+              <td>—</td>
+              <td class="log-money out">-22.500đ</td>
+              <td>HCM Q.1</td>
+              <td>Điều chuyển sang Hà Nội</td>
+              <td>Minh Trí</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div><!-- /tab-log -->
+
+    <!-- === TAB NCC === -->
+    <div class="tab-pane" id="tab-ncc">
+      <div class="ncc-header-row">
+        <div class="ncc-title">🏭 Danh sách nhà cung cấp</div>
+        <button class="btn-primary" onclick="alert('Thêm NCC mới')">➕ Thêm NCC</button>
+      </div>
+      <div class="ncc-grid">
+
+        <div class="ncc-card">
+          <div class="ncc-name">🍃 Trà Bảo Lộc Hương Sơn</div>
+          <div class="ncc-detail">📞 <span>0263 3865 123</span></div>
+          <div class="ncc-detail">📦 <span>Trà Đen, Trà Ô Long, Trà Xanh</span></div>
+          <div class="ncc-detail">📧 <span>baoloctra@gmail.com</span></div>
+          <div class="ncc-detail">🚚 <span>Giao mỗi thứ 2, 5 · Lead time 1 ngày</span></div>
+          <div class="ncc-debt no-debt">✅ Không nợ — Đã thanh toán hết</div>
+          <div class="ncc-actions">
+            <button class="btn-action">📞 Gọi</button>
+            <button class="btn-action import">📋 Đặt hàng</button>
+            <button class="btn-action">📜 Lịch sử</button>
+          </div>
+        </div>
+
+        <div class="ncc-card">
+          <div class="ncc-name">🥛 Sữa Vinamilk — CN Miền Nam</div>
+          <div class="ncc-detail">📞 <span>028 3820 5900</span></div>
+          <div class="ncc-detail">📦 <span>Sữa Tươi, Sữa Đặc, Kem</span></div>
+          <div class="ncc-detail">📧 <span>b2b.vinamilk@vinamilk.com.vn</span></div>
+          <div class="ncc-detail">🚚 <span>Giao hàng ngày · Lead time 0 ngày</span></div>
+          <div class="ncc-debt has-debt">⚠️ Nợ hiện tại: 1.280.000đ — Hạn 05/05</div>
+          <div class="ncc-actions">
+            <button class="btn-action">📞 Gọi</button>
+            <button class="btn-action import">📋 Đặt hàng</button>
+            <button class="btn-action export">💳 Thanh toán</button>
+          </div>
+        </div>
+
+        <div class="ncc-card">
+          <div class="ncc-name">🍮 Topping Hoa Mỹ</div>
+          <div class="ncc-detail">📞 <span>0909 123 456</span></div>
+          <div class="ncc-detail">📦 <span>Trân Châu, Pudding, Whipping Cream, Sốt</span></div>
+          <div class="ncc-detail">📧 <span>hoamytopping@gmail.com</span></div>
+          <div class="ncc-detail">🚚 <span>Giao thứ 2, 4, 6 · Lead time 1 ngày</span></div>
+          <div class="ncc-debt no-debt">✅ Không nợ — Thanh toán ngay</div>
+          <div class="ncc-actions">
+            <button class="btn-action">📞 Gọi</button>
+            <button class="btn-action import">📋 Đặt hàng</button>
+            <button class="btn-action">📜 Lịch sử</button>
+          </div>
+        </div>
+
+        <div class="ncc-card">
+          <div class="ncc-name">📦 Bao Bì Thuận Phát</div>
+          <div class="ncc-detail">📞 <span>028 3755 8899</span></div>
+          <div class="ncc-detail">📦 <span>Cốc giấy, Ống hút, Túi giấy, Hộp carton</span></div>
+          <div class="ncc-detail">📧 <span>sales@thuanphat.com.vn</span></div>
+          <div class="ncc-detail">🚚 <span>Giao theo lịch hẹn · Lead time 2 ngày</span></div>
+          <div class="ncc-debt no-debt">✅ Không nợ — Đã thanh toán hết</div>
+          <div class="ncc-actions">
+            <button class="btn-action">📞 Gọi</button>
+            <button class="btn-action import">📋 Đặt hàng</button>
+            <button class="btn-action">📜 Lịch sử</button>
+          </div>
+        </div>
+
+        <div class="ncc-card">
+          <div class="ncc-name">🍬 Đường Biên Hòa — Sài Gòn</div>
+          <div class="ncc-detail">📞 <span>028 3894 4444</span></div>
+          <div class="ncc-detail">📦 <span>Đường trắng, Đường nâu, Đường phèn</span></div>
+          <div class="ncc-detail">📧 <span>b2b@bienhoasugar.com.vn</span></div>
+          <div class="ncc-detail">🚚 <span>Giao thứ 3, 6 · Lead time 1 ngày</span></div>
+          <div class="ncc-debt has-debt">⚠️ Nợ hiện tại: 450.000đ — Hạn 10/05</div>
+          <div class="ncc-actions">
+            <button class="btn-action">📞 Gọi</button>
+            <button class="btn-action import">📋 Đặt hàng</button>
+            <button class="btn-action export">💳 Thanh toán</button>
+          </div>
+        </div>
+
+      </div><!-- /ncc-grid -->
+    </div><!-- /tab-ncc -->
+
+  </div><!-- /tab-section -->
+
+  <!-- TIP BAR -->
+  <div class="tip-bar">
+    💡 <strong>Mẹo:</strong> Khi tạo đơn POS, kho tự trừ theo công thức món. Khấu hao TSCĐ tự cộng vào sổ Thu Chi. Cảnh báo Zalo khi NL/BTP dưới ngưỡng.
+    &nbsp;|&nbsp; 🔔 Nhập/xuất kho → ghi tự động vào sổ Thu Chi. Tồn thực ≠ tồn sổ → kiểm kê hàng tháng.
+  </div>
+
+</main>
+</div>
+
+<!-- ===== MODAL NHẬP KHO MỚI ===== -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">➕ Tạo phiếu nhập kho mới</div>
+
+    <!-- Loại hàng -->
+    <div style="margin-bottom:12px">
+      <div class="form-label" style="margin-bottom:6px">LOẠI HÀNG</div>
+      <div class="type-toggle">
+        <button class="type-toggle-btn active" onclick="selectType(this)">📦 Nguyên liệu (NL)</button>
+        <button class="type-toggle-btn" onclick="selectType(this)">🥤 Bán thành phẩm (BTP)</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">TÊN HÀNG (AUTOCOMPLETE)</label>
+        <input class="form-input" list="nl-list" placeholder="Tìm nguyên liệu..." id="itemInput" oninput="calcTotal()"/>
+        <datalist id="nl-list">
+          <option value="Sữa Tươi Vinamilk">
+          <option value="Trà Đen Bảo Lộc">
+          <option value="Whipping Cream Anchor">
+          <option value="Trà Ô Long Đà Lạt">
+          <option value="Bột Matcha Nhật 100g">
+          <option value="Trân Châu Đen 3Q">
+          <option value="Đường Nước Sài Gòn">
+          <option value="Sốt Caramel Topping">
+          <option value="Cốc Giấy 500ml">
+          <option value="Đá Viên Sạch">
+          <option value="Lá Dứa Tươi">
+          <option value="Ống Hút Giấy Wecha">
+        </datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ĐƠN VỊ</label>
+        <select class="form-select">
+          <option>ml</option>
+          <option>gram</option>
+          <option>kg</option>
+          <option>cái</option>
+          <option>hộp</option>
+          <option>chai</option>
+          <option>phần</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">SỐ LƯỢNG</label>
+        <input class="form-input" type="number" placeholder="0" id="qty" oninput="calcTotal()"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ĐƠN GIÁ (đ)</label>
+        <input class="form-input" type="number" placeholder="0" id="price" oninput="calcTotal()"/>
+      </div>
+    </div>
+
+    <div class="form-total">
+      <div class="form-total-label">Tổng tiền phiếu nhập</div>
+      <div class="form-total-value" id="totalDisplay">0đ</div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">NHÀ CUNG CẤP</label>
+        <select class="form-select">
+          <option value="">-- Chọn NCC --</option>
+          <option>Trà Bảo Lộc Hương Sơn</option>
+          <option>Sữa Vinamilk — CN Miền Nam</option>
+          <option>Topping Hoa Mỹ</option>
+          <option>Bao Bì Thuận Phát</option>
+          <option>Đường Biên Hòa — Sài Gòn</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">VÍ THANH TOÁN</label>
+        <select class="form-select">
+          <option>Tiền mặt quỹ</option>
+          <option>VietQR — VPBank</option>
+          <option>MoMo Công ty</option>
+          <option>ZaloPay</option>
+          <option>Thẻ tín dụng MB</option>
+          <option>Công nợ NCC</option>
+          <option>Chuyển khoản ACB</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">NGÀY NHẬP</label>
+        <input class="form-input" type="date" value="2026-05-01"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">CHI NHÁNH</label>
+        <select class="form-select">
+          <option>HCM — Q.1</option>
+          <option>Hà Nội</option>
+          <option>Đà Nẵng</option>
+          <option>Cần Thơ</option>
+          <option>NMVAT (Sản xuất)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">GHI CHÚ</label>
+        <input class="form-input" placeholder="Ghi chú phiếu nhập..."/>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModalBtn()">Hủy</button>
+      <button class="btn-submit" onclick="submitImport()">✅ Xác nhận nhập kho</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Modal
+function showModal() {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('totalDisplay').textContent = '0đ';
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('modal')) {
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+function closeModalBtn() {
+  document.getElementById('modal').classList.remove('open');
+}
+function submitImport() {
+  const qty = document.getElementById('qty').value;
+  const price = document.getElementById('price').value;
+  const item = document.getElementById('itemInput').value;
+  if (!item || !qty || !price) {
+    alert('Vui lòng điền đủ thông tin: Tên hàng, Số lượng, Đơn giá');
+    return;
+  }
+  const total = (parseFloat(qty) * parseFloat(price)).toLocaleString('vi-VN');
+  alert('Đã tạo phiếu nhập kho!\n' + item + ' — ' + qty + ' đơn vị\nThành tiền: ' + total + 'đ\n\nTồn kho đã được cập nhật.');
+  document.getElementById('modal').classList.remove('open');
+}
+
+// Auto calc total
+function calcTotal() {
+  const qty = parseFloat(document.getElementById('qty').value) || 0;
+  const price = parseFloat(document.getElementById('price').value) || 0;
+  const total = qty * price;
+  document.getElementById('totalDisplay').textContent = total.toLocaleString('vi-VN') + 'đ';
+}
+
+// Type toggle
+function selectType(btn) {
+  document.querySelectorAll('.type-toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Close alert
+function closeAlert(btn) {
+  btn.closest('.alert-banner').style.display = 'none';
+}
+</script>
+</body>
+</html>

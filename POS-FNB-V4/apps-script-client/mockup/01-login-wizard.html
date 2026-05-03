@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS — Đăng nhập & Khởi tạo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #4CAF50;
+  --primary-light: #6FCF74;
+  --primary-dark: #3A8F00;
+  --secondary: #C4916A;
+  --secondary-dark: #8B5E3C;
+  --accent: #D4A373;
+  --accent-light: #FFC107;
+  --brand-green: #3A8F00;
+  --brand-brown: #8B5E3C;
+
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-bg-strong: rgba(255,255,255,0.18);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --glass-border: 1px solid rgba(255,255,255,0.22);
+
+  --text-primary:   rgba(255,255,255,0.94);
+  --text-secondary: rgba(255,255,255,0.75);
+  --text-muted:     rgba(255,255,255,0.52);
+
+  --shadow: 0 10px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-hover: 0 20px 60px rgba(0,0,0,0.25);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --font-main: 'Be Vietnam Pro', -apple-system, sans-serif;
+  --font-display: 'Lexend', sans-serif;
+
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-main);
+  min-height: 100vh;
+  color: var(--text-primary);
+  line-height: 1.6;
+  background:
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed,
+    linear-gradient(135deg, #2F6F00 0%, #6B4226 100%);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(58,143,0,0.25), transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(139,94,60,0.30), transparent 50%),
+    rgba(0,0,0,0.30);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.app { position: relative; z-index: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+
+/* === BRAND HEADER === */
+.brand {
+  text-align: center;
+  margin-bottom: 24px;
+  animation: fadeDown 0.6s ease-out;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.4);
+}
+.brand-logo .leaf { font-size: 36px; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4)); }
+.brand-tag {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+}
+
+/* === GLASS CARD === */
+.card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+  padding: 32px 28px;
+  animation: fadeUp 0.6s ease-out 0.2s both;
+}
+.card-wide { max-width: 640px; }
+
+.card h1 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: white;
+}
+.card h1 .emoji { margin-right: 6px; }
+.card .sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+/* === FORM === */
+.field { margin-bottom: 16px; }
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.field input, .field select {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  color: white;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+  outline: none;
+}
+.field input:focus, .field select:focus {
+  background: rgba(255,255,255,0.14);
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(76,175,80,0.20);
+}
+.field input::placeholder { color: rgba(255,255,255,0.35); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
+
+/* === BUTTON === */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: 1px solid rgba(255,255,255,0.20);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 4px 16px rgba(58,143,0,0.30);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(58,143,0,0.40); }
+.btn:active { transform: translateY(0); }
+.btn-block { width: 100%; }
+.btn-ghost {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.14); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+
+/* === WIZARD STEPS === */
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  position: relative;
+}
+.steps::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: rgba(255,255,255,0.18);
+  z-index: 0;
+}
+.steps::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  height: 2px;
+  background: linear-gradient(to right, var(--primary), var(--primary-light));
+  z-index: 1;
+  width: var(--progress, 0%);
+  transition: var(--transition);
+}
+.step {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+.step-circle {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: 2px solid rgba(255,255,255,0.25);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 13px;
+  transition: var(--transition);
+}
+.step.active .step-circle, .step.done .step-circle {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(58,143,0,0.40);
+}
+.step-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  text-align: center;
+}
+.step.active .step-label, .step.done .step-label { color: var(--text-primary); }
+
+/* === INDUSTRY GRID === */
+.industry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 480px) { .industry-grid { grid-template-columns: 1fr; } }
+.industry-item {
+  padding: 14px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.industry-item:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+.industry-item.selected {
+  background: linear-gradient(135deg, rgba(76,175,80,0.18), rgba(58,143,0,0.12));
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 16px rgba(58,143,0,0.25);
+}
+.industry-emoji { font-size: 26px; margin-bottom: 6px; }
+.industry-title { font-weight: 700; font-size: 14px; color: white; margin-bottom: 4px; }
+.industry-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+.industry-rate {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--accent);
+  color: #5a3914;
+  border-radius: 999px;
+}
+
+/* === FOOTER LINK === */
+.foot {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.foot a { color: var(--accent-light); text-decoration: none; font-weight: 600; }
+.foot a:hover { text-decoration: underline; }
+
+/* === ANIMATION === */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hidden { display: none !important; }
+
+/* === MOCKUP NAV (chỉ cho demo, KHÔNG có trong production) === */
+.mockup-nav {
+  position: fixed; top: 16px; right: 16px; z-index: 100;
+  display: flex; gap: 8px; flex-wrap: wrap;
+  background: rgba(0,0,0,0.5); padding: 8px;
+  border-radius: var(--radius-md); backdrop-filter: blur(20px);
+}
+.mockup-nav button {
+  padding: 6px 12px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+  color: white; border-radius: 6px; cursor: pointer; transition: var(--transition);
+}
+.mockup-nav button:hover { background: rgba(255,255,255,0.30); }
+.mockup-nav button.active { background: var(--primary); border-color: var(--primary-light); }
+</style>
+</head>
+<body>
+
+<!-- === MOCKUP NAV (demo only) === -->
+<div class="mockup-nav">
+  <button onclick="showScreen('login')" class="active">🔐 Login</button>
+  <button onclick="showScreen('step1')">Step 1: Mật khẩu</button>
+  <button onclick="showScreen('step2')">Step 2: Quán</button>
+  <button onclick="showScreen('step3')">Step 3: Ngành</button>
+  <button onclick="showScreen('step4')">Step 4: Chi nhánh</button>
+</div>
+
+<div class="app">
+
+  <!-- === BRAND HEADER === -->
+  <div class="brand">
+    <div class="brand-logo">
+      <span class="leaf">🍵</span>
+      <span>Wecha POS</span>
+    </div>
+    <div class="brand-tag">Bán hàng dễ — Quản thuế nhàn · Mua 1 lần dùng trọn đời</div>
+  </div>
+
+  <!-- === SCREEN: LOGIN === -->
+  <div class="card" id="screen-login">
+    <h1><span class="emoji">🔐</span>Đăng nhập</h1>
+    <div class="sub">Chào mừng anh/chị quay lại với Wecha POS</div>
+
+    <div class="field">
+      <label for="username">Tên đăng nhập</label>
+      <input type="text" id="username" placeholder="admin" value="admin">
+    </div>
+
+    <div class="field">
+      <label for="password">Mật khẩu</label>
+      <input type="password" id="password" placeholder="••••••••" value="••••••">
+    </div>
+
+    <button class="btn btn-block" onclick="showScreen('step1')">Đăng nhập</button>
+
+    <div class="foot">
+      Chưa có tài khoản? <a href="#" onclick="showScreen('step1');return false;">Khởi tạo lần đầu</a>
+    </div>
+  </div>
+
+  <!-- === SCREEN: WIZARD STEP 1 — PASSWORD === -->
+  <div class="card hidden" id="screen-step1">
+    <div class="steps" style="--progress: 0%">
+      <div class="step active"><div class="step-circle">1</div><div class="step-label">Mật khẩu</div></div>
+      <div class="step"><div class="step-circle">2</div><div class="step-label">Quán</div></div>
+      <div class="step"><div class="step-circle">3</div><div class="step-label">Ngành</div></div>
+      <div class="step"><div class="step-circle">4</div><div class="step-label">Chi nhánh</div></div>
+    </div>
+
+    <h1><span class="emoji">🔐</span>Đặt mật khẩu chủ quán</h1>
+    <div class="sub">Mật khẩu này dành cho tài khoản quản lý cao nhất, không chia sẻ với nhân viên.</div>
+
+    <div class="field">
+      <label>Mật khẩu mới</label>
+      <input type="password" placeholder="Tối thiểu 8 ký tự" value="">
+    </div>
+    <div class="field">
+      <label>Nhập lại mật khẩu</label>
+      <input type="password" placeholder="Nhập lại để xác nhận" value="">
+    </div>
+
+    <button class="btn btn-block" onclick="showScreen('step2')">Tiếp tục →</button>
+  </div>
+
+  <!-- === SCREEN: WIZARD STEP 2 — SHOP INFO === -->
+  <div class="card card-wide hidden" id="screen-step2">
+    <div class="steps" style="--progress: 33%">
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Mật khẩu</div></div>
+      <div class="step active"><div class="step-circle">2</div><div class="step-label">Quán</div></div>
+      <div class="step"><div class="step-circle">3</div><div class="step-label">Ngành</div></div>
+      <div class="step"><div class="step-circle">4</div><div class="step-label">Chi nhánh</div></div>
+    </div>
+
+    <h1><span class="emoji">☕</span>Thông tin quán</h1>
+    <div class="sub">Tên quán + địa chỉ sẽ in trên hoá đơn cho khách.</div>
+
+    <div class="field">
+      <label>Tên quán</label>
+      <input type="text" placeholder="Ví dụ: Cà Phê Nhà Mình" value="">
+    </div>
+    <div class="field">
+      <label>Địa chỉ chính</label>
+      <input type="text" placeholder="Số nhà, đường, phường, quận, TP" value="">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Số điện thoại</label>
+        <input type="tel" placeholder="0901 xxx xxx" value="">
+      </div>
+      <div class="field">
+        <label>Zalo (nhận thông báo thuế)</label>
+        <input type="tel" placeholder="0901 xxx xxx" value="">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="showScreen('step1')">← Quay lại</button>
+      <button class="btn" style="flex:1" onclick="showScreen('step3')">Tiếp tục →</button>
+    </div>
+  </div>
+
+  <!-- === SCREEN: WIZARD STEP 3 — INDUSTRY === -->
+  <div class="card card-wide hidden" id="screen-step3">
+    <div class="steps" style="--progress: 66%">
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Mật khẩu</div></div>
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Quán</div></div>
+      <div class="step active"><div class="step-circle">3</div><div class="step-label">Ngành</div></div>
+      <div class="step"><div class="step-circle">4</div><div class="step-label">Chi nhánh</div></div>
+    </div>
+
+    <h1><span class="emoji">🏷️</span>Chọn nhóm ngành</h1>
+    <div class="sub">App sẽ áp tỷ lệ thuế đúng theo Thông tư 40/2021 + Nghị định 141/2026.</div>
+
+    <div class="industry-grid">
+      <div class="industry-item selected" onclick="selectIndustry(this)">
+        <div class="industry-emoji">🍔</div>
+        <div class="industry-title">Sản xuất, ăn uống</div>
+        <div class="industry-desc">Cafe, trà sữa, nhà hàng, quán ăn — phù hợp 95% khách F&B</div>
+        <div class="industry-rate">VAT 3% + TNCN 1.5%</div>
+      </div>
+      <div class="industry-item" onclick="selectIndustry(this)">
+        <div class="industry-emoji">🛒</div>
+        <div class="industry-title">Phân phối hàng hoá</div>
+        <div class="industry-desc">Tạp hoá, quần áo, mỹ phẩm bán lẻ</div>
+        <div class="industry-rate">VAT 1% + TNCN 0.5%</div>
+      </div>
+      <div class="industry-item" onclick="selectIndustry(this)">
+        <div class="industry-emoji">🎓</div>
+        <div class="industry-title">Dịch vụ đào tạo</div>
+        <div class="industry-desc">Khoá học pha chế, spa, khách sạn, tư vấn</div>
+        <div class="industry-rate">VAT 5% + TNCN 2%</div>
+      </div>
+      <div class="industry-item" onclick="selectIndustry(this)">
+        <div class="industry-emoji">🏠</div>
+        <div class="industry-title">Cho thuê tài sản</div>
+        <div class="industry-desc">Cho thuê mặt bằng, thiết bị</div>
+        <div class="industry-rate">VAT 5% + TNCN 5%</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;padding:12px;background:rgba(255,193,7,0.10);border:1px solid rgba(255,193,7,0.25);border-radius:var(--radius-md);font-size:12px;color:var(--text-primary)">
+      💡 <strong>Mẹo:</strong> Quán anh/chị có nhiều ngành (vd cafe + dạy pha chế) thì chọn nhiều — app sẽ tách doanh thu tính riêng.
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-ghost" onclick="showScreen('step2')">← Quay lại</button>
+      <button class="btn" style="flex:1" onclick="showScreen('step4')">Tiếp tục →</button>
+    </div>
+  </div>
+
+  <!-- === SCREEN: WIZARD STEP 4 — BRANCH === -->
+  <div class="card hidden" id="screen-step4">
+    <div class="steps" style="--progress: 100%">
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Mật khẩu</div></div>
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Quán</div></div>
+      <div class="step done"><div class="step-circle">✓</div><div class="step-label">Ngành</div></div>
+      <div class="step active"><div class="step-circle">4</div><div class="step-label">Chi nhánh</div></div>
+    </div>
+
+    <h1><span class="emoji">🏢</span>Chi nhánh đầu tiên</h1>
+    <div class="sub">Quán có 1 chi nhánh? OK luôn. Có nhiều thì thêm sau ở Cài đặt.</div>
+
+    <div class="field">
+      <label>Tên chi nhánh</label>
+      <input type="text" placeholder="Ví dụ: Cơ sở 1 — Quận 7" value="Quán chính">
+    </div>
+    <div class="field">
+      <label>Mã chi nhánh</label>
+      <input type="text" placeholder="CN001" value="CN001">
+    </div>
+    <div class="field">
+      <label>Địa chỉ chi nhánh</label>
+      <input type="text" placeholder="Để trống nếu trùng địa chỉ quán" value="">
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-ghost" onclick="showScreen('step3')">← Quay lại</button>
+      <button class="btn" style="flex:1;background:linear-gradient(135deg,var(--accent-light),var(--accent));color:#5a3914" onclick="alert('🎉 Hoàn tất! App đã sẵn sàng bán hàng.')">🎉 Hoàn tất khởi tạo</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showScreen(id) {
+  document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+  document.getElementById('screen-' + id).classList.remove('hidden');
+  document.querySelectorAll('.mockup-nav button').forEach(b => b.classList.remove('active'));
+  // highlight nav button matching screen
+  const navMap = { 'login': 0, 'step1': 1, 'step2': 2, 'step3': 3, 'step4': 4 };
+  const idx = navMap[id];
+  if (idx !== undefined) {
+    document.querySelectorAll('.mockup-nav button')[idx].classList.add('active');
+  }
+}
+function selectIndustry(el) {
+  el.parentElement.querySelectorAll('.industry-item').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>
