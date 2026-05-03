@@ -1,0 +1,502 @@
+<!--
+  01-Login.html — Đăng nhập & Wizard onboarding 4 bước
+  Port từ mockup/01-login-wizard.html sang Apps Script HtmlTemplate
+  Gọi backend qua GAS.xxx() (ApiClientJs.html bridge)
+-->
+<style>
+.login-wrap {
+  width: 100%;
+  max-width: 720px;          /* container cố định, không trải full khi dialog rộng */
+  margin: 0 auto;            /* center theo trục ngang dù có scrollbar */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  min-height: calc(100vh - 80px);
+}
+.login-brand,
+.login-card,
+.login-card.wide {
+  width: 100%;               /* full width của parent (max-width đã giới hạn 720px) */
+  margin-left: auto;
+  margin-right: auto;
+}
+/* Hộp brand (logo + chữ) luôn căn giữa tuyệt đối */
+.login-brand-logo {
+  width: 100%;
+  align-self: center;
+}
+.login-brand-tag {
+  width: 100%;
+  text-align: center;
+  align-self: center;
+}
+.login-logo-img {
+  width: 72px; height: 72px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: rgba(255,255,255,0.92);
+  padding: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+}
+.leaf-logo {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: rgba(255,255,255,0.92);
+  padding: 3px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.login-brand {
+  text-align: center;
+  margin-bottom: 24px;
+  animation: fadeDown 0.6s ease-out both;
+}
+.login-brand-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 36px; font-weight: 800;
+  color: white;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.45);
+  letter-spacing: 0.5px;
+}
+.login-brand-tag {
+  margin-top: 6px; font-size: 13px;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.4);
+}
+.login-card {
+  width: 100%; max-width: 480px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
+  padding: 32px 28px;
+  animation: fadeUp 0.6s ease-out 0.15s both;
+}
+.login-card.wide { max-width: 600px; }
+.login-card h2 { margin-bottom: 4px; }
+.login-card .sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+
+/* Industry grid */
+.industry-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.industry-item {
+  padding: 14px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: var(--radius-md);
+  cursor: pointer; transition: var(--transition);
+}
+.industry-item:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+.industry-item.selected {
+  background: rgba(76,175,80,0.16);
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 16px rgba(58,143,0,0.25);
+}
+.industry-emoji { font-size: 24px; margin-bottom: 6px; }
+.industry-title { font-size: 13px; font-weight: 700; color: white; margin-bottom: 3px; }
+.industry-desc  { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+.industry-rate  {
+  display: inline-block; margin-top: 6px;
+  padding: 2px 8px; font-size: 10px; font-weight: 700;
+  background: var(--accent); color: #5a3914;
+  border-radius: var(--radius-full);
+}
+.tip-box {
+  padding: 10px 14px; margin-top: 12px;
+  background: rgba(255,193,7,0.10);
+  border: 1px solid rgba(255,193,7,0.22);
+  border-radius: var(--radius-md);
+  font-size: 12px; color: var(--text-primary);
+}
+
+/* Box hướng dẫn lấy key miễn phí (2 cách) */
+.getkey-box {
+  margin-top: 18px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(76,175,80,0.10), rgba(212,163,115,0.08));
+  border: 1px solid rgba(76,175,80,0.30);
+  border-radius: 14px;
+}
+.getkey-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-light);
+  text-align: center;
+  margin-bottom: 14px;
+  letter-spacing: 0.3px;
+}
+.getkey-option {
+  display: flex; gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+}
+.getkey-num {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: var(--primary);
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(58,143,0,0.30);
+}
+.getkey-body {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+.getkey-body strong {
+  color: white;
+  font-weight: 700;
+}
+.getkey-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 7px 14px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white !important;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none !important;
+  transition: var(--transition);
+  box-shadow: 0 3px 10px rgba(58,143,0,0.30);
+}
+.getkey-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(58,143,0,0.40); }
+.getkey-cmd {
+  display: inline-block;
+  margin-top: 6px; margin-right: 6px;
+  padding: 5px 10px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,193,7,0.40);
+  border-radius: 6px;
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--accent-light);
+  letter-spacing: 0.3px;
+}
+.getkey-cmd em { color: var(--text-secondary); font-style: italic; font-weight: 400; }
+.getkey-or {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 6px 0;
+  letter-spacing: 1px;
+}
+.getkey-or-tiny {
+  display: inline-block;
+  margin: 0 6px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+</style>
+
+<div class="login-wrap" id="login-page">
+
+  <!-- Brand header -->
+  <div style="width:100%;max-width:600px">
+    <div class="login-brand">
+      <div class="login-brand-logo"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="login-logo-img" alt="Wecha"><span>Wecha POS</span></div>
+      <div class="login-brand-tag">Bán hàng dễ — Quản thuế nhàn · Mua 1 lần dùng trọn đời</div>
+    </div>
+
+    <!-- === SCREEN: NHẬP LICENSE KEY === -->
+    <div class="login-card" id="screen-license">
+      <h2><span style="margin-right:6px">🔑</span>Kích hoạt phần mềm</h2>
+      <div class="sub">Nhập license key Wecha POS đã mua để bắt đầu sử dụng.</div>
+
+      <div id="license-banner"></div>
+
+      <div class="field">
+        <label>License Key</label>
+        <input type="text" id="inp-license" placeholder="WECHA-XXXX-XXXX-XXXX"
+          style="font-family:monospace;letter-spacing:1px;font-size:14px">
+        <div class="field-hint">Key được cấp qua Zalo Wecha sau khi thanh toán.</div>
+      </div>
+
+      <button class="btn btn-block btn-lg" id="btn-activate" onclick="doActivate()">
+        🚀 Kích hoạt
+      </button>
+
+      <!-- Box hướng dẫn 2 cách lấy key trải nghiệm miễn phí -->
+      <div class="getkey-box">
+        <div class="getkey-title">🎁 Chưa có key? Lấy MIỄN PHÍ trong 2 phút</div>
+
+        <div class="getkey-option">
+          <div class="getkey-num">1</div>
+          <div class="getkey-body">
+            <strong>Điền Google Form</strong> — tự động nhận key qua Zalo
+            <a href="https://docs.google.com/forms/d/1T-qDsqiKJLPDN0pzCiw4UnYR9PtXYv2uP2thkZlqTQE/viewform" target="_blank" class="getkey-btn">📝 Mở Form</a>
+          </div>
+        </div>
+
+        <div class="getkey-or">— hoặc —</div>
+
+        <div class="getkey-option">
+          <div class="getkey-num">2</div>
+          <div class="getkey-body">
+            <strong>Nhắn Zalo Wecha OA</strong> với cú pháp:
+            <div class="getkey-cmd">keypos <em>email@example.com</em></div>
+            <div class="getkey-or-tiny">hoặc</div>
+            <div class="getkey-cmd">keypos <em>0777xxxxxx</em></div>
+            <a href="https://zalo.me/3220655805902356836" target="_blank" class="getkey-btn">💬 Mở Zalo OA</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- === SCREEN: WIZARD STEP 1 — THÔNG TIN QUÁN === -->
+    <div class="login-card wide hidden" id="screen-step2">
+      <div class="steps" style="--progress:0%">
+        <div class="step active"><div class="step-circle">1</div><div class="step-label">Quán</div></div>
+        <div class="step"><div class="step-circle">2</div><div class="step-label">Ngành</div></div>
+        <div class="step"><div class="step-circle">3</div><div class="step-label">Chi nhánh</div></div>
+      </div>
+
+      <h2><span style="margin-right:6px">☕</span>Thông tin quán</h2>
+      <div class="sub">Tên quán + địa chỉ sẽ in trên hoá đơn cho khách.</div>
+
+      <div id="step2-banner"></div>
+
+      <div class="field">
+        <label>Tên quán <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="inp-ten-quan" placeholder="Ví dụ: Cà Phê Nhà Mình">
+      </div>
+      <div class="field">
+        <label>Địa chỉ</label>
+        <input type="text" id="inp-dia-chi" placeholder="Số nhà, đường, phường, quận, TP">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Số điện thoại <span style="color:var(--danger)">*</span></label>
+          <input type="tel" id="inp-sdt" placeholder="0901 xxx xxx">
+        </div>
+        <div class="field">
+          <label>Zalo (nhận cảnh báo thuế)</label>
+          <input type="tel" id="inp-zalo" placeholder="0901 xxx xxx">
+        </div>
+      </div>
+
+      <div class="flex gap-8 mt-16">
+        <button class="btn btn-ghost" onclick="goScreen('license')">← Quay lại</button>
+        <button class="btn flex-1" id="btn-step2" onclick="doSaveCustomerInfo()">Tiếp tục →</button>
+      </div>
+    </div>
+
+    <!-- === SCREEN: WIZARD STEP 2 — NHÓM NGÀNH === -->
+    <div class="login-card wide hidden" id="screen-step3">
+      <div class="steps" style="--progress:50%">
+        <div class="step done"><div class="step-circle">✓</div><div class="step-label">Quán</div></div>
+        <div class="step active"><div class="step-circle">2</div><div class="step-label">Ngành</div></div>
+        <div class="step"><div class="step-circle">3</div><div class="step-label">Chi nhánh</div></div>
+      </div>
+
+      <h2><span style="margin-right:6px">🏷️</span>Nhóm ngành kinh doanh</h2>
+      <div class="sub">App áp tỷ lệ thuế đúng theo Thông tư 40/2021. Chọn ngành phù hợp nhất.</div>
+
+      <div id="step3-banner"></div>
+
+      <div class="industry-grid" id="industry-grid">
+        <!-- Render động từ API / fallback hardcoded -->
+        <div class="industry-item selected" data-code="SAN_XUAT_AN_UONG" onclick="selectIndustry(this)">
+          <div class="industry-emoji">🍔</div>
+          <div class="industry-title">Sản xuất, ăn uống</div>
+          <div class="industry-desc">Cafe, trà sữa, nhà hàng, quán ăn</div>
+          <div class="industry-rate">VAT 3% + TNCN 1.5%</div>
+        </div>
+        <div class="industry-item" data-code="PHAN_PHOI" onclick="selectIndustry(this)">
+          <div class="industry-emoji">🛒</div>
+          <div class="industry-title">Phân phối hàng hoá</div>
+          <div class="industry-desc">Tạp hoá, quần áo, mỹ phẩm bán lẻ</div>
+          <div class="industry-rate">VAT 1% + TNCN 0.5%</div>
+        </div>
+        <div class="industry-item" data-code="DICH_VU_DAO_TAO" onclick="selectIndustry(this)">
+          <div class="industry-emoji">🎓</div>
+          <div class="industry-title">Dịch vụ & Đào tạo</div>
+          <div class="industry-desc">Khoá học pha chế, spa, tư vấn</div>
+          <div class="industry-rate">VAT 5% + TNCN 2%</div>
+        </div>
+        <div class="industry-item" data-code="CHO_THUE_TS" onclick="selectIndustry(this)">
+          <div class="industry-emoji">🏠</div>
+          <div class="industry-title">Cho thuê tài sản</div>
+          <div class="industry-desc">Cho thuê mặt bằng, thiết bị</div>
+          <div class="industry-rate">VAT 5% + TNCN 5%</div>
+        </div>
+        <div class="industry-item" data-code="KHAC" onclick="selectIndustry(this)">
+          <div class="industry-emoji">📦</div>
+          <div class="industry-title">Ngành khác</div>
+          <div class="industry-desc">Chưa phân loại được vào 4 nhóm trên</div>
+          <div class="industry-rate">VAT 2% + TNCN 1%</div>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        💡 <strong>Mẹo:</strong> Quán có nhiều ngành (vd cafe + dạy pha chế) → chọn ngành chính, thêm ngành phụ sau ở Cài đặt.
+      </div>
+
+      <div class="flex gap-8 mt-16">
+        <button class="btn btn-ghost" onclick="goScreen('step2')">← Quay lại</button>
+        <button class="btn flex-1" id="btn-step3" onclick="doSaveIndustry()">Tiếp tục →</button>
+      </div>
+    </div>
+
+    <!-- === SCREEN: WIZARD STEP 3 — CHI NHÁNH === -->
+    <div class="login-card hidden" id="screen-step4">
+      <div class="steps" style="--progress:100%">
+        <div class="step done"><div class="step-circle">✓</div><div class="step-label">Quán</div></div>
+        <div class="step done"><div class="step-circle">✓</div><div class="step-label">Ngành</div></div>
+        <div class="step active"><div class="step-circle">3</div><div class="step-label">Chi nhánh</div></div>
+      </div>
+
+      <h2><span style="margin-right:6px">🏢</span>Chi nhánh đầu tiên</h2>
+      <div class="sub">Có 1 chi nhánh? OK luôn. Nhiều chi nhánh thêm sau ở Cài đặt.</div>
+
+      <div id="step4-banner"></div>
+
+      <div class="field">
+        <label>Tên chi nhánh <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="inp-branch-name" placeholder="Ví dụ: Quán chính — Quận 7" value="Quán chính">
+      </div>
+      <div class="field">
+        <label>Địa chỉ chi nhánh</label>
+        <input type="text" id="inp-branch-addr" placeholder="Để trống nếu trùng địa chỉ quán">
+      </div>
+      <div class="field">
+        <label>SĐT chi nhánh</label>
+        <input type="tel" id="inp-branch-sdt" placeholder="Để trống nếu trùng SĐT quán">
+      </div>
+
+      <div class="flex gap-8 mt-16">
+        <button class="btn btn-ghost" onclick="goScreen('step3')">← Quay lại</button>
+        <button class="btn btn-accent flex-1" id="btn-step4" onclick="doCreateBranch()">
+          🎉 Hoàn tất khởi tạo
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /max-width wrapper -->
+</div><!-- /login-wrap -->
+
+<script>
+// State wizard
+var wizardSelectedIndustry = 'SAN_XUAT_AN_UONG';
+
+function goScreen(name) {
+  ['license','step2','step3','step4'].forEach(function(s) {
+    document.getElementById('screen-' + s).classList.add('hidden');
+  });
+  document.getElementById('screen-' + name).classList.remove('hidden');
+}
+
+function selectIndustry(el) {
+  document.querySelectorAll('.industry-item').forEach(function(i) {
+    i.classList.remove('selected');
+  });
+  el.classList.add('selected');
+  wizardSelectedIndustry = el.dataset.code;
+}
+
+function openZaloSupport() {
+  window.open('https://zalo.me/3220655805902356836', '_blank');
+}
+
+// Bước 1: Kích hoạt license
+function doActivate() {
+  var key = document.getElementById('inp-license').value.trim();
+  var btn = document.getElementById('btn-activate');
+  if (!key) { showBanner('warning', 'Vui lòng nhập license key.', 'license-banner'); return; }
+  setBtnLoading(btn, true);
+  GAS.activateLicense(key, function(result) {
+    setBtnLoading(btn, false);
+    if (result && result.success) {
+      showBanner('success', 'Kích hoạt thành công! Plan: ' + (result.plan || 'basic'), 'license-banner');
+      setTimeout(function() { goScreen('step2'); }, 1000);
+    } else {
+      showBanner('error', result && result.message ? result.message : 'Kích hoạt thất bại.', 'license-banner');
+    }
+  }, function(err) {
+    setBtnLoading(btn, false);
+    showBanner('error', err.message, 'license-banner');
+  });
+}
+
+// Bước 2: Lưu thông tin quán
+function doSaveCustomerInfo() {
+  var tenQuan = document.getElementById('inp-ten-quan').value.trim();
+  var sdt     = document.getElementById('inp-sdt').value.trim();
+  if (!tenQuan) { showBanner('warning', 'Nhập tên quán.', 'step2-banner'); return; }
+  if (!sdt)     { showBanner('warning', 'Nhập số điện thoại.', 'step2-banner'); return; }
+  var btn = document.getElementById('btn-step2');
+  setBtnLoading(btn, true);
+  GAS.saveCustomerInfo({
+    ten_quan: tenQuan,
+    sdt:      sdt,
+    zalo:     document.getElementById('inp-zalo').value.trim(),
+    dia_chi:  document.getElementById('inp-dia-chi').value.trim()
+  }, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.success === false) { showBanner('error', r.message, 'step2-banner'); return; }
+    goScreen('step3');
+  }, function(err) {
+    setBtnLoading(btn, false);
+    showBanner('error', err.message, 'step2-banner');
+  });
+}
+
+// Bước 3: Lưu nhóm ngành
+function doSaveIndustry() {
+  var btn = document.getElementById('btn-step3');
+  setBtnLoading(btn, true);
+  GAS.saveIndustry(wizardSelectedIndustry, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.success === false) { showBanner('error', r.message, 'step3-banner'); return; }
+    goScreen('step4');
+  }, function(err) {
+    setBtnLoading(btn, false);
+    showBanner('error', err.message, 'step3-banner');
+  });
+}
+
+// Bước 4: Tạo chi nhánh + hoàn tất
+function doCreateBranch() {
+  var name = document.getElementById('inp-branch-name').value.trim();
+  if (!name) { showBanner('warning', 'Nhập tên chi nhánh.', 'step4-banner'); return; }
+  var btn = document.getElementById('btn-step4');
+  setBtnLoading(btn, true, 'Đang khởi tạo...');
+  GAS.createFirstBranch({
+    ten_chi_nhanh: name,
+    dia_chi:       document.getElementById('inp-branch-addr').value.trim(),
+    sdt:           document.getElementById('inp-branch-sdt').value.trim()
+  }, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.success === false) { showBanner('error', r.message, 'step4-banner'); return; }
+    // Setup xong → chuyển vào POS
+    showBanner('success', '🎉 Khởi tạo thành công! Đang vào POS...', 'step4-banner');
+    setTimeout(function() { navigateTo('pos'); }, 1500);
+  }, function(err) {
+    setBtnLoading(btn, false);
+    showBanner('error', err.message, 'step4-banner');
+  });
+}
+
+// onMount — tự kiểm tra state khi render
+window.onMount_login = function() {
+  // Nếu đã có license key nhưng chưa xong → bắt đầu từ step2
+  // Logic này đã xử lý ở Index.html getAppState
+};
+</script>
