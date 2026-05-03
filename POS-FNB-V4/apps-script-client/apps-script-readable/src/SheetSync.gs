@@ -4,14 +4,19 @@
  * Nguyên tắc:
  *   1. KHÔNG xoá row thật — chỉ đánh dấu is_deleted=true
  *   2. Idempotent: gọi 2 lần cùng input → kết quả như nhau
- *   3. Map key → column dựa vào SHEET_SCHEMAS từ KhoiTao.gs (toàn cục)
- *   4. uniqueColumn từ schema dùng làm khoá tìm/tránh trùng
+ *   3. Map key → column dựa vào SHEET_SCHEMAS.keys[] từ KhoiTao.gs
+ *      Header row 1 là tiếng Việt; code nội bộ dùng English key (schema.keys[i])
+ *   4. uniqueKey (English) → vị trí cột = schema.keys.indexOf(uniqueKey)
+ *
+ * BACKWARD COMPAT:
+ *   Caller truyền rowObject với English key (vd: { id: 'X', phone: '09...' })
+ *   SheetSync map sang column index qua schema.keys — KHÔNG cần biết header tiếng Việt.
  *
  * Public API:
- *   sheetSync_appendRow(sheetName, rowObject)   → append idempotent
- *   sheetSync_updateRow(sheetName, uniqueValue, rowObject) → update tại chỗ
- *   sheetSync_deleteRow(sheetName, uniqueValue) → soft delete (is_deleted=true)
- *   sheetSync_findByKey(sheetName, columnName, value) → Object | null
+ *   sheetSync_appendRow(sheetName, rowObject)            → append idempotent
+ *   sheetSync_updateRow(sheetName, uniqueValue, rowObject) → update / upsert
+ *   sheetSync_deleteRow(sheetName, uniqueValue)          → soft delete (is_deleted=true)
+ *   sheetSync_findByKey(sheetName, keyName, value)       → Object (English keys) | null
  */
 
 // ─── Helpers nội bộ ──────────────────────────────────────────────────────────
@@ -31,45 +36,37 @@ function _ss_getSheet_(sheetName) {
 }
 
 /**
- * Đọc header row 1 (mảng string, lowercase trim).
- * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
- * @returns {string[]}
+ * Lấy schema từ SHEET_SCHEMAS. Throw nếu không tồn tại hoặc thiếu keys[].
+ * @param {string} sheetName
+ * @returns {{ headers: string[], keys: string[], uniqueColumn: number, uniqueKey: string }}
  */
-function _ss_getHeaders_(sheet) {
-  var lastCol = sheet.getLastColumn();
-  if (lastCol === 0) return [];
-  return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
-    return String(h).trim();
-  });
+function _ss_getSchema_(sheetName) {
+  var schema = SHEET_SCHEMAS[sheetName];
+  if (!schema) {
+    throw new Error('SheetSync: Khong tim thay schema cho sheet "' + sheetName + '".');
+  }
+  if (!schema.keys || schema.keys.length === 0) {
+    throw new Error('SheetSync: Schema "' + sheetName + '" thieu keys[]. Kiem tra KhoiTao.gs.');
+  }
+  return schema;
 }
 
 /**
- * Map rowObject (key=columnName) → array values theo thứ tự headers.
- * Field không có trong headers thì bỏ qua (safe).
- * Field undefined → giữ giá trị '' (blank).
+ * Map rowObject (English key) → array values theo thứ tự schema.keys.
+ * Field không có trong keys → bỏ qua.
+ * Field undefined / null → ''.
  *
  * @param {Object} rowObject
- * @param {string[]} headers
+ * @param {string[]} keys  - schema.keys
  * @returns {Array}
  */
-function _ss_mapRowToArray_(rowObject, headers) {
-  return headers.map(function(h) {
-    var val = rowObject[h];
+function _ss_mapRowToArray_(rowObject, keys) {
+  return keys.map(function (k) {
+    var val = rowObject[k];
     if (val === undefined || val === null) return '';
     if (val instanceof Date) return val.toISOString();
     return val;
   });
-}
-
-/**
- * Lấy index cột unique từ schema (0-based). Return -1 nếu không có.
- * @param {string} sheetName
- * @returns {number}
- */
-function _ss_getUniqueColIdx_(sheetName) {
-  var schema = SHEET_SCHEMAS[sheetName];
-  if (!schema) return -1;
-  return (schema.uniqueColumn !== undefined) ? schema.uniqueColumn : -1;
 }
 
 /**
@@ -87,31 +84,30 @@ function _ss_getAllDataRows_(sheet) {
 }
 
 /**
- * Tìm row number (1-based) chứa giá trị uniqueValue tại cột uniqueColIdx (0-based).
- * Return 0 nếu không tìm thấy hoặc row đã bị soft-delete.
+ * Tìm row number (1-based) chứa giá trị uniqueValue tại cột colIdx (0-based).
+ * Bỏ qua row is_deleted = true (trừ khi includeDeleted = true).
+ * Return 0 nếu không tìm thấy.
  *
  * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
- * @param {string[]} headers
- * @param {number} uniqueColIdx - 0-based
- * @param {*} uniqueValue
- * @param {boolean} [includeDeleted=false] - nếu true thì kể cả row is_deleted=true
+ * @param {string[]} keys         - schema.keys (để tìm vị trí is_deleted)
+ * @param {number}   colIdx       - 0-based, vị trí cột unique trong sheet
+ * @param {*}        uniqueValue
+ * @param {boolean}  [includeDeleted=false]
  * @returns {number} 1-based row number, 0 = không tìm thấy
  */
-function _ss_findRowNum_(sheet, headers, uniqueColIdx, uniqueValue, includeDeleted) {
-  if (uniqueColIdx < 0) return 0;
+function _ss_findRowNum_(sheet, keys, colIdx, uniqueValue, includeDeleted) {
+  if (colIdx < 0) return 0;
   var rows = _ss_getAllDataRows_(sheet);
-  var deletedIdx = headers.indexOf('is_deleted');
+  // is_deleted index (vị trí cột trong sheet = vị trí trong keys)
+  var deletedIdx = keys.indexOf('is_deleted');
   var uvStr = String(uniqueValue).trim();
 
   for (var i = 0; i < rows.length; i++) {
-    var cellVal = String(rows[i][uniqueColIdx]).trim();
+    var cellVal = String(rows[i][colIdx]).trim();
     if (cellVal === uvStr) {
-      // Kiểm tra is_deleted nếu không includeDeleted
       if (!includeDeleted && deletedIdx >= 0) {
         var delVal = rows[i][deletedIdx];
-        if (delVal === true || delVal === 'true' || delVal === 1) {
-          continue; // row đã bị xoá mềm → bỏ qua
-        }
+        if (delVal === true || delVal === 'true' || delVal === 1) continue;
       }
       return i + 2; // +2 vì row 1 là header
     }
@@ -122,40 +118,37 @@ function _ss_findRowNum_(sheet, headers, uniqueColIdx, uniqueValue, includeDelet
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Append 1 row vào sheet (idempotent theo uniqueColumn).
- * Nếu uniqueColumn tồn tại và giá trị đã có trong sheet → bỏ qua (không thêm trùng).
- * Nếu chưa có → append row mới.
+ * Append 1 row vào sheet (idempotent theo schema.uniqueKey).
  *
- * @param {string} sheetName - Tên sheet (phải có trong SHEET_SCHEMAS)
- * @param {Object} rowObject - { column_name: value, ... }
+ * @param {string} sheetName
+ * @param {Object} rowObject  - { english_key: value, ... }
  * @returns {{ action: 'appended'|'skipped', rowNum: number }}
  */
 function sheetSync_appendRow(sheetName, rowObject) {
   try {
-    var sheet = _ss_getSheet_(sheetName);
-    var headers = _ss_getHeaders_(sheet);
-    var uniqueColIdx = _ss_getUniqueColIdx_(sheetName);
+    var sheet  = _ss_getSheet_(sheetName);
+    var schema = _ss_getSchema_(sheetName);
+    var keys   = schema.keys;
 
-    // Kiểm tra trùng theo uniqueColumn
-    if (uniqueColIdx >= 0 && uniqueColIdx < headers.length) {
-      var uniqueKey = headers[uniqueColIdx];
-      var uniqueVal = rowObject[uniqueKey];
-      if (uniqueVal !== undefined && uniqueVal !== null && uniqueVal !== '') {
-        var existingRow = _ss_findRowNum_(sheet, headers, uniqueColIdx, uniqueVal, false);
-        if (existingRow > 0) {
-          return { action: 'skipped', rowNum: existingRow };
-        }
+    // Kiểm tra trùng theo uniqueKey
+    var uKey    = schema.uniqueKey;
+    var uColIdx = (uKey && uKey !== '') ? keys.indexOf(uKey) : schema.uniqueColumn;
+
+    if (uColIdx >= 0 && uKey && rowObject[uKey] !== undefined && rowObject[uKey] !== '') {
+      var existingRow = _ss_findRowNum_(sheet, keys, uColIdx, rowObject[uKey], false);
+      if (existingRow > 0) {
+        return { action: 'skipped', rowNum: existingRow };
       }
     }
 
-    // Thêm timestamp nếu headers có created_at
-    if (headers.indexOf('created_at') >= 0 && !rowObject['created_at']) {
+    // Tự điền created_at nếu chưa có
+    if (keys.indexOf('created_at') >= 0 && !rowObject['created_at']) {
       rowObject['created_at'] = new Date().toISOString();
     }
 
-    var rowArray = _ss_mapRowToArray_(rowObject, headers);
+    var rowArray  = _ss_mapRowToArray_(rowObject, keys);
     var newRowNum = sheet.getLastRow() + 1;
-    sheet.getRange(newRowNum, 1, 1, headers.length).setValues([rowArray]);
+    sheet.getRange(newRowNum, 1, 1, keys.length).setValues([rowArray]);
 
     return { action: 'appended', rowNum: newRowNum };
   } catch (e) {
@@ -165,40 +158,40 @@ function sheetSync_appendRow(sheetName, rowObject) {
 }
 
 /**
- * Cập nhật row tìm được theo uniqueValue.
- * Chỉ ghi đè các field có trong rowObject (partial update).
+ * Cập nhật row tìm được theo uniqueValue (partial update, merge).
  * Nếu không tìm thấy → tự động append (upsert).
  *
  * @param {string} sheetName
- * @param {*} uniqueValue - Giá trị unique column để tìm row
- * @param {Object} rowObject - { column_name: value, ... }
+ * @param {*}      uniqueValue  - Giá trị của uniqueKey để tìm row
+ * @param {Object} rowObject    - { english_key: value, ... }
  * @returns {{ action: 'updated'|'inserted', rowNum: number }}
  */
 function sheetSync_updateRow(sheetName, uniqueValue, rowObject) {
   try {
-    var sheet = _ss_getSheet_(sheetName);
-    var headers = _ss_getHeaders_(sheet);
-    var uniqueColIdx = _ss_getUniqueColIdx_(sheetName);
+    var sheet  = _ss_getSheet_(sheetName);
+    var schema = _ss_getSchema_(sheetName);
+    var keys   = schema.keys;
 
-    if (uniqueColIdx < 0) {
+    var uKey    = schema.uniqueKey;
+    var uColIdx = (uKey && uKey !== '') ? keys.indexOf(uKey) : schema.uniqueColumn;
+
+    if (uColIdx < 0) {
       // Không có unique column → fallback append
       return sheetSync_appendRow(sheetName, rowObject);
     }
 
-    var rowNum = _ss_findRowNum_(sheet, headers, uniqueColIdx, uniqueValue, false);
+    var rowNum = _ss_findRowNum_(sheet, keys, uColIdx, uniqueValue, false);
     if (rowNum === 0) {
-      // Không tìm thấy → append mới
       return sheetSync_appendRow(sheetName, rowObject);
     }
 
-    // Đọc row hiện tại để merge
-    var existingRange = sheet.getRange(rowNum, 1, 1, headers.length);
+    // Đọc row hiện tại → merge partial update
+    var existingRange  = sheet.getRange(rowNum, 1, 1, keys.length);
     var existingValues = existingRange.getValues()[0];
 
-    // Merge: chỉ cập nhật field có trong rowObject
-    headers.forEach(function(h, idx) {
-      if (rowObject[h] !== undefined) {
-        var val = rowObject[h];
+    keys.forEach(function (k, idx) {
+      if (rowObject[k] !== undefined) {
+        var val = rowObject[k];
         if (val === null) {
           existingValues[idx] = '';
         } else if (val instanceof Date) {
@@ -210,7 +203,7 @@ function sheetSync_updateRow(sheetName, uniqueValue, rowObject) {
     });
 
     // Tự cập nhật updated_at nếu có
-    var updatedAtIdx = headers.indexOf('updated_at');
+    var updatedAtIdx = keys.indexOf('updated_at');
     if (updatedAtIdx >= 0) {
       existingValues[updatedAtIdx] = new Date().toISOString();
     }
@@ -225,46 +218,50 @@ function sheetSync_updateRow(sheetName, uniqueValue, rowObject) {
 
 /**
  * Soft delete: đánh dấu is_deleted=true thay vì xoá row thật.
- * Nếu sheet không có cột is_deleted → thêm cột ngay (idempotent).
+ * Nếu schema.keys không có 'is_deleted' → thêm cột "Đã xoá" vào sheet + keys runtime.
  * Nếu không tìm thấy uniqueValue → return { action: 'not_found' }.
  *
  * @param {string} sheetName
- * @param {*} uniqueValue
+ * @param {*}      uniqueValue
  * @returns {{ action: 'deleted'|'not_found', rowNum: number }}
  */
 function sheetSync_deleteRow(sheetName, uniqueValue) {
   try {
-    var sheet = _ss_getSheet_(sheetName);
-    var headers = _ss_getHeaders_(sheet);
-    var uniqueColIdx = _ss_getUniqueColIdx_(sheetName);
+    var sheet  = _ss_getSheet_(sheetName);
+    var schema = _ss_getSchema_(sheetName);
+    var keys   = schema.keys;  // mảng runtime (có thể push thêm)
 
-    if (uniqueColIdx < 0) {
+    var uKey    = schema.uniqueKey;
+    var uColIdx = (uKey && uKey !== '') ? keys.indexOf(uKey) : schema.uniqueColumn;
+
+    if (uColIdx < 0) {
       Logger.log('sheetSync_deleteRow: Sheet ' + sheetName + ' khong co uniqueColumn. Bo qua.');
       return { action: 'not_found', rowNum: 0 };
     }
 
-    var rowNum = _ss_findRowNum_(sheet, headers, uniqueColIdx, uniqueValue, false);
+    var rowNum = _ss_findRowNum_(sheet, keys, uColIdx, uniqueValue, false);
     if (rowNum === 0) {
       return { action: 'not_found', rowNum: 0 };
     }
 
-    // Đảm bảo cột is_deleted tồn tại
-    var deletedIdx = headers.indexOf('is_deleted');
+    // Đảm bảo cột is_deleted tồn tại trong sheet
+    var deletedIdx = keys.indexOf('is_deleted');
     if (deletedIdx < 0) {
-      // Thêm cột is_deleted ở cuối
       var newCol = sheet.getLastColumn() + 1;
-      sheet.getRange(1, newCol).setValue('is_deleted')
+      sheet.getRange(1, newCol)
+        .setValue('Đã xoá')
         .setFontWeight('bold')
         .setBackground('#4CAF50')
         .setFontColor('white');
-      headers.push('is_deleted');
-      deletedIdx = headers.length - 1;
+      // Thêm vào runtime keys để các lần gọi tiếp theo trong cùng session biết
+      keys.push('is_deleted');
+      deletedIdx = keys.length - 1;
     }
 
-    // Đặt is_deleted=true + deleted_at nếu có
     sheet.getRange(rowNum, deletedIdx + 1).setValue(true);
 
-    var deletedAtIdx = headers.indexOf('deleted_at');
+    // Ghi deleted_at nếu key tồn tại
+    var deletedAtIdx = keys.indexOf('deleted_at');
     if (deletedAtIdx >= 0) {
       sheet.getRange(rowNum, deletedAtIdx + 1).setValue(new Date().toISOString());
     }
@@ -277,28 +274,30 @@ function sheetSync_deleteRow(sheetName, uniqueValue) {
 }
 
 /**
- * Tìm 1 row theo cột + giá trị bất kỳ (không nhất thiết phải là uniqueColumn).
- * Return Object (key=columnName) hoặc null nếu không tìm thấy.
+ * Tìm 1 row theo English key + giá trị bất kỳ.
+ * Return Object { english_key: value } hoặc null nếu không tìm thấy.
  * Bỏ qua row is_deleted=true.
  *
  * @param {string} sheetName
- * @param {string} columnName - Tên cột cần tìm
- * @param {*} value - Giá trị cần match (so sánh string)
+ * @param {string} keyName  - English key (vd: 'phone', 'order_id')
+ * @param {*}      value
  * @returns {Object|null}
  */
-function sheetSync_findByKey(sheetName, columnName, value) {
+function sheetSync_findByKey(sheetName, keyName, value) {
   try {
-    var sheet = _ss_getSheet_(sheetName);
-    var headers = _ss_getHeaders_(sheet);
-    var colIdx = headers.indexOf(columnName);
+    var sheet  = _ss_getSheet_(sheetName);
+    var schema = _ss_getSchema_(sheetName);
+    var keys   = schema.keys;
+
+    var colIdx = keys.indexOf(keyName);
     if (colIdx < 0) {
-      Logger.log('sheetSync_findByKey: Cot "' + columnName + '" khong ton tai trong sheet ' + sheetName);
+      Logger.log('sheetSync_findByKey: Key "' + keyName + '" khong ton tai trong schema ' + sheetName);
       return null;
     }
 
-    var rows = _ss_getAllDataRows_(sheet);
-    var deletedIdx = headers.indexOf('is_deleted');
-    var valStr = String(value).trim();
+    var rows       = _ss_getAllDataRows_(sheet);
+    var deletedIdx = keys.indexOf('is_deleted');
+    var valStr     = String(value).trim();
 
     for (var i = 0; i < rows.length; i++) {
       // Bỏ row đã xoá mềm
@@ -308,10 +307,10 @@ function sheetSync_findByKey(sheetName, columnName, value) {
       }
 
       if (String(rows[i][colIdx]).trim() === valStr) {
-        // Map thành object key=header, value=cell
+        // Trả về object với English key (backward compat với caller)
         var obj = {};
-        headers.forEach(function(h, idx) {
-          obj[h] = rows[i][idx];
+        keys.forEach(function (k, idx) {
+          obj[k] = rows[i][idx];
         });
         return obj;
       }

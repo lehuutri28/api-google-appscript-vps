@@ -43,11 +43,15 @@ function onOpen() {
     .addItem('🎟️ Khuyến mãi', 'moKhuyenMai')
     .addSeparator()
     .addItem('⚙️ Cài đặt quán', 'moCaiDat')
+    .addItem('🔄 Khởi tạo / Cập nhật toàn bộ sheet mẫu', 'moKhoiTaoLaiSheet')
     .addSubMenu(
       ui.createMenu('🔗 Hệ thống')
         .addItem('👔 HRM — Quản lý nhân sự', 'moHRM')
         .addItem('📊 ERP — Kế toán nội bộ', 'moERP')
         .addItem('🔑 Quản lý license', 'moQuanLyLicense')
+        .addSeparator()
+        .addItem('🔄 Khởi tạo lại 29 sheet (idempotent)', 'moKhoiTaoLaiSheet')
+        .addItem('🗑️ Đặt lại Wizard (giữ Sheet)', 'moResetWizard')
     )
     .addSeparator()
     .addItem('💬 Hỗ trợ Zalo Wecha', 'moHoTroZalo')
@@ -117,6 +121,25 @@ function moKhuyenMai() {
 function moCaiDat() {
   if (!checkLicenseGuard()) return;
   showMediumDialog('html/Index', '⚙️ Cài đặt quán — Wecha');
+}
+
+/** Đặt lại Wizard (giữ Sheet CaiDat làm backup) — gọi wizard_reset() từ Wizard.gs */
+function moResetWizard() {
+  var ui = SpreadsheetApp.getUi();
+  var confirm = ui.alert(
+    '⚠️ Xác nhận đặt lại',
+    'Đặt lại Wizard sẽ xoá license key + setup_done.\n' +
+    'Sheet CaiDat giữ nguyên làm backup.\n\n' +
+    'Tiếp tục?',
+    ui.ButtonSet.YES_NO
+  );
+  if (confirm !== ui.Button.YES) return;
+  var result = wizard_reset();
+  ui.alert(
+    result.success ? '✅ Đã đặt lại' : '❌ Lỗi',
+    result.message || 'Mở lại Wecha POS để kích hoạt key mới.',
+    ui.ButtonSet.OK
+  );
 }
 
 // === Server-side functions được gọi từ HTML ===
