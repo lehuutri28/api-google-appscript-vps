@@ -8,6 +8,7 @@ import { ApiposPosMenuOptions } from '../entities/apipos-pos-menu-options.entity
 import { ApiposPosMenuOptionChoices } from '../entities/apipos-pos-menu-option-choices.entity';
 import { ApiposCostRecipeMon } from '../entities/apipos-cost-recipe-mon.entity';
 import { ApiposCostMonCache } from '../entities/apipos-cost-mon-cache.entity';
+import { ApiposPosMenuBranchPrices } from '../entities/apipos-pos-menu-branch-prices.entity';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ApiposCostMonCache } from '../entities/apipos-cost-mon-cache.entity';
       ApiposPosMenuOptionChoices,
       ApiposCostRecipeMon,
       ApiposCostMonCache,
+      ApiposPosMenuBranchPrices,
     ]),
   ],
   controllers: [MenuController],

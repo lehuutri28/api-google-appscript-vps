@@ -427,3 +427,303 @@ function fin_getWallets() {
     return [];
   }
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// MODULE 11: In hoá đơn (Print Bill)
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * Module 11 — In hoá đơn 80mm thermal.
+ * Gọi backend GET /pos/orders/:id/print → lấy HTML → mở modal để Letri Cmd+P.
+ *
+ * @param {string} orderId - UUID đơn hàng
+ * @param {Object} [shopInfo] - { shop_name, shop_addr, shop_phone }
+ */
+function pos_printBill(orderId, shopInfo) {
+  try {
+    if (!orderId) {
+      SpreadsheetApp.getUi().alert('Lỗi', 'Thiếu mã đơn hàng', SpreadsheetApp.getUi().ButtonSet.OK);
+      return;
+    }
+
+    var shopName  = (shopInfo && shopInfo.shop_name)  || 'Wecha';
+    var shopAddr  = (shopInfo && shopInfo.shop_addr)   || '';
+    var shopPhone = (shopInfo && shopInfo.shop_phone)  || '';
+
+    var baseUrl = _getApiUrl_();
+    var printUrl = baseUrl + '/pos/orders/' + orderId + '/print'
+      + '?shop_name=' + encodeURIComponent(shopName)
+      + '&shop_addr=' + encodeURIComponent(shopAddr)
+      + '&shop_phone=' + encodeURIComponent(shopPhone);
+
+    // Fetch HTML từ backend
+    var response = UrlFetchApp.fetch(printUrl, {
+      method: 'GET',
+      headers: {
+        'X-License-Key': getLicenseKey() || '',
+        'Accept': 'text/html'
+      },
+      muteHttpExceptions: true
+    });
+
+    if (response.getResponseCode() !== 200) {
+      SpreadsheetApp.getUi().alert('Lỗi', 'Không tải được hoá đơn: ' + response.getResponseCode(), SpreadsheetApp.getUi().ButtonSet.OK);
+      return;
+    }
+
+    var html = response.getContentText('UTF-8');
+
+    // Mở modal để user in (Cmd+P)
+    var output = HtmlService.createHtmlOutput(html)
+      .setWidth(420)
+      .setHeight(600)
+      .setTitle('In hoá đơn — Nhấn Cmd+P để in');
+
+    SpreadsheetApp.getUi().showModalDialog(output, '🖨️ In hoá đơn');
+
+  } catch (e) {
+    Logger.log('pos_printBill ERROR: ' + e.message);
+    SpreadsheetApp.getUi().alert('Lỗi in hoá đơn', e.message, SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MODULE 12: Cài đặt chi nhánh (CaiDatCN)
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * Lấy cài đặt chi nhánh.
+ * @param {string} branchId
+ * @return {Object} { receipt_header, receipt_footer, printer_type, tax_enabled, point_enabled }
+ */
+function cn_getSettings(branchId) {
+  try {
+    if (!branchId) branchId = getActiveBranch();
+    return apiGet('/v1/admin/branches/' + branchId + '/settings');
+  } catch (e) {
+    Logger.log('cn_getSettings ERROR: ' + e.message);
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lưu cài đặt chi nhánh.
+ * @param {string} branchId
+ * @param {Object} data - { receipt_header, receipt_footer, printer_type, tax_enabled, point_enabled }
+ * @return {Object} { success }
+ */
+function cn_saveSettings(branchId, data) {
+  try {
+    if (!branchId) branchId = getActiveBranch();
+    return apiPatch('/v1/admin/branches/' + branchId + '/settings', {
+      receiptHeader: data.receipt_header || null,
+      receiptFooter: data.receipt_footer || null,
+      printerType:   data.printer_type   || '80mm',
+      taxEnabled:    !!data.tax_enabled,
+      pointEnabled:  data.point_enabled !== false
+    });
+  } catch (e) {
+    Logger.log('cn_saveSettings ERROR: ' + e.message);
+    return { error: e.message };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MODULE 13: Giá bán chi nhánh (GiaBanCN)
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * Lấy giá override của 1 món tại từng chi nhánh.
+ * @param {string} menuItemId
+ * @return {Array} [{ branch_id, gia_ban_override, is_active }]
+ */
+function menu_getBranchPrices(menuItemId) {
+  try {
+    return apiGet('/v1/pos/menu/' + menuItemId + '/branch-prices');
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Set giá override cho 1 chi nhánh.
+ * @param {string} menuItemId
+ * @param {string} branchId
+ * @param {number} giaBanOverride - 0 = xoá override
+ * @return {Object}
+ */
+function menu_setBranchPrice(menuItemId, branchId, giaBanOverride) {
+  try {
+    var result = apiPatch('/v1/pos/menu/' + menuItemId + '/branch-prices', {
+      branch_id:        branchId,
+      gia_ban_override: giaBanOverride || 0
+    });
+
+    // Sync sheet GiaBanCN
+    if (result && !result.deleted) {
+      sheetSync_upsertRow('GiaBanCN', 'menu_branch_key', menuItemId + '_' + branchId, {
+        menu_branch_key:  menuItemId + '_' + branchId,
+        menu_item_id:     menuItemId,
+        branch_id:        branchId,
+        gia_ban_override: giaBanOverride,
+        updated_at:       new Date().toISOString()
+      });
+    }
+
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MODULE 14: Điều chuyển kho
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * Tạo phiếu điều chuyển kho giữa chi nhánh.
+ * @param {Object} data - { from_branch_id, to_branch_id, items: [{item_id, item_type, so_luong, don_vi}], ghi_chu? }
+ * @return {Object} { transfer, items }
+ */
+function kho_dieuChuyen(data) {
+  try {
+    if (!data || !data.from_branch_id || !data.to_branch_id || !data.items || !data.items.length) {
+      return { error: 'Thiếu thông tin điều chuyển: from_branch_id, to_branch_id, items' };
+    }
+
+    var payload = {
+      fromBranchId: data.from_branch_id,
+      toBranchId:   data.to_branch_id,
+      items: data.items.map(function(i) {
+        return {
+          itemId:   i.item_id || i.itemId,
+          itemType: i.item_type || i.itemType || 'nguyen_lieu',
+          soLuong:  Number(i.so_luong || i.soLuong || 0),
+          donVi:    i.don_vi || i.donVi || 'kg'
+        };
+      }),
+      ghiChu: data.ghi_chu || ''
+    };
+
+    var result = callApi('POST', '/v1/pos/inventory/transfer', payload);
+
+    // Sync sheet DieuChuyenKho (header)
+    if (result && result.transfer) {
+      var t = result.transfer;
+      sheetSync_appendRow('DieuChuyenKho', {
+        id:             t.id,
+        ma_phieu:       t.maPhieu || t.ma_phieu,
+        from_branch_id: t.fromBranchId || t.from_branch_id,
+        to_branch_id:   t.toBranchId   || t.to_branch_id,
+        trang_thai:     t.trangThai || 'hoan_thanh',
+        ghi_chu:        t.ghi_chu || '',
+        created_at:     t.createdAt || new Date().toISOString()
+      });
+
+      // Chi tiết
+      var items = result.items || [];
+      items.forEach(function(item) {
+        sheetSync_appendRow('CTDieuChuyen', {
+          id:          item.id,
+          transfer_id: item.transferId || t.id,
+          item_id:     item.itemId,
+          item_type:   item.itemType,
+          so_luong:    item.soLuong,
+          don_vi:      item.donVi
+        });
+      });
+    }
+
+    return result;
+  } catch (e) {
+    Logger.log('kho_dieuChuyen ERROR: ' + e.message);
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lịch sử điều chuyển kho.
+ * @param {number} [page=1]
+ * @return {Object} { data: [], total }
+ */
+function kho_lichSuDieuChuyen(page) {
+  try {
+    return apiGet('/v1/pos/inventory/transfer', { page: page || 1, limit: 50 });
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MODULE 15: Công thức + Cost
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * Lấy công thức món.
+ * @param {string} menuItemId
+ * @return {Array} recipe entries
+ */
+function menu_getRecipe(menuItemId) {
+  try {
+    return apiGet('/v1/pos/menu/' + menuItemId + '/options'); // Tạm dùng endpoint có sẵn
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lưu công thức món.
+ * @param {string} menuItemId
+ * @param {Array} recipe - [{ item_type: 'NL'|'BTP', item_id, so_luong, don_vi }]
+ * @return {Object}
+ */
+function menu_saveRecipe(menuItemId, recipe) {
+  try {
+    if (!menuItemId) return { error: 'Thiếu menuItemId' };
+    var payload = {
+      recipe: (recipe || []).map(function(r) {
+        return {
+          itemType: r.item_type || r.loai || 'NL',
+          itemId:   r.item_id || r.id_thanh_phan,
+          soLuong:  Number(r.so_luong || 0),
+          donVi:    r.don_vi || 'ml'
+        };
+      })
+    };
+
+    var result = apiPatch('/v1/pos/menu/' + menuItemId + '/recipe', payload);
+
+    // Sync sheet CongThucMon
+    if (result !== undefined) {
+      (payload.recipe || []).forEach(function(r) {
+        sheetSync_appendRow('CongThucMon', {
+          menu_id:       menuItemId,
+          item_type:     r.itemType,
+          ingredient_id: r.itemId,
+          so_luong:      r.soLuong,
+          don_vi:        r.donVi,
+          updated_at:    new Date().toISOString()
+        });
+      });
+    }
+
+    return result;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lấy giá vốn + lợi nhuận cho menu item.
+ * Hiển thị trong UI Menu: giá vốn tính từ backend CostService.
+ *
+ * @param {string} menuItemId
+ * @return {Object} { cost_per_cup, margin_percent, ... }
+ */
+function menu_getCostInfo(menuItemId) {
+  try {
+    return apiGet('/v1/pos/menu/' + menuItemId);
+  } catch (e) {
+    return { error: e.message };
+  }
+}

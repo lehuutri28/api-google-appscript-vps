@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { MenuService } from './menu.service';
@@ -90,5 +91,33 @@ export class MenuController {
     @Body() body: { recipe: RecipeEntryDto[] },
   ) {
     return this.menuService.setRecipe(id, body.recipe);
+  }
+
+  // ── Module 13: Giá bán theo chi nhánh ─────────────────────────────────────
+
+  /**
+   * GET /pos/menu/:id/branch-prices
+   * Lấy danh sách giá override của món tại từng chi nhánh.
+   */
+  @Get(':id/branch-prices')
+  @ApiOperation({ summary: 'Danh sách giá bán override theo chi nhánh' })
+  getBranchPrices(@Param('id', ParseUUIDPipe) id: string) {
+    return this.menuService.getBranchPrices(id);
+  }
+
+  /**
+   * PATCH /pos/menu/:id/branch-prices
+   * Set giá override cho 1 chi nhánh.
+   * Body: { branch_id: uuid, gia_ban_override: int }
+   * Nếu gia_ban_override = 0 → xoá override.
+   */
+  @Patch(':id/branch-prices')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Set/xoá giá bán override theo chi nhánh' })
+  setBranchPrice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { branch_id: string; gia_ban_override: number },
+  ) {
+    return this.menuService.setBranchPrice(id, body.branch_id, body.gia_ban_override);
   }
 }

@@ -29,6 +29,9 @@ import { CronModule } from './modules/cron/cron.module';
 // Wizard Onboarding flow — Batch 4 modules (2/5/2026)
 import { CustomerMeModule } from './modules/customer-me/customer-me.module';
 import { BranchesModule } from './modules/branches/branches.module';
+// Modules 10-15 — Staff RBAC, Print Bill, Branch Settings, GiaBanCN, Transfer, CostCron (2/5/2026)
+import { StaffModule } from './modules/staff/staff.module';
+import { TransferModule } from './modules/pos/transfer/transfer.module';
 
 @Module({
   imports: [
@@ -111,7 +114,14 @@ import { BranchesModule } from './modules/branches/branches.module';
 
     // Wizard Onboarding flow — Batch 4 modules (2/5/2026)
     CustomerMeModule,   // PATCH /v1/customers/me + PATCH /v1/customers/me/industry
-    BranchesModule,     // GET+POST /v1/admin/branches
+    BranchesModule,     // GET+POST /v1/admin/branches + GET/PATCH /:id/settings (Module 12)
+
+    // Sprint 5 Modules 10, 14 (2/5/2026)
+    StaffModule,        // Module 10: GET+POST+PATCH+DELETE /v1/admin/staff (LicenseKeyGuard)
+    TransferModule,     // Module 14: GET+POST /v1/pos/inventory/transfer (LicenseKeyGuard)
+    // Module 11 (PrintBill): endpoint GET /pos/orders/:id/print trong OrderModule
+    // Module 13 (GiaBanCN): endpoint GET/PATCH /pos/menu/:id/branch-prices trong MenuModule
+    // Module 15 (CostRecalc Cron): CostRecalcCron — đăng ký riêng trong CronModule sau
   ],
 })
 export class AppModule {}

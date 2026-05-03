@@ -12,6 +12,7 @@ import { ApiposPosMenuOptions } from '../entities/apipos-pos-menu-options.entity
 import { ApiposPosMenuOptionChoices } from '../entities/apipos-pos-menu-option-choices.entity';
 import { ApiposCostRecipeMon } from '../entities/apipos-cost-recipe-mon.entity';
 import { ApiposCostMonCache } from '../entities/apipos-cost-mon-cache.entity';
+import { ApiposPosMenuBranchPrices } from '../entities/apipos-pos-menu-branch-prices.entity';
 import {
   CreateMenuItemDto,
   UpdateMenuItemDto,
@@ -41,6 +42,8 @@ export class MenuService {
     private readonly recipeMonRepo: Repository<ApiposCostRecipeMon>,
     @InjectRepository(ApiposCostMonCache)
     private readonly costCacheRepo: Repository<ApiposCostMonCache>,
+    @InjectRepository(ApiposPosMenuBranchPrices)
+    private readonly branchPriceRepo: Repository<ApiposPosMenuBranchPrices>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -267,5 +270,70 @@ export class MenuService {
     await this.costCacheRepo.delete({ menuItemId });
 
     this.logger.log(`setRecipe món ${item.ten} (${menuItemId}): ${recipe.length} thành phần. Cache invalidated.`);
+  }
+
+  // ─── Module 13: Giá bán theo chi nhánh ──────────────────────────────────
+
+  /**
+   * Lấy danh sách giá override của món này tại từng chi nhánh.
+   */
+  async getBranchPrices(menuItemId: string): Promise<ApiposPosMenuBranchPrices[]> {
+    await this.menuItemRepo.findOneByOrFail({ id: menuItemId }).catch(() => {
+      throw new NotFoundException('Món không tồn tại');
+    });
+
+    return this.branchPriceRepo.find({
+      where: { menuItemId },
+      order: { createdAt: 'ASC' },
+    });
+  }
+
+  /**
+   * Set/upsert giá override cho 1 chi nhánh.
+   * giaBanOverride = 0 → xoá override (dùng giá mặc định).
+   */
+  async setBranchPrice(
+    menuItemId: string,
+    branchId: string,
+    giaBanOverride: number,
+  ): Promise<ApiposPosMenuBranchPrices | { deleted: boolean }> {
+    await this.menuItemRepo.findOneByOrFail({ id: menuItemId }).catch(() => {
+      throw new NotFoundException('Món không tồn tại');
+    });
+
+    // Xoá override nếu giá = 0
+    if (giaBanOverride <= 0) {
+      await this.branchPriceRepo.delete({ menuItemId, branchId });
+      return { deleted: true };
+    }
+
+    // Upsert: tìm row cũ hoặc tạo mới
+    let row = await this.branchPriceRepo.findOneBy({ menuItemId, branchId });
+    if (row) {
+      row.giaBanOverride = giaBanOverride;
+      row.isActive = true;
+    } else {
+      row = this.branchPriceRepo.create({
+        menuItemId,
+        branchId,
+        giaBanOverride,
+        isActive: true,
+      });
+    }
+
+    return this.branchPriceRepo.save(row);
+  }
+
+  /**
+   * Lấy giá POS theo branch — dùng trong getMenuForPOS.
+   * Trả về map: menuItemId → giá override (hoặc undefined nếu không có).
+   */
+  async getBranchPriceMap(branchId: string): Promise<Map<string, number>> {
+    const rows = await this.branchPriceRepo.find({
+      where: { branchId, isActive: true },
+    });
+    const map = new Map<string, number>();
+    rows.forEach((r) => map.set(r.menuItemId, r.giaBanOverride));
+    return map;
   }
 }

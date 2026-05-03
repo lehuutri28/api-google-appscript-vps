@@ -9,8 +9,11 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  Res,
+  Header,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { Response } from 'express';
 import { OrderService } from './order.service';
 import {
   CreateOrderDto,
@@ -19,11 +22,15 @@ import {
   ApplyDiscountDto,
   OrderFiltersDto,
 } from './order.dto';
+import { PrintBillService } from './print-bill.service';
 
 @ApiTags('POS - Đơn hàng')
 @Controller('pos/orders')
 export class OrderController {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    private readonly printBillService: PrintBillService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Tạo đơn POS mới — tự trừ kho, tích điểm, ghi finance' })
@@ -72,5 +79,38 @@ export class OrderController {
     @Body() dto: ApplyDiscountDto,
   ) {
     return this.orderService.applyDiscountManual(id, dto);
+  }
+
+  /**
+   * Module 11 — In hóa đơn 80mm thermal.
+   * Trả về text/html — browser hoặc GAS mở printBill(orderId) → Cmd+P in.
+   *
+   * Query params (tuỳ chọn):
+   *   shop_name — tên cửa hàng hiển thị trên bill
+   *   shop_addr — địa chỉ
+   *   shop_phone — SĐT
+   */
+  @Get(':id/print')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @ApiOperation({
+    summary: 'Render HTML hóa đơn 80mm thermal — in trực tiếp',
+  })
+  @ApiQuery({ name: 'shop_name', required: false })
+  @ApiQuery({ name: 'shop_addr', required: false })
+  @ApiQuery({ name: 'shop_phone', required: false })
+  async printBill(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('shop_name') shopName?: string,
+    @Query('shop_addr') shopAddr?: string,
+    @Query('shop_phone') shopPhone?: string,
+    @Res() res?: Response,
+  ) {
+    const html = await this.printBillService.renderHtml(
+      id,
+      shopName,
+      shopAddr,
+      shopPhone,
+    );
+    res!.send(html);
   }
 }

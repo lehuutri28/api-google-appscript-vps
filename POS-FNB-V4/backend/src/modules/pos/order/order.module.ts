@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrderController } from './order.controller';
 import { OrderService } from './order.service';
+import { PrintBillService } from './print-bill.service';
 import { ApiposPosOrders } from '../entities/apipos-pos-orders.entity';
 import { ApiposPosOrderItems } from '../entities/apipos-pos-order-items.entity';
 import { ApiposPosOrderItemOptions } from '../entities/apipos-pos-order-item-options.entity';
@@ -37,7 +38,7 @@ import { PromotionModule } from '../promotion/promotion.module';
     PromotionModule,
   ],
   controllers: [OrderController],
-  providers: [OrderService],
-  exports: [OrderService],
+  providers: [OrderService, PrintBillService],
+  exports: [OrderService, PrintBillService],
 })
 export class OrderModule {}
