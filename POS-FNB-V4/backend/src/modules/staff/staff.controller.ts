@@ -28,7 +28,7 @@ interface AuthRequest extends Request {
 @ApiTags('Admin — Staff')
 @ApiHeader({ name: 'X-License-Key', required: true, description: 'License key của cửa hàng' })
 @UseGuards(LicenseKeyGuard)
-@Controller('v1/admin/staff')
+@Controller('admin/staff')
 export class StaffController {
   constructor(private readonly staffService: StaffService) {}
 

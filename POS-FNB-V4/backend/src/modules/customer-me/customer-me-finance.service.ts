@@ -90,7 +90,7 @@ export class CustomerMeFinanceService {
     const limit = Math.min(q.limit ?? 50, 200);
     const [items, total] = await qb
       .orderBy('t.ngay', 'DESC')
-      .addOrderBy('t.created_at', 'DESC')
+      .addOrderBy('t.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();

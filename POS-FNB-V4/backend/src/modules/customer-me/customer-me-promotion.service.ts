@@ -44,9 +44,11 @@ export class CustomerMePromotionService {
   async listPromotions(customerId: string): Promise<{ data: ApiposPosPromotions[]; total: number }> {
     const marker = this.customerMarker(customerId);
 
+    // branch_ids là JSONB array. Dùng `?` operator để check chứa text.
+    // (`= ANY(...)` chỉ hoạt động với array text, KHÔNG hoạt động với JSONB)
     const [data, total] = await this.promoRepo
       .createQueryBuilder('p')
-      .where(':marker = ANY(p.branch_ids)', { marker })
+      .where('p.branch_ids ? :marker', { marker })
       .orderBy('p.created_at', 'DESC')
       .getManyAndCount();
 

@@ -26,20 +26,35 @@ export class CreateStaffDto {
   @MaxLength(128)
   password!: string;
 
+  // Hỗ trợ cả fullName (camel) và full_name (snake — Apps Script)
   @ApiProperty({ example: 'Nguyễn Văn A' })
   @IsString()
   @MinLength(2)
   @MaxLength(255)
-  fullName!: string;
+  @IsOptional()
+  fullName?: string;
+
+  @IsString()
+  @IsOptional()
+  full_name?: string;
 
   @ApiProperty({ enum: StaffRole, example: StaffRole.CASHIER })
   @IsEnum(StaffRole)
-  roleCode!: StaffRole;
+  @IsOptional()
+  roleCode?: StaffRole;
+
+  @IsEnum(StaffRole)
+  @IsOptional()
+  role_code?: StaffRole;
 
   @ApiPropertyOptional({ description: 'ID chi nhánh (null = không gắn chi nhánh)' })
   @IsOptional()
   @IsUUID()
   branchId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  branch_id?: string;
 
   @ApiPropertyOptional({ example: '0901234567' })
   @IsOptional()

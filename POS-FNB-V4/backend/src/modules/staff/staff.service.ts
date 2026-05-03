@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -46,13 +47,24 @@ export class StaffService {
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
+    // Hỗ trợ alias en/snake — Apps Script gửi full_name + role_code
+    const fullName = ((dto.fullName ?? (dto as any).full_name) ?? '').trim();
+    const roleCode = (dto.roleCode ?? (dto as any).role_code);
+    const branchId = dto.branchId ?? (dto as any).branch_id ?? null;
+    if (!fullName) {
+      throw new BadRequestException('Tên nhân viên bắt buộc (fullName hoặc full_name)');
+    }
+    if (!roleCode) {
+      throw new BadRequestException('Chức vụ bắt buộc (roleCode hoặc role_code)');
+    }
+
     const staff = this.staffRepo.create({
       customerId,
-      branchId: dto.branchId ?? null,
+      branchId,
       username: dto.username.toLowerCase().trim(),
       passwordHash,
-      fullName: dto.fullName.trim(),
-      roleCode: dto.roleCode,
+      fullName,
+      roleCode,
       phone: dto.phone ?? null,
       email: dto.email?.toLowerCase().trim() ?? null,
       isActive: true,
