@@ -121,6 +121,13 @@ async function buildService(items: ApiposPosMenuItems[] = []) {
       { provide: getRepositoryToken(ApiposPosMenuOptionChoices), useValue: makeMockRepo() },
       { provide: getRepositoryToken(ApiposCostRecipeMon), useValue: makeMockRepo() },
       { provide: getRepositoryToken(ApiposCostMonCache), useValue: makeMockRepo() },
+      // Module 13 GiaBanCN — Worker D thêm vào MenuService constructor
+      {
+        provide: getRepositoryToken(
+          require('../entities/apipos-pos-menu-branch-prices.entity').ApiposPosMenuBranchPrices,
+        ),
+        useValue: makeMockRepo(),
+      },
       { provide: DataSource, useValue: mockDataSource },
     ],
   }).compile();
