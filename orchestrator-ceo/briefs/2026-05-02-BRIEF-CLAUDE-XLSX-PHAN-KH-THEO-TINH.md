@@ -25,16 +25,31 @@
 - File mapping `KHU VỰC TƯ VẤN CÁC CƠ SỞ.xlsx`: xác định cột tỉnh + cột cơ sở phụ trách. Có thể có cột "Tỉnh/TP" + "Cơ sở chính". Liệt kê 5-10 row đầu để Letri xác nhận đúng sheet.
 - File `customers_2026-05-02.csv`: load tất cả 14.756 KH.
 
-### Bước 2 — Parse tỉnh từ address
-- Áp dụng regex/keyword lookup từ trường `address` của mỗi KH để rút tên TỈNH/THÀNH PHỐ.
-- Hỗ trợ các biến thể: "TP. HCM", "TPHCM", "Sài Gòn", "Hồ Chí Minh" → "TP Hồ Chí Minh"; "Hà Nội", "HN" → "Hà Nội"; "Đà Nẵng", "ĐN" → "Đà Nẵng"; "Cần Thơ", "CT" → "Cần Thơ"; v.v.
-- Chuẩn hoá theo danh sách 63 tỉnh chính thức (bỏ "Tỉnh"/"Thành phố" prefix).
+### Bước 2 — SPLIT address + Parse TẤT CẢ tỉnh (Phương án B multi-branch — Letri 2/5)
 
-### Bước 3 — Match tỉnh → cơ sở dùng bảng mapping
-- Mỗi KH lookup tỉnh đã parse vào bảng `KHU VỰC TƯ VẤN`.
-- Nếu match → gán `branch_code` tương ứng (HCM/HN/DN/CT).
-- Nếu **không match** → flag `assignment_source = 'needs_manual_review'` + để `branch_code` rỗng (Opus sẽ defer cho sếp gán qua UI Phase 3).
-- Nếu **address trống hoàn toàn** → fallback `branch_code = HCM` (default), `assignment_source = 'address_empty_fallback_hcm'`.
+**Pattern thực tế Wecha:** đại lý SỈ thường có nhiều cửa hàng ở nhiều tỉnh. NV nhập address dạng:
+```
+"123 Phú Lợi BD; 45 Lê Lợi HCM; 9 Trần Phú Đồng Nai"
+```
+→ KH này phải gán vào **3 CN** (Bình Dương, HCM, Đồng Nai) với địa chỉ ĐẦU TIÊN = is_primary=true.
+
+**Quy tắc:**
+- SPLIT cột `address` theo separator: `;` `\n` `/` `,` " và " " + "
+- Mỗi mảnh = 1 địa chỉ candidate
+- Parse tỉnh từ mỗi candidate (regex 63 tỉnh chính thức)
+- BỎ TRÙNG tỉnh (vd 2 địa chỉ cùng HCM → 1 tỉnh HCM)
+- Hỗ trợ biến thể: "TP. HCM", "TPHCM", "Sài Gòn", "Hồ Chí Minh" → "TP Hồ Chí Minh"; "HN" → "Hà Nội"; "ĐN" → "Đà Nẵng"; "CT" → "Cần Thơ"
+- Chuẩn hoá theo 63 tỉnh chính thức (bỏ "Tỉnh"/"Thành phố" prefix)
+
+### Bước 3 — Match TẤT CẢ tỉnh → CN (multi-branch)
+
+- Mỗi tỉnh lookup vào bảng `KHU VỰC TƯ VẤN` → branch_code (HCM/HN/DN/CT)
+- **KH có 1 tỉnh** → 1 dòng output (`is_primary=true`)
+- **KH có 2+ tỉnh** → 2+ dòng output:
+  - Địa chỉ ĐẦU TIÊN trong text → `is_primary=true`
+  - Địa chỉ thứ 2, 3... → `is_primary=false`
+- **Tỉnh không match mapping** → `assignment_source='needs_manual_review'` + branch_id RỖNG
+- **Address trống** → 1 dòng fallback `branch_id=HCM`, `assignment_source='address_empty_fallback_hcm'`, `is_primary=true`
 
 ### Bước 4 — Mapping branch_code → branch_id (UUID)
 | branch_code | branch_id |
@@ -44,27 +59,58 @@
 | DN  | `ba59172b-b26a-4d8b-a44b-608636c8fa1e` |
 | CT  | `55551c5b-c9cc-43ec-8641-8f06b2d1d65f` |
 
-⚠️ **TUYỆT ĐỐI KHÔNG gán** `91ea4841-c09e-410a-981a-57749a7dd98f` (NMVAT — nhà máy, không phục vụ KH bán lẻ).
+⚠️ **NMVAT** (`91ea4841-c09e-410a-981a-57749a7dd98f`) — Letri 3/5 làm rõ:
+NMVAT (Nhà Máy Vua An Toàn) là xưởng SẢN XUẤT + bán SỈ B2B cho:
+- 4 đại lý nội bộ Passion Link: **PLHCM, PLHN, PLCT, PLDN**
+- 1 KH cá nhân/đại lý: **KH_AV** (Anh Việt — Đà Nẵng)
 
-### Bước 5 — Xuất file `customer_branches_backfill.xlsx`
+**Tổng: ĐÚNG 5 KH. KHÔNG ai khác.**
 
-**Sheet 1: `assignment`** — dùng để Opus import
-| customer_id | branch_id | branch_code | source_province | assignment_source |
-|-------------|-----------|-------------|-----------------|-------------------|
-| `db66c769-...` | `f01dc863-...` | HCM | TP Hồ Chí Minh | province_mapping |
-| `...` | (trống) | (trống) | Bình Phước | needs_manual_review |
-| `...` | `f01dc863-...` | HCM | (trống) | address_empty_fallback_hcm |
+→ Quy tắc TUYỆT ĐỐI cho Claude xlsx khi phân:
+- Nếu KH có **mã** (cột id hoặc customer_code) trong list `[PLHCM, PLHN, PLCT, PLDN, KH_AV]`
+  → gán **NMVAT là primary** (`is_primary=true`), KHÔNG gán CN bán lẻ HCM/HN/DN/CT.
+- Mọi KH khác (15.751 KH còn lại) → **KHÔNG ĐƯỢC gán NMVAT** dưới mọi hoàn cảnh.
+  Nếu địa chỉ ở Bình Dương/Quảng Ngãi/... không match 4 CN → `assignment_source='needs_manual_review'`.
 
-**Sheet 2: `summary`** — báo cáo cho Letri review
-| branch_code | count | % | notes |
-|-------------|-------|---|-------|
-| HCM | X | X% | (gồm cả fallback address trống) |
-| HN | X | X% | |
-| DN | X | X% | |
-| CT | X | X% | |
-| (needs_review) | X | X% | tỉnh không có trong KHU VỰC TƯ VẤN |
+5 mã KH chuẩn (Letri cung cấp 3/5/2026):
+| Mã | Tên đầy đủ | Khu vực |
+|----|-----------|---------|
+| PLHCM | Công ty TNHH Vua An Toàn - Nguyễn Đức Thuận | Tân Bình HCM |
+| PLHN | Passion Link Hà Nội | Hà Nội |
+| PLCT | Passion Link Cần Thơ | Cần Thơ |
+| PLDN | Passion Link Đà Nẵng | Đà Nẵng |
+| KH_AV | Anh Việt | Ngũ Hành Sơn ĐN |
 
-**Sheet 3: `unmatched_provinces`** — list distinct tỉnh không match được, để Letri update bảng mapping nếu cần.
+### Bước 5 — Xuất file `customer_branches_backfill.xlsx` (4 sheet)
+
+**Sheet 1: `assignment`** — Opus import vào DB
+| customer_id | branch_id | branch_code | is_primary | source_province | assignment_source |
+|-------------|-----------|-------------|------------|-----------------|-------------------|
+| `db66c769-...` | `f01dc863-...` | HCM | TRUE | TP Hồ Chí Minh | province_mapping |
+| `db66c769-...` | `9fb65241-...` | HN | FALSE | Hà Nội | province_mapping |
+| `xxx` | (trống) | (trống) | TRUE | Bình Phước | needs_manual_review |
+| `yyy` | `f01dc863-...` | HCM | TRUE | (trống) | address_empty_fallback_hcm |
+
+**Sheet 2: `summary`** — báo cáo Letri
+| branch_code | unique_customers | total_assignments | % | notes |
+|-------------|------------------|-------------------|---|-------|
+| HCM | X | Y | X% | gồm primary + secondary + fallback |
+| HN | X | Y | X% | |
+| DN | X | Y | X% | |
+| CT | X | Y | X% | |
+| (needs_review) | X | X | X% | tỉnh không có trong KHU VỰC TƯ VẤN |
+
+**Sheet 3: `multi_branch_customers`** — KH có 2+ CN (mới Phương án B)
+| customer_id | full_name | phone | branches_assigned | total_branches |
+|-------------|-----------|-------|-------------------|----------------|
+| `db66c769-...` | Đại lý Bình Dương E | 0905111005 | HCM, HN, DN | 3 |
+
+→ Letri review xem đại lý SỈ phân nhiều CN có đúng không.
+
+**Sheet 4: `unmatched_provinces`** — list distinct tỉnh không match
+| source_province | count | example_customer_names |
+|-----------------|-------|------------------------|
+| Bình Phước | 12 | "Đại lý X", "Anh Y", ... |
 
 ---
 
