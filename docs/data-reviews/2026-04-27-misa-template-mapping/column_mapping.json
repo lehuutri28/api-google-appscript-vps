@@ -1,0 +1,465 @@
+{
+  "metadata": {
+    "analysis_date": "2026-04-27",
+    "total_files": 9,
+    "total_columns": 210,
+    "mapped_columns": 185,
+    "unmapped_columns": 25
+  },
+  "files": [
+    {
+      "file_id": 1,
+      "name": "1 File mẫu thu tiền mặt.xls",
+      "sheet": "Phieu thu",
+      "document_type": "receipt",
+      "document_prefix": "TT",
+      "num_columns": 15,
+      "primary_table": "cashbook",
+      "columns": [
+        {
+          "col_id": 1,
+          "misa_name": "Ngày hạch toán (*)",
+          "required": true,
+          "db_table": "cashbook",
+          "db_field": "transaction_date",
+          "data_type": "DATE",
+          "notes": "Ngày ghi sổ"
+        },
+        {
+          "col_id": 2,
+          "misa_name": "Ngày chứng từ (*)",
+          "required": true,
+          "db_table": "cashbook",
+          "db_field": "document_date",
+          "data_type": "DATE",
+          "notes": "Ngày tạo chứng từ"
+        },
+        {
+          "col_id": 3,
+          "misa_name": "Số chứng từ (*)",
+          "required": true,
+          "db_table": "cashbook",
+          "db_field": "document_number",
+          "data_type": "VARCHAR(50)",
+          "notes": "Format: TT + YYYYMM + seq"
+        },
+        {
+          "col_id": 4,
+          "misa_name": "Mã đối tượng",
+          "required": false,
+          "db_table": "customers|suppliers",
+          "db_field": "customer_code|supplier_code",
+          "data_type": "VARCHAR(100)",
+          "notes": "Customer hoặc supplier"
+        },
+        {
+          "col_id": 5,
+          "misa_name": "Tên đối tượng",
+          "required": false,
+          "db_table": "customers|suppliers",
+          "db_field": "full_name|supplier_name",
+          "data_type": "VARCHAR(255)",
+          "notes": ""
+        },
+        {
+          "col_id": 6,
+          "misa_name": "Địa chỉ",
+          "required": false,
+          "db_table": "customers|suppliers",
+          "db_field": "address",
+          "data_type": "TEXT",
+          "notes": ""
+        },
+        {
+          "col_id": 7,
+          "misa_name": "Lý do nộp",
+          "required": false,
+          "db_table": "cashbook",
+          "db_field": "reason_type",
+          "data_type": "ENUM",
+          "notes": "bán_hàng, hoàn_tiền, khác"
+        },
+        {
+          "col_id": 8,
+          "misa_name": "Diễn giải lý do nộp",
+          "required": false,
+          "db_table": "cashbook",
+          "db_field": "reason_description",
+          "data_type": "TEXT",
+          "notes": ""
+        },
+        {
+          "col_id": 9,
+          "misa_name": "Diễn giải (hạch toán)",
+          "required": false,
+          "db_table": "cashbook",
+          "db_field": "description",
+          "data_type": "TEXT",
+          "notes": ""
+        },
+        {
+          "col_id": 10,
+          "misa_name": "TK Nợ (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "debit_account (FK account_code)",
+          "data_type": "VARCHAR(10)",
+          "notes": "Phải tồn tại trong accounts"
+        },
+        {
+          "col_id": 11,
+          "misa_name": "TK Có (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "credit_account (FK account_code)",
+          "data_type": "VARCHAR(10)",
+          "notes": "Phải tồn tại trong accounts"
+        },
+        {
+          "col_id": 12,
+          "misa_name": "Số tiền",
+          "required": false,
+          "db_table": "cashbook",
+          "db_field": "amount",
+          "data_type": "DECIMAL(18,2)",
+          "notes": "Số tiền thanh toán"
+        },
+        {
+          "col_id": 13,
+          "misa_name": "Mã đối tượng (hạch toán)",
+          "required": false,
+          "db_table": "accounts",
+          "db_field": "accounting_party_code",
+          "data_type": "VARCHAR(100)",
+          "notes": ""
+        },
+        {
+          "col_id": 14,
+          "misa_name": "Số TK ngân hàng",
+          "required": false,
+          "db_table": "payments",
+          "db_field": "bank_account",
+          "data_type": "VARCHAR(50)",
+          "notes": "Lưu ở payments hoặc cashbook"
+        },
+        {
+          "col_id": 15,
+          "misa_name": "Tên ngân hàng",
+          "required": false,
+          "db_table": "payments",
+          "db_field": "bank_name",
+          "data_type": "VARCHAR(255)",
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "file_id": 5,
+      "name": "5 File mẫu mua hàng.xls",
+      "sheet": "Mua hang trong nuoc",
+      "document_type": "purchase_order",
+      "document_prefix": "PO",
+      "num_columns": 34,
+      "primary_table": "purchase_orders",
+      "columns": [
+        {
+          "col_id": 1,
+          "misa_name": "Hình thức mua hàng",
+          "required": false,
+          "db_table": "purchase_orders",
+          "db_field": "purchase_type",
+          "data_type": "ENUM",
+          "notes": "nước_ngoài, nội_địa"
+        },
+        {
+          "col_id": 2,
+          "misa_name": "Phương thức thanh toán",
+          "required": false,
+          "db_table": "purchase_orders",
+          "db_field": "payment_method",
+          "data_type": "ENUM",
+          "notes": "tiền_mặt, chuyển_khoản, séc"
+        },
+        {
+          "col_id": 3,
+          "misa_name": "Nhận kèm hóa đơn",
+          "required": false,
+          "db_table": "purchase_orders",
+          "db_field": "received_with_invoice",
+          "data_type": "BOOLEAN",
+          "notes": ""
+        },
+        {
+          "col_id": 4,
+          "misa_name": "Ngày hạch toán (*)",
+          "required": true,
+          "db_table": "purchase_orders",
+          "db_field": "transaction_date",
+          "data_type": "DATE",
+          "notes": ""
+        },
+        {
+          "col_id": 5,
+          "misa_name": "Ngày chứng từ (*)",
+          "required": true,
+          "db_table": "purchase_orders",
+          "db_field": "document_date",
+          "data_type": "DATE",
+          "notes": ""
+        },
+        {
+          "col_id": 6,
+          "misa_name": "Số phiếu nhập (*)",
+          "required": true,
+          "db_table": "purchase_orders",
+          "db_field": "po_number",
+          "data_type": "VARCHAR(50)",
+          "notes": "Format: PO + YYYYMM + seq"
+        },
+        {
+          "col_id": 10,
+          "misa_name": "Mã nhà cung cấp",
+          "required": true,
+          "db_table": "supplier_codes",
+          "db_field": "code_value (code_type='misa')",
+          "data_type": "VARCHAR(100)",
+          "notes": "Join supplier_codes để lấy supplier_id"
+        },
+        {
+          "col_id": 18,
+          "misa_name": "Mã hàng (*)",
+          "required": true,
+          "db_table": "product_codes",
+          "db_field": "code_value (code_type='misa')",
+          "data_type": "VARCHAR(100)",
+          "notes": "Join product_codes để lấy product_id"
+        },
+        {
+          "col_id": 20,
+          "misa_name": "Mã kho",
+          "required": false,
+          "db_table": "warehouse_codes",
+          "db_field": "code_value (code_type='misa')",
+          "data_type": "VARCHAR(100)",
+          "notes": "Join warehouse_codes để lấy warehouse_id"
+        },
+        {
+          "col_id": 21,
+          "misa_name": "TK kho/TK chi phí (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "warehouse_account",
+          "data_type": "VARCHAR(10)",
+          "notes": "FK account_code"
+        },
+        {
+          "col_id": 22,
+          "misa_name": "TK công nợ/TK tiền (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "payable_account",
+          "data_type": "VARCHAR(10)",
+          "notes": "FK account_code"
+        }
+      ]
+    },
+    {
+      "file_id": 6,
+      "name": "6 File mẫu bán hàng.xls",
+      "sheet": "Ban hang",
+      "document_type": "sales_order",
+      "document_prefix": "BH",
+      "num_columns": 52,
+      "primary_table": "orders",
+      "columns": [
+        {
+          "col_id": 6,
+          "misa_name": "Ngày hạch toán (*)",
+          "required": true,
+          "db_table": "orders",
+          "db_field": "transaction_date",
+          "data_type": "DATE",
+          "notes": ""
+        },
+        {
+          "col_id": 7,
+          "misa_name": "Ngày chứng từ (*)",
+          "required": true,
+          "db_table": "orders",
+          "db_field": "document_date",
+          "data_type": "DATE",
+          "notes": ""
+        },
+        {
+          "col_id": 8,
+          "misa_name": "Số chứng từ (*)",
+          "required": true,
+          "db_table": "orders",
+          "db_field": "order_number",
+          "data_type": "VARCHAR(50)",
+          "notes": "Format: BH + YYYYMM + seq"
+        },
+        {
+          "col_id": 14,
+          "misa_name": "Mã khách hàng",
+          "required": true,
+          "db_table": "customer_codes",
+          "db_field": "code_value (code_type='misa')",
+          "data_type": "VARCHAR(100)",
+          "notes": "Join customer_codes để lấy customer_id"
+        },
+        {
+          "col_id": 24,
+          "misa_name": "Mã hàng (*)",
+          "required": true,
+          "db_table": "product_codes",
+          "db_field": "code_value (code_type='misa')",
+          "data_type": "VARCHAR(100)",
+          "notes": "Join product_codes để lấy product_id"
+        },
+        {
+          "col_id": 29,
+          "misa_name": "TK Tiền/Chi phí/Nợ (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "debit_account",
+          "data_type": "VARCHAR(10)",
+          "notes": "FK account_code"
+        },
+        {
+          "col_id": 30,
+          "misa_name": "TK Doanh thu/Có (*)",
+          "required": true,
+          "db_table": "accounts",
+          "db_field": "revenue_account",
+          "data_type": "VARCHAR(10)",
+          "notes": "FK account_code"
+        }
+      ]
+    }
+  ],
+  "gaps": {
+    "missing_tables": [
+      {
+        "table_name": "accounts",
+        "purpose": "Tài khoản kế toán",
+        "used_by_files": ["tất cả 9 file"],
+        "priority": "CRITICAL",
+        "estimated_records": "80-100 TK MISA standard"
+      },
+      {
+        "table_name": "product_codes",
+        "purpose": "Mã sản phẩm theo code_type",
+        "used_by_files": [5, 6, 7, 8, 9],
+        "priority": "CRITICAL",
+        "estimated_records": "1000-5000 (backfill từ products)"
+      },
+      {
+        "table_name": "customer_codes",
+        "purpose": "Mã khách hàng",
+        "used_by_files": [6],
+        "priority": "HIGH",
+        "estimated_records": "100-500 (backfill từ customers)"
+      },
+      {
+        "table_name": "supplier_codes",
+        "purpose": "Mã nhà cung cấp",
+        "used_by_files": [2, 4, 5],
+        "priority": "HIGH",
+        "estimated_records": "50-200 (backfill từ suppliers)"
+      },
+      {
+        "table_name": "warehouse_codes",
+        "purpose": "Mã kho",
+        "used_by_files": [5, 6, 7, 8, 9],
+        "priority": "HIGH",
+        "estimated_records": "5-20 (backfill từ warehouses)"
+      },
+      {
+        "table_name": "cashbook",
+        "purpose": "Sổ quỹ (chi tiền mặt/gửi)",
+        "used_by_files": [1, 2, 3, 4],
+        "priority": "MEDIUM",
+        "estimated_records": "100-1000 giao dịch/tháng"
+      }
+    ],
+    "missing_columns": [
+      {
+        "table": "purchase_orders",
+        "new_columns": ["po_number", "debit_account", "credit_account", "vat_rate", "vat_amount", "vat_account"],
+        "priority": "HIGH"
+      },
+      {
+        "table": "orders",
+        "new_columns": ["debit_account", "credit_account", "revenue_account", "vat_account", "discount_account", "cogs_account", "export_tax_account"],
+        "priority": "HIGH"
+      },
+      {
+        "table": "stock_movements",
+        "new_columns": ["document_number", "transaction_date", "debit_account", "credit_account", "movement_type"],
+        "priority": "HIGH"
+      },
+      {
+        "table": "payments",
+        "new_columns": ["debit_account", "credit_account"],
+        "priority": "MEDIUM"
+      }
+    ]
+  },
+  "document_types": [
+    {
+      "document_type": "receipt",
+      "prefix": "TT",
+      "misa_file": "1",
+      "description": "Phiếu thu tiền mặt"
+    },
+    {
+      "document_type": "payment",
+      "prefix": "PC",
+      "misa_file": "2",
+      "description": "Phiếu chi tiền mặt"
+    },
+    {
+      "document_type": "bank_receipt",
+      "prefix": "TG",
+      "misa_file": "3",
+      "description": "Phiếu thu tiền gửi"
+    },
+    {
+      "document_type": "bank_payment",
+      "prefix": "CG",
+      "misa_file": "4",
+      "description": "Phiếu chi tiền gửi"
+    },
+    {
+      "document_type": "purchase_order",
+      "prefix": "PO",
+      "misa_file": "5",
+      "description": "Phiếu mua hàng"
+    },
+    {
+      "document_type": "sales_order",
+      "prefix": "BH",
+      "misa_file": "6",
+      "description": "Phiếu bán hàng"
+    },
+    {
+      "document_type": "stock_import",
+      "prefix": "NK",
+      "misa_file": "7",
+      "description": "Phiếu nhập kho"
+    },
+    {
+      "document_type": "stock_export",
+      "prefix": "XK",
+      "misa_file": "8",
+      "description": "Phiếu xuất kho"
+    },
+    {
+      "document_type": "stock_transfer",
+      "prefix": "CK",
+      "misa_file": "9",
+      "description": "Phiếu chuyển kho"
+    }
+  ]
+}

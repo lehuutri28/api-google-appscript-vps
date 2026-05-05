@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tạo đề nghị thanh toán — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS — Wecha Crystal Glass (Dark / ☀️ mặt trời)
+   ============================================================ */
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --moss-border: rgba(58,143,0,0.40);
+  --brown: #8B5E3C;
+  --brown-light: rgba(139,94,60,0.18);
+  --gold: #D4A373;
+  --gold-light: rgba(212,163,115,0.18);
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.50);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', sans-serif;
+  --danger: rgba(239,68,68,0.85);
+  --danger-light: rgba(239,68,68,0.15);
+  --danger-border: rgba(239,68,68,0.35);
+  --warning-light: rgba(245,158,11,0.15);
+  --warning-border: rgba(245,158,11,0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #1a1e16;
+  color: var(--text-primary);
+  display: flex;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.42);
+  z-index: 0; pointer-events: none;
+}
+
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+
+/* ============ SIDEBAR ============ */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-right: 1px solid var(--glass-border);
+  flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  font-weight: 700; font-size: 17px;
+  color: var(--gold);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-section { padding: 12px 0; }
+.nav-label {
+  padding: 6px 20px 4px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer;
+  text-decoration: none; border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active {
+  background: var(--moss-light); color: #7eff52;
+  border-left-color: var(--moss); font-weight: 600;
+}
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* ============ MAIN ============ */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 0 28px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.topbar-title a { color: var(--text-muted); font-weight: 400; font-size: 13px; text-decoration: none; }
+.topbar-title a:hover { color: var(--text-secondary); }
+.breadcrumb-sep { color: var(--text-muted); font-size: 13px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--moss), var(--brown));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* ============ PAGE CONTENT ============ */
+.page-content { padding: 28px; flex: 1; max-width: 860px; }
+
+/* ============ GLASS CARD ============ */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+.card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-header-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.card-header-icon.moss { background: var(--moss-light); }
+.card-header-icon.gold { background: var(--gold-light); }
+.card-header-icon.brown { background: var(--brown-light); }
+.card-header-title { font-size: 15px; font-weight: 600; }
+.card-header-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.card-body { padding: 20px; }
+
+/* ============ FORM ELEMENTS ============ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group.col3 { grid-column: span 1; }
+
+.form-label {
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
+  letter-spacing: 0.6px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 4px;
+}
+.form-label .required { color: #f87171; }
+.form-label .hint {
+  font-size: 10px; font-weight: 400; text-transform: none;
+  color: var(--text-muted); letter-spacing: 0;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 4px; padding: 1px 6px; margin-left: 4px;
+}
+
+.form-input {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px; padding: 10px 12px;
+  color: var(--text-primary); font-family: var(--font); font-size: 14px;
+  transition: border-color 0.2s, background 0.2s; width: 100%;
+}
+.form-input:focus { outline: none; border-color: var(--moss); background: rgba(58,143,0,0.06); }
+.form-input::placeholder { color: var(--text-muted); }
+.form-input:disabled { opacity: 0.5; cursor: not-allowed; }
+textarea.form-input { resize: vertical; min-height: 90px; line-height: 1.5; }
+select.form-input { cursor: pointer; }
+
+.form-input-group { position: relative; display: flex; align-items: center; }
+.form-input-group .form-input { padding-right: 60px; }
+.form-input-group .unit {
+  position: absolute; right: 12px;
+  font-size: 12px; font-weight: 600; color: var(--gold);
+  pointer-events: none;
+}
+.form-input-group .prefix {
+  position: absolute; left: 12px;
+  font-size: 13px; color: var(--text-muted);
+  pointer-events: none;
+}
+.form-input-group .form-input.with-prefix { padding-left: 28px; }
+
+.input-hint { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.input-hint.success { color: #7eff52; }
+.input-hint.warning { color: #fbbf24; }
+
+/* ============ AMOUNT PREVIEW ============ */
+.amount-preview {
+  background: var(--gold-light);
+  border: 1px solid rgba(212,163,115,0.3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 20px; font-weight: 700; color: var(--gold);
+  letter-spacing: 0.5px;
+  text-align: right;
+}
+.amount-preview-label { font-size: 10px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 2px; }
+
+/* ============ TYPE BUTTONS ============ */
+.type-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.type-btn {
+  padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg); color: var(--text-secondary);
+  cursor: pointer; font-size: 13px; font-family: var(--font);
+  transition: all 0.2s; white-space: nowrap;
+}
+.type-btn:hover { border-color: var(--moss); color: var(--text-primary); }
+.type-btn.selected { background: var(--moss); border-color: var(--moss); color: #fff; font-weight: 600; }
+
+/* ============ RECIPIENT TOGGLE ============ */
+.recipient-toggle {
+  display: flex; gap: 0; border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; margin-bottom: 14px;
+}
+.recipient-toggle-btn {
+  flex: 1; padding: 9px 12px; font-size: 13px; font-family: var(--font);
+  background: none; border: none; color: var(--text-secondary); cursor: pointer;
+  transition: all 0.2s; font-weight: 500;
+}
+.recipient-toggle-btn.active { background: var(--moss); color: #fff; font-weight: 600; }
+.recipient-toggle-btn:not(.active):hover { background: var(--glass-bg); color: var(--text-primary); }
+
+/* ============ SUPPLIER SEARCH ============ */
+.supplier-search { position: relative; }
+.supplier-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 20;
+  background: rgba(12,18,10,0.95);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-top: none; border-radius: 0 0 10px 10px;
+  max-height: 220px; overflow-y: auto;
+}
+.supplier-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  transition: background 0.15s;
+}
+.supplier-item:hover { background: var(--moss-light); }
+.supplier-item:last-child { border-bottom: none; }
+.supplier-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--brown-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: var(--gold); flex-shrink: 0;
+}
+.supplier-info { flex: 1; min-width: 0; }
+.supplier-name { font-size: 13px; font-weight: 500; }
+.supplier-bank { font-size: 11px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.supplier-selected {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(139,94,60,0.15);
+  border: 1px solid rgba(139,94,60,0.35);
+  border-radius: 8px; padding: 10px 12px;
+}
+.supplier-selected .badge-tag {
+  font-size: 11px; background: var(--moss-light); border: 1px solid var(--moss-border);
+  color: #7eff52; border-radius: 5px; padding: 2px 8px;
+}
+
+/* ============ BANK FORM ============ */
+.bank-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+
+/* ============ FILE UPLOAD ============ */
+.upload-zone {
+  border: 2px dashed var(--glass-border);
+  border-radius: 12px; padding: 28px 20px;
+  text-align: center; cursor: pointer; transition: all 0.25s;
+  position: relative; overflow: hidden;
+}
+.upload-zone::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(58,143,0,0.04), transparent 70%);
+  pointer-events: none;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--moss);
+  background: var(--moss-light);
+}
+.upload-zone-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.7; }
+.upload-zone-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.upload-zone-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.upload-zone-formats {
+  display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px;
+}
+.format-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 2px 8px; border-radius: 5px;
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted); background: var(--glass-bg);
+}
+.format-tag.special { border-color: var(--moss-border); color: #7eff52; background: var(--moss-light); }
+
+/* ============ FILE LIST ============ */
+.file-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.file-item {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px; padding: 10px 14px;
+  transition: background 0.15s;
+}
+.file-item:hover { background: rgba(255,255,255,0.09); }
+.file-thumb {
+  width: 48px; height: 48px; border-radius: 8px;
+  object-fit: cover; flex-shrink: 0;
+  background: var(--glass-bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: var(--text-muted);
+}
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-compress {
+  font-size: 11px; color: var(--text-muted); margin-top: 3px;
+  display: flex; align-items: center; gap: 4px;
+}
+.file-compress .before { color: var(--text-muted); text-decoration: line-through; }
+.file-compress .sep { color: var(--text-muted); }
+.file-compress .after { color: #7eff52; font-weight: 600; }
+.file-compress .saving { color: var(--gold); font-weight: 500; }
+.file-status { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.progress-bar {
+  flex: 1; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,0.1); overflow: hidden;
+}
+.progress-fill { height: 100%; border-radius: 2px; background: var(--moss); transition: width 0.3s; }
+.progress-text { font-size: 10px; color: var(--text-muted); width: 32px; text-align: right; }
+.file-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  width: 28px; height: 28px;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.14); color: var(--text-primary); }
+.icon-btn.danger:hover { background: var(--danger-light); border-color: var(--danger-border); color: #fca5a5; }
+
+/* ============ TOTAL STATS ============ */
+.upload-stats {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--gold-light);
+  border: 1px solid rgba(212,163,115,0.25);
+  border-radius: 8px; margin-top: 12px;
+  font-size: 13px;
+}
+.upload-stats strong { color: var(--gold); }
+
+/* ============ WORKFLOW PREVIEW ============ */
+.workflow-preview {
+  display: flex; flex-direction: column; gap: 0;
+}
+.wf-step {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.wf-step:last-child { border-bottom: none; }
+.wf-line-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.wf-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.wf-icon.done { background: rgba(58,143,0,0.25); }
+.wf-icon.active { background: rgba(245,158,11,0.25); }
+.wf-icon.next { background: rgba(255,255,255,0.08); }
+.wf-icon.conditional { background: rgba(212,163,115,0.2); }
+.wf-connector { width: 2px; flex: 1; background: rgba(255,255,255,0.1); margin: 3px 0; min-height: 14px; }
+.wf-info { flex: 1; }
+.wf-title { font-size: 14px; font-weight: 600; }
+.wf-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+.wf-condition {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--warning-light);
+  border: 1px solid var(--warning-border);
+  border-radius: 6px; padding: 4px 10px;
+  font-size: 11px; color: #fbbf24; font-weight: 600;
+  margin-top: 8px;
+}
+
+/* ============ BUTTONS ============ */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 20px;
+  border: none; border-radius: 8px;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-moss { background: var(--moss); color: #fff; }
+.btn-moss:hover { background: #2d7000; transform: translateY(-1px); }
+.btn-outline {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+}
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+.btn-ghost { background: none; color: var(--text-secondary); font-size: 13px; }
+.btn-ghost:hover { color: var(--text-primary); }
+.btn-lg { height: 46px; font-size: 15px; }
+
+/* ============ STICKY FOOTER ACTION ============ */
+.sticky-footer {
+  position: sticky; bottom: 0; z-index: 5;
+  background: rgba(10,18,10,0.82);
+  backdrop-filter: blur(24px);
+  border-top: 1px solid var(--glass-border);
+  padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px;
+}
+.sticky-footer-left { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.sticky-footer-right { display: flex; gap: 10px; }
+
+/* ============ SECTION DIVIDER ============ */
+.section-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--moss); color: #fff;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+
+/* ============ ALERT STRIP ============ */
+.alert-strip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  font-size: 13px;
+}
+.alert-strip.info { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+.alert-strip.warning { background: var(--warning-light); border: 1px solid var(--warning-border); color: #fbbf24; }
+.alert-strip.success { background: var(--moss-light); border: 1px solid var(--moss-border); color: #7eff52; }
+
+/* ============ SCROLLBAR ============ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ======== SIDEBAR ======== -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>🌿</span> Wecha ERP</div>
+    <div class="nav-section">
+      <div class="nav-label">Tài chính</div>
+      <a class="nav-item active" href="#"><span class="icon">💳</span> Đề nghị thanh toán</a>
+      <a class="nav-item" href="#"><span class="icon">📒</span> Sổ quỹ</a>
+      <a class="nav-item" href="#"><span class="icon">🧾</span> Hoá đơn NCC</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Kho & Nhập hàng</div>
+      <a class="nav-item" href="#"><span class="icon">📦</span> Phiếu nhập kho</a>
+      <a class="nav-item" href="#"><span class="icon">🏭</span> Sản xuất</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Chứng từ</div>
+      <a class="nav-item" href="06-media-library.html"><span class="icon">🖼️</span> Thư viện chứng từ</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Báo cáo</div>
+      <a class="nav-item" href="#"><span class="icon">📊</span> Báo cáo ngày</a>
+    </div>
+  </aside>
+
+  <!-- ======== MAIN ======== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a href="02-payment-requests.html">Đề nghị thanh toán</a>
+        <span class="breadcrumb-sep">/</span>
+        Tạo mới
+      </div>
+      <div class="topbar-right">
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">NV</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- ALERT: DRAFT TIP -->
+      <div class="alert-strip info" style="margin-bottom: 20px;">
+        <span>ℹ️</span>
+        <span>Phiếu sẽ được <strong>lưu nháp tự động</strong> mỗi 30 giây. Bạn có thể quay lại hoàn thành sau.</span>
+      </div>
+
+      <!-- ============================
+           SECTION 1: THÔNG TIN CƠ BẢN
+           ============================ -->
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="section-num">1</span>
+          <div class="card-header-icon moss">💰</div>
+          <div>
+            <div class="card-header-title">Thông tin cơ bản</div>
+            <div class="card-header-sub">Loại chi, số tiền, lý do thanh toán</div>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- ROW 1: Loại chi -->
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label">Loại chi <span class="required">*</span></label>
+            <div class="type-btns">
+              <button class="type-btn">🏢 Nhà cung cấp</button>
+              <button class="type-btn selected">👥 Lương / thưởng</button>
+              <button class="type-btn">⚙️ Vận hành</button>
+              <button class="type-btn">📢 Quảng cáo / MKT</button>
+              <button class="type-btn">🔧 Sửa chữa / bảo trì</button>
+              <button class="type-btn">📦 Mua hàng</button>
+              <button class="type-btn">➕ Khác</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+
+            <!-- Số tiền -->
+            <div class="form-group">
+              <label class="form-label">Số tiền <span class="required">*</span></label>
+              <div class="form-input-group">
+                <input type="text" class="form-input" id="amountInput" value="5.200.000" style="font-size:16px; font-weight:600; letter-spacing:0.5px;" oninput="updateAmountWords(this.value)">
+                <span class="unit">VND</span>
+              </div>
+              <div class="amount-preview" style="margin-top: 6px;">
+                <span class="amount-preview-label">Bằng chữ</span>
+                <span id="amountWords">Năm triệu hai trăm nghìn đồng</span>
+              </div>
+            </div>
+
+            <!-- Ngày dự kiến chi -->
+            <div class="form-group">
+              <label class="form-label">Ngày dự kiến chi <span class="required">*</span></label>
+              <input type="date" class="form-input" value="2026-04-30">
+              <div class="input-hint">💡 Sớm nhất sau <strong>1 ngày làm việc</strong> kể từ ngày tạo phiếu</div>
+            </div>
+
+            <!-- Chi nhánh -->
+            <div class="form-group">
+              <label class="form-label">Chi nhánh <span class="required">*</span> <span class="hint">Auto từ login</span></label>
+              <select class="form-input">
+                <option selected>TP.HCM</option>
+                <option>Hà Nội</option>
+                <option>Đà Nẵng</option>
+                <option>Cần Thơ</option>
+                <option>Nhà máy VAT</option>
+              </select>
+              <div class="input-hint warning">⚠️ Admin: có thể thay đổi chi nhánh. NV: chỉ thấy CN của mình.</div>
+            </div>
+
+            <!-- Mục lục kế toán -->
+            <div class="form-group">
+              <label class="form-label">Tài khoản / Mục lục KT <span class="hint">Kế toán điền</span></label>
+              <select class="form-input">
+                <option value="">-- Để kế toán phân loại --</option>
+                <option>6421 — Chi phí bán hàng</option>
+                <option>6422 — Chi phí QLDN</option>
+                <option>3341 — Phải trả NLĐ (lương)</option>
+                <option>331 — Phải trả NCC</option>
+              </select>
+            </div>
+
+            <!-- Số HĐ/CT (THÊM MỚI) -->
+            <div class="form-group full">
+              <label class="form-label">Số hoá đơn / Chứng từ <span class="hint">Nhiều số: cách nhau dấu phẩy</span></label>
+              <input type="text" class="form-input" placeholder="VD: 1287, 1321, 5002 — nhập nhiều số HĐ cách nhau dấu phẩy" value="1287, 1321">
+              <div class="input-hint">📋 Số HĐ/CT sẽ in lên Mẫu 05-TT và dùng để đối soát kế toán. Bỏ trống nếu chi lương/nội bộ.</div>
+            </div>
+
+            <!-- Lý do / ghi chú -->
+            <div class="form-group full">
+              <label class="form-label">Lý do / Mô tả <span class="required">*</span></label>
+              <textarea class="form-input" rows="3" placeholder="Mô tả mục đích chi tiêu, hàng hoá/dịch vụ nhận được, kỳ thanh toán...&#10;Ví dụ: Thanh toán lương tháng 4/2026 cho nhân viên kho HCM (12 người)"></textarea>
+              <div class="input-hint">Mô tả rõ giúp quản lý duyệt nhanh hơn. Tối thiểu 20 ký tự.</div>
+            </div>
+
+          </div><!-- /form-grid -->
+
+          <!-- ============================
+               HÌNH THỨC CHI (THÊM MỚI)
+               ============================ -->
+          <div style="margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-border);">
+            <div class="form-grid">
+
+              <!-- Hình thức chi -->
+              <div class="form-group">
+                <label class="form-label">Hình thức chi <span class="required">*</span></label>
+                <div style="display:flex; gap:0; border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; margin-bottom: 10px;">
+                  <button class="recipient-toggle-btn active" id="btnCK" onclick="selectPayMethod('bank')">🏦 Chuyển khoản</button>
+                  <button class="recipient-toggle-btn" id="btnTM" onclick="selectPayMethod('cash')">💵 Tiền mặt</button>
+                </div>
+                <!-- Bank detail — hiển thị khi CK -->
+                <div id="bankDetail" class="bank-form-grid" style="margin-top:0;">
+                  <div class="form-group">
+                    <label class="form-label">Ngân hàng thụ hưởng</label>
+                    <input type="text" class="form-input" placeholder="MB Bank · CN Tân Bình" value="MB Bank">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Số tài khoản</label>
+                    <input type="text" class="form-input" placeholder="0123456789" value="0123456789">
+                  </div>
+                </div>
+                <!-- Cash hint — ẩn mặc định -->
+                <div id="cashHint" class="alert-strip info" style="display:none; margin-top:8px;">
+                  <span>💵</span>
+                  <span>Tiền mặt: Kế toán sẽ chi từ quỹ tiền mặt. Nhớ lấy chứng từ biên lai khi nhận.</span>
+                </div>
+              </div>
+
+              <!-- Loại chi phí -->
+              <div class="form-group">
+                <label class="form-label">
+                  Loại chi phí <span class="required">*</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); border-radius:4px; padding:1px 6px; font-size:10px; color:#fbbf24; font-weight:500; margin-left:4px; text-transform:none; letter-spacing:0;">
+                    ⚡ Quan trọng thuế
+                  </span>
+                </label>
+                <div class="type-btns">
+                  <button class="type-btn selected" onclick="selectExpenseType(this,'reasonable')">✅ Hợp lý (trừ thuế)</button>
+                  <button class="type-btn" onclick="selectExpenseType(this,'unreasonable')">❌ Không hợp lý</button>
+                  <button class="type-btn" onclick="selectExpenseType(this,'internal')">🏢 Nội bộ (NB)</button>
+                </div>
+                <div id="expenseHint" class="input-hint" style="margin-top:6px; color:#7eff52;">
+                  ✅ Chi phí hợp lý: được khấu trừ thuế TNDN. Cần có hoá đơn hợp lệ và mục đích kinh doanh rõ ràng.
+                </div>
+              </div>
+
+            </div><!-- /form-grid -->
+          </div>
+
+          <!-- ============================
+               BỘ CHỨNG TỪ (THÊM MỚI)
+               ============================ -->
+          <div style="margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-border);">
+            <div class="form-group">
+              <label class="form-label">Tình trạng bộ chứng từ <span class="required">*</span></label>
+              <div class="type-btns" id="docsStatusBtns">
+                <button class="type-btn selected" onclick="selectDocsStatus(this,'complete')">📁 Đủ chứng từ</button>
+                <button class="type-btn" onclick="selectDocsStatus(this,'missing_original')">⚠️ Thiếu CT gốc</button>
+                <button class="type-btn" onclick="selectDocsStatus(this,'missing_delivery')">⚠️ Thiếu CT giao nhận</button>
+                <button class="type-btn" onclick="selectDocsStatus(this,'incomplete')">❌ Chưa đủ</button>
+              </div>
+              <!-- Note khi thiếu CT -->
+              <div id="docsNoteWrap" style="display:none; margin-top:10px;">
+                <div class="alert-strip warning" style="margin-bottom:8px;">
+                  <span>⚠️</span>
+                  <span>Bộ chứng từ chưa đầy đủ. Ghi rõ lý do và dự kiến bổ sung khi nào để KTT xem xét.</span>
+                </div>
+                <textarea class="form-input" rows="2" placeholder="VD: HĐ điện nước chưa về, sẽ bổ sung trước 05/05/2026..."></textarea>
+              </div>
+              <div id="docsOkHint" class="input-hint success" style="margin-top:6px;">
+                ✅ Bộ chứng từ đầy đủ: phiếu sẽ được ưu tiên duyệt nhanh hơn.
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================
+               GHI CHÚ TỔNG (THÊM MỚI)
+               ============================ -->
+          <div style="margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-border);">
+            <div class="form-group">
+              <label class="form-label">Ghi chú tổng <span class="hint">Tuỳ chọn</span></label>
+              <textarea class="form-input" rows="2" placeholder="Ghi chú thêm cho kế toán, quản lý... VD: Ưu tiên chi trước ngày 30/4 để kịp đối soát cuối tháng."></textarea>
+            </div>
+          </div>
+
+        </div><!-- /card-body -->
+      </div><!-- /glass-card -->
+
+      <!-- ============================
+           NGƯỜI NHẬN THANH TOÁN
+           ============================ -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-header-icon brown">👤</div>
+          <div>
+            <div class="card-header-title">Người nhận thanh toán</div>
+            <div class="card-header-sub">Chọn NCC từ danh sách hoặc nhập tài khoản thủ công</div>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- Toggle: NCC vs Thủ công -->
+          <div class="recipient-toggle">
+            <button class="recipient-toggle-btn active">🏢 Chọn từ danh sách NCC</button>
+            <button class="recipient-toggle-btn">✏️ Nhập thủ công</button>
+          </div>
+
+          <!-- MODE A: Chọn NCC -->
+          <div id="mode-supplier">
+            <div class="supplier-search">
+              <input type="text" class="form-input" placeholder="🔍  Tìm theo tên, mã NCC, số điện thoại..." value="Công ty TNHH Tiê">
+              <!-- Dropdown results -->
+              <div class="supplier-dropdown">
+                <div class="supplier-item" onclick="selectSupplier()">
+                  <div class="supplier-avatar">TN</div>
+                  <div class="supplier-info">
+                    <div class="supplier-name">Công ty TNHH Tiên Nông Nguyên Liệu</div>
+                    <div class="supplier-bank">MB Bank · 0123456789 · CN Tân Bình</div>
+                  </div>
+                </div>
+                <div class="supplier-item">
+                  <div class="supplier-avatar">TX</div>
+                  <div class="supplier-info">
+                    <div class="supplier-name">Cty CP Tiên Xuân Food</div>
+                    <div class="supplier-bank">Vietcombank · 9876543210 · CN Quận 1</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Đã chọn NCC -->
+            <div class="supplier-selected" style="margin-top: 12px; display:none;" id="supplier-selected">
+              <div class="supplier-avatar" style="width:40px;height:40px;font-size:15px;">TN</div>
+              <div style="flex:1;">
+                <div style="font-size:14px;font-weight:600;">Công ty TNHH Tiên Nông Nguyên Liệu</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                  MB Bank · 0123456789 · CN Tân Bình · HCM
+                </div>
+              </div>
+              <span class="badge-tag">Đã xác minh</span>
+              <button class="icon-btn danger" title="Xoá chọn" style="margin-left:4px;">✕</button>
+            </div>
+          </div>
+
+          <!-- MODE B: Nhập thủ công (hidden by default) -->
+          <div id="mode-manual" style="display:none;">
+            <div class="bank-form-grid">
+              <div class="form-group">
+                <label class="form-label">Tên người nhận <span class="required">*</span></label>
+                <input type="text" class="form-input" placeholder="Nguyễn Văn A / Công ty XYZ">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Số tài khoản <span class="required">*</span></label>
+                <input type="text" class="form-input" placeholder="0123456789012">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Ngân hàng <span class="required">*</span></label>
+                <select class="form-input">
+                  <option value="">-- Chọn ngân hàng --</option>
+                  <option>MB Bank</option>
+                  <option>Vietcombank</option>
+                  <option>BIDV</option>
+                  <option>Techcombank</option>
+                  <option>VPBank</option>
+                  <option>ACB</option>
+                  <option>Agribank</option>
+                  <option>Sacombank</option>
+                  <option>Khác...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Chi nhánh ngân hàng</label>
+                <input type="text" class="form-input" placeholder="VD: CN Quận Tân Bình, HCM">
+              </div>
+            </div>
+            <div class="alert-strip warning" style="margin-top: 12px;">
+              <span>⚠️</span>
+              <span>Thông tin nhập tay chưa được xác minh. Kế toán sẽ kiểm tra trước khi thanh toán.</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ============================
+           SECTION 2: ĐÍNH KÈM CHỨNG TỪ
+           ============================ -->
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="section-num">2</span>
+          <div class="card-header-icon gold">📎</div>
+          <div>
+            <div class="card-header-title">Đính kèm chứng từ</div>
+            <div class="card-header-sub">Ảnh hoá đơn, hợp đồng, biên bản nghiệm thu... Ảnh tự động nén trước khi upload</div>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- DROP ZONE -->
+          <div class="upload-zone" id="dropZone">
+            <div class="upload-zone-icon">📂</div>
+            <div class="upload-zone-title">Kéo thả file vào đây hoặc bấm để chọn</div>
+            <div class="upload-zone-sub">
+              Hỗ trợ nhiều file cùng lúc &nbsp;·&nbsp; Tối đa <strong>10MB/file</strong> (trước khi nén)
+            </div>
+            <div class="upload-zone-formats" style="margin-top: 12px;">
+              <span class="format-tag">JPG</span>
+              <span class="format-tag">JPEG</span>
+              <span class="format-tag">PNG</span>
+              <span class="format-tag">PDF</span>
+              <span class="format-tag special">HEIC ← iPhone</span>
+            </div>
+            <input type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.heic" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          </div>
+
+          <!-- FILE LIST (mockup: 3 files đã chọn) -->
+          <div class="file-list">
+
+            <!-- File 1: ảnh, đã nén xong -->
+            <div class="file-item">
+              <div class="file-thumb">
+                <img src="https://via.placeholder.com/48x48/3A8F00/ffffff?text=IMG" alt="preview">
+              </div>
+              <div class="file-info">
+                <div class="file-name">hoa-don-tien-nong-t4-2026.jpg</div>
+                <div class="file-compress">
+                  <span class="before">5.2 MB</span>
+                  <span class="sep">→</span>
+                  <span class="after">382 KB</span>
+                  <span class="saving">(tiết kiệm 93%)</span>
+                  <span style="color:var(--moss);margin-left:4px;">✔ Đã nén · 1920×1440px</span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <div class="icon-btn" title="Xem trước">👁️</div>
+                <div class="icon-btn danger" title="Xoá">🗑️</div>
+              </div>
+            </div>
+
+            <!-- File 2: ảnh HEIC, đang nén -->
+            <div class="file-item">
+              <div class="file-thumb">📷</div>
+              <div class="file-info">
+                <div class="file-name">IMG_2048.HEIC → JPEG</div>
+                <div class="file-compress">
+                  <span>Đang chuyển đổi HEIC → JPEG và nén...</span>
+                </div>
+                <div class="file-status">
+                  <div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div>
+                  <div class="progress-text">65%</div>
+                </div>
+              </div>
+              <div class="file-actions">
+                <div class="icon-btn danger" title="Huỷ">✕</div>
+              </div>
+            </div>
+
+            <!-- File 3: PDF, không nén -->
+            <div class="file-item">
+              <div class="file-thumb">📄</div>
+              <div class="file-info">
+                <div class="file-name">hop-dong-dich-vu-04-2026.pdf</div>
+                <div class="file-compress">
+                  <span style="color:var(--text-muted);">PDF · 1.8 MB · Không nén (giữ nguyên chất lượng)</span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <div class="icon-btn" title="Xem trước">👁️</div>
+                <div class="icon-btn danger" title="Xoá">🗑️</div>
+              </div>
+            </div>
+
+          </div><!-- /file-list -->
+
+          <!-- TOTAL STATS -->
+          <div class="upload-stats">
+            <span>📊 Tổng <strong>3 file</strong> đã chọn</span>
+            <span>Dung lượng sau nén: <strong>~2.2 MB</strong></span>
+            <span style="color:var(--text-muted);font-size:12px;">API: POST /api/media/bulk-upload</span>
+          </div>
+
+          <!-- TIP -->
+          <div class="input-hint" style="margin-top: 10px; line-height: 1.6;">
+            💡 <strong>Mẹo:</strong> Ảnh được tự động nén (quality 75%, max 1920px) bằng trình duyệt trước khi gửi lên server.
+            File gốc KHÔNG bị thay đổi trên thiết bị của bạn.
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ============================
+           SECTION 3: QUY TRÌNH DUYỆT
+           ============================ -->
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="section-num">3</span>
+          <div class="card-header-icon brown">🔄</div>
+          <div>
+            <div class="card-header-title">Quy trình duyệt</div>
+            <div class="card-header-sub">Phiếu sẽ đi qua các bước sau khi gửi duyệt</div>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <div class="workflow-preview">
+
+            <!-- Step 1: Tạo phiếu -->
+            <div class="wf-step">
+              <div class="wf-line-wrap">
+                <div class="wf-icon done">✅</div>
+                <div class="wf-connector"></div>
+              </div>
+              <div class="wf-info">
+                <div class="wf-title">Tạo đề nghị</div>
+                <div class="wf-sub">Bạn — Nhân viên CN TP.HCM &nbsp;·&nbsp; <em>Ngay bây giờ</em></div>
+              </div>
+            </div>
+
+            <!-- Step 2: Quản lý CN duyệt -->
+            <div class="wf-step">
+              <div class="wf-line-wrap">
+                <div class="wf-icon active">⏳</div>
+                <div class="wf-connector"></div>
+              </div>
+              <div class="wf-info">
+                <div class="wf-title">Quản lý chi nhánh duyệt lần 1</div>
+                <div class="wf-sub">
+                  <strong>Nguyễn Văn A</strong> — Quản lý CN TP.HCM<br>
+                  SLA: duyệt trong vòng <strong>4 giờ làm việc</strong>. Sẽ nhận thông báo Zalo + App.
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3 (conditional): Kế toán trưởng -->
+            <div class="wf-step">
+              <div class="wf-line-wrap">
+                <div class="wf-icon conditional">💼</div>
+              </div>
+              <div class="wf-info">
+                <div class="wf-title">Kế toán trưởng duyệt cuối</div>
+                <div class="wf-sub">
+                  <strong>Lê Thị B</strong> — Kế toán trưởng<br>
+                  Chỉ áp dụng khi số tiền &gt; 5.000.000 VND
+                </div>
+                <div class="wf-condition">
+                  ⚡ Điều kiện: Số tiền &gt; 5 triệu — <strong style="color:#fbbf24">Phiếu này: 5.200.000 VND → BẮT BUỘC qua bước này</strong>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /workflow-preview -->
+
+          <div class="alert-strip success" style="margin-top: 16px;">
+            <span>✅</span>
+            <span>Sau khi tất cả duyệt, phiếu sẽ chuyển sang kế toán thực hiện <strong>chuyển khoản</strong> và đánh dấu "Đã chi".</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Spacer for sticky footer -->
+      <div style="height: 20px;"></div>
+
+    </div><!-- /page-content -->
+
+    <!-- ============================
+         STICKY FOOTER ACTION
+         ============================ -->
+    <div class="sticky-footer">
+      <div class="sticky-footer-left">
+        <span>💾</span>
+        <span>Tự động lưu nháp lúc <strong>14:23:05</strong></span>
+      </div>
+      <div class="sticky-footer-right">
+        <button class="btn btn-outline">Huỷ</button>
+        <button class="btn btn-outline">
+          💾 Lưu nháp
+        </button>
+        <button class="btn btn-moss btn-lg">
+          📤 Gửi duyệt
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!--
+  ================================================================
+  WIREFRAME NOTES — Màn 05: Form Tạo đề nghị thanh toán
+  ================================================================
+
+  LAYOUT:
+  ┌─────────────────────────────────────────────────────────────┐
+  │ SIDEBAR (240px)  │  TOPBAR: breadcrumb + avatar            │
+  │                  ├─────────────────────────────────────────┤
+  │ > Tài chính      │  [ALERT] Tự động lưu nháp              │
+  │   > Đề nghị TT ← │                                         │
+  │   > Sổ quỹ       │  CARD 1: Thông tin cơ bản               │
+  │   > Hoá đơn NCC  │   [Loại chi: type-btn pills]            │
+  │                  │   [Số tiền]  [Ngày chi]                 │
+  │ > Chứng từ       │   [Chi nhánh]  [TK kế toán]            │
+  │   > Thư viện←    │   [Lý do / mô tả - full width]         │
+  │                  │                                         │
+  │                  │  CARD: Người nhận                       │
+  │                  │   [toggle: NCC / Thủ công]              │
+  │                  │   [search NCC → dropdown]               │
+  │                  │   [hoặc form thủ công]                  │
+  │                  │                                         │
+  │                  │  CARD 2: Đính kèm chứng từ              │
+  │                  │   [DROP ZONE - dashed border]           │
+  │                  │   [file-item × N: thumb+compress stats] │
+  │                  │   [upload stats total]                  │
+  │                  │                                         │
+  │                  │  CARD 3: Quy trình duyệt (preview)      │
+  │                  │   [step: Tạo ✅]                        │
+  │                  │   [step: QL CN ⏳]                      │
+  │                  │   [step: KTT (conditional ⚡)]          │
+  │                  │                                         │
+  │                  ├─────────────────────────────────────────┤
+  │                  │ STICKY FOOTER: Huỷ | Lưu nháp | Gửi ▶ │
+  └─────────────────────────────────────────────────────────────┘
+
+  COMPONENTS:
+  - TypeBtn pills (loại chi) — toggle single-select
+  - AmountInput + live format VND + bằng chữ preview
+  - RecipientToggle: NCC search ↔ manual bank form
+  - SupplierSearch: async search + dropdown list
+  - DropZone: drag-and-drop + file input
+  - FileItem: thumbnail + compress stats (before/after) + progress
+  - WorkflowPreview: steps với conditional rule
+  - StickyFooter: autosave timestamp + Lưu nháp + Gửi duyệt
+
+  API ENDPOINTS (đã có):
+  - POST /api/media/upload          (single file)
+  - POST /api/media/bulk-upload     (multi file)
+  - GET  /api/suppliers?q=          (search NCC)
+  - POST /api/payment-requests      (tạo phiếu)
+
+  CLIENT-SIDE PROCESSING:
+  - browser-image-compression lib:
+      { quality: 0.75, maxWidthOrHeight: 1920, useWebWorker: true }
+  - HEIC → JPEG: heic2any lib → blob → compress
+  - Show "Trước: X MB → Sau: Y KB (tiết kiệm Z%)"
+
+  DB SCHEMA (cần thêm):
+  - payment_requests table: id, branch_id, type, amount, reason,
+      expected_date, recipient_type (supplier|manual),
+      supplier_id (FK nullable), manual_bank_info (jsonb),
+      status (draft|pending|approved|rejected|paid),
+      created_by, created_at, updated_at
+  - media_links table:
+      id, media_id (FK media), entity_type (payment_request|po|qc...),
+      entity_id, linked_by, linked_at
+      → 1 media có thể link nhiều phiếu (xem màn 06)
+
+  RBAC:
+  - is_for_sale / is_for_purchase: không áp dụng ở đây
+  - Tạo phiếu: role STAFF (CN của mình) hoặc ADMIN (mọi CN)
+  - Xem phiếu: STAFF (chỉ phiếu mình tạo), MANAGER (CN mình), KT/CFO (tất cả)
+  - Duyệt: MANAGER hoặc KTT tuỳ bước workflow
+  - Xoá: chỉ ADMIN hoặc chính người tạo khi còn DRAFT
+
+  SECURITY:
+  - File upload: validate MIME type server-side (không tin client)
+  - Giới hạn 10MB/file sau nén (server reject nếu vượt)
+  - Virus scan nếu có (clamav hoặc 3rd party)
+  - HEIC support: server cũng cần convert (fallback nếu client fail)
+  - Soft-delete only cho attachment (audit trail)
+
+  ================================================================
+-->
+
+<script>
+function selectPayMethod(method) {
+  const btnCK = document.getElementById('btnCK');
+  const btnTM = document.getElementById('btnTM');
+  const bankDetail = document.getElementById('bankDetail');
+  const cashHint = document.getElementById('cashHint');
+  if (method === 'bank') {
+    btnCK.classList.add('active'); btnTM.classList.remove('active');
+    bankDetail.style.display = 'grid'; cashHint.style.display = 'none';
+  } else {
+    btnTM.classList.add('active'); btnCK.classList.remove('active');
+    bankDetail.style.display = 'none'; cashHint.style.display = 'flex';
+  }
+}
+
+function selectExpenseType(el, type) {
+  document.querySelectorAll('#docsStatusBtns .type-btn, .form-group .type-btn').forEach(b => {
+    if (b.closest('.form-group') === el.closest('.form-group')) b.classList.remove('selected');
+  });
+  el.classList.add('selected');
+  const hint = document.getElementById('expenseHint');
+  const hints = {
+    reasonable: { cls: 'success', txt: '✅ Chi phí hợp lý: được khấu trừ thuế TNDN. Cần có hoá đơn hợp lệ và mục đích kinh doanh rõ ràng.' },
+    unreasonable: { cls: 'warning', txt: '⚠️ Chi phí không hợp lý: KHÔNG được khấu trừ thuế TNDN. Chỉ dùng khi bắt buộc.' },
+    internal: { cls: '', txt: '🏢 Chi phí nội bộ: không liên quan thuế, thường là lương thưởng / hoàn ứng nội bộ.' }
+  };
+  const h = hints[type] || hints.reasonable;
+  hint.className = 'input-hint ' + (h.cls === 'success' ? 'success' : h.cls === 'warning' ? 'warning' : '');
+  hint.style.marginTop = '6px';
+  hint.textContent = h.txt;
+}
+
+function selectDocsStatus(el, status) {
+  document.querySelectorAll('#docsStatusBtns .type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  const noteWrap = document.getElementById('docsNoteWrap');
+  const okHint = document.getElementById('docsOkHint');
+  if (status === 'complete') {
+    noteWrap.style.display = 'none'; okHint.style.display = 'block';
+  } else {
+    noteWrap.style.display = 'block'; okHint.style.display = 'none';
+  }
+}
+
+function updateAmountWords(val) {
+  // Simplified display — in production: use full VN number-to-words algorithm
+  const num = parseInt(val.replace(/\./g, '').replace(/,/g, ''), 10);
+  const el = document.getElementById('amountWords');
+  if (!el || isNaN(num)) return;
+  if (num === 0) { el.textContent = 'Không đồng'; return; }
+  // Stub: real implementation needed
+  el.textContent = '(Số tiền bằng chữ — tự động)';
+}
+
+// Toggle NCC / manual
+document.querySelectorAll('.recipient-toggle-btn').forEach((btn, i) => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.recipient-toggle-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('mode-supplier').style.display = i === 0 ? 'block' : 'none';
+    document.getElementById('mode-manual').style.display = i === 0 ? 'none' : 'block';
+  });
+});
+
+function selectSupplier() {
+  document.querySelector('.supplier-search input').style.display = 'none';
+  document.querySelector('.supplier-dropdown').style.display = 'none';
+  document.getElementById('supplier-selected').style.display = 'flex';
+}
+</script>
+</body>
+</html>

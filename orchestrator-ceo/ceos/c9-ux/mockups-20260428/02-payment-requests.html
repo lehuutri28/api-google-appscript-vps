@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đề nghị thanh toán — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS — Wecha Crystal Glass (Dark / ☀️ mặt trời)
+   ============================================================ */
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --moss-border: rgba(58,143,0,0.40);
+  --brown: #8B5E3C;
+  --brown-light: rgba(139,94,60,0.18);
+  --gold: #D4A373;
+  --gold-light: rgba(212,163,115,0.18);
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.52);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', sans-serif;
+  --danger: rgba(239,68,68,0.85);
+  --danger-light: rgba(239,68,68,0.15);
+  --danger-border: rgba(239,68,68,0.35);
+  --warning-light: rgba(245,158,11,0.15);
+  --warning-border: rgba(245,158,11,0.35);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #1a1e16;
+  color: var(--text-primary);
+  display: flex;
+  position: relative;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.40);
+  z-index: 0; pointer-events: none;
+}
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-right: 1px solid var(--glass-border);
+  flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  font-weight: 700; font-size: 17px; color: var(--gold);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-section { padding: 12px 0; }
+.nav-label {
+  padding: 6px 20px 4px; font-size: 10px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer;
+  text-decoration: none; border-left: 3px solid transparent; transition: all 0.2s;
+}
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active { background: var(--moss-light); color: #7eff52; border-left-color: var(--moss); font-weight: 600; }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* MAIN */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 0 28px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-title { font-size: 17px; font-weight: 600; }
+.topbar-title span { color: var(--text-muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--moss), var(--brown));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.page-content { padding: 24px 28px; flex: 1; }
+
+/* GLASS CARD */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+
+/* BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 16px;
+  border: none; border-radius: 8px;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-moss { background: var(--moss); color: #fff; }
+.btn-moss:hover { background: #2d7000; }
+.btn-outline { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-primary); }
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+
+/* STATUS TABS — 6 trạng thái */
+.status-tabs {
+  display: flex; gap: 4px; margin-bottom: 16px;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 10px; padding: 5px; width: fit-content; flex-wrap: wrap;
+}
+.status-tab {
+  padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; color: var(--text-secondary);
+  border: none; background: none; font-family: var(--font); white-space: nowrap;
+}
+.status-tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.08); }
+.status-tab.active { background: var(--moss); color: #fff; font-weight: 600; }
+.status-tab .count {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.20); border-radius: 10px;
+  padding: 0 6px; font-size: 11px; margin-left: 4px;
+}
+.status-tab.active .count { background: rgba(0,0,0,0.2); }
+
+/* ADVANCED FILTER PANEL */
+.filter-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px; padding: 16px;
+  margin-bottom: 16px;
+}
+.filter-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; font-size: 13px; font-weight: 600; color: var(--text-secondary);
+}
+.filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filter-row + .filter-row { margin-top: 10px; }
+.input-field {
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 8px; padding: 0 12px; height: 36px;
+  color: var(--text-primary); font-family: var(--font); font-size: 13px; min-width: 140px;
+}
+.input-field:focus { outline: none; border-color: var(--moss); }
+.filter-label {
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
+  letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;
+}
+.filter-chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  color: var(--text-secondary); cursor: pointer; transition: all 0.15s;
+}
+.filter-chip:hover { border-color: var(--moss); color: var(--text-primary); }
+.filter-chip.active { background: var(--moss-light); border-color: var(--moss-border); color: #7eff52; font-weight: 600; }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+thead th {
+  padding: 11px 12px; text-align: left;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+  text-transform: uppercase; color: var(--text-muted);
+  border-bottom: 1px solid var(--glass-border); white-space: nowrap; cursor: pointer;
+}
+thead th:hover { color: var(--text-secondary); }
+thead th.sort-asc::after { content: ' ↑'; color: var(--moss); }
+thead th.sort-desc::after { content: ' ↓'; color: var(--moss); }
+tbody tr { border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.15s; cursor: pointer; }
+tbody tr:hover { background: rgba(255,255,255,0.06); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 11px 12px; vertical-align: middle; }
+
+/* STATUS BADGE */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge-draft { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+.badge-pending-kt { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+.badge-pending-pgd { background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+.badge-approved { background: rgba(58,143,0,0.18); color: #7eff52; border: 1px solid rgba(58,143,0,0.35); }
+.badge-paid { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.35); }
+.badge-rejected { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+
+/* MINI BADGES — Hình thức / Loại CP / Bộ CT */
+.mini-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 5px;
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.mini-badge-bank { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
+.mini-badge-cash { background: rgba(212,163,115,0.15); color: var(--gold); border: 1px solid rgba(212,163,115,0.3); }
+.mini-badge-reasonable { background: rgba(58,143,0,0.12); color: #7eff52; border: 1px solid rgba(58,143,0,0.25); }
+.mini-badge-unreasonable { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
+.mini-badge-internal { background: rgba(148,163,184,0.12); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); }
+.mini-badge-docs-ok { background: rgba(58,143,0,0.12); color: #7eff52; border: 1px solid rgba(58,143,0,0.25); }
+.mini-badge-docs-warn { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+.mini-badge-docs-err { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
+
+.amount { font-weight: 600; color: var(--gold); }
+.icon-btn {
+  width: 28px; height: 28px;
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.16); color: var(--text-primary); }
+
+/* DUAL APPROVAL DOTS */
+.approval-dots { display: flex; gap: 4px; align-items: center; }
+.approval-dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+}
+.approval-dot-done { background: rgba(58,143,0,0.30); color: #7eff52; border: 1px solid rgba(58,143,0,0.5); }
+.approval-dot-wait { background: rgba(245,158,11,0.20); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+.approval-dot-skip { background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.15); }
+
+/* TOTAL BAR */
+.total-bar {
+  background: rgba(212,163,115,0.10); border: 1px solid rgba(212,163,115,0.25);
+  border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+}
+.total-bar-item { font-size: 13px; }
+.total-bar-item strong { color: var(--gold); }
+.total-bar-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.15); }
+
+/* PAGINATION */
+.pagination {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-top: 1px solid var(--glass-border);
+  font-size: 13px; color: var(--text-muted);
+}
+.page-btns { display: flex; gap: 4px; }
+.page-btn {
+  width: 30px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.15s;
+}
+.page-btn:hover, .page-btn.active { background: var(--moss); border-color: var(--moss); color: #fff; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>🌿</span> Wecha ERP <span style="font-size:13px;margin-left:auto">☀️</span></div>
+    <div class="nav-section">
+      <div class="nav-label">Tài chính</div>
+      <a class="nav-item active" href="02-payment-requests.html"><span class="icon">💳</span> Đề nghị thanh toán</a>
+      <a class="nav-item" href="#"><span class="icon">📒</span> Sổ quỹ</a>
+      <a class="nav-item" href="#"><span class="icon">🧾</span> Hoá đơn NCC</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Bán hàng</div>
+      <a class="nav-item" href="#"><span class="icon">🛒</span> Đơn hàng</a>
+      <a class="nav-item" href="#"><span class="icon">💰</span> Doanh thu</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Báo cáo</div>
+      <a class="nav-item" href="#"><span class="icon">📊</span> Báo cáo ngày</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        Đề nghị thanh toán
+        <span>/ Danh sách phiếu</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-outline" style="height:36px;font-size:13px;" onclick="toggleFilter()">
+          <span id="filterIcon">▼</span> Bộ lọc
+        </button>
+        <a href="05-payment-request-form.html" class="btn btn-moss">+ Tạo đề nghị</a>
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">KT</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- STATUS TABS — 6 trạng thái Phase 2 -->
+      <div class="status-tabs">
+        <button class="status-tab active" onclick="switchTab(this)">Tất cả <span class="count">57</span></button>
+        <button class="status-tab" onclick="switchTab(this)">📝 Nháp <span class="count">3</span></button>
+        <button class="status-tab" onclick="switchTab(this)">🟡 Chờ KTT <span class="count">12</span></button>
+        <button class="status-tab" onclick="switchTab(this)">🔵 Chờ PGĐ <span class="count">6</span></button>
+        <button class="status-tab" onclick="switchTab(this)">✅ Duyệt <span class="count">5</span></button>
+        <button class="status-tab" onclick="switchTab(this)">💳 Đã chi <span class="count">28</span></button>
+        <button class="status-tab" onclick="switchTab(this)">❌ Từ chối <span class="count">3</span></button>
+      </div>
+
+      <!-- ADVANCED FILTER PANEL -->
+      <div class="filter-panel" id="filterPanel">
+        <div class="filter-panel-header">
+          <span>Bộ lọc nâng cao</span>
+          <button class="btn btn-outline" style="height:30px;font-size:12px;padding:0 10px;" onclick="clearFilters()">✕ Xoá tất cả</button>
+        </div>
+
+        <!-- Row 1: Date + Branch + Requester -->
+        <div class="filter-row">
+          <div class="filter-label">Ngày:</div>
+          <input type="date" class="input-field" value="2026-04-01" style="min-width:130px;">
+          <span style="color:var(--text-muted);font-size:13px">→</span>
+          <input type="date" class="input-field" value="2026-04-28" style="min-width:130px;">
+          <div class="filter-label" style="margin-left:8px;">Chi nhánh:</div>
+          <select class="input-field">
+            <option>Tất cả CN</option>
+            <option>TP.HCM</option>
+            <option>Hà Nội</option>
+            <option>Đà Nẵng</option>
+            <option>Cần Thơ</option>
+            <option>Nhà máy VAT</option>
+          </select>
+          <div class="filter-label">Người đề nghị:</div>
+          <select class="input-field">
+            <option>Tất cả</option>
+            <option>Nguyễn Anh</option>
+            <option>Trần Bình</option>
+            <option>Lê Cường</option>
+          </select>
+        </div>
+
+        <!-- Row 2: Loại CP + Hình thức chi -->
+        <div class="filter-row">
+          <div class="filter-label">Loại CP:</div>
+          <div class="filter-chip-group">
+            <button class="filter-chip active" onclick="toggleChip(this)">Hợp lý</button>
+            <button class="filter-chip active" onclick="toggleChip(this)">Ko hợp lý</button>
+            <button class="filter-chip active" onclick="toggleChip(this)">NB (Nội bộ)</button>
+          </div>
+          <div class="filter-label" style="margin-left:12px;">Hình thức chi:</div>
+          <div class="filter-chip-group">
+            <button class="filter-chip active" onclick="toggleChip(this)">Chuyển khoản</button>
+            <button class="filter-chip active" onclick="toggleChip(this)">Tiền mặt</button>
+          </div>
+        </div>
+
+        <!-- Row 3: Bộ CT + Duyệt KTT + Duyệt PGĐ -->
+        <div class="filter-row">
+          <div class="filter-label">Bộ CT:</div>
+          <div class="filter-chip-group">
+            <button class="filter-chip active" onclick="toggleChip(this)">Đủ</button>
+            <button class="filter-chip" onclick="toggleChip(this)">Thiếu CT gốc</button>
+            <button class="filter-chip" onclick="toggleChip(this)">Thiếu CT giao nhận</button>
+          </div>
+          <div class="filter-label" style="margin-left:12px;">Duyệt KTT:</div>
+          <div class="filter-chip-group">
+            <button class="filter-chip active" onclick="toggleChip(this)">Đã duyệt</button>
+            <button class="filter-chip" onclick="toggleChip(this)">Chưa duyệt</button>
+          </div>
+          <div class="filter-label" style="margin-left:12px;">Duyệt PGĐ:</div>
+          <div class="filter-chip-group">
+            <button class="filter-chip active" onclick="toggleChip(this)">Đã duyệt</button>
+            <button class="filter-chip" onclick="toggleChip(this)">Chưa duyệt</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOTAL BAR -->
+      <div class="total-bar">
+        <div class="total-bar-item">Chờ KTT: <strong>24.750.000đ</strong></div>
+        <div class="total-bar-divider"></div>
+        <div class="total-bar-item">Chờ PGĐ: <strong>8.500.000đ</strong></div>
+        <div class="total-bar-divider"></div>
+        <div class="total-bar-item">Đã duyệt / chờ chi: <strong>15.200.000đ</strong></div>
+        <div class="total-bar-divider"></div>
+        <div class="total-bar-item">Tháng này đã chi: <strong>42.100.000đ</strong></div>
+        <div class="total-bar-divider"></div>
+        <div class="total-bar-item" style="color:var(--text-muted);font-size:12px;">Đang lọc: <strong style="color:var(--text-secondary)">57 phiếu</strong></div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="glass-card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sort-desc">Số phiếu</th>
+              <th>Ngày</th>
+              <th>Người đề nghị</th>
+              <th>Loại chi</th>
+              <th>Số HĐ/CT</th>
+              <th>Số tiền</th>
+              <th>Hình thức</th>
+              <th>Loại CP</th>
+              <th>Bộ CT</th>
+              <th>Duyệt KTT/PGĐ</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Row 1: Chờ KTT, CK, Hợp lý, Đủ CT -->
+            <tr onclick="openDetail('PR-2026-042')">
+              <td><strong>PR-2026-042</strong></td>
+              <td style="color:var(--text-secondary)">28/04/2026</td>
+              <td>Nguyễn Anh</td>
+              <td style="color:var(--text-secondary)">Nhà cung cấp</td>
+              <td style="color:var(--gold);font-size:12px;">1287, 1321</td>
+              <td class="amount">5.200.000đ</td>
+              <td><span class="mini-badge mini-badge-bank">CK</span></td>
+              <td><span class="mini-badge mini-badge-reasonable">Hợp lý</span></td>
+              <td><span class="mini-badge mini-badge-docs-ok">Đủ</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-wait" title="KTT: Chờ duyệt">K</div>
+                  <div class="approval-dot approval-dot-skip" title="PGĐ: Chưa tới">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-pending-kt">🟡 Chờ KTT</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+            <!-- Row 2: Chờ PGĐ, TM, Hợp lý, Thiếu CT gốc -->
+            <tr onclick="openDetail('PR-2026-041')">
+              <td><strong>PR-2026-041</strong></td>
+              <td style="color:var(--text-secondary)">28/04/2026</td>
+              <td>Trần Bình</td>
+              <td style="color:var(--text-secondary)">Vận hành</td>
+              <td style="color:var(--gold);font-size:12px;">850</td>
+              <td class="amount">850.000đ</td>
+              <td><span class="mini-badge mini-badge-cash">TM</span></td>
+              <td><span class="mini-badge mini-badge-reasonable">Hợp lý</span></td>
+              <td><span class="mini-badge mini-badge-docs-warn">Thiếu CT gốc</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-done" title="KTT: Nguyễn Thị Hiền đã duyệt">K</div>
+                  <div class="approval-dot approval-dot-wait" title="PGĐ: Chờ Lê Hữu Thường">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-pending-pgd">🔵 Chờ PGĐ</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+            <!-- Row 3: Đã duyệt, CK, NB -->
+            <tr onclick="openDetail('PR-2026-040')">
+              <td><strong>PR-2026-040</strong></td>
+              <td style="color:var(--text-secondary)">27/04/2026</td>
+              <td>Lê Cường</td>
+              <td style="color:var(--text-secondary)">Lương / thưởng</td>
+              <td style="color:var(--text-muted);font-size:12px;">—</td>
+              <td class="amount">12.000.000đ</td>
+              <td><span class="mini-badge mini-badge-bank">CK</span></td>
+              <td><span class="mini-badge mini-badge-internal">NB</span></td>
+              <td><span class="mini-badge mini-badge-docs-ok">Đủ</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-done" title="KTT: Đã duyệt">K</div>
+                  <div class="approval-dot approval-dot-done" title="PGĐ: Đã duyệt">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-approved">✅ Duyệt</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+            <!-- Row 4: Từ chối, TM, Ko hợp lý -->
+            <tr onclick="openDetail('PR-2026-039')">
+              <td><strong>PR-2026-039</strong></td>
+              <td style="color:var(--text-secondary)">27/04/2026</td>
+              <td>Phạm Dung</td>
+              <td style="color:var(--text-secondary)">Khác</td>
+              <td style="color:var(--gold);font-size:12px;">999</td>
+              <td class="amount">300.000đ</td>
+              <td><span class="mini-badge mini-badge-cash">TM</span></td>
+              <td><span class="mini-badge mini-badge-unreasonable">Ko hợp lý</span></td>
+              <td><span class="mini-badge mini-badge-docs-err">Thiếu CT giao nhận</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-skip" title="KTT: Từ chối">✕</div>
+                  <div class="approval-dot approval-dot-skip">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-rejected">❌ Từ chối</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+            <!-- Row 5: Đã chi, CK, Hợp lý -->
+            <tr onclick="openDetail('PR-2026-038')">
+              <td><strong>PR-2026-038</strong></td>
+              <td style="color:var(--text-secondary)">26/04/2026</td>
+              <td>Hoàng Emm</td>
+              <td style="color:var(--text-secondary)">Nhà cung cấp</td>
+              <td style="color:var(--gold);font-size:12px;">1100, 1101</td>
+              <td class="amount">2.100.000đ</td>
+              <td><span class="mini-badge mini-badge-bank">CK</span></td>
+              <td><span class="mini-badge mini-badge-reasonable">Hợp lý</span></td>
+              <td><span class="mini-badge mini-badge-docs-ok">Đủ</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-done" title="KTT: Đã duyệt">K</div>
+                  <div class="approval-dot approval-dot-done" title="PGĐ: Đã duyệt">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-paid">💳 Đã chi</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+            <!-- Row 6: Nháp, CK, Hợp lý -->
+            <tr onclick="openDetail('PR-2026-043')">
+              <td><strong style="color:var(--text-muted)">PR-2026-043</strong></td>
+              <td style="color:var(--text-secondary)">28/04/2026</td>
+              <td>Nguyễn Anh</td>
+              <td style="color:var(--text-secondary)">Quảng cáo / MKT</td>
+              <td style="color:var(--text-muted);font-size:12px;">—</td>
+              <td class="amount" style="color:var(--text-muted)">7.600.000đ</td>
+              <td><span class="mini-badge mini-badge-bank">CK</span></td>
+              <td><span class="mini-badge mini-badge-reasonable">Hợp lý</span></td>
+              <td><span class="mini-badge mini-badge-docs-warn">Thiếu CT gốc</span></td>
+              <td>
+                <div class="approval-dots">
+                  <div class="approval-dot approval-dot-skip">K</div>
+                  <div class="approval-dot approval-dot-skip">P</div>
+                </div>
+              </td>
+              <td><span class="badge badge-draft">📝 Nháp</span></td>
+              <td><button class="icon-btn" onclick="event.stopPropagation()">⋯</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pagination">
+          <span>Hiển thị 1–6 / 57 phiếu</span>
+          <div class="page-btns">
+            <button class="page-btn">‹</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <button class="page-btn">›</button>
+          </div>
+          <select class="input-field" style="height:30px;min-width:90px;font-size:12px">
+            <option>20 / trang</option>
+            <option>50 / trang</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LEGEND -->
+      <div style="margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);">
+        <span>Chú thích: <strong style="color:var(--text-secondary)">K</strong> = Kế toán trưởng &nbsp;·&nbsp; <strong style="color:var(--text-secondary)">P</strong> = Phó Giám đốc</span>
+        <span><span style="color:#7eff52">●</span> Đã duyệt &nbsp;·&nbsp; <span style="color:#fbbf24">●</span> Đang chờ &nbsp;·&nbsp; <span style="color:var(--text-muted)">●</span> Chưa tới</span>
+        <span><strong style="color:var(--text-secondary)">CK</strong> = Chuyển khoản &nbsp;·&nbsp; <strong style="color:var(--gold)">TM</strong> = Tiền mặt &nbsp;·&nbsp; <strong style="color:var(--text-secondary)">NB</strong> = Nội bộ</span>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+function switchTab(el) {
+  document.querySelectorAll('.status-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+function toggleChip(el) {
+  el.classList.toggle('active');
+}
+function toggleFilter() {
+  const panel = document.getElementById('filterPanel');
+  const icon = document.getElementById('filterIcon');
+  const visible = panel.style.display !== 'none';
+  panel.style.display = visible ? 'none' : 'block';
+  icon.textContent = visible ? '▼' : '▲';
+}
+function clearFilters() {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+}
+function openDetail(id) {
+  window.location.href = '11-payment-request-detail.html';
+}
+</script>
+</body>
+</html>

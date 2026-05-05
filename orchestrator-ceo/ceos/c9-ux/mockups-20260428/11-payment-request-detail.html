@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi tiết đề nghị thanh toán — PR-2026-042 — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS — Wecha Crystal Glass (Dark / ☀️ mặt trời)
+   ============================================================ */
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --moss-border: rgba(58,143,0,0.40);
+  --brown: #8B5E3C;
+  --brown-light: rgba(139,94,60,0.18);
+  --gold: #D4A373;
+  --gold-light: rgba(212,163,115,0.18);
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.52);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', 'Noto Sans Vietnamese', sans-serif;
+  --danger: rgba(239,68,68,0.85);
+  --danger-light: rgba(239,68,68,0.15);
+  --danger-border: rgba(239,68,68,0.35);
+  --warning-light: rgba(245,158,11,0.15);
+  --warning-border: rgba(245,158,11,0.35);
+  --info-light: rgba(59,130,246,0.15);
+  --info-border: rgba(59,130,246,0.35);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #1a1e16;
+  color: var(--text-primary);
+  display: flex;
+  position: relative;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.42);
+  z-index: 0; pointer-events: none;
+}
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-right: 1px solid var(--glass-border);
+  flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px; font-weight: 700; font-size: 17px; color: var(--gold);
+  border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 8px;
+}
+.nav-section { padding: 12px 0; }
+.nav-label {
+  padding: 6px 20px 4px; font-size: 10px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 20px; color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
+  border-left: 3px solid transparent; transition: all 0.2s;
+}
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active { background: var(--moss-light); color: #7eff52; border-left-color: var(--moss); font-weight: 600; }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* MAIN */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border-bottom: 1px solid var(--glass-border); padding: 0 28px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.topbar-title a { color: var(--text-muted); font-weight: 400; font-size: 13px; text-decoration: none; }
+.topbar-title a:hover { color: var(--text-secondary); }
+.breadcrumb-sep { color: var(--text-muted); font-size: 13px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px; background: linear-gradient(135deg, var(--moss), var(--brown));
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* PAGE CONTENT - 2-col layout: left detail + right action panel */
+.page-content {
+  padding: 24px 28px; flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1100px) { .page-content { grid-template-columns: 1fr; } }
+
+/* GLASS CARD */
+.glass-card {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border); border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+.glass-card:last-child { margin-bottom: 0; }
+.card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-header-title { font-size: 14px; font-weight: 600; }
+.card-header-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.card-body { padding: 18px; }
+
+/* HERO: Số phiếu + status */
+.hero {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border); border-radius: var(--radius);
+  padding: 20px 24px; margin-bottom: 16px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.hero-left { display: flex; flex-direction: column; gap: 6px; }
+.hero-number { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+.hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* BADGE */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.badge-pending-kt { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+.badge-pending-pgd { background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+.badge-approved { background: rgba(58,143,0,0.18); color: #7eff52; border: 1px solid rgba(58,143,0,0.35); }
+.badge-paid { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.35); }
+.badge-rejected { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+.badge-draft { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+.mini-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.mini-badge-bank { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
+.mini-badge-cash { background: rgba(212,163,115,0.15); color: var(--gold); border: 1px solid rgba(212,163,115,0.3); }
+.mini-badge-reasonable { background: rgba(58,143,0,0.12); color: #7eff52; border: 1px solid rgba(58,143,0,0.25); }
+.mini-badge-docs-ok { background: rgba(58,143,0,0.12); color: #7eff52; border: 1px solid rgba(58,143,0,0.25); }
+
+/* BUTTON */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 16px; border: none; border-radius: 8px;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-moss { background: var(--moss); color: #fff; }
+.btn-moss:hover { background: #2d7000; }
+.btn-outline { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-primary); }
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+.btn-danger { background: var(--danger-light); border: 1px solid var(--danger-border); color: #fca5a5; }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-gold { background: var(--gold-light); border: 1px solid rgba(212,163,115,0.3); color: var(--gold); }
+.btn-gold:hover { background: rgba(212,163,115,0.25); }
+.btn-lg { height: 44px; font-size: 15px; padding: 0 22px; }
+.btn-sm { height: 32px; font-size: 12px; padding: 0 12px; }
+
+/* DROPDOWN BUTTON */
+.btn-dropdown-wrap { position: relative; display: inline-flex; }
+.btn-dropdown-wrap .dropdown-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 220px;
+  background: rgba(12,18,10,0.96); backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border); border-radius: 10px;
+  overflow: hidden; z-index: 50; display: none;
+}
+.btn-dropdown-wrap:hover .dropdown-menu,
+.btn-dropdown-wrap.open .dropdown-menu { display: block; }
+.dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 16px; font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); cursor: pointer; transition: background 0.15s;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.dropdown-item:last-child { border-bottom: none; }
+.dropdown-item:hover { background: var(--moss-light); color: var(--text-primary); }
+.dropdown-item .item-icon { font-size: 16px; width: 20px; text-align: center; }
+.dropdown-item .item-sub { font-size: 11px; color: var(--text-muted); display: block; margin-top: 1px; }
+
+/* INFO GRID */
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.info-item { display: flex; flex-direction: column; gap: 3px; }
+.info-item.full { grid-column: 1 / -1; }
+.info-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+.info-value { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.info-value.amount { font-size: 20px; font-weight: 700; color: var(--gold); }
+.info-value.amount-words { font-size: 12px; font-style: italic; color: var(--text-muted); margin-top: 2px; }
+
+/* TIMELINE */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl-step { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.tl-step:last-child { border-bottom: none; }
+.tl-left { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.tl-dot {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.tl-dot.done { background: rgba(58,143,0,0.25); border: 2px solid rgba(58,143,0,0.5); }
+.tl-dot.active { background: rgba(245,158,11,0.20); border: 2px solid rgba(245,158,11,0.4); }
+.tl-dot.pending { background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.15); }
+.tl-dot.rejected-dot { background: rgba(239,68,68,0.20); border: 2px solid rgba(239,68,68,0.4); }
+.tl-line { width: 2px; flex: 1; background: rgba(255,255,255,0.10); margin: 3px 0; min-height: 10px; }
+.tl-right { flex: 1; }
+.tl-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.tl-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.tl-sig {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(58,143,0,0.12); border: 1px solid rgba(58,143,0,0.25);
+  border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #7eff52;
+  margin-top: 8px;
+}
+.tl-sig-pending {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #fbbf24;
+  margin-top: 8px;
+}
+
+/* ATTACHMENT GRID */
+.attach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.attach-item {
+  border: 1px solid var(--glass-border); border-radius: 10px; overflow: hidden;
+  cursor: pointer; transition: all 0.15s; background: var(--glass-bg);
+}
+.attach-item:hover { border-color: var(--moss); transform: translateY(-1px); }
+.attach-thumb {
+  height: 90px; background: rgba(58,143,0,0.08);
+  display: flex; align-items: center; justify-content: center; font-size: 32px;
+}
+.attach-info { padding: 8px 10px; }
+.attach-name { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attach-size { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+/* ACTION PANEL (right column) */
+.action-panel { display: flex; flex-direction: column; gap: 16px; }
+.action-card {
+  background: var(--glass-bg); backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 18px;
+}
+.action-card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; }
+.action-separator { height: 1px; background: var(--glass-border); margin: 12px 0; }
+
+/* APPROVE / REJECT FORM */
+.reject-form { display: flex; flex-direction: column; gap: 10px; }
+.form-input {
+  background: rgba(255,255,255,0.07); border: 1px solid var(--glass-border);
+  border-radius: 8px; padding: 10px 12px;
+  color: var(--text-primary); font-family: var(--font); font-size: 13px;
+  transition: border-color 0.2s; width: 100%;
+}
+.form-input:focus { outline: none; border-color: var(--moss); }
+.form-input::placeholder { color: var(--text-muted); }
+textarea.form-input { resize: vertical; min-height: 80px; }
+
+/* MARK PAID FORM */
+.mark-paid-form { display: flex; flex-direction: column; gap: 10px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 4px; display: block; }
+
+/* ALERT */
+.alert-strip {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; border-radius: 8px; font-size: 12px; line-height: 1.5;
+}
+.alert-strip.info { background: var(--info-light); border: 1px solid var(--info-border); color: #93c5fd; }
+.alert-strip.warning { background: var(--warning-light); border: 1px solid var(--warning-border); color: #fbbf24; }
+.alert-strip.success { background: var(--moss-light); border: 1px solid var(--moss-border); color: #7eff52; }
+.alert-strip.danger { background: var(--danger-light); border: 1px solid var(--danger-border); color: #fca5a5; }
+
+/* ICON BTN */
+.icon-btn {
+  width: 32px; height: 32px; background: var(--glass-bg); border: 1px solid var(--glass-border);
+  border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; color: var(--text-secondary); transition: all 0.15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.16); color: var(--text-primary); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>🌿</span> Wecha ERP <span style="font-size:13px;margin-left:auto">☀️</span></div>
+    <div class="nav-section">
+      <div class="nav-label">Tài chính</div>
+      <a class="nav-item active" href="02-payment-requests.html"><span class="icon">💳</span> Đề nghị thanh toán</a>
+      <a class="nav-item" href="#"><span class="icon">📒</span> Sổ quỹ</a>
+      <a class="nav-item" href="#"><span class="icon">🧾</span> Hoá đơn NCC</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Bán hàng</div>
+      <a class="nav-item" href="#"><span class="icon">🛒</span> Đơn hàng</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Báo cáo</div>
+      <a class="nav-item" href="#"><span class="icon">📊</span> Báo cáo ngày</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a href="02-payment-requests.html">Đề nghị thanh toán</a>
+        <span class="breadcrumb-sep">/</span>
+        <span>PR-2026-042</span>
+        <span class="badge badge-pending-kt" style="margin-left:6px;">🟡 Chờ KTT</span>
+      </div>
+      <div class="topbar-right">
+        <!-- In PDF dropdown -->
+        <div class="btn-dropdown-wrap" id="printDropdown">
+          <button class="btn btn-outline" onclick="toggleDropdown()">
+            🖨️ In PDF <span style="margin-left:4px;font-size:10px;">▼</span>
+          </button>
+          <div class="dropdown-menu">
+            <a class="dropdown-item" href="12-pdf-mau-05-tt.html" target="_blank">
+              <span class="item-icon">📄</span>
+              <div>
+                <span>Giấy Đề nghị Thanh toán</span>
+                <span class="item-sub">Mẫu 05-TT — TT 133/2016/TT-BTC</span>
+              </div>
+            </a>
+            <a class="dropdown-item" href="13-pdf-tam-ung.html" target="_blank">
+              <span class="item-icon">📋</span>
+              <div>
+                <span>Giấy Đề nghị Tạm ứng</span>
+                <span class="item-sub">Mẫu tạm ứng</span>
+              </div>
+            </a>
+            <a class="dropdown-item" href="14-pdf-giai-chi.html" target="_blank">
+              <span class="item-icon">📑</span>
+              <div>
+                <span>Giấy Giải chi Tạm ứng</span>
+                <span class="item-sub">Quyết toán tạm ứng</span>
+              </div>
+            </a>
+          </div>
+        </div>
+        <div class="icon-btn" title="Chỉnh sửa (chỉ khi nháp)">✏️</div>
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">KT</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- ===== LEFT COLUMN ===== -->
+      <div class="left-col">
+
+        <!-- HERO: Số phiếu + amount -->
+        <div class="hero">
+          <div class="hero-left">
+            <div class="hero-number">PR-2026-042</div>
+            <div class="hero-meta">
+              <span style="font-size:13px;color:var(--text-muted);">Ngày tạo: <strong style="color:var(--text-secondary)">28/04/2026</strong></span>
+              <span style="color:var(--text-muted);">·</span>
+              <span class="mini-badge mini-badge-bank">🏦 Chuyển khoản</span>
+              <span class="mini-badge mini-badge-reasonable">✅ Hợp lý</span>
+              <span class="mini-badge mini-badge-docs-ok">📁 Đủ CT</span>
+            </div>
+            <div style="margin-top:4px; font-size:13px; color:var(--text-muted);">
+              Số HĐ/CT: <strong style="color:var(--gold);">1287, 1321</strong>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Số tiền</div>
+            <div style="font-size:28px; font-weight:700; color:var(--gold);">5.200.000đ</div>
+            <div style="font-size:12px; font-style:italic; color:var(--text-muted); margin-top:3px;">Năm triệu hai trăm nghìn đồng</div>
+          </div>
+        </div>
+
+        <!-- SECTION 1: Thông tin gốc -->
+        <div class="glass-card">
+          <div class="card-header">
+            <span style="font-size:16px;">📝</span>
+            <div>
+              <div class="card-header-title">Thông tin đề nghị</div>
+              <div class="card-header-sub">Dữ liệu gốc người tạo nhập vào</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Người đề nghị</div>
+                <div class="info-value">Nguyễn Anh</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Chi nhánh</div>
+                <div class="info-value">TP.HCM</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Loại chi</div>
+                <div class="info-value">🏢 Nhà cung cấp</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Ngày dự kiến chi</div>
+                <div class="info-value">30/04/2026</div>
+              </div>
+              <div class="info-item full">
+                <div class="info-label">Người nhận thanh toán</div>
+                <div class="info-value" style="display:flex; align-items:center; gap:10px;">
+                  <span>Công ty TNHH Tiên Nông Nguyên Liệu</span>
+                  <span style="font-size:11px; background:var(--moss-light); border:1px solid var(--moss-border); color:#7eff52; border-radius:4px; padding:1px 7px;">Đã xác minh</span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">MB Bank · STK: 0123456789 · CN Tân Bình</div>
+              </div>
+              <div class="info-item full">
+                <div class="info-label">Lý do / Mô tả</div>
+                <div class="info-value" style="font-weight:400; line-height:1.6;">
+                  Thanh toán đơn hàng nguyên liệu trà tháng 4/2026. Gồm 2 hoá đơn: HĐ 1287 (trà tươi — 3.200.000đ) và HĐ 1321 (bao bì đóng gói — 2.000.000đ).
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Tài khoản kế toán</div>
+                <div class="info-value">331 — Phải trả NCC</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Ghi chú tổng</div>
+                <div class="info-value" style="font-weight:400; color:var(--text-secondary);">Ưu tiên chi trước 30/4 để kịp đối soát tháng.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Workflow timeline -->
+        <div class="glass-card">
+          <div class="card-header">
+            <span style="font-size:16px;">🔄</span>
+            <div>
+              <div class="card-header-title">Lịch sử duyệt (Workflow)</div>
+              <div class="card-header-sub">Theo dõi từng bước và chữ ký số</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="timeline">
+
+              <!-- Step 1: Tạo phiếu (done) -->
+              <div class="tl-step">
+                <div class="tl-left">
+                  <div class="tl-dot done">✅</div>
+                  <div class="tl-line"></div>
+                </div>
+                <div class="tl-right">
+                  <div class="tl-title">Tạo đề nghị</div>
+                  <div class="tl-meta">Nguyễn Anh · 28/04/2026 lúc 09:14</div>
+                  <div class="tl-sig">✍️ Đã nộp · Trạng thái: Chờ KTT duyệt</div>
+                </div>
+              </div>
+
+              <!-- Step 2: KTT duyệt (active - đang chờ) -->
+              <div class="tl-step">
+                <div class="tl-left">
+                  <div class="tl-dot active">⏳</div>
+                  <div class="tl-line"></div>
+                </div>
+                <div class="tl-right">
+                  <div class="tl-title">
+                    Kế toán trưởng duyệt
+                    <span style="font-size:11px; background:var(--warning-light); border:1px solid var(--warning-border); color:#fbbf24; border-radius:4px; padding:2px 7px;">Đang chờ</span>
+                  </div>
+                  <div class="tl-meta">Người duyệt: <strong>Nguyễn Thị Hiền</strong> — Kế toán trưởng</div>
+                  <div class="tl-meta" style="margin-top:3px;">SLA: cần duyệt trước <strong>29/04/2026 17:00</strong> · Còn <strong style="color:#fbbf24;">7 giờ</strong></div>
+                  <div class="tl-sig-pending">📩 Đã gửi thông báo Zalo + App · 28/04 09:14</div>
+                </div>
+              </div>
+
+              <!-- Step 3: PGĐ duyệt (pending - chưa tới) -->
+              <div class="tl-step">
+                <div class="tl-left">
+                  <div class="tl-dot pending">🔵</div>
+                  <div class="tl-line"></div>
+                </div>
+                <div class="tl-right">
+                  <div class="tl-title" style="color:var(--text-muted);">
+                    Phó Giám đốc duyệt cuối
+                    <span style="font-size:11px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:var(--text-muted); border-radius:4px; padding:2px 7px;">Chưa tới bước này</span>
+                  </div>
+                  <div class="tl-meta">Người duyệt: <strong>Lê Hữu Thường</strong> — Phó Giám đốc</div>
+                  <div class="tl-meta" style="margin-top:3px; color:var(--text-muted);">Chờ KTT duyệt xong → tự động chuyển</div>
+                </div>
+              </div>
+
+              <!-- Step 4: Thực hiện chi (pending) -->
+              <div class="tl-step">
+                <div class="tl-left">
+                  <div class="tl-dot pending">💳</div>
+                </div>
+                <div class="tl-right">
+                  <div class="tl-title" style="color:var(--text-muted);">Kế toán thực hiện chi</div>
+                  <div class="tl-meta">Đánh dấu Đã chi + ghi ngày chi thực tế + số giao dịch</div>
+                </div>
+              </div>
+
+            </div><!-- /timeline -->
+          </div>
+        </div>
+
+        <!-- SECTION 3: Đính kèm -->
+        <div class="glass-card">
+          <div class="card-header">
+            <span style="font-size:16px;">📎</span>
+            <div>
+              <div class="card-header-title">Chứng từ đính kèm</div>
+              <div class="card-header-sub">3 file · Tổng ~2.2 MB</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="attach-grid">
+              <div class="attach-item">
+                <div class="attach-thumb">🖼️</div>
+                <div class="attach-info">
+                  <div class="attach-name">hoa-don-1287.jpg</div>
+                  <div class="attach-size">382 KB · JPEG</div>
+                </div>
+              </div>
+              <div class="attach-item">
+                <div class="attach-thumb">🖼️</div>
+                <div class="attach-info">
+                  <div class="attach-name">hoa-don-1321.jpg</div>
+                  <div class="attach-size">410 KB · JPEG</div>
+                </div>
+              </div>
+              <div class="attach-item">
+                <div class="attach-thumb">📄</div>
+                <div class="attach-info">
+                  <div class="attach-name">hop-dong-t4-2026.pdf</div>
+                  <div class="attach-size">1.8 MB · PDF</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 12px; font-size:12px; color:var(--text-muted);">
+              Bấm vào file để xem trước hoặc tải về.
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /left-col -->
+
+      <!-- ===== RIGHT COLUMN: ACTION PANEL ===== -->
+      <div class="action-panel">
+
+        <!-- Role context -->
+        <div class="alert-strip info">
+          <span>👤</span>
+          <div>
+            <strong>Bạn đang xem với vai trò KTT (Kế toán trưởng)</strong><br>
+            Phiếu này đang chờ bạn duyệt.
+          </div>
+        </div>
+
+        <!-- KTT ACTION: Approve / Reject -->
+        <div class="action-card">
+          <div class="action-card-title">Hành động KTT</div>
+
+          <!-- APPROVE SECTION -->
+          <div style="margin-bottom: 14px;">
+            <div style="font-size:13px; color:var(--text-secondary); margin-bottom:10px; line-height:1.5;">
+              Xác nhận duyệt phiếu này để chuyển sang <strong>Phó Giám đốc</strong> phê duyệt cuối.
+            </div>
+            <button class="btn btn-moss btn-lg" style="width:100%;" onclick="approveKTT()">
+              ✅ Duyệt — Chuyển PGĐ
+            </button>
+          </div>
+
+          <div class="action-separator"></div>
+
+          <!-- REJECT SECTION -->
+          <div class="reject-form">
+            <div style="font-size:13px; color:var(--text-secondary);">Từ chối phiếu (kèm lý do):</div>
+            <textarea class="form-input" rows="3" placeholder="VD: Hoá đơn 1287 chưa có chữ ký NCC. Yêu cầu bổ sung trước khi duyệt..."></textarea>
+            <button class="btn btn-danger" style="width:100%;" onclick="rejectKTT()">
+              ❌ Từ chối — Gửi lý do
+            </button>
+          </div>
+        </div>
+
+        <!-- PGĐ ACTION (hidden khi chưa pending_director) — giả lập hiển thị -->
+        <div class="action-card" style="opacity:0.45; pointer-events:none;">
+          <div class="action-card-title">Hành động PGĐ <span style="color:var(--text-muted);font-size:11px;font-weight:400;">(Chưa đến bước này)</span></div>
+          <button class="btn btn-moss" style="width:100%;margin-bottom:10px;" disabled>✅ PGĐ Duyệt cuối</button>
+          <button class="btn btn-danger" style="width:100%;" disabled>❌ PGĐ Từ chối</button>
+        </div>
+
+        <!-- KẾ TOÁN: MARK PAID (chỉ khi status=approved) -->
+        <div class="action-card" style="opacity:0.45; pointer-events:none;">
+          <div class="action-card-title">Xác nhận đã chi <span style="color:var(--text-muted);font-size:11px;font-weight:400;">(Chưa duyệt xong)</span></div>
+          <div class="mark-paid-form">
+            <div>
+              <label class="form-label">Ngày chi thực tế</label>
+              <input type="date" class="form-input" disabled>
+            </div>
+            <div>
+              <label class="form-label">STK / Mã GD ngân hàng</label>
+              <input type="text" class="form-input" placeholder="VD: MB2026042812345" disabled>
+            </div>
+            <button class="btn btn-gold" style="width:100%;" disabled>💳 Đánh dấu Đã chi</button>
+          </div>
+        </div>
+
+        <!-- QUICK INFO -->
+        <div class="action-card" style="font-size:13px;">
+          <div class="action-card-title">Thông tin nhanh</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Trạng thái</span>
+              <span class="badge badge-pending-kt" style="font-size:11px;">🟡 Chờ KTT</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Hình thức</span>
+              <span class="mini-badge mini-badge-bank">🏦 CK</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Loại CP</span>
+              <span class="mini-badge mini-badge-reasonable">✅ Hợp lý</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Bộ CT</span>
+              <span class="mini-badge mini-badge-docs-ok">📁 Đủ</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Tạo lúc</span>
+              <span style="color:var(--text-secondary);">28/04/2026 09:14</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">SLA duyệt KTT</span>
+              <span style="color:#fbbf24; font-weight:600;">Còn 7 giờ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NAV LINKS -->
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="02-payment-requests.html" class="btn btn-outline btn-sm">← Danh sách</a>
+          <a href="05-payment-request-form.html" class="btn btn-outline btn-sm">➕ Tạo mới</a>
+          <button class="btn btn-outline btn-sm" onclick="copyLink()">🔗 Sao chép link</button>
+        </div>
+
+      </div><!-- /action-panel -->
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast" style="
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(40px);
+  background: rgba(12,18,10,0.95); backdrop-filter:blur(24px);
+  border: 1px solid var(--glass-border); border-radius: 10px;
+  padding: 12px 20px; font-size: 14px; font-weight: 500;
+  transition: transform 0.3s, opacity 0.3s; opacity:0; z-index:999;
+  display:flex; align-items:center; gap:10px; min-width:280px;
+"></div>
+
+<script>
+function toggleDropdown() {
+  document.getElementById('printDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#printDropdown')) {
+    document.getElementById('printDropdown').classList.remove('open');
+  }
+});
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.innerHTML = (type === 'success' ? '✅ ' : type === 'danger' ? '❌ ' : 'ℹ️ ') + msg;
+  t.style.borderColor = type === 'success' ? 'rgba(58,143,0,0.5)' : type === 'danger' ? 'rgba(239,68,68,0.5)' : 'var(--glass-border)';
+  t.style.color = type === 'success' ? '#7eff52' : type === 'danger' ? '#fca5a5' : 'var(--text-primary)';
+  t.style.opacity = '1';
+  t.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translateX(-50%) translateY(40px)';
+  }, 3500);
+}
+
+function approveKTT() {
+  showToast('Đã duyệt! Phiếu PR-2026-042 chuyển sang PGĐ Lê Hữu Thường', 'success');
+}
+
+function rejectKTT() {
+  const note = document.querySelector('.reject-form textarea').value.trim();
+  if (!note) { showToast('Vui lòng nhập lý do từ chối trước khi gửi', 'danger'); return; }
+  showToast('Đã từ chối và gửi lý do cho người đề nghị', 'danger');
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href).catch(() => {});
+  showToast('Đã sao chép link phiếu vào clipboard', 'success');
+}
+</script>
+</body>
+</html>

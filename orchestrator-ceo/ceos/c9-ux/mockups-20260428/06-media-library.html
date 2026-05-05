@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thư viện chứng từ — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS — Wecha Crystal Glass (Dark / ☀️ mặt trời)
+   ============================================================ */
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --moss-border: rgba(58,143,0,0.40);
+  --brown: #8B5E3C;
+  --brown-light: rgba(139,94,60,0.18);
+  --gold: #D4A373;
+  --gold-light: rgba(212,163,115,0.18);
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.50);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', sans-serif;
+  --danger-light: rgba(239,68,68,0.15);
+  --danger-border: rgba(239,68,68,0.35);
+  --drawer-width: 380px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #1a1e16;
+  color: var(--text-primary);
+  display: flex;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.42);
+  z-index: 0; pointer-events: none;
+}
+
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+
+/* ============ SIDEBAR ============ */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-right: 1px solid var(--glass-border);
+  flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  font-weight: 700; font-size: 17px; color: var(--gold);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-section { padding: 12px 0; }
+.nav-label {
+  padding: 6px 20px 4px; font-size: 10px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 20px; color: var(--text-secondary);
+  font-size: 14px; font-weight: 500; cursor: pointer;
+  text-decoration: none; border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active { background: var(--moss-light); color: #7eff52; border-left-color: var(--moss); font-weight: 600; }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* ============ MAIN ============ */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; overflow: hidden; }
+
+.topbar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 0 28px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 20;
+}
+.topbar-title { font-size: 17px; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--moss), var(--brown));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 16px;
+  border: none; border-radius: 8px;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn-moss { background: var(--moss); color: #fff; }
+.btn-moss:hover { background: #2d7000; }
+.btn-outline { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-primary); }
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+.btn-sm { height: 32px; font-size: 13px; padding: 0 12px; }
+.btn-danger-outline {
+  background: var(--danger-light); border: 1px solid var(--danger-border);
+  color: #fca5a5; font-family: var(--font); font-size: 13px;
+  height: 32px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+}
+
+/* ============ PAGE CONTENT ============ */
+.page-content { padding: 20px 24px; flex: 1; overflow-y: auto; }
+
+/* ============ STATS CARDS ============ */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.stat-icon { font-size: 26px; flex-shrink: 0; }
+.stat-info {}
+.stat-value { font-size: 20px; font-weight: 700; color: var(--gold); }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.storage-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); margin-top: 6px; overflow: hidden; }
+.storage-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--moss), var(--gold)); }
+
+/* ============ FILTER BAR ============ */
+.filter-bar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.filter-row-1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.filter-row-2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.input-field {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px; padding: 0 10px; height: 34px;
+  color: var(--text-primary); font-family: var(--font); font-size: 13px;
+}
+.input-field:focus { outline: none; border-color: var(--moss); }
+.input-field::placeholder { color: var(--text-muted); }
+.search-field { min-width: 220px; padding-left: 30px; }
+.search-wrap { position: relative; }
+.search-wrap::before {
+  content: '🔍'; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; pointer-events: none; opacity: 0.6;
+}
+.filter-label { font-size: 11px; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+
+/* ============ FILTER CHIPS ============ */
+.filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg); color: var(--text-secondary);
+  transition: all 0.2s;
+}
+.chip:hover { border-color: var(--moss); color: var(--text-primary); }
+.chip.active { background: var(--moss); border-color: var(--moss); color: #fff; font-weight: 600; }
+
+/* ============ TOOLBAR ============ */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; gap: 10px;
+}
+.toolbar-left { display: flex; align-items: center; gap: 10px; }
+.toolbar-right { display: flex; align-items: center; gap: 8px; }
+.results-count { font-size: 13px; color: var(--text-muted); }
+.results-count strong { color: var(--text-primary); }
+
+/* ============ VIEW TOGGLE ============ */
+.view-toggle { display: flex; border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; }
+.view-btn {
+  padding: 6px 12px; background: none; border: none;
+  color: var(--text-muted); cursor: pointer; font-size: 16px;
+  transition: all 0.2s;
+}
+.view-btn.active { background: var(--moss); color: #fff; }
+.view-btn:hover:not(.active) { background: var(--glass-bg); color: var(--text-primary); }
+
+/* ============ BULK ACTION BAR ============ */
+.bulk-bar {
+  background: rgba(58,143,0,0.15);
+  border: 1px solid var(--moss-border);
+  border-radius: 8px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 14px;
+}
+.bulk-bar-info { font-size: 13px; color: #7eff52; font-weight: 600; flex: 1; }
+.bulk-actions { display: flex; gap: 8px; }
+
+/* ============ GRID VIEW ============ */
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+.media-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px; overflow: hidden;
+  cursor: pointer; transition: all 0.2s;
+  position: relative;
+}
+.media-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.35); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.media-card.selected { border-color: var(--moss); box-shadow: 0 0 0 2px var(--moss-border); }
+.media-thumb {
+  width: 100%; aspect-ratio: 1;
+  object-fit: cover; background: rgba(255,255,255,0.05);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px; color: var(--text-muted);
+  position: relative; overflow: hidden;
+}
+.media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.media-thumb-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.2s;
+}
+.media-card:hover .media-thumb-overlay { opacity: 1; }
+.overlay-actions { display: flex; gap: 8px; }
+.overlay-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; cursor: pointer; transition: background 0.15s;
+  color: #fff;
+}
+.overlay-btn:hover { background: var(--moss); }
+.media-checkbox {
+  position: absolute; top: 8px; left: 8px; z-index: 2;
+  width: 20px; height: 20px; border-radius: 5px;
+  background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.4);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.media-card.selected .media-checkbox { background: var(--moss); border-color: var(--moss); }
+.media-card.selected .media-checkbox::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+.media-info { padding: 10px 10px 12px; }
+.media-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-meta { font-size: 10px; color: var(--text-muted); margin-top: 3px; display: flex; justify-content: space-between; }
+.media-type-badge {
+  position: absolute; top: 8px; right: 8px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+}
+.type-img { background: rgba(59,130,246,0.7); color: #fff; }
+.type-pdf { background: rgba(239,68,68,0.7); color: #fff; }
+.type-heic { background: rgba(139,94,60,0.8); color: #fff; }
+
+/* ============ LIST VIEW ============ */
+.media-list { display: none; }
+.media-list.visible { display: block; }
+.media-grid.list-mode { display: none; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.glass-table {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius); overflow: hidden;
+}
+thead th {
+  padding: 10px 14px; text-align: left;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+  text-transform: uppercase; color: var(--text-muted);
+  border-bottom: 1px solid var(--glass-border); white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; transition: background 0.15s; }
+tbody tr:hover { background: rgba(255,255,255,0.06); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 10px 14px; vertical-align: middle; }
+.list-thumb {
+  width: 36px; height: 36px; border-radius: 6px;
+  object-fit: cover; flex-shrink: 0;
+  background: rgba(255,255,255,0.07);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.link-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; padding: 2px 8px; border-radius: 5px;
+  background: var(--moss-light); border: 1px solid var(--moss-border);
+  color: #7eff52; font-weight: 500; text-decoration: none;
+  margin-right: 4px; margin-bottom: 2px;
+}
+.link-tag:hover { background: rgba(58,143,0,0.3); }
+.icon-btn {
+  width: 28px; height: 28px; background: var(--glass-bg);
+  border: 1px solid var(--glass-border); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary);
+  transition: all 0.15s;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.14); color: var(--text-primary); }
+.icon-btn.danger:hover { background: var(--danger-light); border-color: var(--danger-border); color: #fca5a5; }
+
+/* ============ PAGINATION ============ */
+.pagination {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; font-size: 13px; color: var(--text-muted); margin-top: 16px;
+}
+.page-btns { display: flex; gap: 4px; }
+.page-btn {
+  width: 30px; height: 30px; background: var(--glass-bg);
+  border: 1px solid var(--glass-border); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary);
+}
+.page-btn.active, .page-btn:hover { background: var(--moss); border-color: var(--moss); color: #fff; }
+
+/* ============ DRAWER ============ */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgba(0,0,0,0.4);
+}
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 31;
+  width: var(--drawer-width);
+  background: rgba(12,18,10,0.94);
+  backdrop-filter: blur(32px) saturate(200%);
+  border-left: 1px solid var(--glass-border);
+  display: flex; flex-direction: column;
+  animation: slideIn 0.25s ease;
+}
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.drawer-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.drawer-title { font-size: 15px; font-weight: 600; }
+.close-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-secondary); font-size: 20px; padding: 2px;
+  line-height: 1;
+}
+.close-btn:hover { color: var(--text-primary); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 20px; }
+.drawer-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--glass-border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+/* Drawer preview */
+.preview-img {
+  width: 100%; border-radius: 10px; overflow: hidden;
+  background: rgba(255,255,255,0.05);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px; position: relative; cursor: zoom-in;
+}
+.preview-img img { width: 100%; border-radius: 10px; display: block; }
+.zoom-hint {
+  position: absolute; bottom: 8px; right: 8px;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+  border-radius: 6px; padding: 3px 8px; font-size: 10px;
+  color: rgba(255,255,255,0.7);
+}
+.pdf-preview-placeholder {
+  width: 100%; aspect-ratio: 3/4; border-radius: 10px;
+  background: rgba(239,68,68,0.1); border: 1px solid var(--danger-border);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; color: #fca5a5; margin-bottom: 16px;
+}
+
+/* Metadata table */
+.meta-table { width: 100%; font-size: 13px; }
+.meta-table tr td:first-child {
+  color: var(--text-muted); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 5px 0; width: 40%; vertical-align: top;
+}
+.meta-table tr td:last-child { padding: 5px 0; font-weight: 500; }
+
+/* Related docs */
+.related-section { margin-top: 16px; }
+.section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 8px; }
+.related-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--glass-border);
+  margin-bottom: 6px; cursor: pointer; transition: background 0.15s;
+  text-decoration: none; color: var(--text-primary);
+}
+.related-item:hover { background: rgba(255,255,255,0.09); }
+.related-icon { font-size: 16px; }
+.related-info { flex: 1; min-width: 0; }
+.related-code { font-size: 12px; font-weight: 600; color: var(--gold); }
+.related-desc { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ======== SIDEBAR ======== -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>🌿</span> Wecha ERP</div>
+    <div class="nav-section">
+      <div class="nav-label">Tài chính</div>
+      <a class="nav-item" href="02-payment-requests.html"><span class="icon">💳</span> Đề nghị thanh toán</a>
+      <a class="nav-item" href="#"><span class="icon">📒</span> Sổ quỹ</a>
+      <a class="nav-item" href="#"><span class="icon">🧾</span> Hoá đơn NCC</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Kho & Nhập hàng</div>
+      <a class="nav-item" href="#"><span class="icon">📦</span> Phiếu nhập kho</a>
+      <a class="nav-item" href="#"><span class="icon">🏭</span> Sản xuất</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Chứng từ</div>
+      <a class="nav-item active" href="#"><span class="icon">🖼️</span> Thư viện chứng từ</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Báo cáo</div>
+      <a class="nav-item" href="#"><span class="icon">📊</span> Báo cáo ngày</a>
+      <a class="nav-item" href="#"><span class="icon">💾</span> Storage Monitor</a>
+    </div>
+  </aside>
+
+  <!-- ======== MAIN ======== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">Thư viện chứng từ</div>
+      <div class="topbar-right">
+        <button class="btn btn-outline btn-sm">⬇️ Tải về ZIP</button>
+        <button class="btn btn-moss" onclick="document.getElementById('drawer').style.display='flex'">+ Upload mới</button>
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">KT</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- ============================
+           STATS CARDS
+           ============================ -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">🖼️</div>
+          <div class="stat-info">
+            <div class="stat-value">1,248</div>
+            <div class="stat-label">Tổng file</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-info">
+            <div class="stat-value">4.7 GB</div>
+            <div class="stat-label">Đã dùng / 20 GB</div>
+            <div class="storage-bar" style="width: 160px;">
+              <div class="storage-fill" style="width: 23.5%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📎</div>
+          <div class="stat-info">
+            <div class="stat-value">342</div>
+            <div class="stat-label">Đề nghị thanh toán</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-info">
+            <div class="stat-value">28</div>
+            <div class="stat-label">Upload tháng này</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================
+           FILTER BAR
+           ============================ -->
+      <div class="filter-bar">
+        <!-- Row 1: search + file type + doc type -->
+        <div class="filter-row-1">
+          <div class="search-wrap">
+            <input type="text" class="input-field search-field" placeholder="Tìm tên file...">
+          </div>
+
+          <span class="filter-label">Loại file:</span>
+          <div class="filter-chips">
+            <button class="chip active">Tất cả</button>
+            <button class="chip">🖼️ Ảnh</button>
+            <button class="chip">📄 PDF</button>
+            <button class="chip">📊 Excel</button>
+            <button class="chip">Khác</button>
+          </div>
+        </div>
+
+        <!-- Row 2: doc type + date + user + size -->
+        <div class="filter-row-2">
+          <span class="filter-label">Chứng từ:</span>
+          <select class="input-field">
+            <option>Tất cả loại</option>
+            <option selected>Đề nghị thanh toán</option>
+            <option>Hoá đơn NCC</option>
+            <option>Phiếu nhập kho</option>
+            <option>Phiếu QC</option>
+            <option>Hồ sơ NL</option>
+            <option>Khác</option>
+          </select>
+
+          <input type="date" class="input-field" value="2026-04-01" style="min-width:130px;">
+          <span style="color:var(--text-muted);font-size:12px;">→</span>
+          <input type="date" class="input-field" value="2026-04-28" style="min-width:130px;">
+
+          <select class="input-field">
+            <option>Mọi người upload</option>
+            <option>Nguyễn Văn A</option>
+            <option>Lê Thị B</option>
+            <option>Trần Văn C</option>
+          </select>
+
+          <span class="filter-label">Kích cỡ:</span>
+          <div class="filter-chips">
+            <button class="chip">Nhỏ &lt;1MB</button>
+            <button class="chip active">Vừa 1–5MB</button>
+            <button class="chip">Lớn &gt;5MB</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================
+           TOOLBAR
+           ============================ -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="results-count">Hiển thị <strong>48</strong> / 342 file</div>
+          <select class="input-field" style="height:32px;font-size:12px;">
+            <option>Mới nhất trước</option>
+            <option>Cũ nhất trước</option>
+            <option>Lớn nhất trước</option>
+            <option>A → Z</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <div class="view-toggle">
+            <button class="view-btn active" title="Dạng lưới">⊞</button>
+            <button class="view-btn" title="Dạng danh sách">☰</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================
+           BULK ACTION BAR (khi chọn nhiều)
+           ============================ -->
+      <div class="bulk-bar">
+        <div class="bulk-bar-info">✅ Đã chọn <strong>3 file</strong></div>
+        <div class="bulk-actions">
+          <button class="btn btn-outline btn-sm">⬇️ Tải về ZIP</button>
+          <button class="btn btn-outline btn-sm">📎 Gắn vào phiếu</button>
+          <button class="btn-danger-outline">🗑️ Xoá hàng loạt</button>
+        </div>
+      </div>
+
+      <!-- ============================
+           GRID VIEW
+           ============================ -->
+      <div class="media-grid">
+
+        <!-- Card 1: ảnh JPG, selected -->
+        <div class="media-card selected" onclick="openDrawer('img')">
+          <div class="media-thumb">
+            <img src="https://via.placeholder.com/200x200/3A8F00/ffffff?text=HOA+DON" alt="hoa-don">
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn" title="Xem">👁️</div>
+                <div class="overlay-btn" title="Tải">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-img">JPG</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">hoa-don-tien-nong-t4.jpg</div>
+            <div class="media-meta">
+              <span>382 KB</span>
+              <span>24/04</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: PDF -->
+        <div class="media-card" onclick="openDrawer('pdf')">
+          <div class="media-thumb" style="font-size:50px;background:rgba(239,68,68,0.08);">📄
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn" title="Xem">👁️</div>
+                <div class="overlay-btn" title="Tải">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-pdf">PDF</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">hop-dong-dv-04-2026.pdf</div>
+            <div class="media-meta"><span>1.8 MB</span><span>22/04</span></div>
+          </div>
+        </div>
+
+        <!-- Card 3: ảnh HEIC (converted) selected -->
+        <div class="media-card selected">
+          <div class="media-thumb">
+            <img src="https://via.placeholder.com/200x200/8B5E3C/ffffff?text=RECEIPT" alt="receipt">
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn" title="Xem">👁️</div>
+                <div class="overlay-btn" title="Tải">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-heic">HEIC</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">IMG_2048.heic → jpeg</div>
+            <div class="media-meta"><span>290 KB</span><span>22/04</span></div>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="media-card">
+          <div class="media-thumb">
+            <img src="https://via.placeholder.com/200x200/D4A373/1a1e16?text=BIEN+BAN" alt="bb">
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn">👁️</div>
+                <div class="overlay-btn">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-img">PNG</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">bien-ban-nghiem-thu-0428.png</div>
+            <div class="media-meta"><span>780 KB</span><span>21/04</span></div>
+          </div>
+        </div>
+
+        <!-- Card 5 -->
+        <div class="media-card">
+          <div class="media-thumb" style="background:rgba(239,68,68,0.08);font-size:50px;">📄
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn">👁️</div>
+                <div class="overlay-btn">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-pdf">PDF</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">bao-gia-nguyen-lieu-q2.pdf</div>
+            <div class="media-meta"><span>2.3 MB</span><span>20/04</span></div>
+          </div>
+        </div>
+
+        <!-- Card 6: selected -->
+        <div class="media-card selected">
+          <div class="media-thumb">
+            <img src="https://via.placeholder.com/200x200/3A5F00/ffffff?text=QC" alt="qc">
+            <div class="media-thumb-overlay">
+              <div class="overlay-actions">
+                <div class="overlay-btn">👁️</div>
+                <div class="overlay-btn">⬇️</div>
+              </div>
+            </div>
+            <span class="media-type-badge type-img">JPG</span>
+            <div class="media-checkbox"></div>
+          </div>
+          <div class="media-info">
+            <div class="media-name">phieu-qc-0420-batch-5.jpg</div>
+            <div class="media-meta"><span>410 KB</span><span>20/04</span></div>
+          </div>
+        </div>
+
+        <!-- Thêm cards placeholder -->
+        <div class="media-card" style="opacity:0.5;">
+          <div class="media-thumb" style="font-size:36px;">🖼️</div>
+          <div class="media-info">
+            <div class="media-name">...</div>
+            <div class="media-meta"><span>—</span><span>—</span></div>
+          </div>
+        </div>
+        <div class="media-card" style="opacity:0.5;">
+          <div class="media-thumb" style="font-size:36px;">🖼️</div>
+          <div class="media-info">
+            <div class="media-name">...</div>
+            <div class="media-meta"><span>—</span><span>—</span></div>
+          </div>
+        </div>
+
+      </div><!-- /media-grid -->
+
+      <!-- ============================
+           LIST VIEW (hidden, show via toggle)
+           ============================ -->
+      <div class="glass-table media-list" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px;"><input type="checkbox" style="accent-color:var(--moss);"></th>
+              <th>File</th>
+              <th>Loại</th>
+              <th>Gắn phiếu</th>
+              <th>Người upload</th>
+              <th>Ngày</th>
+              <th>Kích cỡ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="openDrawer('img')">
+              <td><input type="checkbox" checked style="accent-color:var(--moss);"></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="list-thumb">
+                    <img src="https://via.placeholder.com/36x36/3A8F00/fff?text=HD" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
+                  </div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500;">hoa-don-tien-nong-t4.jpg</div>
+                    <div style="font-size:11px;color:var(--text-muted);">1920×1440 · JPEG</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="media-type-badge type-img" style="position:static;display:inline-block;">JPG</span></td>
+              <td>
+                <a href="#" class="link-tag">PR-2026-042</a>
+              </td>
+              <td style="font-size:12px;color:var(--text-muted);">Nguyễn Văn A</td>
+              <td style="font-size:12px;color:var(--text-muted);">24/04/2026</td>
+              <td style="font-size:12px;color:var(--text-muted);">382 KB</td>
+              <td>
+                <div style="display:flex;gap:4px;">
+                  <div class="icon-btn" title="Xem">👁️</div>
+                  <div class="icon-btn" title="Tải">⬇️</div>
+                  <div class="icon-btn danger" title="Xoá">🗑️</div>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="openDrawer('pdf')">
+              <td><input type="checkbox" style="accent-color:var(--moss);"></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="list-thumb">📄</div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500;">hop-dong-dv-04-2026.pdf</div>
+                    <div style="font-size:11px;color:var(--text-muted);">PDF document</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="media-type-badge type-pdf" style="position:static;display:inline-block;">PDF</span></td>
+              <td>
+                <a href="#" class="link-tag">PR-2026-039</a>
+                <a href="#" class="link-tag" style="background:var(--brown-light);border-color:rgba(139,94,60,0.4);color:var(--gold);">RC-0041</a>
+              </td>
+              <td style="font-size:12px;color:var(--text-muted);">Lê Thị B</td>
+              <td style="font-size:12px;color:var(--text-muted);">22/04/2026</td>
+              <td style="font-size:12px;color:var(--text-muted);">1.8 MB</td>
+              <td>
+                <div style="display:flex;gap:4px;">
+                  <div class="icon-btn">👁️</div>
+                  <div class="icon-btn">⬇️</div>
+                  <div class="icon-btn danger">🗑️</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============================
+           PAGINATION
+           ============================ -->
+      <div class="pagination">
+        <span>Trang <strong>1</strong> / 8 &nbsp;·&nbsp; 342 file</span>
+        <div class="page-btns">
+          <div class="page-btn">‹</div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <div class="page-btn">...</div>
+          <div class="page-btn">8</div>
+          <div class="page-btn">›</div>
+        </div>
+        <select class="input-field" style="height:30px;font-size:12px;">
+          <option>48/trang</option>
+          <option>96/trang</option>
+          <option>24/trang</option>
+        </select>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+
+</div><!-- /layout -->
+
+<!-- ============================
+     DRAWER — Chi tiết file
+     ============================ -->
+<div id="drawer-overlay" class="drawer-overlay" style="display:none;" onclick="closeDrawer()"></div>
+<div id="drawer" class="drawer" style="display:none;">
+  <div class="drawer-header">
+    <div class="drawer-title">Chi tiết chứng từ</div>
+    <button class="close-btn" onclick="closeDrawer()">×</button>
+  </div>
+
+  <div class="drawer-body">
+
+    <!-- PREVIEW -->
+    <div class="preview-img" id="drawer-preview">
+      <img src="https://via.placeholder.com/340x260/3A8F00/ffffff?text=HOA+DON+TIEN+NONG" alt="preview">
+      <span class="zoom-hint">🔍 Bấm để phóng to</span>
+    </div>
+
+    <!-- METADATA -->
+    <table class="meta-table">
+      <tr>
+        <td>Tên file</td>
+        <td>hoa-don-tien-nong-t4.jpg</td>
+      </tr>
+      <tr>
+        <td>Loại</td>
+        <td>image/jpeg</td>
+      </tr>
+      <tr>
+        <td>Kích cỡ</td>
+        <td>382 KB (nén từ 5.2 MB)</td>
+      </tr>
+      <tr>
+        <td>Kích thước</td>
+        <td>1920 × 1440 px</td>
+      </tr>
+      <tr>
+        <td>Upload lúc</td>
+        <td>24/04/2026 · 09:14:32</td>
+      </tr>
+      <tr>
+        <td>Người upload</td>
+        <td>Nguyễn Văn A (CN TP.HCM)</td>
+      </tr>
+      <tr>
+        <td>Thiết bị</td>
+        <td>iPhone 15 Pro (HEIC → JPEG)</td>
+      </tr>
+    </table>
+
+    <!-- RELATED DOCUMENTS -->
+    <div class="related-section">
+      <div class="section-title">Phiếu liên quan</div>
+      <a href="05-payment-request-form.html" class="related-item">
+        <span class="related-icon">💳</span>
+        <div class="related-info">
+          <div class="related-code">PR-2026-042</div>
+          <div class="related-desc">Thanh toán NCC Tiên Nông · 5.200.000 VND · Chờ duyệt</div>
+        </div>
+        <span style="color:var(--text-muted);font-size:12px;">→</span>
+      </a>
+
+      <!-- Nút gắn thêm phiếu -->
+      <button class="btn btn-outline btn-sm" style="margin-top: 6px; width:100%; justify-content: center;">
+        + Gắn vào phiếu khác
+      </button>
+    </div>
+
+  </div><!-- /drawer-body -->
+
+  <div class="drawer-footer">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-outline btn-sm" style="flex:1;justify-content:center;">⬇️ Tải về</button>
+      <button class="btn btn-outline btn-sm" style="flex:1;justify-content:center;">🔗 Sao chép link</button>
+    </div>
+    <button class="btn-danger-outline" style="width:100%;justify-content:center;display:flex;height:36px;align-items:center;border-radius:8px;">
+      🗑️ Xoá (lưu vào thùng rác · có thể khôi phục 30 ngày)
+    </button>
+  </div>
+</div>
+
+<script>
+function openDrawer(type) {
+  document.getElementById('drawer-overlay').style.display = 'block';
+  document.getElementById('drawer').style.display = 'flex';
+  // Swap preview based on type
+  if (type === 'pdf') {
+    document.getElementById('drawer-preview').innerHTML = `
+      <div class="pdf-preview-placeholder" style="width:100%;aspect-ratio:3/4;border-radius:10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fca5a5;margin-bottom:16px;">
+        <span style="font-size:48px;">📄</span>
+        <span style="font-size:14px;font-weight:600;">PDF Document</span>
+        <span style="font-size:12px;opacity:0.7;">hop-dong-dv-04-2026.pdf</span>
+        <button class="btn btn-outline btn-sm" style="margin-top:8px;">Mở trong tab mới ↗</button>
+      </div>`;
+  }
+}
+function closeDrawer() {
+  document.getElementById('drawer-overlay').style.display = 'none';
+  document.getElementById('drawer').style.display = 'none';
+}
+</script>
+
+<!--
+  ================================================================
+  WIREFRAME NOTES — Màn 06: Thư viện chứng từ (/admin/media)
+  ================================================================
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ SIDEBAR (240px)  │  TOPBAR: title + Upload mới + Tải ZIP + avatar   │
+  │                  ├──────────────────────────────────────────────────┤
+  │ > Tài chính      │  STATS CARDS (4 col): files / storage / PR / month│
+  │ > Kho            │                                                    │
+  │ > Chứng từ ←     │  FILTER BAR (glass):                               │
+  │   Thư viện ←     │   Row1: [search] [chip: Tất cả/Ảnh/PDF/Excel/Khác]│
+  │ > Báo cáo        │   Row2: [doc type] [date→date] [user] [size chips] │
+  │   Storage ←      │                                                    │
+  │                  │  TOOLBAR: count + sort + view-toggle (grid/list)  │
+  │                  │                                                    │
+  │                  │  BULK BAR (khi chọn ≥1): "N file đã chọn" + ZIP  │
+  │                  │                           + Gắn phiếu + Xoá       │
+  │                  │                                                    │
+  │                  │  GRID: thumb 180px, hover=overlay, badge type     │
+  │                  │  LIST: table (thumb|name|type|phiếu|user|date|sz) │
+  │                  │                                                    │
+  │                  │  PAGINATION: prev/pages/next + items/page         │
+  └──────────────────┴──────────────────────────────────────────────────┘
+                                     ↑
+                     DRAWER (380px, right side-panel):
+                     - preview (img/pdf placeholder)
+                     - metadata table
+                     - related documents (link → phiếu)
+                     - actions: Tải về / Copy link / Xoá
+
+  COMPONENTS:
+  - StatsCard × 4 (files, storage+bar, PR count, monthly uploads)
+  - FilterBar: search + chip filter (type, doc-type, date, user, size)
+  - BulkActionBar: appears when checkbox selection > 0
+  - MediaGrid: 180px cards, hover overlay, multi-select checkbox
+  - MediaList: sortable table view
+  - DrawerPanel: detail + metadata + related + actions
+  - ViewToggle: grid ↔ list
+
+  API ENDPOINTS:
+  [Đã có]:
+  - GET  /api/media               list + filter (query: type, doc_type, from, to, user, size_range, q, page, limit)
+  - GET  /api/media/stats         { total_files, used_bytes, quota_bytes, by_type{}, monthly_count }
+  - GET  /api/media/:id           detail: { id, url, thumbnail_url, original_size, compressed_size, mime_type, dimension, uploaded_by, created_at }
+
+  [Cần thêm mới]:
+  - DELETE /api/media/:id                   soft-delete, audit log
+  - DELETE /api/media/bulk                  body: { ids: [] }, soft-delete
+  - GET    /api/media/:id/related-docs      trả về danh sách entity liên kết
+  - POST   /api/media/:id/link              body: { entity_type, entity_id } — gắn thêm phiếu
+  - POST   /api/media/bulk-download         body: { ids: [] }, trả về pre-signed ZIP URL
+  - PATCH  /api/media/:id/restore           khôi phục soft-deleted (admin only)
+
+  DB SCHEMA (cần thêm):
+
+  Table: media (đã có hoặc cần confirm)
+    id            UUID PK
+    filename      TEXT
+    storage_path  TEXT (GCS/S3/local)
+    url           TEXT
+    thumbnail_url TEXT
+    mime_type     TEXT
+    size_bytes    BIGINT          -- sau khi nén
+    orig_size_bytes BIGINT        -- trước nén
+    width         INT
+    height        INT
+    uploaded_by   UUID FK users
+    branch_id     UUID FK branches
+    deleted_at    TIMESTAMPTZ     -- soft delete
+    deleted_by    UUID FK users
+    created_at    TIMESTAMPTZ
+
+  Table: media_links (CẦN TẠO — để link 1 media → nhiều phiếu)
+    id            UUID PK
+    media_id      UUID FK media
+    entity_type   TEXT            -- 'payment_request' | 'purchase_order' | 'qc_report' | 'nl_record' | ...
+    entity_id     UUID            -- id của phiếu tương ứng
+    linked_by     UUID FK users
+    linked_at     TIMESTAMPTZ
+    UNIQUE(media_id, entity_type, entity_id)
+
+  Table: media_audit_log (CẦN TẠO)
+    id            UUID PK
+    media_id      UUID FK media
+    action        TEXT            -- 'view' | 'download' | 'delete' | 'restore' | 'link' | 'unlink'
+    performed_by  UUID FK users
+    detail        JSONB           -- context (entity_type, entity_id, reason, etc.)
+    ip_address    TEXT
+    created_at    TIMESTAMPTZ
+
+  RBAC / SECURITY:
+  - XEMM: user chỉ thấy file của CN mình + file gắn phiếu mình có quyền xem
+  - ADMIN / KT: thấy tất cả
+  - XOÁ: soft-delete only. Chỉ admin hoặc người upload (trong 24h đầu).
+  - NL/Công thức bí mật: file gắn hồ sơ NL → chỉ role có is_nl_access=true
+  - Audit log BẮT BUỘC mọi action (view, download, delete, link)
+  - Download URL: pre-signed (expire 15 phút) thay vì public URL
+  - ZIP download: giới hạn max 500MB/request
+
+  PERFORMANCE:
+  - Lazy load thumbnail (IntersectionObserver)
+  - Grid ảnh: webp thumbnail 200x200 thay vì full-res
+  - List mode: không load thumbnail (chỉ icon)
+  - Pagination 48 item/page (configurable)
+  - Search: debounce 300ms
+
+  STORAGE MONITOR LINK:
+  - Stats card "4.7 GB / 20 GB" link → /admin/storage-monitor
+  - Kế thừa widget đã có, KHÔNG làm lại
+
+  ================================================================
+-->
+
+</body>
+</html>

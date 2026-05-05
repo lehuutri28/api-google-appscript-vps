@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "_warning": "n8n đang chạy Docker riêng (port mặc định 5678). KHÔNG động vào, KHÔNG start lại — Letri xác nhận 29/4 ổn định.",
+  "configurations": [
+    {
+      "name": "API (NestJS pos-api)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "api", "dev"],
+      "port": 4000,
+      "cwd": "claude/pos-system"
+    },
+    {
+      "name": "Web (Next.js pos-web)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "web", "dev"],
+      "port": 3000,
+      "cwd": "claude/pos-system"
+    },
+    {
+      "name": "Monorepo (Turbo all - api+web, KHÔNG kèm n8n)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 3000,
+      "cwd": "claude/pos-system"
+    }
+  ]
+}

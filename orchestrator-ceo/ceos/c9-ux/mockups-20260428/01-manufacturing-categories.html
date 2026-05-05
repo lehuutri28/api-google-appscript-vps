@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Danh mục hàng SX — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== WECHA CRYSTAL GLASS TOKENS ===== */
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --brown: #8B5E3C;
+  --brown-light: rgba(139,94,60,0.18);
+  --gold: #D4A373;
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.52);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #f2ede4;
+  color: var(--text-primary);
+  display: flex;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.28);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===== LAYOUT ===== */
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-right: 1px solid var(--glass-border);
+  padding: 0;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.5px;
+  color: var(--gold);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-logo .leaf { font-size: 22px; }
+
+.nav-section {
+  padding: 12px 0;
+}
+
+.nav-label {
+  padding: 6px 20px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active {
+  background: var(--moss-light);
+  color: #7eff52;
+  border-left-color: var(--moss);
+  font-weight: 600;
+}
+
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* ===== MAIN ===== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  border-bottom: 1px solid var(--glass-border);
+  padding: 0 28px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.topbar-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.topbar-title span {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 13px;
+  margin-left: 8px;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--moss), var(--brown));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* ===== PAGE CONTENT ===== */
+.page-content { padding: 24px 28px; flex: 1; }
+
+/* ===== GLASS CARD ===== */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-effect);
+  -webkit-backdrop-filter: var(--glass-effect);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+
+/* ===== TOOLBAR ===== */
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 0 12px;
+  flex: 1;
+  min-width: 220px;
+  height: 38px;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus-within { border-color: var(--moss); }
+.search-input input {
+  background: none; border: none; outline: none;
+  color: var(--text-primary); font-family: var(--font);
+  font-size: 14px; width: 100%;
+}
+.search-input input::placeholder { color: var(--text-muted); }
+
+.select-box {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 38px;
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 14px;
+  cursor: pointer;
+  min-width: 140px;
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 16px;
+  border: none; border-radius: 8px;
+  font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+
+.btn-outline {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+}
+
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+
+.btn-moss {
+  background: var(--moss);
+  color: #fff;
+}
+.btn-moss:hover { background: #2d7000; }
+
+.btn-danger {
+  background: rgba(239,68,68,0.18);
+  border: 1px solid rgba(239,68,68,0.35);
+  color: #fca5a5;
+}
+
+/* ===== BULK ACTION BAR ===== */
+.bulk-bar {
+  background: rgba(58,143,0,0.18);
+  border: 1px solid rgba(58,143,0,0.40);
+  border-radius: 10px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.bulk-bar-text { font-size: 14px; font-weight: 600; color: #7eff52; }
+
+/* ===== TABLE ===== */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--glass-border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+thead th:hover { color: var(--text-secondary); }
+
+tbody tr {
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  transition: background 0.15s;
+}
+
+tbody tr:hover { background: rgba(255,255,255,0.06); }
+tbody tr:last-child { border-bottom: none; }
+
+tbody td {
+  padding: 11px 14px;
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.indent-1 { padding-left: 30px !important; }
+.indent-2 { padding-left: 48px !important; }
+
+.expand-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: 12px;
+  margin-right: 4px; padding: 2px;
+  transition: transform 0.2s;
+}
+
+.expand-btn.open { transform: rotate(90deg); }
+
+.category-name {
+  display: flex; align-items: center; gap: 6px;
+}
+
+.level-icon { font-size: 15px; }
+
+.badge-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ===== TOGGLE ===== */
+.toggle-wrap {
+  display: flex; align-items: center; gap: 8px;
+}
+
+.toggle {
+  position: relative;
+  width: 42px; height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+.toggle-track {
+  position: absolute; inset: 0;
+  border-radius: 11px;
+  transition: background 0.2s;
+  background: rgba(255,255,255,0.2);
+}
+
+.toggle input:checked + .toggle-track { background: var(--moss); }
+
+.toggle-thumb {
+  position: absolute;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  top: 3px; left: 3px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+.toggle-label-on { font-size: 12px; color: #7eff52; font-weight: 600; }
+.toggle-label-off { font-size: 12px; color: var(--text-muted); }
+
+/* ===== ROW MENU ===== */
+.row-actions { display: flex; gap: 8px; align-items: center; }
+
+.icon-btn {
+  width: 30px; height: 30px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; color: var(--text-secondary);
+  transition: all 0.15s;
+}
+
+.icon-btn:hover { background: rgba(255,255,255,0.16); color: var(--text-primary); }
+
+/* ===== PAGINATION ===== */
+.pagination {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-top: 1px solid var(--glass-border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.page-btns { display: flex; gap: 4px; }
+
+.page-btn {
+  width: 30px; height: 30px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-secondary);
+  transition: all 0.15s;
+}
+
+.page-btn:hover, .page-btn.active {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #fff;
+}
+
+/* ===== DRAWER ===== */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,0.45);
+  display: flex; justify-content: flex-end;
+}
+
+.drawer {
+  width: 360px;
+  background: rgba(15,22,12,0.82);
+  backdrop-filter: blur(32px) saturate(180%);
+  border-left: 1px solid var(--glass-border);
+  display: flex; flex-direction: column;
+  padding: 0;
+  animation: slideIn 0.25s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.drawer-title { font-size: 16px; font-weight: 600; }
+.drawer-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.close-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-secondary); font-size: 18px; padding: 4px;
+  transition: color 0.15s;
+}
+.close-btn:hover { color: var(--text-primary); }
+
+.drawer-body { padding: 24px; flex: 1; overflow-y: auto; }
+
+.drawer-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+
+.drawer-row-label { font-size: 14px; color: var(--text-secondary); }
+
+.drawer-footer {
+  padding: 16px 24px;
+  display: flex; gap: 10px; justify-content: flex-end;
+  border-top: 1px solid var(--glass-border);
+}
+
+.info-row {
+  background: rgba(58,143,0,0.10);
+  border: 1px solid rgba(58,143,0,0.25);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.link-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--gold); font-size: 13px; text-decoration: underline;
+  font-family: var(--font); padding: 0;
+  transition: color 0.15s;
+}
+.link-btn:hover { color: #e8b87d; }
+
+.checkbox {
+  width: 16px; height: 16px;
+  accent-color: var(--moss);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ===== CHIP ===== */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 500;
+}
+.chip-on { background: rgba(58,143,0,0.2); color: #7eff52; border: 1px solid rgba(58,143,0,0.4); }
+.chip-off { background: rgba(255,255,255,0.08); color: var(--text-muted); border: 1px solid var(--glass-border); }
+
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="leaf">🌿</span> Wecha ERP
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Tổng quan</div>
+      <a class="nav-item" href="#">
+        <span class="icon">🏠</span> Tổng quan
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Sản xuất</div>
+      <a class="nav-item active" href="#">
+        <span class="icon">🏭</span> Danh mục hàng SX
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">📋</span> Lệnh sản xuất
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">⚗️</span> Công thức
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Kho hàng</div>
+      <a class="nav-item" href="#">
+        <span class="icon">📦</span> Danh sách kho
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">🔄</span> Nhập / Xuất kho
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Quản trị</div>
+      <a class="nav-item" href="#">
+        <span class="icon">🗂️</span> Danh mục
+      </a>
+      <a class="nav-item" href="#">
+        <span class="icon">📊</span> Báo cáo ngày
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">
+          Danh mục hàng sản xuất
+          <span>/ Quản lý loại hàng SX</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">NM</div>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- TOOLBAR -->
+      <div class="toolbar">
+        <div class="search-input">
+          <span>🔍</span>
+          <input type="text" placeholder="Tìm tên / mã danh mục...">
+        </div>
+        <select class="select-box">
+          <option>Cấp: Tất cả</option>
+          <option>Cấp 1 (cha)</option>
+          <option>Cấp 2 (con)</option>
+        </select>
+        <select class="select-box" style="min-width:180px">
+          <option>SX: Tất cả</option>
+          <option>Đang bật SX</option>
+          <option>Đang tắt SX</option>
+        </select>
+        <button class="btn btn-outline" onclick="void(0)">📥 Xuất Excel</button>
+      </div>
+
+      <!-- BULK ACTION BAR -->
+      <div class="bulk-bar">
+        <input type="checkbox" class="checkbox" checked>
+        <span class="bulk-bar-text">Đã chọn 3 danh mục</span>
+        <button class="btn btn-moss" style="height:32px;padding:0 12px;font-size:13px">✅ Bật SX</button>
+        <button class="btn btn-outline" style="height:32px;padding:0 12px;font-size:13px">⭕ Tắt SX</button>
+        <button class="btn btn-outline" style="height:32px;padding:0 12px;font-size:13px">Bỏ chọn</button>
+      </div>
+
+      <!-- TABLE -->
+      <div class="glass-card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" class="checkbox"></th>
+              <th>Tên danh mục ↕</th>
+              <th>Mã</th>
+              <th>Số SP</th>
+              <th>Cho SX</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- ROW CHA: Trà -->
+            <tr>
+              <td><input type="checkbox" class="checkbox" checked></td>
+              <td>
+                <div class="category-name">
+                  <button class="expand-btn open" onclick="void(0)">▶</button>
+                  <span class="level-icon">🍃</span>
+                  <strong>Trà</strong>
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-001</td>
+              <td><span class="badge-count">245 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-on">Bật</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn" onclick="openDrawer()" title="Sửa scope">⚙️</button>
+                  <button class="icon-btn" title="Xem SP">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- ROW CON: Trà đen -->
+            <tr>
+              <td><input type="checkbox" class="checkbox" checked></td>
+              <td class="indent-1">
+                <div class="category-name">
+                  <span>├─</span>
+                  <span class="level-icon">🍂</span>
+                  Trà đen
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-002</td>
+              <td><span class="badge-count">82 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-on">Bật</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn" onclick="openDrawer()">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Trà xanh -->
+            <tr>
+              <td><input type="checkbox" class="checkbox" checked></td>
+              <td class="indent-1">
+                <div class="category-name">
+                  <span>├─</span>
+                  <span class="level-icon">🍵</span>
+                  Trà xanh
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-003</td>
+              <td><span class="badge-count">54 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-on">Bật</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Olong - TẮT -->
+            <tr>
+              <td><input type="checkbox" class="checkbox"></td>
+              <td class="indent-1">
+                <div class="category-name">
+                  <span>├─</span>
+                  <span class="level-icon">🫖</span>
+                  Olong
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-004</td>
+              <td><span class="badge-count">42 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox">
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-off">Tắt</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Trà trắng -->
+            <tr>
+              <td><input type="checkbox" class="checkbox"></td>
+              <td class="indent-1">
+                <div class="category-name">
+                  <span>└─</span>
+                  <span class="level-icon">☁️</span>
+                  Trà trắng
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-005</td>
+              <td><span class="badge-count">67 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-on">Bật</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- ROW CHA: Phụ gia -->
+            <tr>
+              <td><input type="checkbox" class="checkbox"></td>
+              <td>
+                <div class="category-name">
+                  <button class="expand-btn open">▶</button>
+                  <span class="level-icon">🧪</span>
+                  <strong>Phụ gia</strong>
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-010</td>
+              <td><span class="badge-count">88 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-on">Bật</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Hương liệu - TẮT -->
+            <tr>
+              <td><input type="checkbox" class="checkbox"></td>
+              <td class="indent-1">
+                <div class="category-name">
+                  <span>├─</span>
+                  <span class="level-icon">🌸</span>
+                  Hương liệu
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-011</td>
+              <td><span class="badge-count">24 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox">
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-off">Tắt</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+            <!-- Bao bì - TẮT -->
+            <tr>
+              <td><input type="checkbox" class="checkbox"></td>
+              <td>
+                <div class="category-name">
+                  <button class="expand-btn">▶</button>
+                  <span class="level-icon">📦</span>
+                  <strong>Bao bì</strong>
+                </div>
+              </td>
+              <td style="color:var(--text-muted)">CAT-020</td>
+              <td><span class="badge-count">33 SP</span></td>
+              <td>
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox">
+                    <div class="toggle-track"></div>
+                    <div class="toggle-thumb"></div>
+                  </label>
+                  <span class="toggle-label-off">Tắt</span>
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="icon-btn">⚙️</button>
+                  <button class="icon-btn">👁️</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- PAGINATION -->
+        <div class="pagination">
+          <span>Hiển thị 1–8 / 42 danh mục</span>
+          <div class="page-btns">
+            <button class="page-btn">‹</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <button class="page-btn">4</button>
+            <button class="page-btn">5</button>
+            <button class="page-btn">›</button>
+          </div>
+          <select class="select-box" style="height:30px;min-width:100px;font-size:12px">
+            <option>20 / trang</option>
+            <option>50 / trang</option>
+          </select>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="drawer" style="display:none" onclick="closeDrawer(event)">
+  <div class="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title">Trà đen (CAT-002)</div>
+        <div class="drawer-subtitle">Chỉnh scope cho danh mục này</div>
+      </div>
+      <button class="close-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-row">
+        <span class="drawer-row-label">Cho phép sản xuất</span>
+        <div class="toggle-wrap">
+          <label class="toggle">
+            <input type="checkbox" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span class="toggle-label-on">Bật</span>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-row-label">Cho phép bán hàng</span>
+        <div class="toggle-wrap">
+          <label class="toggle">
+            <input type="checkbox" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span class="toggle-label-on">Bật</span>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-row-label">Cho phép mua hàng</span>
+        <div class="toggle-wrap">
+          <label class="toggle">
+            <input type="checkbox" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span class="toggle-label-on">Bật</span>
+        </div>
+      </div>
+      <div class="drawer-row" style="border-bottom:none">
+        <span class="drawer-row-label">Cho phép dạy học</span>
+        <div class="toggle-wrap">
+          <label class="toggle">
+            <input type="checkbox">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span class="toggle-label-off">Tắt</span>
+        </div>
+      </div>
+      <div class="info-row">
+        📦 82 sản phẩm trong danh mục này
+        <br>
+        <button class="link-btn" style="margin-top:6px">→ Xem danh sách sản phẩm</button>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-outline" onclick="closeDrawer()">Hủy</button>
+      <button class="btn btn-moss" onclick="closeDrawer()">💾 Lưu thay đổi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openDrawer() {
+  document.getElementById('drawer').style.display = 'flex';
+}
+function closeDrawer(e) {
+  if (!e || e.target === document.getElementById('drawer')) {
+    document.getElementById('drawer').style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>

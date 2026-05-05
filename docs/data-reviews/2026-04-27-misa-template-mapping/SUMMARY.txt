@@ -1,0 +1,153 @@
+# Báo cáo tóm tắt MISA Template Mapping
+
+Ngày phân tích: 27-04-2026
+Người phân tích: Worker Haiku 4.5
+Status: COMPLETE ✅
+
+== 1. TÓM TẮT ĐIỂM CHÍNH ==
+
+Dữ liệu input:
+- Số file MISA template: 9 file
+- Số sheet: 9 sheet
+- Tổng cột header: 210 cột
+- Cột bắt buộc: ~65 cột
+- Cột không bắt buộc: ~145 cột
+
+Kết quả mapping:
+- Cột map được: 185 cột (88%)
+- Cột cần xác định thêm: 25 cột (12%)
+- Bảng DB ERP cần tạo: 6 bảng
+- Migration cần tạo: 4 migration
+
+== 2. PHÂN LOẠI 9 FILE ==
+
+File 1: Thu tiền mặt (15 cột) → cashbook [MEDIUM]
+File 2: Chi tiền mặt (29 cột) → cashbook [MEDIUM]
+File 3: Thu tiền gửi (14 cột) → cashbook [MEDIUM]
+File 4: Chi tiền gửi (31 cột) → cashbook [MEDIUM]
+File 5: Mua hàng (34 cột) → purchase_orders [HIGH]
+File 6: Bán hàng (52 cột) → orders [HIGH]
+File 7: Nhập kho (23 cột) → stock_movements [HIGH]
+File 8: Xuất kho (22 cột) → stock_movements [HIGH]
+File 9: Chuyển kho (30 cột) → stock_movements [HIGH]
+
+== 3. TOP 5 THIẾU HỤT DB ERP (CRITICAL PATH) ==
+
+1. Bảng accounts — TK kế toán (CRITICAL)
+   - Xuất hiện: 9/9 file (cột TK Nợ, TK Có)
+   - Yêu cầu: 80-100 TK MISA standard (1110, 1120, 3100, ...)
+   - Ảnh hưởng: Tất cả 9 file export/import đều fail
+
+2. Bảng product_codes — Mã hàng MISA (CRITICAL)
+   - Xuất hiện: 7/9 file (cột "Mã hàng")
+   - Yêu cầu: Backfill từ ~3000 sản phẩm + import MISA
+   - Ảnh hưởng: Export file bán/mua/kho thiếu mã hàng
+
+3. Bảng warehouse_codes — Mã kho (HIGH)
+   - Xuất hiện: 5/9 file
+   - Yêu cầu: Backfill từ ~5-20 kho
+   - Ảnh hưởng: Xuất file kho thiếu mã
+
+4. Bảng customer_codes / supplier_codes (HIGH)
+   - Xuất hiện: 6/9 file
+   - Yêu cầu: Backfill từ ~500 khách + 200 NCC
+   - Ảnh hưởng: Cột mã khách/NCC trống
+
+5. Số chứng từ generator (CRITICAL)
+   - Format: NK + YYYYMM + 5-digit (VD: NK202604001)
+   - Yêu cầu: Service auto-generate, FK counter
+   - Ảnh hưởng: Không thể export/import nếu duplicate
+
+== 4. MIGRATION PLAN ==
+
+Giai đoạn 1 — CẤP BÁCH (Tuần 1):
+  0068: CREATE TABLE accounts + seed 80 TK
+  0069: CREATE 4 code tables + backfill
+
+Giai đoạn 2 — TRUNG BÌNH (Tuần 2-3):
+  0070: CREATE TABLE cashbook
+  0071: ALTER transaction tables + add accounting columns
+
+Giai đoạn 3 — NICE-TO-HAVE (Tuần 4+):
+  DocumentNumberGenerator service
+  MisaExportService (ERP → Excel)
+  MisaImportService (Excel → ERP)
+
+== 5. FILE OUTPUT ==
+
+/README.md (800 dòng)
+  - Mapping chính: 9 file × bảng + cột chi tiết
+  - Bảng tính: column MISA | required | DB field | table
+
+/IMPLEMENTATION_NOTES.md (400 dòng)
+  - Hướng dẫn triển khai từng migration
+  - Data mapping rules
+  - Excel export/import checklist
+  - Test scenario
+
+/column_mapping.json (500 dòng)
+  - Cấu trúc dữ liệu JSON dễ parse
+  - Tóm tắt 9 files, gaps, document_types
+
+== 6. VALIDATION RULES ==
+
+Pre-export:
+  ✓ TK Nợ/Có ∈ accounts.account_code
+  ✓ Mã hàng ∈ product_codes.code_value (code_type='misa')
+  ✓ Mã kho ∈ warehouse_codes.code_value (code_type='misa')
+  ✓ document_number unique & format chuẩn
+  ✓ transaction_date ≥ document_date
+  ✓ amount > 0
+
+Pre-import:
+  ✓ Header row 8, data row 9+
+  ✓ Foreign key checks: product, customer, supplier, warehouse
+  ✓ Amount: DECIMAL(18,2)
+  ✓ Date: DD/MM/YYYY or YYYY-MM-DD
+
+== 7. CỘT CHUNG LẶP LẠI (8-9 FILES) ==
+
+Ngày hạch toán (*) → transaction_date [9/9]
+Ngày chứng từ (*) → document_date [9/9]
+Số chứng từ (*) → document_number [9/9]
+TK Nợ (*) → debit_account [9/9]
+TK Có (*) → credit_account [9/9]
+Mã hàng (*) → product_code [7/9]
+Mã kho → warehouse_code [5/9]
+% thuế GTGT → vat_rate [5/9]
+
+== 8. ESTIMATION & TIMELINE ==
+
+Mapping + analysis: ✅ DONE (27-04 hôm nay)
+Migration coding: ~2-3 tuần
+Service coding (export/import): ~2 tuần
+Test + QA: ~1 tuần
+TOTAL: ~5-6 tuần
+
+== 9. NEXT STEPS ==
+
+Immediate:
+  - Share báo cáo với Letri + CEO
+  - Confirm migration plan + priority
+  - Assign task coding
+
+Week 1:
+  - Code migration 0068-0069 (accounts + codes)
+  - Test: accounts + code tables
+
+Week 2-3:
+  - Code migration 0070-0071 (cashbook + alter columns)
+  - Test: insert sample data
+
+Week 4+:
+  - Code DocumentNumberGenerator
+  - Code MisaExportService + MisaImportService
+  - Integration test: end-to-end
+
+== 10. FILE REFERENCES ==
+
+Main: docs/data-reviews/2026-04-27-misa-template-mapping/README.md
+Implementation: docs/data-reviews/2026-04-27-misa-template-mapping/IMPLEMENTATION_NOTES.md
+JSON schema: docs/data-reviews/2026-04-27-misa-template-mapping/column_mapping.json
+
+Generated: 2026-04-27 (Worker Haiku 4.5)

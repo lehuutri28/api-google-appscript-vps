@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="maxglass-light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tab 7 — Tài Chính | CEO Daily Cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --moss: #3A8F00;
+  --moss-light: rgba(58,143,0,0.18);
+  --brown: #8B5E3C;
+  --gold: #D4A373;
+  --glass-bg: rgba(255,255,255,0.10);
+  --glass-border: rgba(255,255,255,0.22);
+  --glass-effect: blur(28px) saturate(180%) brightness(1.08);
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.70);
+  --text-muted: rgba(255,255,255,0.52);
+  --sidebar-bg: rgba(10,18,10,0.28);
+  --radius: 12px;
+  --font: 'Be Vietnam Pro', sans-serif;
+  --danger-bg: rgba(239,68,68,0.12);
+  --danger-border: rgba(239,68,68,0.35);
+  --warn-bg: rgba(251,191,36,0.12);
+  --warn-border: rgba(251,191,36,0.35);
+  --info-bg: rgba(59,130,246,0.12);
+  --info-border: rgba(59,130,246,0.35);
+  --income-color: #7eff52;
+  --expense-color: #fca5a5;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font); min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,94,60,0.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(58,143,0,0.15), transparent 40%),
+    url('https://phache.com.vn/upload/gallery/file-2026-04-01t153432-171.jpg') center/cover no-repeat fixed;
+  background-color: #f2ede4;
+  color: var(--text-primary);
+  display: flex; position: relative; overflow-x: hidden;
+}
+body::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.28); z-index: 0; pointer-events: none; }
+.layout { display: flex; width: 100%; position: relative; z-index: 1; }
+.sidebar { width: 240px; min-height: 100vh; background: var(--sidebar-bg); backdrop-filter: blur(24px) saturate(160%); border-right: 1px solid var(--glass-border); flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+.sidebar-logo { padding: 20px 20px 16px; font-weight: 700; font-size: 17px; color: var(--gold); border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 8px; }
+.nav-section { padding: 12px 0; }
+.nav-label { padding: 6px 20px 4px; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; color: var(--text-secondary); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; border-left: 3px solid transparent; transition: all 0.2s; }
+.nav-item:hover { background: var(--glass-bg); color: var(--text-primary); }
+.nav-item.active { background: var(--moss-light); color: #7eff52; border-left-color: var(--moss); font-weight: 600; }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: var(--glass-bg); backdrop-filter: var(--glass-effect); border-bottom: 1px solid var(--glass-border); padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+.topbar-title { font-size: 17px; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 34px; height: 34px; background: linear-gradient(135deg, var(--moss), var(--brown)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; cursor: pointer; }
+.page-content { padding: 24px 28px; flex: 1; }
+.glass-card { background: var(--glass-bg); backdrop-filter: var(--glass-effect); -webkit-backdrop-filter: var(--glass-effect); border: 1px solid var(--glass-border); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: none; border-radius: 8px; font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.btn-moss { background: var(--moss); color: #fff; }
+.btn-outline { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-primary); }
+.btn-outline:hover { background: rgba(255,255,255,0.16); }
+.btn-danger { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5; }
+.btn-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #fde68a; }
+.select-box { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0 12px; height: 36px; color: var(--text-primary); font-family: var(--font); font-size: 13px; min-width: 140px; }
+.report-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.date-display { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
+.kpi-card { background: var(--glass-bg); backdrop-filter: var(--glass-effect); -webkit-backdrop-filter: var(--glass-effect); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 18px 20px; cursor: pointer; transition: border-color 0.2s; }
+.kpi-card:hover { border-color: rgba(255,255,255,0.40); }
+.kpi-icon { font-size: 22px; margin-bottom: 8px; }
+.kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.tooltip-btn { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.15); font-size: 10px; cursor: help; color: var(--text-muted); border: none; font-family: var(--font); }
+.kpi-value { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+.kpi-change { font-size: 12px; margin-top: 4px; }
+.kpi-up { color: #7eff52; }
+.kpi-down { color: #fca5a5; }
+.kpi-drill { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+.section-card { padding: 20px; margin-bottom: 20px; }
+.section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
+tbody tr { border-bottom: 1px solid rgba(255,255,255,0.07); transition: background 0.15s; }
+tbody tr:hover { background: rgba(255,255,255,0.06); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 11px 14px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+.badge-red { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #fca5a5; }
+.badge-yellow { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #fde68a; }
+.badge-green { background: rgba(58,143,0,0.15); border: 1px solid rgba(58,143,0,0.35); color: #7eff52; }
+.badge-blue { background: var(--info-bg); border: 1px solid var(--info-border); color: #93c5fd; }
+.alert-banner { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; font-weight: 500; }
+.alert-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #fde68a; }
+.alert-info { background: var(--info-bg); border: 1px solid var(--info-border); color: #93c5fd; }
+/* SỔ QUỸ */
+.cashbook-list { display: flex; flex-direction: column; gap: 0; }
+.cashbook-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.cashbook-item:last-child { border-bottom: none; }
+.cashbook-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.cashbook-icon.income { background: rgba(58,143,0,0.15); }
+.cashbook-icon.expense { background: rgba(239,68,68,0.12); }
+.cashbook-info { flex: 1; }
+.cashbook-desc { font-size: 14px; font-weight: 500; }
+.cashbook-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.cashbook-amount { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.cashbook-amount.income { color: var(--income-color); }
+.cashbook-amount.expense { color: var(--expense-color); }
+/* DONUT */
+.donut-svg { width: 110px; height: 110px; }
+.donut-wrap { display: flex; align-items: center; gap: 20px; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.donut-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.donut-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.donut-name { color: var(--text-secondary); flex: 1; }
+.donut-val { font-weight: 600; font-size: 11px; }
+/* MISA SYNC STATUS */
+.misa-status { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); }
+.misa-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.misa-dot.synced { background: #7eff52; box-shadow: 0 0 6px rgba(126,255,82,0.5); }
+.misa-dot.pending { background: #fde68a; box-shadow: 0 0 6px rgba(253,230,138,0.5); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">🌿 Wecha ERP</div>
+    <div class="nav-section">
+      <div class="nav-label">Báo cáo ngày</div>
+      <a class="nav-item" href="cockpit-shell-wrapper.html"><span class="icon">📊</span> Tổng quan CEO</a>
+      <a class="nav-item" href="#"><span class="icon">🛒</span> Bán hàng</a>
+      <a class="nav-item" href="#"><span class="icon">🏭</span> Sản xuất</a>
+      <a class="nav-item" href="cockpit-tab-04-kho.html"><span class="icon">📦</span> Kho</a>
+      <a class="nav-item" href="cockpit-tab-05-lms.html"><span class="icon">🎓</span> Đào tạo LMS</a>
+      <a class="nav-item" href="cockpit-tab-06-marketing.html"><span class="icon">📣</span> Marketing</a>
+      <a class="nav-item active" href="#"><span class="icon">💰</span> Tài chính</a>
+      <a class="nav-item" href="#"><span class="icon">📉</span> So sánh</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Kế toán</div>
+      <a class="nav-item" href="#"><span class="icon">📒</span> Sổ quỹ</a>
+      <a class="nav-item" href="#"><span class="icon">🤝</span> Công nợ</a>
+      <a class="nav-item" href="#"><span class="icon">🏦</span> Ngân hàng</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">💰 Tài chính — Báo cáo ngày</div>
+      <div class="topbar-right">
+        <button class="btn btn-outline">📥 PDF</button>
+        <button class="btn btn-outline">📥 Excel</button>
+        <button class="btn btn-outline">📥 CSV</button>
+        <div style="font-size:20px;cursor:pointer">🔔</div>
+        <div class="avatar">KT</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <div class="report-header">
+        <div class="date-display">📅 28/04/2026</div>
+        <select class="select-box">
+          <option>Tất cả tài khoản</option>
+          <option>Tiền mặt</option>
+          <option>Ngân hàng VCB</option>
+          <option>Ngân hàng MB</option>
+        </select>
+        <div style="font-size:13px;color:var(--text-muted)">Cập nhật: 14:32. MISA sync: 14:00</div>
+      </div>
+
+      <div class="alert-warn">
+        ⚠️ <strong>3 khoản phải thu sắp đến hạn trong 3 ngày</strong> — tổng 28,5M cần thu hồi
+      </div>
+
+      <!-- 4 KPI CARDS -->
+      <!-- API: GET /reports/finance-dashboard -->
+      <div class="kpi-grid">
+        <div class="kpi-card" onclick="alert('Drill-down: /admin/cashbook?type=income&date=today')" style="border-color:rgba(58,143,0,0.3)">
+          <div class="kpi-icon">💵</div>
+          <div class="kpi-label">
+            Thu hôm nay
+            <button class="tooltip-btn" title="Tổng tiền thu vào (bán hàng + học phí + khác) trong ngày hôm nay">?</button>
+          </div>
+          <div class="kpi-value" style="color:#7eff52">48,2M</div>
+          <div class="kpi-change kpi-up">▲ +8% so hôm qua</div>
+          <div class="kpi-drill">↗ Xem chi tiết thu</div>
+        </div>
+        <div class="kpi-card" onclick="alert('Drill-down: /admin/cashbook?type=expense&date=today')" style="border-color:rgba(239,68,68,0.3)">
+          <div class="kpi-icon">💸</div>
+          <div class="kpi-label">
+            Chi hôm nay
+            <button class="tooltip-btn" title="Tổng tiền chi ra (nhập hàng + lương + vận hành + quảng cáo) trong ngày hôm nay">?</button>
+          </div>
+          <div class="kpi-value" style="color:#fca5a5">22,7M</div>
+          <div class="kpi-change kpi-down">▲ +3% so hôm qua</div>
+          <div class="kpi-drill">↗ Xem chi tiết chi</div>
+        </div>
+        <div class="kpi-card" onclick="alert('Drill-down: /admin/cashbook?date=today')">
+          <div class="kpi-icon">📊</div>
+          <div class="kpi-label">
+            Cash flow ngày
+            <button class="tooltip-btn" title="Thu - Chi = Dòng tiền thuần trong ngày. Dương = tiền vào nhiều hơn ra">?</button>
+          </div>
+          <div class="kpi-value" style="color:#7eff52">+25,5M</div>
+          <div class="kpi-change kpi-up">▲ Tốt</div>
+          <div class="kpi-drill">↗ Xem sổ quỹ ngày</div>
+        </div>
+        <div class="kpi-card" onclick="alert('Drill-down: /admin/cashbook/balance')">
+          <div class="kpi-icon">🏦</div>
+          <div class="kpi-label">
+            Tổng tồn quỹ (TM + NH)
+            <button class="tooltip-btn" title="Tổng số dư hiện tại: Tiền mặt + tất cả tài khoản ngân hàng">?</button>
+          </div>
+          <div class="kpi-value">312M</div>
+          <div class="kpi-change" style="color:var(--text-muted)">Tiền mặt: 45M | NH: 267M</div>
+          <div class="kpi-drill">↗ Xem chi tiết tài khoản</div>
+        </div>
+      </div>
+
+      <!-- GRID: SỔ QUỸ + DONUT CHI -->
+      <div class="grid-2" style="margin-bottom:20px">
+        <!-- MINI SỔ QUỸ NGÀY -->
+        <!-- API: GET /cashbook_entries?date=today&limit=10&sort=time_desc -->
+        <div class="glass-card" style="padding:20px">
+          <div class="section-title">
+            📒 Sổ quỹ hôm nay (10 giao dịch gần nhất)
+            <button class="btn btn-outline" style="height:28px;font-size:11px">Xem tất cả</button>
+          </div>
+          <div class="cashbook-list">
+            <div class="cashbook-item">
+              <div class="cashbook-icon income">💰</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Thu tiền hàng POS — Ca chiều</div>
+                <div class="cashbook-meta">14:15 · Hà Nội · Tiền mặt</div>
+              </div>
+              <div class="cashbook-amount income">+8.200.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon expense">🏭</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Nhập NL Chè Shan Tuyết — NCC Hà Giang</div>
+                <div class="cashbook-meta">13:40 · NMVAT · Chuyển khoản</div>
+              </div>
+              <div class="cashbook-amount expense">-15.000.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon income">🎓</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Thu học phí — Nguyễn Thị Hoa (Khoá 15)</div>
+                <div class="cashbook-meta">12:30 · LMS · Chuyển khoản</div>
+              </div>
+              <div class="cashbook-amount income">+2.000.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon expense">💸</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Chi phí vận chuyển — Giao hàng HCM</div>
+                <div class="cashbook-meta">11:00 · Vận hành · Tiền mặt</div>
+              </div>
+              <div class="cashbook-amount expense">-850.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon income">🛒</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Thu tiền hàng Online — Shopee</div>
+                <div class="cashbook-meta">10:15 · Online · Tự động</div>
+              </div>
+              <div class="cashbook-amount income">+5.600.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon expense">📣</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Chi quảng cáo Facebook hôm nay</div>
+                <div class="cashbook-meta">09:00 · Marketing · Thẻ tín dụng</div>
+              </div>
+              <div class="cashbook-amount expense">-2.300.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon income">💰</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Thu tiền hàng POS — Ca sáng</div>
+                <div class="cashbook-meta">08:45 · Hà Nội · Tiền mặt</div>
+              </div>
+              <div class="cashbook-amount income">+6.800.000đ</div>
+            </div>
+            <div class="cashbook-item">
+              <div class="cashbook-icon expense">👷</div>
+              <div class="cashbook-info">
+                <div class="cashbook-desc">Ứng lương NV ca sáng — 3 người</div>
+                <div class="cashbook-meta">08:00 · Lương · Tiền mặt</div>
+              </div>
+              <div class="cashbook-amount expense">-1.200.000đ</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DONUT CƠ CẤU CHI -->
+        <!-- API: GET /reports/finance-dashboard → expenseByCategory -->
+        <!-- Schema mới cần: expense_categories table để phân loại -->
+        <div class="glass-card" style="padding:20px">
+          <div class="section-title">
+            Cơ cấu chi hôm nay (22,7M)
+            <button class="tooltip-btn" title="Phân loại chi tiêu theo nhóm: NCC/Lương/Vận hành/Quảng cáo/Khác">?</button>
+          </div>
+          <div class="donut-wrap" style="margin-bottom:20px">
+            <svg class="donut-svg" viewBox="0 0 110 110">
+              <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16"/>
+              <!-- NCC: 45% -->
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#8B5E3C" stroke-width="16"
+                stroke-dasharray="119 264" stroke-dashoffset="66" stroke-linecap="butt"/>
+              <!-- Lương: 20% -->
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#D4A373" stroke-width="16"
+                stroke-dasharray="53 264" stroke-dashoffset="-53" stroke-linecap="butt"/>
+              <!-- Vận hành: 18% -->
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#3A8F00" stroke-width="16"
+                stroke-dasharray="47 264" stroke-dashoffset="-106" stroke-linecap="butt"/>
+              <!-- QC: 10% -->
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#1877F2" stroke-width="16"
+                stroke-dasharray="26 264" stroke-dashoffset="-153" stroke-linecap="butt"/>
+              <!-- Khác: 7% -->
+              <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="16"
+                stroke-dasharray="19 264" stroke-dashoffset="-179" stroke-linecap="butt"/>
+              <text x="55" y="51" text-anchor="middle" font-size="11" font-weight="700" fill="rgba(255,255,255,0.92)">22,7M</text>
+              <text x="55" y="63" text-anchor="middle" font-size="8" fill="rgba(255,255,255,0.52)">Tổng chi</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="donut-item">
+                <div class="donut-dot" style="background:#8B5E3C"></div>
+                <span class="donut-name">Nhà cung cấp</span>
+                <span class="donut-val" style="color:var(--gold)">10,2M (45%)</span>
+              </div>
+              <div class="donut-item">
+                <div class="donut-dot" style="background:#D4A373"></div>
+                <span class="donut-name">Lương</span>
+                <span class="donut-val">4,5M (20%)</span>
+              </div>
+              <div class="donut-item">
+                <div class="donut-dot" style="background:#3A8F00"></div>
+                <span class="donut-name">Vận hành</span>
+                <span class="donut-val">4,1M (18%)</span>
+              </div>
+              <div class="donut-item">
+                <div class="donut-dot" style="background:#1877F2"></div>
+                <span class="donut-name">Quảng cáo</span>
+                <span class="donut-val" style="color:#60a5fa">2,3M (10%)</span>
+              </div>
+              <div class="donut-item">
+                <div class="donut-dot" style="background:rgba(255,255,255,0.3)"></div>
+                <span class="donut-name">Khác</span>
+                <span class="donut-val">1,6M (7%)</span>
+              </div>
+            </div>
+          </div>
+          <!-- NOTE: schema expense_categories cần thêm -->
+          <div style="font-size:11px;color:var(--text-muted);padding:10px 0;border-top:1px solid var(--glass-border)">
+            * Cần thêm bảng <code style="color:var(--gold)">expense_categories</code> để phân loại tự động.
+            Hiện dùng tag thủ công từ cashbook_entries.category
+          </div>
+        </div>
+      </div>
+
+      <!-- PHẢI THU (AR) SẮP ĐẾN HẠN -->
+      <!-- API: BUILD MỚI GET /reports/ar-ap-summary → AR section -->
+      <!-- Schema: customer_debts.due_date (có sẵn) -->
+      <div class="glass-card section-card" style="margin-bottom:20px">
+        <div class="section-title">
+          <span>📥 Phải thu (AR) sắp đến hạn 7 ngày tới</span>
+          <div style="display:flex;gap:8px">
+            <span style="font-size:12px;color:#fde68a;align-self:center">Tổng: 68,2M</span>
+            <button class="btn btn-warn" style="height:30px;font-size:12px">📞 Nhắc tất cả</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Khách hàng</th>
+                <th>Số đơn / Hợp đồng</th>
+                <th>Tổng công nợ</th>
+                <th>Hạn thu</th>
+                <th>Còn (ngày)</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:rgba(239,68,68,0.05)">
+                <td><strong>Cửa hàng Trà Xanh Việt</strong><br><span style="font-size:11px;color:var(--text-muted)">KH-00082 · 0912.345.678</span></td>
+                <td><span class="badge badge-blue">ĐH-2026-0421</span></td>
+                <td style="color:#fca5a5;font-weight:700">18.500.000đ</td>
+                <td>29/04/2026</td>
+                <td><span class="badge badge-red">🔴 1 ngày</span></td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-danger" style="height:26px;font-size:11px">📞 Gọi ngay</button>
+                    <button class="btn btn-outline" style="height:26px;font-size:11px">📋 Xem đơn</button>
+                  </div>
+                </td>
+              </tr>
+              <tr style="background:rgba(251,191,36,0.04)">
+                <td><strong>Spa Hương Trà Sài Gòn</strong><br><span style="font-size:11px;color:var(--text-muted)">KH-00145 · 0987.654.321</span></td>
+                <td><span class="badge badge-blue">ĐH-2026-0415</span></td>
+                <td style="color:#fde68a;font-weight:700">25.000.000đ</td>
+                <td>02/05/2026</td>
+                <td><span class="badge badge-yellow">⚠️ 4 ngày</span></td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-warn" style="height:26px;font-size:11px">💬 Nhắc</button>
+                    <button class="btn btn-outline" style="height:26px;font-size:11px">📋 Xem đơn</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Resort Tea Valley Đà Lạt</strong><br><span style="font-size:11px;color:var(--text-muted)">KH-00298 · 0901.234.567</span></td>
+                <td><span class="badge badge-blue">HĐ-2026-0088</span></td>
+                <td style="color:var(--text-primary);font-weight:600">24.700.000đ</td>
+                <td>05/05/2026</td>
+                <td><span class="badge badge-green">✅ 7 ngày</span></td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-outline" style="height:26px;font-size:11px">📋 Xem đơn</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PHẢI TRẢ (AP) SẮP ĐẾN HẠN -->
+      <!-- API: BUILD MỚI GET /reports/ar-ap-summary → AP section -->
+      <!-- Schema: supplier_debt_transactions.due_date (có sẵn) -->
+      <div class="glass-card section-card" style="margin-bottom:20px">
+        <div class="section-title">
+          <span>📤 Phải trả (AP) sắp đến hạn 7 ngày tới</span>
+          <div style="display:flex;gap:8px">
+            <span style="font-size:12px;color:#fde68a;align-self:center">Tổng: 45,8M</span>
+            <button class="btn btn-moss" style="height:30px;font-size:12px">+ Tạo đề nghị thanh toán</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nhà cung cấp</th>
+                <th>Hoá đơn</th>
+                <th>Tổng nợ</th>
+                <th>Hạn trả</th>
+                <th>Còn (ngày)</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:rgba(239,68,68,0.05)">
+                <td><strong>Công ty Chè Hà Giang</strong><br><span style="font-size:11px;color:var(--text-muted)">NCC-00012</span></td>
+                <td><span class="badge badge-blue">HĐ-NCC-2026-041</span></td>
+                <td style="color:#fca5a5;font-weight:700">22.000.000đ</td>
+                <td>30/04/2026</td>
+                <td><span class="badge badge-red">🔴 2 ngày</span></td>
+                <td>
+                  <button class="btn btn-moss" style="height:26px;font-size:11px">💳 Tạo đề nghị TT</button>
+                </td>
+              </tr>
+              <tr style="background:rgba(251,191,36,0.04)">
+                <td><strong>Cty Bao Bì Phú Lộc</strong><br><span style="font-size:11px;color:var(--text-muted)">NCC-00034</span></td>
+                <td><span class="badge badge-blue">HĐ-NCC-2026-038</span></td>
+                <td style="color:#fde68a;font-weight:700">8.500.000đ</td>
+                <td>03/05/2026</td>
+                <td><span class="badge badge-yellow">⚠️ 5 ngày</span></td>
+                <td>
+                  <button class="btn btn-outline" style="height:26px;font-size:11px">💳 Tạo đề nghị TT</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>NCC Hương Liệu Đông Nam Á</strong><br><span style="font-size:11px;color:var(--text-muted)">NCC-00089</span></td>
+                <td><span class="badge badge-blue">HĐ-NCC-2026-055</span></td>
+                <td style="font-weight:600">15.300.000đ</td>
+                <td>05/05/2026</td>
+                <td><span class="badge badge-green">✅ 7 ngày</span></td>
+                <td>
+                  <button class="btn btn-outline" style="height:26px;font-size:11px">💳 Tạo đề nghị TT</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MISA AMIS SYNC STATUS -->
+      <!-- API: PARTIAL — misa export module có, chưa có sync status endpoint -->
+      <!-- Schema cần: misa_sync_logs table với last_sync_at, pending_count, status -->
+      <div class="glass-card" style="padding:18px 20px;margin-bottom:20px">
+        <div class="section-title" style="margin-bottom:12px">
+          🔄 MISA AMIS Sync Status
+          <button class="btn btn-outline" style="height:28px;font-size:11px">🔄 Sync ngay</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="misa-status">
+            <div class="misa-dot synced"></div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:500">Lần sync cuối thành công</div>
+              <div style="font-size:12px;color:var(--text-muted)">28/04/2026 14:00:00 — 247 giao dịch</div>
+            </div>
+            <span class="badge badge-green" style="font-size:11px">✅ OK</span>
+          </div>
+          <div class="misa-status">
+            <div class="misa-dot pending"></div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:500">Đang chờ sync</div>
+              <div style="font-size:12px;color:var(--text-muted)">8 bản ghi từ 14:00 — 14:32 chưa được đồng bộ</div>
+            </div>
+            <span class="badge badge-yellow" style="font-size:11px">⏳ Pending</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);padding-top:6px;border-top:1px solid var(--glass-border)">
+            * MISA sync hiện ở chế độ <strong>export Excel một chiều</strong>.
+            Sync 2 chiều real-time cần nâng cấp gói MISA AMIS API.
+            Schema cần thêm: <code style="color:var(--gold)">misa_sync_logs</code> table.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

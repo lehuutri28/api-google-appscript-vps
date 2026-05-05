@@ -1,0 +1,1058 @@
+{
+  "generated_at": "2026-04-27T16:51:04.812149",
+  "summary": {
+    "bom_products_in_excel": 205,
+    "bom_products_standard_tp8938": 90,
+    "tp_matched": 85,
+    "tp_unmatched": 120,
+    "match_rate_pct": 41.5,
+    "boms_generated": 84,
+    "bom_items_generated": 560,
+    "materials_total": 207,
+    "materials_matched": 199,
+    "materials_unmatched": 8
+  },
+  "match_strategies_used": {
+    "D_dc_name_substr": 23,
+    "A_barcode": 54,
+    "E_bom_name_substr": 6,
+    "A2_barcode_size_disambig": 2
+  },
+  "top10_unmatched_tp": [
+    {
+      "tp_code": "TP8938511025014",
+      "bom_name": "Bột phô mai 1kg",
+      "dc_names": [
+        "Bột phômai bì bạc",
+        "Bột phô mai 1kg",
+        "Bột phô mai 1kg",
+        "Bột Phô Mai 1kg"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025022",
+      "bom_name": "Bột sữa Royal Vua An Toàn 5kg",
+      "dc_names": [
+        "Bột sữa Royal (C.Tuyết)",
+        "Bột Sữa Royal Vua An Toàn 5kg",
+        "Bột Sữa Royal Vua An Toàn 5kg",
+        "Bột Sữa Royal Vua An Toàn 5kg"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025023",
+      "bom_name": "Bột Sữa Royal's Vua An Toàn 1KG",
+      "dc_names": [
+        "Bột sữa Royal 1kg",
+        "Bột Sữa Royal's Vua An Toàn 1KG",
+        "Bột Sữa Royal's (1kg/Bao)",
+        ""
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025029",
+      "bom_name": "Bột Xa Than Gum 1kg",
+      "dc_names": [
+        "Bột Xathan gum",
+        "Bột Xa Than Gum 1kg",
+        "Bột Xa Than Gum 1kg",
+        ""
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025445",
+      "bom_name": "Cà Phê Hạt Truyền Thống 1KG loại 2",
+      "dc_names": [
+        "Cà phê hạt truyền thống loại 2",
+        "Cà Phê Hạt Truyền Thống 1KG loại 2",
+        "Cà Phê Hạt Truyền Thống 1KG loại 2",
+        "Cà Phê Hạt Truyền Thống 1KG loại 2"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025062",
+      "bom_name": "Đường đen VAT can 2 lít",
+      "dc_names": [
+        "Đường đen bí đao (nhãn)",
+        "Đường Đen VAT can 2 lít",
+        "Siro đường đen - Brown sugar syrup (2.5kg/Can)",
+        "Đường Đen VAT can 2 lít"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025067",
+      "bom_name": "Đường Manto 1kg",
+      "dc_names": [
+        "Đường malto",
+        "Đường Manto 1kg",
+        "Đường Manto 1kg",
+        "Đường Manto 1kg"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "TP8938511025032",
+      "bom_name": "Hoa Atiso Đỏ 100gr",
+      "dc_names": [
+        "Hoa atiso đỏ",
+        "Hoa Atiso Đỏ 100gr",
+        "Hoa Atiso Đỏ 100gr",
+        ""
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    },
+    {
+      "tp_code": "HTGC",
+      "bom_name": "Hồng Trà Gongcha 1Kg",
+      "dc_names": [],
+      "reason": "non_standard_code (không có trong WEB_DoiChieuTen)"
+    },
+    {
+      "tp_code": "TP8938511025558",
+      "bom_name": "Trà Olong Xuân Xanh Espresso 500gr",
+      "dc_names": [
+        "Olong xuân xanh espresso",
+        "Trà Olong Xuân Xanh Espresso 500gr",
+        "Trà Olong Xuân Xanh Espresso 500gr",
+        "Trà Olong Xuân Xanh Espresso 500gr"
+      ],
+      "reason": "barcode không có trong products DB (chưa import)"
+    }
+  ],
+  "materials_unmatched_list": [
+    {
+      "code": "BB24",
+      "name": "Túi trà Bạc 2 lớp dày 90mic 500gr"
+    },
+    {
+      "code": "BB3",
+      "name": "Thùng caron 49.3x33.3x26.3 5 lớp || trơn || đóng ghim"
+    },
+    {
+      "code": "BB9",
+      "name": "Túi zipper đáy đứng bột trà sữa trái cây 1kg"
+    },
+    {
+      "code": "BBT30",
+      "name": "Túi trà hút chân không (túi không in)  K(100+70) X420"
+    },
+    {
+      "code": "BBT31",
+      "name": "Túi 1000g đen in mờ, van V00995, in nhủ 2 mặt"
+    },
+    {
+      "code": "NL154",
+      "name": "Sweet whey - Đức"
+    },
+    {
+      "code": "NL168",
+      "name": "Bột phô mai KOALA"
+    },
+    {
+      "code": "NL173",
+      "name": "Phụ gia thực phẩm - Phẩm màu tím Lake Violet ADSDPL802011"
+    }
+  ],
+  "bom_details": [
+    {
+      "tp_code": "TP8938511025002",
+      "product_id": "f6439673-7197-4f25-9b85-2327f3b187b6",
+      "product_name": "Bột Cacao Royal's 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025003",
+      "product_id": "f92db4a0-f9b9-41bf-9eba-e74acb7d9ec0",
+      "product_name": "Bột Cake Royal's 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 15,
+      "items_skipped": 3,
+      "skipped_mat_codes": [
+        "NL168",
+        "NL154",
+        "NL154"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025292",
+      "product_id": "514cb5fd-fccf-46d2-9058-217c75d8663a",
+      "product_name": "Bột Genmaicha Royal's 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025006",
+      "product_id": "e2c49175-c218-450f-9023-45c27fef51e3",
+      "product_name": "Bột Kem Phômai Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "NL154"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025298",
+      "product_id": "5dabff3e-0dcd-4305-9115-349650d96c7c",
+      "product_name": "Bột Kem Sữa Chua Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025009",
+      "product_id": "0456dac5-b6ab-4230-a4e7-87040de8f396",
+      "product_name": "Bột Làm Bánh Hongkong Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025010",
+      "product_id": "8a4902b2-cd35-441c-ac07-91c488a3220b",
+      "product_name": "Bột Làm Kem Bingsu Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 5,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025011",
+      "product_id": "b369cec1-1463-4997-8842-37f7b84a46ac",
+      "product_name": "Bột Làm Kem Tươi Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 5,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "NL154"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025012",
+      "product_id": "51c8ab43-1b83-4f15-ab5d-8357cc2a7f25",
+      "product_name": "Bột Làm Kem Viên Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "NL154"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025293",
+      "product_id": "e8349a4f-de46-497c-bbb5-7ab160cddaca",
+      "product_name": "Bột Làm Trân Châu Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025460",
+      "product_id": "e885e690-6f68-4ca7-a7e7-b81c49b4ffa4",
+      "product_name": "Bột Sữa Khoai Môn Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "NL173"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025590",
+      "product_id": "ccb82e2b-77c2-4e81-9b2d-fd1b26d41786",
+      "product_name": "Bột Sương Sáo Royal's 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025453",
+      "product_id": "26c69aac-be29-43a6-ab9b-8ff7d40c3136",
+      "product_name": "Bột Làm Kem Brulee Chocolate Royal's 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025446",
+      "product_id": "23702d72-08f8-4f2a-9e79-99170ff85844",
+      "product_name": "Bột Làm Kem Brulee Matcha Royal's 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025454",
+      "product_id": "374578fa-105b-4eae-9aa0-f17926bbcd66",
+      "product_name": "Bột Làm Kem Brulee Taro Royal's 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "NL173"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025358",
+      "product_id": "4c431fce-0489-4845-982d-91adbc19e9a5",
+      "product_name": "Cà Phê Hạt Cao Cấp Cân Bằng Cafehè 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025356",
+      "product_id": "616b1efb-7158-425a-83c6-ddd4f1882e46",
+      "product_name": "Cà Phê Hạt Thượng Hạng Cafehè 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025355",
+      "product_id": "a670df25-59d8-4296-9b9c-6e0c6000930d",
+      "product_name": "Cà Phê Hạt Truyền Thống Loại 1 Cafehè 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025071",
+      "product_id": "d9984d40-f02d-4c08-92fa-eabf91947fef",
+      "product_name": "Cà Phê Pha Phin Số 9 Cafehè 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025037",
+      "product_id": "185ee3e9-e87d-462f-ac45-35440f23127a",
+      "product_name": "Lúa Mạch Wecha 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025626",
+      "product_id": "de813314-cbdc-43cd-affe-815bb7efbe63",
+      "product_name": "Trà Quế Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025063",
+      "product_id": "cd84361c-fcb2-4ff2-9f7b-350b8ae48218",
+      "product_name": "Đường Nâu Mật Mía Todeli 2.5kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025615",
+      "product_id": "a3ea6e4a-66ec-4b70-a6a2-b2cd27572a03",
+      "product_name": "Hoa Atiso Đỏ 500g Wecha 500g",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025034",
+      "product_id": "24d7784a-2d6b-407c-9099-f4e935668082",
+      "product_name": "Hoa Đậu Biếc Wecha 100g",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "HTAM",
+      "product_id": "13f8ea35-b668-4600-a124-0cca379c0e7e",
+      "product_name": "EOM Hồng Trà Anh Minh 1kg",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025035",
+      "product_id": "386b2b22-9965-48ca-bc79-0e2ea802ce35",
+      "product_name": "Hồng Trà Bá Tước Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP0016",
+      "product_id": "71e8851d-4e70-4e83-aa9b-160acc5ca232",
+      "product_name": "EOM Hồng Trà Quán Wecha 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 13,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025624",
+      "product_id": "7ba7c671-7fe0-410a-bc6a-2a006a437033",
+      "product_name": "Trà Sả Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025038",
+      "product_id": "85e2f49b-9452-4539-b87f-0ebdce7d79ca",
+      "product_name": "Lục Trà Hoa Nhài Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 5,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025221",
+      "product_id": "5b6be7cf-73b3-4b87-9eb0-d2954bf8a8df",
+      "product_name": "Nụ Cúc Wecha 100g",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP6970896500110",
+      "product_id": "1da6f0c8-f0af-4860-8dfb-1348e6885551",
+      "product_name": "Olong Hoa Hồng Túi Lọc Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025247",
+      "product_id": "1de30cdf-09e2-4fba-9a9a-ec0e19db930f",
+      "product_name": "Olong Osmanthus Túi Lọc Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025610",
+      "product_id": "bbb5ae44-d78e-4f15-8a04-66cda12047de",
+      "product_name": "Olong Sakura Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025342",
+      "product_id": "a6c93718-ee5b-4175-804b-68246da43ac3",
+      "product_name": "Olong Xuân Xanh Túi Lọc Wecha 60g",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025064",
+      "product_id": "4296f15d-b33b-43ea-9422-31294bf7f98f",
+      "product_name": "Olong Xuân Xanh Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025662",
+      "product_id": "11c66238-6e48-4587-a42f-36e40683139e",
+      "product_name": "Trà Lá Dứa Wecha 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025585",
+      "product_id": "2e0b5812-b3bd-452a-8f4d-edaed3393c83",
+      "product_name": "Siro Blue Curacao Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025586",
+      "product_id": "49182895-8527-4d86-b748-2bc673cdcce6",
+      "product_name": "Siro Cam Safe King 1lít",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025518",
+      "product_id": "369217c3-3bb0-4487-bbfa-82844cbe53e9",
+      "product_name": "Siro Dâu Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 12,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025587",
+      "product_id": "32972098-4643-4549-bcbb-1e89076855bb",
+      "product_name": "Siro Dưa Lưới Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025432",
+      "product_id": "2b331251-d2e3-4f65-a616-9a22f1cbd03a",
+      "product_name": "Siro Đào Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025618",
+      "product_id": "6211ebf8-cc5d-4ec7-85db-39bd4855adc8",
+      "product_name": "Siro Mãng Cầu Safe King 1lít",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025622",
+      "product_id": "085ab772-1545-4ce3-a177-2d734a1ec9ee",
+      "product_name": "Siro Măng Cụt Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025584",
+      "product_id": "303b49cd-56f0-40ff-9e55-18272a911eb1",
+      "product_name": "Siro Ổi Safe King 1lit",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025602",
+      "product_id": "5b40bc3b-081c-437c-9524-c5fe45d45e44",
+      "product_name": "Siro Thơm Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025522",
+      "product_id": "87a26a81-742c-4507-b71c-2fcb412af786",
+      "product_name": "Siro Vải Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025069",
+      "product_id": "53c2e3bc-5875-4c82-9ccf-ae08be554c95",
+      "product_name": "Sốt Caramel Todeli 2lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 12,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025019",
+      "product_id": "aba20de8-ff09-4d47-ab6c-c7c29871f49d",
+      "product_name": "Trà Bá Tước Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025425",
+      "product_id": "db685403-c2af-4ae5-b527-5ca3e9f882dc",
+      "product_name": "Trà Đen Ceylon Espresso Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 9,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025275",
+      "product_id": "b02197e6-3630-4ba6-a06c-7d85cba7f6f9",
+      "product_name": "Trà Đào Túi Lọc Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TDCNNT",
+      "product_id": "d32699e6-fceb-4d68-80f9-87babd0dce51",
+      "product_name": "EOM Trà Đen Chị Nhi NT 1kg",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025050",
+      "product_id": "48f51acb-3cb6-4682-bc14-1f83b99bb7a7",
+      "product_name": "Trà Đen Assam Wecha 1kg",
+      "strategy": "A2_barcode_size_disambig",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025569",
+      "product_id": "8c12c92c-6aa3-42f4-93ad-7610f0bf8995",
+      "product_name": "Trà Đen Assam Cao Cấp Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025568",
+      "product_id": "a59ebf7d-9178-4c9c-8fb0-eb1ae1ef4cad",
+      "product_name": "Trà Đen Assam Espresso Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025057",
+      "product_id": "4a4e89fa-4803-4b61-948f-c6317bb40f61",
+      "product_name": "Trà Đen Ceylon Wecha 500gr",
+      "strategy": "A2_barcode_size_disambig",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TPVT00008",
+      "product_id": "789bfc70-8dc7-4497-895b-8515a03aeab8",
+      "product_name": "Trà Gạo Sencha Túi Lọc Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025625",
+      "product_id": "d7fb31f1-5b36-4f40-980d-a226795ef47e",
+      "product_name": "Trà Gừng Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025042",
+      "product_id": "3b0de810-ebed-48b3-8e54-bb95a18d1430",
+      "product_name": "Trà Olong Gạo Loại 1 Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025553",
+      "product_id": "f501527f-c346-463a-9ae7-06a5df5515bb",
+      "product_name": "Trà Olong Lài Sữa Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025033",
+      "product_id": "a909b7b9-0c0c-4d99-a9a1-4a1b2c500e85",
+      "product_name": "Trà Olong Phú Quý Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025252",
+      "product_id": "9092acf2-cabb-417f-b5e4-9c8276108546",
+      "product_name": "Trà Olong Rang Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP0015",
+      "product_id": "09c3251b-b74d-4ea5-b1ae-ba88ff89049e",
+      "product_name": "Trà Olong Sữa (Gc1) Wecha 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025048",
+      "product_id": "fc428387-300a-4385-ab49-27b3182bb92e",
+      "product_name": "Trà Sencha Kiều Mạch Túi Lọc Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025287",
+      "product_id": "da3df13b-2c0b-4621-8e1e-6156e8e34793",
+      "product_name": "Trà Shan Tuyết Cổ Thụ Wecha 250g",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 2,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TPTSTN",
+      "product_id": "3255ec64-d133-4299-a474-fc81f1892a37",
+      "product_name": "Trà Shan Tuyết Nướng Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 2,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025040",
+      "product_id": "64b5f85f-5283-4630-acf6-bdc15b8c4ae3",
+      "product_name": "Trà Xanh Hoa Nhài Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025561",
+      "product_id": "3c2e4b9c-5348-48ca-8cc9-ad845ee6aee1",
+      "product_name": "Trà Xanh Không Nhài Loại 2 Wecha 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 2,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TPHTTB",
+      "product_id": "8fa89cb6-015f-409a-b29b-7015d6f6b005",
+      "product_name": "Hồng Trà Túi Bạc Wecha 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 5,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025007",
+      "product_id": "2d2f5418-2ae9-4611-8e10-ea7c7eb91154",
+      "product_name": "Bột Khoai Lang Tím Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "CFPPTH",
+      "product_id": "0ca86d72-19e2-4928-8021-afb1d7db4b6a",
+      "product_name": "Cà Phê Pha Phin Thượng Hạng Cafehè 1kg",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 3,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025442",
+      "product_id": "3211f99e-f104-4e1c-bf23-0400b1dfec56",
+      "product_name": "Siro Chôm Chôm Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025620",
+      "product_id": "931968b4-02d1-4a39-99ca-ba69bab6a835",
+      "product_name": "Siro Nhãn Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025621",
+      "product_id": "b5e43c95-07f4-4ba2-b77e-66ee5e19781a",
+      "product_name": "Siro Bạc Hà Safe King 1lit",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP00024",
+      "product_id": "bf456b3a-885a-4090-89d9-bd4b48a04c0c",
+      "product_name": "Bột Sữa Yến Mạch Royal's 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BB9"
+      ]
+    },
+    {
+      "tp_code": "TP00026",
+      "product_id": "486e2b72-6f0e-4e38-873e-fa757971684e",
+      "product_name": "Bột Sữa Hạt Phỉ Royal's 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BB9"
+      ]
+    },
+    {
+      "tp_code": "TP8938545182099",
+      "product_id": "fa726182-34a1-42ba-831b-5feaea475848",
+      "product_name": "Siro Tiramisu Safe King 1lít",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938545182100",
+      "product_id": "fb7eba6b-4957-4320-92e1-683f2a77302b",
+      "product_name": "Siro Cốm Non Safe King 1lít",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 11,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP00028",
+      "product_id": "1bd0bb54-5047-4f50-a6b1-7a6e178d7a0e",
+      "product_name": "Bột Sữa Dừa Royal's 1kg",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 8,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BB9"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025597",
+      "product_id": "81aabd4b-47df-4064-89c8-41a0c1cdd5e9",
+      "product_name": "Trà Đen AQ Wecha 500gr",
+      "strategy": "D_dc_name_substr",
+      "status": "ok",
+      "items_matched": 4,
+      "items_skipped": 0,
+      "skipped_mat_codes": []
+    },
+    {
+      "tp_code": "TP8938511025424",
+      "product_id": "358f205f-e134-4565-929e-bde7ef591543",
+      "product_name": "Set Trà Sữa Phúc Long Royal's 1kg",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 6,
+      "items_skipped": 2,
+      "skipped_mat_codes": [
+        "BB9",
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "STSKM",
+      "product_id": "125df4e1-c6e7-4eca-87d7-01a2adbac4f8",
+      "product_name": "Set Trà Sữa Khoai Môn Royal's 1.16kg",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 10,
+      "items_skipped": 3,
+      "skipped_mat_codes": [
+        "NL173",
+        "BB9",
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "STSSCL",
+      "product_id": "bc6b423f-958a-4fd0-af94-dcd9bf25db47",
+      "product_name": "Set Trà Sữa Socola Royal's 960gr",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 2,
+      "skipped_mat_codes": [
+        "BB9",
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "STSMC",
+      "product_id": "3dd4171a-7309-4197-b5be-22c3a32155b2",
+      "product_name": "Set Trà Sữa Matcha Royal's 920gr",
+      "strategy": "E_bom_name_substr",
+      "status": "ok",
+      "items_matched": 7,
+      "items_skipped": 2,
+      "skipped_mat_codes": [
+        "BB9",
+        "BBT30"
+      ]
+    },
+    {
+      "tp_code": "TP8938511025240",
+      "product_id": "2ffc78c9-27f0-4ba4-bf95-26a30378a40b",
+      "product_name": "Trà Thiết Quan Âm Wecha 500gr",
+      "strategy": "A_barcode",
+      "status": "ok",
+      "items_matched": 2,
+      "items_skipped": 1,
+      "skipped_mat_codes": [
+        "BBT30"
+      ]
+    }
+  ],
+  "output_sql": "/tmp/c10-bom.sql"
+}
