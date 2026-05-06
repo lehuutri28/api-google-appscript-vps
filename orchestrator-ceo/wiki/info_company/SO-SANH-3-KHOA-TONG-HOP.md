@@ -1,5 +1,7 @@
 # 📚 WIKI TƯ VẤN — SO SÁNH 3 KHOÁ TỔNG HỢP PASSION LINK
 
+> **Nguồn data 149 món menu chính thức**: [Google Sheets MENU MASTER](https://docs.google.com/spreadsheets/d/1ayWSvxkVsjl8aZnfU6oeAat7EQ5GyVo-6A5_OVGfI44/edit) (anh fill ảnh + giá → Opus build Apps Script render landing)
+>
 > **Mục đích**: Sale + giảng viên + chatbot dùng để chốt khách qua điện thoại / Zalo / chat. Phân tích dựa trên đối chiếu CHÍNH XÁC 3 ảnh menu thật phache.com.vn (verify 2026-05-06).
 >
 > **Chốt câu hỏi**: KHÁCH MUỐN BÁN MÓN NÀO → KHOÁ ĐÓ. Không bán "khoá đắt nhất" — bán **đúng khoá phù hợp mô hình quán** = khách thành công = referral.
