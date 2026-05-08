@@ -90,10 +90,10 @@
 
 | Chi nhánh | Địa chỉ (mới — bỏ Q/H) | Zalo tư vấn | STK chi nhánh |
 |---|---|---|---|
-| **TP.HCM** | 07 Nguyễn Đức Thuận, P.13, TP.HCM | 0977 300 098 | VCB `0251002720872` (Bình Tây - PGD Bảy Hiền) |
+| **TP.HCM** | 07 Nguyễn Đức Thuận, **Phường Tân Bình**, TP.HCM | 0977 300 098 | VCB `0251002720872` (Bình Tây - PGD Bảy Hiền) |
 | **Hà Nội** | 102 Ngõ 194 Giải Phóng, P.Phương Liệt, Hà Nội | 0909 800 676 | BIDV `8606117888` (CN Tân Bình) |
-| **Cần Thơ** | 65 Nguyễn Đệ, P.An Hoà, TP.Cần Thơ | 079 5905 508 | VCB `1152189999` (Bắc Sài Gòn - PGD Nam Hóc Môn) |
-| **Đà Nẵng** | 104 Lý Thái Tông, P.Thanh Khê Tây, TP.Đà Nẵng | 0908 006 557 | VietinBank `111609447777` (Bắc Sài Gòn - PGD Thuận Hưng) |
+| **Cần Thơ** | 65 Nguyễn Đệ, **Phường Cái Khế**, TP.Cần Thơ | 079 5905 508 | VCB `1152189999` (Bắc Sài Gòn - PGD Nam Hóc Môn) |
+| **Đà Nẵng** | 104 Lý Thái Tông, **Phường Thanh Khê**, TP.Đà Nẵng | 0908 006 557 | VietinBank `111609447777` (Bắc Sài Gòn - PGD Thuận Hưng) |
 
 > **Note STK**: Tên PGD trong cột STK giữ nguyên format ngân hàng (NH chưa cập nhật theo NQ 35/2024).
 

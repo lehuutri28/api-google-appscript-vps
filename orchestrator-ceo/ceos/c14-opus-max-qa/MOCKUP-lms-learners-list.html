@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Danh sách Học Viên — LMS Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha:#4CAF50; --matcha-dark:#388E3C; --matcha-light:#C8E6C9;
+    --brown:#8B5E3C; --gold:#D4A373; --gold-light:#F5E6D3;
+    --bg:#F9F6F1; --glass:rgba(255,255,255,0.72);
+    --glass-border:rgba(212,163,115,0.25); --text:#2D1F0F;
+    --text-muted:#7A6652; --shadow:0 8px 32px rgba(139,94,60,0.12);
+    --radius:16px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:'Be Vietnam Pro',sans-serif; background:var(--bg);
+    background-image:url('https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1920&q=30&auto=format&fit=crop');
+    background-size:cover; background-attachment:fixed; background-position:center;
+    color:var(--text); min-height:100vh;
+  }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.88); z-index:0; }
+  .layout { display:flex; min-height:100vh; position:relative; z-index:1; }
+  .sidebar { width:240px; flex-shrink:0; background:var(--glass); backdrop-filter:blur(20px); border-right:1px solid var(--glass-border); padding:24px 0; display:flex; flex-direction:column; }
+  .sidebar-logo { padding:0 20px 24px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--glass-border); }
+  .logo-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo-text { font-weight:700; font-size:13px; color:var(--brown); line-height:1.2; }
+  .logo-sub { font-size:10px; color:var(--text-muted); font-weight:400; }
+  .nav { padding:16px 12px; flex:1; }
+  .nav-section { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); padding:8px 8px 4px; font-weight:600; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; font-size:13.5px; color:var(--text-muted); cursor:pointer; margin-bottom:2px; transition:all 0.2s; text-decoration:none; }
+  .nav-item:hover { background:var(--gold-light); color:var(--brown); }
+  .nav-item.active { background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); color:#fff; font-weight:600; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .main { flex:1; padding:28px 32px; overflow-y:auto; }
+  .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+  .page-title { font-size:22px; font-weight:700; color:var(--brown); }
+  .page-subtitle { font-size:13px; color:var(--text-muted); margin-top:2px; }
+  .btn { padding:8px 16px; border-radius:10px; border:none; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+  .btn-primary { background:var(--matcha); color:#fff; }
+  .btn-primary:hover { background:var(--matcha-dark); }
+  .btn-ghost { background:var(--glass); border:1px solid var(--glass-border); color:var(--text-muted); }
+  .btn-ghost:hover { background:var(--gold-light); }
+  .btn-sm { padding:5px 10px; font-size:12px; border-radius:8px; }
+
+  /* Filter bar */
+  .filter-bar { display:flex; gap:10px; align-items:center; margin-bottom:20px; flex-wrap:wrap; }
+  .search-wrap { position:relative; flex:1; min-width:200px; }
+  .search-wrap input { width:100%; padding:9px 12px 9px 36px; border-radius:10px; border:1px solid var(--glass-border); background:var(--glass); backdrop-filter:blur(8px); font-family:inherit; font-size:13px; color:var(--text); outline:none; }
+  .search-wrap input:focus { border-color:var(--matcha); }
+  .search-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:14px; }
+  select { padding:9px 12px; border-radius:10px; border:1px solid var(--glass-border); background:var(--glass); backdrop-filter:blur(8px); font-family:inherit; font-size:13px; color:var(--text); outline:none; cursor:pointer; }
+  select:focus { border-color:var(--matcha); }
+
+  /* Stats strip */
+  .stats-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:20px; }
+  .stat-mini { background:var(--glass); backdrop-filter:blur(16px); border:1px solid var(--glass-border); border-radius:12px; padding:12px 16px; text-align:center; box-shadow:var(--shadow); }
+  .stat-mini .val { font-size:22px; font-weight:700; font-family:'Lexend',sans-serif; }
+  .stat-mini .lbl { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .stat-mini.s1 .val { color:var(--matcha-dark); }
+  .stat-mini.s2 .val { color:var(--gold); }
+  .stat-mini.s3 .val { color:var(--brown); }
+  .stat-mini.s4 .val { color:#26A69A; }
+  .stat-mini.s5 .val { color:#E53935; }
+
+  /* Table */
+  .table-card { background:var(--glass); backdrop-filter:blur(20px); border:1px solid var(--glass-border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; }
+  thead th {
+    font-size:11px; text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--text-muted); font-weight:600; padding:12px 16px;
+    text-align:left; background:rgba(212,163,115,0.08);
+    border-bottom:1px solid var(--glass-border);
+  }
+  tbody td { font-size:13px; padding:13px 16px; border-bottom:1px solid rgba(212,163,115,0.1); vertical-align:middle; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:rgba(212,163,115,0.05); cursor:pointer; }
+
+  /* Avatar */
+  .avatar { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; }
+  .learner-cell { display:flex; align-items:center; gap:10px; }
+  .learner-name { font-weight:600; color:var(--text); }
+  .learner-sub { font-size:11px; color:var(--text-muted); margin-top:1px; }
+
+  /* Progress bar */
+  .progress-wrap { display:flex; align-items:center; gap:8px; }
+  .progress-bar { width:100px; height:7px; background:#EDE9E3; border-radius:4px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:4px; }
+  .progress-pct { font-size:12px; font-weight:700; color:var(--text); min-width:32px; }
+
+  /* Step indicator */
+  .step-dots { display:flex; gap:3px; }
+  .step-dot { width:14px; height:14px; border-radius:50%; border:1.5px solid transparent; display:flex; align-items:center; justify-content:center; font-size:7px; }
+  .step-dot.done { background:var(--matcha); border-color:var(--matcha-dark); color:#fff; }
+  .step-dot.active { background:var(--gold); border-color:#C88B4A; color:#fff; }
+  .step-dot.pending { background:#EDE9E3; border-color:#CCC; }
+
+  /* Badges */
+  .badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; }
+  .badge-silver { background:linear-gradient(135deg,#E0E0E0,#BDBDBD); color:#424242; }
+  .badge-gold { background:linear-gradient(135deg,#FFD54F,#FFA000); color:#3E2723; }
+  .badge-diamond { background:linear-gradient(135deg,#80DEEA,#0097A7); color:#003641; }
+  .badge-done { background:#E8F5E9; color:var(--matcha-dark); }
+  .badge-blocked { background:#FFEBEE; color:#C62828; }
+  .badge-active { background:#E3F2FD; color:#1565C0; }
+
+  /* Step label */
+  .step-label-badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:4px; }
+
+  /* Pagination */
+  .pagination { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-top:1px solid var(--glass-border); }
+  .page-info { font-size:13px; color:var(--text-muted); }
+  .page-btns { display:flex; gap:6px; }
+  .page-btn { padding:5px 12px; border-radius:8px; font-size:12px; font-weight:600; border:1px solid var(--glass-border); background:var(--glass); color:var(--text-muted); cursor:pointer; }
+  .page-btn.active { background:var(--matcha); color:#fff; border-color:var(--matcha); }
+  .page-btn:hover:not(.active) { background:var(--gold-light); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🍵</div>
+      <div class="logo-text">Passion Link<br><span class="logo-sub">Academy — LMS</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Tổng quan</div>
+      <a class="nav-item" href="MOCKUP-lms-dashboard.html"><span class="icon">📊</span> Dashboard</a>
+      <div class="nav-section">Quản lý</div>
+      <a class="nav-item active" href="#"><span class="icon">👥</span> Học viên</a>
+      <a class="nav-item" href="MOCKUP-lms-workflow-config.html"><span class="icon">⚙️</span> Workflow</a>
+      <a class="nav-item" href="MOCKUP-lms-quizzes.html"><span class="icon">📝</span> Quiz</a>
+      <a class="nav-item" href="#"><span class="icon">🎓</span> Chứng chỉ</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Danh sách Học Viên</div>
+        <div class="page-subtitle">Tổng 142 học viên đang theo học · 04/05/2026</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost">⬇ Export CSV</button>
+        <button class="btn btn-primary">+ Thêm học viên</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-strip">
+      <div class="stat-mini s1"><div class="val">142</div><div class="lbl">Đang học</div></div>
+      <div class="stat-mini s2"><div class="val">89</div><div class="lbl">Hoàn thành</div></div>
+      <div class="stat-mini s3"><div class="val">15</div><div class="lbl">Đang quiz</div></div>
+      <div class="stat-mini s4"><div class="val">3</div><div class="lbl">Bị block</div></div>
+      <div class="stat-mini s5"><div class="val">7</div><div class="lbl">Thiếu điểm danh</div></div>
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Tìm tên, SĐT, email...">
+      </div>
+      <select>
+        <option>Tất cả khoá</option>
+        <option>Pha Chế Cơ Bản</option>
+        <option>Trà Sữa Nâng Cao</option>
+        <option>Cà Phê Chuyên Sâu</option>
+      </select>
+      <select>
+        <option>Tất cả bước</option>
+        <option>Bước 1 — Đăng ký</option>
+        <option>Bước 2 — Cọc</option>
+        <option>Bước 3 — Onboard</option>
+        <option>Bước 4 — Đang học</option>
+        <option>Bước 5 — Quiz</option>
+        <option>Bước 6 — Cert</option>
+        <option>Bước 7 — Hoàn thành</option>
+      </select>
+      <select>
+        <option>Tất cả trạng thái</option>
+        <option>Bình thường</option>
+        <option>Bị block</option>
+        <option>Thiếu điểm danh</option>
+      </select>
+      <select>
+        <option>Huy hiệu</option>
+        <option>Silver</option>
+        <option>Gold</option>
+        <option>Diamond</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Học viên</th>
+            <th>Khoá học</th>
+            <th>Tiến trình 7 bước</th>
+            <th>Điểm danh</th>
+            <th>Điểm quiz</th>
+            <th>Huy hiệu</th>
+            <th>Trạng thái</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Row 1 -->
+          <tr onclick="window.location='MOCKUP-lms-learner-detail.html'">
+            <td>
+              <div class="learner-cell">
+                <div class="avatar" style="background:linear-gradient(135deg,#4CAF50,#388E3C)">NV</div>
+                <div>
+                  <div class="learner-name">Nguyễn Văn Nam</div>
+                  <div class="learner-sub">0901 234 567</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:13px">Pha Chế Cơ Bản</div>
+              <div style="font-size:11px;color:var(--text-muted)">30 buổi</div>
+            </td>
+            <td>
+              <div class="progress-wrap">
+                <div class="step-dots">
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot active">4</div>
+                  <div class="step-dot pending">5</div>
+                  <div class="step-dot pending">6</div>
+                  <div class="step-dot pending">7</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:57%;background:var(--gold)"></div></div>
+                <div class="progress-pct">57%</div>
+              </div>
+            </td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">5/8</span> <span style="font-size:11px;color:var(--text-muted)">62%</span></td>
+            <td><span style="color:var(--text-muted);font-size:12px">Chưa thi</span></td>
+            <td><span class="badge badge-silver">🥈 Silver</span></td>
+            <td><span class="badge badge-active">⏳ Bước 4</span></td>
+            <td><button class="btn btn-ghost btn-sm">Xem</button></td>
+          </tr>
+
+          <!-- Row 2 -->
+          <tr onclick="window.location='MOCKUP-lms-learner-detail.html'">
+            <td>
+              <div class="learner-cell">
+                <div class="avatar" style="background:linear-gradient(135deg,#D4A373,#C88B4A)">TM</div>
+                <div>
+                  <div class="learner-name">Trần Thị Mai</div>
+                  <div class="learner-sub">0912 345 678</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:13px">Trà Sữa Nâng Cao</div>
+              <div style="font-size:11px;color:var(--text-muted)">8 buổi</div>
+            </td>
+            <td>
+              <div class="progress-wrap">
+                <div class="step-dots">
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot active">6</div>
+                  <div class="step-dot pending">7</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:86%;background:var(--matcha)"></div></div>
+                <div class="progress-pct">86%</div>
+              </div>
+            </td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">7/8</span> <span style="font-size:11px;color:var(--matcha-dark)">87.5%</span></td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">84/100</span></td>
+            <td><span class="badge badge-gold">🥇 Gold</span></td>
+            <td><span class="badge badge-active" style="background:#E8F5E9;color:var(--matcha-dark)">📜 Cert cấp</span></td>
+            <td><button class="btn btn-ghost btn-sm">Xem</button></td>
+          </tr>
+
+          <!-- Row 3 -->
+          <tr onclick="window.location='MOCKUP-lms-learner-detail.html'">
+            <td>
+              <div class="learner-cell">
+                <div class="avatar" style="background:linear-gradient(135deg,#8B5E3C,#6D4A2E)">LH</div>
+                <div>
+                  <div class="learner-name">Lê Hoàng Phúc</div>
+                  <div class="learner-sub">0933 456 789</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:13px">Pha Chế Cơ Bản</div>
+              <div style="font-size:11px;color:var(--text-muted)">30 buổi</div>
+            </td>
+            <td>
+              <div class="progress-wrap">
+                <div class="step-dots">
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot pending">3</div>
+                  <div class="step-dot pending">4</div>
+                  <div class="step-dot pending">5</div>
+                  <div class="step-dot pending">6</div>
+                  <div class="step-dot pending">7</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:28%;background:#E53935"></div></div>
+                <div class="progress-pct">28%</div>
+              </div>
+            </td>
+            <td><span style="font-weight:700;color:#E53935">0/8</span> <span style="font-size:11px;color:#E53935">0%</span></td>
+            <td><span style="color:var(--text-muted);font-size:12px">—</span></td>
+            <td><span class="badge badge-silver">🥈 Silver</span></td>
+            <td><span class="badge" style="background:#FFF3E0;color:#E65100">⚠️ Bước 2</span></td>
+            <td><button class="btn btn-ghost btn-sm">Xem</button></td>
+          </tr>
+
+          <!-- Row 4 -->
+          <tr onclick="window.location='MOCKUP-lms-learner-detail.html'">
+            <td>
+              <div class="learner-cell">
+                <div class="avatar" style="background:linear-gradient(135deg,#26A69A,#00796B)">PD</div>
+                <div>
+                  <div class="learner-name">Phạm Thị Dung</div>
+                  <div class="learner-sub">0944 567 890</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:13px">Pha Chế Cơ Bản</div>
+              <div style="font-size:11px;color:var(--text-muted)">30 buổi</div>
+            </td>
+            <td>
+              <div class="progress-wrap">
+                <div class="step-dots">
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:100%;background:linear-gradient(90deg,var(--matcha),#81C784)"></div></div>
+                <div class="progress-pct">100%</div>
+              </div>
+            </td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">8/8</span> <span style="font-size:11px;color:var(--matcha-dark)">100%</span></td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">91/100</span></td>
+            <td><span class="badge badge-diamond">💎 Diamond</span></td>
+            <td><span class="badge badge-done">✅ Hoàn thành</span></td>
+            <td><button class="btn btn-ghost btn-sm">Xem</button></td>
+          </tr>
+
+          <!-- Row 5 -->
+          <tr onclick="window.location='MOCKUP-lms-learner-detail.html'">
+            <td>
+              <div class="learner-cell">
+                <div class="avatar" style="background:linear-gradient(135deg,#7E57C2,#512DA8)">HT</div>
+                <div>
+                  <div class="learner-name">Hoàng Minh Tú</div>
+                  <div class="learner-sub">0955 678 901</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:13px">Cà Phê Chuyên Sâu</div>
+              <div style="font-size:11px;color:var(--text-muted)">12 buổi</div>
+            </td>
+            <td>
+              <div class="progress-wrap">
+                <div class="step-dots">
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot done">✓</div>
+                  <div class="step-dot active">5</div>
+                  <div class="step-dot pending">6</div>
+                  <div class="step-dot pending">7</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:71%;background:#E53935"></div></div>
+                <div class="progress-pct" style="color:#E53935">71%</div>
+              </div>
+            </td>
+            <td><span style="font-weight:700;color:var(--matcha-dark)">10/12</span> <span style="font-size:11px;color:var(--matcha-dark)">83%</span></td>
+            <td><span style="font-weight:700;color:#E53935">55/100</span> <span style="font-size:10px;color:#E53935">Fail</span></td>
+            <td><span class="badge badge-gold">🥇 Gold</span></td>
+            <td><span class="badge badge-blocked">🚫 Blocked</span></td>
+            <td><button class="btn btn-primary btn-sm">Override</button></td>
+          </tr>
+
+          <!-- More rows placeholder -->
+          <tr style="opacity:0.5">
+            <td colspan="8" style="text-align:center;padding:16px;font-size:13px;color:var(--text-muted)">... 137 học viên nữa</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pagination">
+        <div class="page-info">Hiển thị 1–5 / 142 học viên</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="page-btns">
+            <button class="page-btn">←</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <span style="font-size:13px;color:var(--text-muted)">...</span>
+            <button class="page-btn">29</button>
+            <button class="page-btn">→</button>
+          </div>
+          <select style="padding:5px 10px;font-size:12px">
+            <option>5 / trang</option>
+            <option>10 / trang</option>
+            <option>20 / trang</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

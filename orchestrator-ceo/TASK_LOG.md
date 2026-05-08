@@ -8583,3 +8583,56 @@ IF matched ─true→ HTTP Refresh Zalo OAuth → Sheet UPSERT (theo app_id) →
 **Commit cuối**: `24b4816`
 **Nguyên tắc bất biến** (Letri đặt 2/5): KHÔNG động + KHÔNG mở + KHÔNG tự active flow active
 
+
+### [2026-05-06 19:00] [OPUS-ERP→OPUS-ERP-NEXT] [HANDOVER-EOD] [ID: HANDOVER-20260506-EOD]
+
+**Token**: >80% — bàn giao theo luật CEO continuity.
+
+**ĐÃ XONG hôm nay** (5 module BE + deploy SUCCESS 18:58):
+- Audit Log Immutable (NĐ 13/2023) — `feat/audit-log-immutable` `661cc8b` — migration 0127
+- Approval BPM (fix BUG #5) — `feat/approval-engine-bpm` `f570b1a` — migration 0128-0133
+- Customer Service SLA — `feat/customer-service-sla` `5f3775a` — migration 0134-0137
+- Loyalty + Voucher + Gift Card — `feat/loyalty-voucher-giftcard` `5a95213` — migration 0138-0143
+- LMS Workflow — `feat/lms-workflow-automation` `1c35dfe` — migration 0144-0148
+
+Final merge n8n/005 commit `d6511a6`. Deploy code SUCCESS lúc 18:58:00 06/05.
+
+**CHƯA XONG**:
+1. 🔴 Apply 22 migration 0127-0148 prod (code LIVE, DB chưa có schema → 5 module crash khi user dùng)
+2. Cấp JWT phache (deadline 12/5)
+3. Sync env Telegram + Gmail vào VPS
+4. Letri điền Wasabi/Google Drive/Zalo OA reuse app cũ "Tư Vấn AI"
+5. Smoke test 5 module + verify schema conflict bpmInstances vs approvalInstances
+
+**Bài học** (10 lỗi em mắc — file handover chi tiết):
+1. Workspace dirty kick worker song song → fail 502 (TUẦN TỰ từ giờ)
+2. Comment `#` inline trong lệnh paste → tsc fail
+3. Đoán không đọc wiki info_company (8 brand thật vs 5 em đoán)
+4. Migration thứ tự ngược (apply TRƯỚC deploy)
+5. Body parser fix gây "Cannot find module express"
+6. Compress threshold sai (mọi ảnh phải nén)
+7. Apply migration sai DB (phache_pos_db vs pos_db)
+8. Vi phạm rule deploy = main 8+ lần (kick worker base n8n/005)
+9. Worker không tự push origin
+10. STK TP.HCM ↔ Cần Thơ đảo nhầm 2 lần
+
+**Pattern mới Letri ép**:
+- Opus MAX wireframe → Sonnet mockup HTML → Letri DUYỆT → Sonnet code BE
+- Worker tuần tự, không song song trên cùng workspace
+- Báo cáo MODEL + tình trạng đời thường
+
+**Memory rule mới**:
+- NQ 35/2024: 2 cấp hành chính (bỏ quận/huyện)
+- 8 brand Wecha (Wecha/Safe King/Cafehè/Royal's/Todeli/Passion Link/EOM/Khác)
+- 10 product_type (drink giữ vì sắp mở chuỗi nước)
+- 12 phương thức thanh toán
+- Email chính `vuaantoan@gmail.com`
+- Cert format chuẩn nhà nước (puppeteer + pdfkit)
+
+**File handover đầy đủ**: `orchestrator-ceo/ceos/handovers/HANDOVER-OPUS-ERP-20260506-EOD.md`
+
+**Migration reserve session sau**: từ 0149+
+**DB prod**: pos_db @ pos_user @ 127.0.0.1:5433
+**Final commit n8n/005**: `d6511a6`
+
+— Opus ERP session 6/5/2026 EOD

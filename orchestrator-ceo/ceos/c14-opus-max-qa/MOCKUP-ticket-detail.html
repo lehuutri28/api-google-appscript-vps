@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Detail – SP-2026-00142</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4CAF50; --green-dark: #388E3C; --green-light: #E8F5E9;
+    --brown: #8B5E3C; --gold: #D4A373; --gold-light: #FFF8EE;
+    --red: #E53935; --red-light: #FFEBEE;
+    --orange: #F57C00; --orange-light: #FFF3E0;
+    --note-bg: #FFFDE7; --note-border: #F9A825;
+    --text: #2D2D2D; --text-muted: #757575;
+    --border: rgba(139,94,60,0.15);
+    --bg: #F9F6F1; --card: rgba(255,255,255,0.82); --glass: rgba(255,255,255,0.65);
+    --shadow: 0 4px 24px rgba(139,94,60,0.10);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:'Be Vietnam Pro',sans-serif;
+    background:var(--bg);
+    background-image:url('https://www.phache.com.vn/wp-content/uploads/2023/01/banner-home.jpg');
+    background-size:cover; background-attachment:fixed;
+    color:var(--text); min-height:100vh;
+  }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.88); z-index:0; }
+  .layout { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+  /* Sidebar */
+  .sidebar { width:200px; flex-shrink:0; background:rgba(255,255,255,0.72); backdrop-filter:blur(16px); border-right:1px solid var(--border); padding:16px 0; }
+  .brand { padding:0 16px 16px; border-bottom:1px solid var(--border); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .brand-icon { width:32px; height:32px; background:linear-gradient(135deg,var(--green),var(--green-dark)); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; }
+  .brand-name { font-family:'Lexend',sans-serif; font-weight:600; color:var(--brown); font-size:14px; }
+  .nav-item { display:flex; align-items:center; gap:8px; padding:7px 12px; margin:0 8px 2px; border-radius:7px; font-size:13px; color:var(--text-muted); cursor:pointer; }
+  .nav-item.active { background:linear-gradient(135deg,var(--green-light),#C8E6C9); color:var(--green-dark); font-weight:600; }
+
+  /* Main */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* Top header bar */
+  .ticket-header {
+    background:var(--card); backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    padding:14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+  .back-btn { color:var(--text-muted); cursor:pointer; font-size:20px; line-height:1; padding:2px 4px; border-radius:4px; }
+  .back-btn:hover { color:var(--brown); }
+  .ticket-id { font-family:'Lexend',sans-serif; font-weight:700; font-size:18px; color:var(--brown); }
+  .ticket-kh { font-size:13px; color:var(--text-muted); }
+  .ticket-kh strong { color:var(--text); }
+  .header-spacer { flex:1; }
+  .sla-timer {
+    display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px;
+    background:var(--red-light); color:var(--red); font-weight:700; font-size:14px;
+    animation:pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.65} }
+
+  .status-badge { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid transparent; }
+  .s-inprog { background:#E8F5E9; color:#2E7D32; border-color:#A5D6A7; }
+  .priority-badge { padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; }
+  .p-urgent { background:#FFEBEE; color:#C62828; }
+
+  /* 3-col layout */
+  .body-3col { flex:1; display:grid; grid-template-columns:230px 1fr 220px; gap:0; overflow:hidden; }
+
+  /* LEFT panel */
+  .panel-left {
+    border-right:1px solid var(--border);
+    background:rgba(255,255,255,0.55); backdrop-filter:blur(12px);
+    overflow-y:auto; padding:16px;
+  }
+  .panel-section { margin-bottom:20px; }
+  .panel-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text-muted); margin-bottom:10px; }
+  .info-row { display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; font-size:13px; }
+  .info-icon { width:18px; text-align:center; flex-shrink:0; margin-top:1px; }
+  .info-val { color:var(--text); }
+  .info-sub { font-size:11px; color:var(--text-muted); }
+  .kh-avatar { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,var(--gold),var(--brown)); color:#fff; font-size:20px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+  .kh-name-big { font-size:15px; font-weight:700; color:var(--text); }
+  .kh-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:6px; font-size:10px; font-weight:700; margin-top:4px; }
+  .vip-tag { background:#FFF9C4; color:#F57F17; }
+  .b2c-tag { background:#E8F5E9; color:#2E7D32; }
+
+  /* History tickets */
+  .history-item { display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; margin-bottom:3px; background:rgba(255,255,255,0.6); font-size:12px; cursor:pointer; }
+  .history-item:hover { background:var(--green-light); }
+  .hist-code { font-family:'Lexend',sans-serif; color:var(--brown); font-weight:600; font-size:11px; }
+  .hist-status { margin-left:auto; }
+  .csat-stars { color:#F9A825; font-size:13px; }
+  .csat-avg { font-size:11px; color:var(--text-muted); }
+
+  /* CENTER panel */
+  .panel-center {
+    display:flex; flex-direction:column; background:var(--glass); backdrop-filter:blur(12px); overflow:hidden;
+  }
+  .timeline { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:14px; }
+
+  /* Messages */
+  .msg-wrap { display:flex; flex-direction:column; }
+  .msg-wrap.agent { align-items:flex-end; }
+  .msg-wrap.customer { align-items:flex-start; }
+  .msg-wrap.system { align-items:center; }
+  .msg-wrap.note { align-items:flex-start; }
+
+  .msg-meta { font-size:11px; color:var(--text-muted); margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+  .msg-meta .sender { font-weight:600; color:var(--text); }
+
+  .msg-bubble {
+    max-width:72%; padding:10px 14px; border-radius:14px; font-size:13px; line-height:1.5;
+    box-shadow:0 1px 4px rgba(0,0,0,0.08);
+  }
+  .msg-wrap.customer .msg-bubble { background:#fff; border-top-left-radius:4px; }
+  .msg-wrap.agent .msg-bubble { background:linear-gradient(135deg,var(--green-light),#C8E6C9); border-top-right-radius:4px; }
+  .msg-wrap.note .msg-bubble {
+    background:var(--note-bg); border:1.5px dashed var(--note-border);
+    border-top-left-radius:4px; max-width:80%;
+  }
+  .note-label { font-size:11px; font-weight:700; color:var(--note-border); margin-bottom:4px; display:flex; align-items:center; gap:5px; }
+
+  .msg-attachment { display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:5px 10px; background:rgba(255,255,255,0.7); border:1px solid var(--border); border-radius:7px; font-size:12px; color:var(--brown); cursor:pointer; }
+
+  .system-event { font-size:11px; color:var(--text-muted); background:rgba(255,255,255,0.5); padding:4px 14px; border-radius:20px; text-align:center; }
+
+  /* Reply box */
+  .reply-box {
+    border-top:1px solid var(--border); padding:14px 16px;
+    background:rgba(255,255,255,0.82); backdrop-filter:blur(12px);
+  }
+  .reply-tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .reply-tab { padding:5px 14px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--border); color:var(--text-muted); background:transparent; font-family:inherit; }
+  .reply-tab.active-reply { background:linear-gradient(135deg,var(--green-light),#C8E6C9); color:var(--green-dark); border-color:#A5D6A7; }
+  .reply-tab.active-note { background:var(--note-bg); color:var(--note-border); border-color:var(--note-border); }
+  .reply-textarea {
+    width:100%; border:1px solid var(--border); border-radius:9px;
+    padding:10px 12px; font-size:13px; font-family:inherit; resize:none;
+    background:rgba(255,255,255,0.8); min-height:72px; outline:none;
+  }
+  .reply-textarea:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(76,175,80,0.1); }
+  .reply-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .reply-actions { display:flex; gap:6px; }
+  .btn { display:inline-flex; align-items:center; gap:5px; padding:7px 14px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; border:none; font-family:inherit; transition:all .15s; }
+  .btn-sm { padding:5px 10px; font-size:11px; }
+  .btn-primary { background:linear-gradient(135deg,var(--green),var(--green-dark)); color:#fff; }
+  .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--text-muted); }
+  .btn-note { background:var(--note-bg); border:1px solid var(--note-border); color:var(--note-border); }
+
+  /* RIGHT panel */
+  .panel-right {
+    border-left:1px solid var(--border);
+    background:rgba(255,255,255,0.55); backdrop-filter:blur(12px);
+    overflow-y:auto; padding:16px;
+  }
+  .action-section { margin-bottom:18px; }
+  .action-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text-muted); margin-bottom:8px; }
+  .action-select {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border);
+    font-size:13px; font-family:inherit; background:rgba(255,255,255,0.8); cursor:pointer; margin-bottom:6px;
+  }
+  .action-divider { border:none; border-top:1px solid var(--border); margin:12px 0; }
+  .btn-action { width:100%; margin-bottom:6px; justify-content:center; padding:9px 12px; font-size:12px; }
+  .btn-resolve { background:linear-gradient(135deg,var(--green),var(--green-dark)); color:#fff; }
+  .btn-escalate { background:#FFF3E0; color:var(--orange); border:1px solid #FFCC80; }
+  .btn-close { background:#ECEFF1; color:#546E7A; border:1px solid #CFD8DC; }
+  .btn-csat { background:#E3F2FD; color:#1565C0; border:1px solid #90CAF9; }
+
+  .ticket-meta { font-size:11px; color:var(--text-muted); line-height:1.8; }
+  .ticket-meta strong { color:var(--text); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🍵</div>
+      <div class="brand-name">Wecha ERP</div>
+    </div>
+    <div class="nav-item active">🎫 Tickets</div>
+    <div class="nav-item">📊 Dashboard</div>
+    <div class="nav-item">⚙️ Cấu hình SLA</div>
+    <div class="nav-item">🏪 POS</div>
+  </aside>
+
+  <main class="main">
+    <!-- Header -->
+    <div class="ticket-header">
+      <span class="back-btn" title="Quay lại">←</span>
+      <div>
+        <div class="ticket-id">SP-2026-00142</div>
+        <div class="ticket-kh">KH: <strong>Nguyễn Văn Hùng</strong> · 0901 234 567 · 📞 Hotline · HCM</div>
+      </div>
+      <span class="status-badge s-inprog">🔄 Đang xử lý ▾</span>
+      <span class="priority-badge p-urgent">🔴 Urgent ▾</span>
+      <div class="header-spacer"></div>
+      <div class="sla-timer">⏰ QUÁ HẠN 28 phút</div>
+    </div>
+
+    <!-- 3-col body -->
+    <div class="body-3col">
+
+      <!-- LEFT: KH info + history -->
+      <div class="panel-left">
+        <div class="panel-section">
+          <div class="kh-avatar">H</div>
+          <div class="kh-name-big">Nguyễn Văn Hùng</div>
+          <span class="kh-tag b2c-tag">B2C</span>
+          <div style="margin-top:10px;">
+            <div class="info-row"><span class="info-icon">📞</span><span class="info-val">0901 234 567</span></div>
+            <div class="info-row"><span class="info-icon">📧</span><span class="info-val info-sub">hung.nv@gmail.com</span></div>
+            <div class="info-row"><span class="info-icon">🏪</span><span class="info-val">Chi nhánh HCM</span></div>
+            <div class="info-row"><span class="info-icon">📅</span><span class="info-val info-sub">KH từ: 01/2025</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">Lịch sử ticket (4)</div>
+          <div class="history-item">
+            <div>
+              <div class="hist-code">#138</div>
+              <div style="font-size:11px;color:var(--text-muted);">Tư vấn khoá học</div>
+            </div>
+            <span class="hist-status">✅</span>
+          </div>
+          <div class="history-item">
+            <div>
+              <div class="hist-code">#102</div>
+              <div style="font-size:11px;color:var(--text-muted);">Đổi sản phẩm</div>
+            </div>
+            <span class="hist-status">✅</span>
+          </div>
+          <div class="history-item">
+            <div>
+              <div class="hist-code">#87</div>
+              <div style="font-size:11px;color:var(--text-muted);">Hoàn tiền giao trễ</div>
+            </div>
+            <span class="hist-status">✅</span>
+          </div>
+          <div class="history-item">
+            <div>
+              <div class="hist-code">#45</div>
+              <div style="font-size:11px;color:var(--text-muted);">Tư vấn nguyên liệu</div>
+            </div>
+            <span class="hist-status">✅</span>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">CSAT trung bình</div>
+          <div class="csat-stars">★★★★☆</div>
+          <div class="csat-avg">4.5 / 5 · 4 lần đánh giá</div>
+        </div>
+      </div>
+
+      <!-- CENTER: Timeline + reply -->
+      <div class="panel-center">
+        <div class="timeline">
+
+          <!-- KH message -->
+          <div class="msg-wrap customer">
+            <div class="msg-meta">
+              <span class="sender">Nguyễn Văn Hùng (KH)</span>
+              <span>14:02 hôm nay</span>
+              <span>📞 Hotline</span>
+            </div>
+            <div class="msg-bubble">
+              Anh mua trà sữa trân châu đường đen hôm qua tại cửa hàng HCM, nhưng uống thấy bị đắng khét, không đúng vị như mọi lần. Anh nghi ngờ là do pha sai công thức hoặc nguyên liệu có vấn đề. Nhờ bên em kiểm tra giúp.
+              <div class="msg-attachment">📎 photo_sp.jpg</div>
+            </div>
+          </div>
+
+          <!-- System event -->
+          <div class="msg-wrap system">
+            <div class="system-event">🔔 Ticket được tạo tự động · Auto-assign → Trang (QC Team) · 14:02</div>
+          </div>
+
+          <!-- Agent reply -->
+          <div class="msg-wrap agent">
+            <div class="msg-meta">
+              <span class="sender">Trang (NV CSKH)</span>
+              <span>14:15</span>
+            </div>
+            <div class="msg-bubble">
+              Dạ anh Hùng ơi, em xin lỗi vì sự bất tiện này. Em đã ghi nhận phản ánh của anh và chuyển cho bộ phận QC kiểm tra ngay. Em sẽ phản hồi anh trong vòng 1 tiếng ạ.
+            </div>
+          </div>
+
+          <!-- Internal note -->
+          <div class="msg-wrap note">
+            <div class="msg-meta">
+              <span class="sender">Trang</span>
+              <span>14:20</span>
+            </div>
+            <div class="msg-bubble">
+              <div class="note-label">🔒 Ghi chú nội bộ — KH không thấy</div>
+              QC cần kiểm tra lô trà sữa ngày 01/05 tại HCM. Lô T-2026-04-15 có báo cáo nhận đường đen hết hạn. Cần xác nhận trước khi phản hồi KH. Đã ping anh Bảo QC lúc 14:18.
+            </div>
+          </div>
+
+          <!-- System event -->
+          <div class="msg-wrap system">
+            <div class="system-event">⚠ SLA response đã vi phạm lúc 14:40 · Priority tự động tăng → Urgent</div>
+          </div>
+
+          <!-- KH follow-up -->
+          <div class="msg-wrap customer">
+            <div class="msg-meta">
+              <span class="sender">Nguyễn Văn Hùng (KH)</span>
+              <span>15:05</span>
+            </div>
+            <div class="msg-bubble">
+              Em ơi, anh đã chờ hơn 1 tiếng rồi chưa thấy hồi âm? Anh bận lắm không có thời gian chờ lâu.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Reply box -->
+        <div class="reply-box">
+          <div class="reply-tabs">
+            <button class="reply-tab active-reply">📤 Trả lời KH</button>
+            <button class="reply-tab active-note" style="background:transparent;color:var(--text-muted);">🔒 Ghi chú nội bộ</button>
+          </div>
+          <textarea class="reply-textarea" placeholder="Nhập nội dung trả lời cho khách Nguyễn Văn Hùng qua kênh Hotline..."></textarea>
+          <div class="reply-footer">
+            <div class="reply-actions">
+              <button class="btn btn-ghost btn-sm">📎 Đính kèm</button>
+              <button class="btn btn-ghost btn-sm">🏷 Template</button>
+            </div>
+            <button class="btn btn-primary">📤 Gửi trả lời</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Action panel -->
+      <div class="panel-right">
+        <div class="action-section">
+          <div class="action-title">Phân công</div>
+          <select class="action-select">
+            <option selected>👤 Trang (đang xử lý)</option>
+            <option>👤 Linh</option>
+            <option>👤 Hằng</option>
+            <option>👤 Quản lý CN HCM</option>
+          </select>
+        </div>
+
+        <div class="action-section">
+          <div class="action-title">Trạng thái</div>
+          <select class="action-select">
+            <option>📬 Mở mới</option>
+            <option>🔔 Đã gán</option>
+            <option selected>🔄 Đang xử lý</option>
+            <option>⏸ Chờ khách hàng</option>
+            <option>✅ Đã giải quyết</option>
+            <option>🔒 Đóng</option>
+          </select>
+        </div>
+
+        <div class="action-section">
+          <div class="action-title">Priority</div>
+          <select class="action-select">
+            <option>🔵 Low</option>
+            <option>⚪ Normal</option>
+            <option>🟠 High</option>
+            <option selected>🔴 Urgent</option>
+          </select>
+        </div>
+
+        <div class="action-section">
+          <div class="action-title">Loại yêu cầu</div>
+          <select class="action-select">
+            <option selected>🔴 Khiếu nại SP</option>
+            <option>📦 Lỗi đơn hàng</option>
+            <option>💰 Hoàn tiền</option>
+            <option>💬 Tư vấn</option>
+            <option>🌟 Khen</option>
+          </select>
+        </div>
+
+        <div class="action-section">
+          <div class="action-title">Chi nhánh</div>
+          <select class="action-select">
+            <option selected>🏪 HCM</option>
+            <option>HN</option><option>CT</option><option>DN</option><option>NMVAT</option>
+          </select>
+        </div>
+
+        <hr class="action-divider">
+
+        <button class="btn btn-action btn-resolve">✅ Đánh dấu đã giải quyết</button>
+        <button class="btn btn-action btn-csat">📧 Gửi link đánh giá CSAT</button>
+        <button class="btn btn-action btn-escalate">⚠ Escalate lên quản lý</button>
+        <button class="btn btn-action btn-close">🔒 Đóng ticket</button>
+
+        <hr class="action-divider">
+
+        <div class="action-title">Thông tin ticket</div>
+        <div class="ticket-meta">
+          <strong>Tạo lúc:</strong> 04/05/2026 08:12<br>
+          <strong>Tạo bởi:</strong> Trang (nhập manual)<br>
+          <strong>Kênh gốc:</strong> 📞 Hotline<br>
+          <strong>SLA response:</strong> 09:12 (vi phạm)<br>
+          <strong>SLA resolve:</strong> 08:12 + 2h = 10:12<br>
+          <strong>Lần phản hồi đầu:</strong> 14:15<br>
+          <strong>Cập nhật cuối:</strong> 15:05
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

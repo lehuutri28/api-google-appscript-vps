@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workflow Config — LMS Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50; --matcha-dark: #388E3C; --matcha-light: #C8E6C9;
+    --brown: #8B5E3C; --gold: #D4A373; --gold-light: #F5E6D3;
+    --bg: #F9F6F1; --glass: rgba(255,255,255,0.72);
+    --glass-border: rgba(212,163,115,0.25); --text: #2D1F0F;
+    --text-muted: #7A6652; --shadow: 0 8px 32px rgba(139,94,60,0.12);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    background-image: url('https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1920&q=30&auto=format&fit=crop');
+    background-size: cover; background-attachment: fixed; background-position: center;
+    color: var(--text); min-height: 100vh;
+  }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.88); z-index:0; }
+  .layout { display:flex; min-height:100vh; position:relative; z-index:1; }
+  .sidebar {
+    width:240px; flex-shrink:0; background:var(--glass);
+    backdrop-filter:blur(20px); border-right:1px solid var(--glass-border);
+    padding:24px 0; display:flex; flex-direction:column;
+  }
+  .sidebar-logo { padding:0 20px 24px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--glass-border); }
+  .logo-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo-text { font-weight:700; font-size:13px; color:var(--brown); line-height:1.2; }
+  .logo-sub { font-size:10px; color:var(--text-muted); font-weight:400; }
+  .nav { padding:16px 12px; flex:1; }
+  .nav-section { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); padding:8px 8px 4px; font-weight:600; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; font-size:13.5px; color:var(--text-muted); cursor:pointer; margin-bottom:2px; transition:all 0.2s; text-decoration:none; }
+  .nav-item:hover { background:var(--gold-light); color:var(--brown); }
+  .nav-item.active { background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); color:#fff; font-weight:600; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .main { flex:1; padding:28px 32px; overflow-y:auto; }
+  .page-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
+  .page-title { font-size:22px; font-weight:700; color:var(--brown); }
+  .page-subtitle { font-size:13px; color:var(--text-muted); margin-top:2px; }
+  .btn { padding:9px 18px; border-radius:10px; border:none; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+  .btn-primary { background:var(--matcha); color:#fff; }
+  .btn-primary:hover { background:var(--matcha-dark); }
+  .btn-ghost { background:var(--glass); border:1px solid var(--glass-border); color:var(--text-muted); }
+  .btn-ghost:hover { background:var(--gold-light); }
+
+  /* Course tabs */
+  .course-tabs { display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap; }
+  .tab {
+    padding:8px 16px; border-radius:10px; font-size:13px; font-weight:600;
+    cursor:pointer; border:1px solid var(--glass-border);
+    background:var(--glass); color:var(--text-muted); transition:all 0.2s;
+  }
+  .tab.active { background:var(--brown); color:#fff; border-color:var(--brown); }
+  .tab:hover:not(.active) { background:var(--gold-light); color:var(--brown); }
+
+  /* Workflow steps */
+  .workflow-steps { display:flex; flex-direction:column; gap:16px; }
+  .step-card {
+    background:var(--glass); backdrop-filter:blur(20px);
+    border:1px solid var(--glass-border); border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .step-header {
+    display:flex; align-items:center; gap:12px;
+    padding:16px 20px; cursor:pointer;
+    border-bottom:1px solid transparent;
+    transition:all 0.2s;
+  }
+  .step-header:hover { background:rgba(212,163,115,0.06); }
+  .step-header.open { border-bottom:1px solid var(--glass-border); }
+  .step-num {
+    width:32px; height:32px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700; flex-shrink:0;
+  }
+  .step-num.done { background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); color:#fff; }
+  .step-num.active { background:linear-gradient(135deg,var(--gold),#C88B4A); color:#fff; }
+  .step-num.pending { background:#EDE9E3; color:var(--text-muted); }
+  .step-title-wrap { flex:1; }
+  .step-title { font-size:14px; font-weight:700; color:var(--text); }
+  .step-desc { font-size:12px; color:var(--text-muted); margin-top:1px; }
+  .step-badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  .badge-configured { background:#E8F5E9; color:var(--matcha-dark); }
+  .badge-default { background:#FFF8E1; color:#8B6914; }
+  .chevron { font-size:12px; color:var(--text-muted); transition:transform 0.2s; }
+  .chevron.open { transform:rotate(180deg); }
+  .step-body { padding:20px; display:none; }
+  .step-body.open { display:block; }
+
+  /* Form */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+  select, input, textarea {
+    padding:9px 12px; border-radius:10px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.85); font-family:inherit;
+    font-size:13px; color:var(--text); outline:none;
+    transition:border-color 0.2s;
+  }
+  select:focus, input:focus, textarea:focus { border-color:var(--matcha); box-shadow:0 0 0 3px rgba(76,175,80,0.12); }
+  textarea { resize:vertical; min-height:80px; }
+  .input-group { display:flex; gap:8px; align-items:center; }
+  .input-addon { font-size:13px; color:var(--text-muted); font-weight:600; white-space:nowrap; }
+
+  /* Toggle */
+  .toggle-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid rgba(212,163,115,0.1); }
+  .toggle-row:last-child { border-bottom:none; }
+  .toggle-label { font-size:13px; color:var(--text); }
+  .toggle-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .toggle {
+    position:relative; width:40px; height:22px;
+    background:#C8E6C9; border-radius:11px; cursor:pointer;
+    transition:background 0.2s; flex-shrink:0;
+  }
+  .toggle::after {
+    content:''; position:absolute; top:3px; left:3px;
+    width:16px; height:16px; border-radius:50%;
+    background:#fff; transition:transform 0.2s;
+    box-shadow:0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on { background:var(--matcha); }
+  .toggle.on::after { transform:translateX(18px); }
+  .toggle.off { background:#DDD; }
+
+  /* Template preview */
+  .template-preview {
+    background:rgba(249,246,241,0.9); border:1px solid var(--glass-border);
+    border-radius:10px; padding:12px 14px; margin-top:8px;
+    font-size:12px; color:var(--text-muted); line-height:1.6;
+  }
+  .template-preview strong { color:var(--brown); }
+
+  /* Save bar */
+  .save-bar {
+    position:sticky; bottom:0;
+    background:var(--glass); backdrop-filter:blur(20px);
+    border-top:1px solid var(--glass-border);
+    padding:16px 32px; margin:24px -32px -28px;
+    display:flex; justify-content:flex-end; gap:10px;
+    box-shadow:0 -4px 20px rgba(139,94,60,0.08);
+  }
+
+  .divider { height:1px; background:var(--glass-border); margin:12px 0; }
+  .info-box { background:rgba(76,175,80,0.06); border:1px solid rgba(76,175,80,0.2); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--matcha-dark); margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🍵</div>
+      <div class="logo-text">Passion Link<br><span class="logo-sub">Academy — LMS</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Tổng quan</div>
+      <a class="nav-item" href="MOCKUP-lms-dashboard.html"><span class="icon">📊</span> Dashboard</a>
+      <div class="nav-section">Quản lý</div>
+      <a class="nav-item" href="MOCKUP-lms-learners-list.html"><span class="icon">👥</span> Học viên</a>
+      <a class="nav-item active" href="#"><span class="icon">⚙️</span> Workflow</a>
+      <a class="nav-item" href="MOCKUP-lms-quizzes.html"><span class="icon">📝</span> Quiz</a>
+      <a class="nav-item" href="#"><span class="icon">🎓</span> Chứng chỉ</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Cấu hình Workflow</div>
+        <div class="page-subtitle">7 bước tự động hoá cho từng khoá học</div>
+      </div>
+      <button class="btn btn-ghost">← Quay lại</button>
+    </div>
+
+    <!-- Course Tabs -->
+    <div class="course-tabs">
+      <div class="tab active">📚 Pha Chế Cơ Bản · 30 buổi</div>
+      <div class="tab">🧋 Trà Sữa Nâng Cao · 8 buổi</div>
+      <div class="tab">☕ Cà Phê Chuyên Sâu · 12 buổi</div>
+      <div class="tab" style="border-style:dashed">+ Thêm khoá</div>
+    </div>
+
+    <!-- Workflow Steps -->
+    <div class="workflow-steps">
+
+      <!-- B1 -->
+      <div class="step-card">
+        <div class="step-header open" onclick="toggleStep(this)">
+          <div class="step-num done">1</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 1 — Đăng ký</div>
+            <div class="step-desc">Trigger: KH submit form đăng ký · Gửi welcome email + tạo learner record</div>
+          </div>
+          <span class="step-badge badge-configured">✅ Đã cấu hình</span>
+          <span class="chevron open">▼</span>
+        </div>
+        <div class="step-body open">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Email Welcome Template</label>
+              <select><option>PL-Welcome-01 — Chào mừng khoá học</option><option>PL-Welcome-02 — Formal</option></select>
+              <div class="template-preview"><strong>Chào [Tên học viên],</strong><br>Cảm ơn bạn đã đăng ký khoá <strong>[Tên khoá]</strong>. Chúng tôi rất vui được đồng hành...</div>
+            </div>
+            <div class="form-group">
+              <label>SMS Reminder</label>
+              <div class="toggle-row">
+                <div><div class="toggle-label">Gửi SMS xác nhận đăng ký</div><div class="toggle-sub">Nội dung: "Đăng ký thành công khoá [X], xác nhận cọc trong 48h"</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-label">Nhắc cọc sau 3 ngày</div><div class="toggle-sub">Tự động gửi nếu chưa xác nhận cọc</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B2 -->
+      <div class="step-card">
+        <div class="step-header open" onclick="toggleStep(this)">
+          <div class="step-num done">2</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 2 — Xác nhận Cọc</div>
+            <div class="step-desc">Trigger: Thanh toán cọc xác nhận · Lock slot ngày học</div>
+          </div>
+          <span class="step-badge badge-configured">✅ Đã cấu hình</span>
+          <span class="chevron open">▼</span>
+        </div>
+        <div class="step-body open">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Email Xác nhận Cọc</label>
+              <select><option>PL-Confirm-Deposit-01</option><option>PL-Confirm-Deposit-02</option></select>
+            </div>
+            <div class="form-group">
+              <label>Thông báo NV chi nhánh</label>
+              <div class="toggle-row">
+                <div><div class="toggle-label">Notify NV qua Zalo</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B3 -->
+      <div class="step-card">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num done">3</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 3 — Onboard</div>
+            <div class="step-desc">Trigger: Ngày đầu tiên tham gia · Gửi checklist + tài liệu học</div>
+          </div>
+          <span class="step-badge badge-configured">✅ Đã cấu hình</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Email Onboard</label>
+              <select><option>PL-Onboard-Checklist-01</option></select>
+            </div>
+            <div class="form-group">
+              <label>Link tài liệu</label>
+              <input type="text" value="https://drive.google.com/drive/pl-phache-cb" placeholder="Link Google Drive hoặc ERP Docs">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B4 -->
+      <div class="step-card">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num active">4</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 4 — Học & Điểm danh</div>
+            <div class="step-desc">Trigger: Mỗi buổi học · NV QR check-in · Nhắc nếu vắng</div>
+          </div>
+          <span class="step-badge badge-configured">✅ Đã cấu hình</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Tổng số buổi học</label>
+              <div class="input-group"><input type="number" value="30" style="width:80px"><span class="input-addon">buổi</span></div>
+            </div>
+            <div class="form-group">
+              <label>Tỷ lệ điểm danh tối thiểu</label>
+              <div class="input-group"><input type="number" value="80" style="width:80px"><span class="input-addon">%</span></div>
+            </div>
+            <div class="form-group">
+              <label>Nhắc học viên vắng</label>
+              <div class="toggle-row">
+                <div><div class="toggle-label">Gửi email nếu vắng buổi</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off')"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>QR Token hết hạn sau</label>
+              <div class="input-group"><input type="number" value="4" style="width:80px"><span class="input-addon">giờ</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B5 -->
+      <div class="step-card">
+        <div class="step-header open" onclick="toggleStep(this)">
+          <div class="step-num active">5</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 5 — Quiz</div>
+            <div class="step-desc">Trigger: Hoàn thành điểm danh · Làm quiz online → auto chấm</div>
+          </div>
+          <span class="step-badge badge-configured">✅ Đã cấu hình</span>
+          <span class="chevron open">▼</span>
+        </div>
+        <div class="step-body open">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Quiz Giữa Khoá</label>
+              <select><option>Lý Thuyết Cơ Bản Mid — 10 câu</option><option>(Không có)</option></select>
+            </div>
+            <div class="form-group">
+              <label>Điểm pass giữa khoá</label>
+              <div class="input-group"><input type="number" value="70" style="width:80px"><span class="input-addon">/ 100</span></div>
+            </div>
+            <div class="form-group">
+              <label>Quiz Cuối Khoá</label>
+              <select><option>Thực Hành Final — 15 câu</option><option>(Không có)</option></select>
+            </div>
+            <div class="form-group">
+              <label>Điểm pass cuối khoá</label>
+              <div class="input-group"><input type="number" value="70" style="width:80px"><span class="input-addon">/ 100</span></div>
+            </div>
+            <div class="form-group">
+              <label>Retry tối đa</label>
+              <div class="input-group"><input type="number" value="2" style="width:80px"><span class="input-addon">lần</span></div>
+            </div>
+            <div class="form-group">
+              <label>Thời gian giữa 2 lần retry</label>
+              <div class="input-group"><input type="number" value="24" style="width:80px"><span class="input-addon">giờ</span></div>
+            </div>
+          </div>
+          <div class="info-box">Nếu fail hết retry → trạng thái BLOCKED. NV chi nhánh nhận email để xét xử thủ công. CEO có thể override thêm lần thi.</div>
+        </div>
+      </div>
+
+      <!-- B6 -->
+      <div class="step-card">
+        <div class="step-header open" onclick="toggleStep(this)">
+          <div class="step-num pending">6</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 6 — Cấp Chứng Chỉ</div>
+            <div class="step-desc">Trigger: Pass quiz + điểm danh ≥ 80% · Gen PDF + QR + gửi email</div>
+          </div>
+          <span class="step-badge badge-default">⚙️ Dùng mặc định</span>
+          <span class="chevron open">▼</span>
+        </div>
+        <div class="step-body open">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Template Chứng chỉ</label>
+              <select><option>PL-Certificate-v2 (Crystal Glass)</option><option>PL-Certificate-v1 (Classic)</option></select>
+            </div>
+            <div class="form-group">
+              <label>Email gửi kèm cert</label>
+              <select><option>PL-Cert-Email-01 — Chúc mừng</option></select>
+            </div>
+            <div class="form-group">
+              <label>Hiệu lực chứng chỉ</label>
+              <select><option>Vô thời hạn</option><option>1 năm</option><option>2 năm</option><option>3 năm</option></select>
+            </div>
+            <div class="form-group">
+              <label>Tên brand trên cert</label>
+              <select><option>Passion Link Academy</option><option>Wecha — Passion Link</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B7 -->
+      <div class="step-card">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num pending">7</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Bước 7 — Upsell</div>
+            <div class="step-desc">Trigger: D+7 sau cert · Gửi email khoá nâng cao + link alumni</div>
+          </div>
+          <span class="step-badge badge-default">⚙️ Dùng mặc định</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Khoá upsell đề xuất</label>
+              <select><option>Pha Chế Nâng Cao 20 buổi</option><option>Cà Phê Chuyên Sâu 12 buổi</option><option>Không upsell</option></select>
+            </div>
+            <div class="form-group">
+              <label>Gửi email sau cert</label>
+              <div class="input-group"><input type="number" value="7" style="width:80px"><span class="input-addon">ngày</span></div>
+            </div>
+            <div class="form-group full">
+              <label>Email Upsell Template</label>
+              <select><option>PL-Upsell-Alumni-01</option><option>PL-Upsell-Discount-20pct</option></select>
+              <div class="template-preview">Chúc mừng bạn <strong>[Tên]</strong> đã hoàn thành khoá <strong>[Khoá CB]</strong>! Bước tiếp theo dành cho bạn: khoá <strong>Pha Chế Nâng Cao</strong> với ưu đãi 15% dành riêng cho alumni...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="save-bar">
+      <button class="btn btn-ghost">Huỷ thay đổi</button>
+      <button class="btn btn-primary">💾 Lưu cấu hình</button>
+    </div>
+  </main>
+</div>
+
+<script>
+function toggleStep(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2B Dashboard | NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a2e1a 0%,#2d4a2d 60%,#3d5c3d 100%);color:#fff}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.1);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+.brand-mini{display:flex;align-items:center;gap:10px}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,#4CAF50,#8B5E3C);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand-name{font-size:15px;font-weight:700;color:#D4A373}
+.nav{display:flex;gap:4px}
+.nav a{padding:7px 14px;border-radius:8px;color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;text-decoration:none;transition:.2s}
+.nav a:hover,.nav a.active{background:rgba(76,175,80,0.2);color:#fff}
+.user-badge{display:flex;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,0.7)}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,#4CAF50,#D4A373);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.main{padding:28px 32px;max-width:1200px;margin:0 auto}
+.banner-overdue{background:linear-gradient(135deg,rgba(211,47,47,0.25),rgba(183,28,28,0.15));border:1px solid rgba(211,47,47,0.4);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+.banner-overdue .left{display:flex;align-items:center;gap:10px;font-size:14px}
+.btn-sm{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'Be Vietnam Pro',sans-serif}
+.btn-danger{background:#D32F2F;color:#fff}
+.btn-primary{background:linear-gradient(135deg,#4CAF50,#388E3C);color:#fff}
+.section-title{font-size:13px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.kpi-card{background:rgba(255,255,255,0.08);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px}
+.kpi-label{font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.kpi-value{font-size:28px;font-weight:700;color:#fff}
+.kpi-sub{font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px}
+.kpi-card.warning .kpi-value{color:#FFB74D}
+.kpi-card.danger .kpi-value{color:#EF5350}
+.quick-actions{display:flex;gap:12px;margin-bottom:28px}
+.qa-btn{flex:1;padding:16px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:12px;text-align:center;cursor:pointer;transition:.2s;font-size:14px;font-weight:500;color:rgba(255,255,255,0.8)}
+.qa-btn:hover{background:rgba(76,175,80,0.15);border-color:rgba(76,175,80,0.4)}
+.qa-btn .icon{font-size:22px;display:block;margin-bottom:6px}
+.two-col{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+.card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden}
+.card-header{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:14px;font-weight:600}
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(76,175,80,0.2);color:#81C784}
+.badge-yellow{background:rgba(255,193,7,0.2);color:#FFD54F}
+.badge-red{background:rgba(239,83,80,0.2);color:#EF9A9A}
+.badge-blue{background:rgba(33,150,243,0.2);color:#90CAF9}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 16px;font-size:11px;color:rgba(255,255,255,0.4);text-align:left;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+td{padding:12px 16px;font-size:13px;border-top:1px solid rgba(255,255,255,0.05)}
+.delivery-item{padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between}
+.delivery-date{font-size:12px;color:rgba(255,255,255,0.4)}
+.progress-bar{height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#4CAF50,#D4A373)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-mini">
+    <div class="brand-icon">🍵</div>
+    <div class="brand-name">NMVAT B2B</div>
+  </div>
+  <nav class="nav">
+    <a href="#" class="active">Dashboard</a>
+    <a href="#">Catalog</a>
+    <a href="#">Đơn hàng</a>
+    <a href="#">Hoá đơn</a>
+    <a href="#">Hạn mức</a>
+    <a href="#">Chứng nhận</a>
+  </nav>
+  <div class="user-badge">
+    <div class="avatar">PL</div>
+    <div>
+      <div style="font-weight:600;color:#fff">Passion Link HCM</div>
+      <div style="font-size:11px">B2B-001 · Hạn mức 50tr</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Banner cảnh báo overdue -->
+  <div class="banner-overdue">
+    <div class="left">
+      <span style="font-size:20px">⚠️</span>
+      <div>
+        <div style="font-weight:600;color:#EF5350">Hoá đơn quá hạn thanh toán</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.6)">HD #INV-0421 · 8.400.000đ · Quá hạn 3 ngày — Đặt hàng mới bị tạm khoá</div>
+      </div>
+    </div>
+    <button class="btn-sm btn-danger">Thanh toán ngay →</button>
+  </div>
+
+  <!-- KPI -->
+  <div class="section-title">Tháng 5 / 2026 — KPI tổng quan</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Tổng đơn tháng</div>
+      <div class="kpi-value">12</div>
+      <div class="kpi-sub">↑ 3 so với tháng 4</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Doanh thu tháng</div>
+      <div class="kpi-value" style="font-size:22px">84.000.000</div>
+      <div class="kpi-sub">đồng · VAT 10% bao gồm</div>
+    </div>
+    <div class="kpi-card warning">
+      <div class="kpi-label">Công nợ hiện tại</div>
+      <div class="kpi-value" style="font-size:22px">32.100.000</div>
+      <div class="kpi-sub">/ 50.000.000 hạn mức (64%)</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:64%;background:linear-gradient(90deg,#FFB74D,#FF8A65)"></div></div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">Hạn TT gần nhất</div>
+      <div class="kpi-value">3 ngày</div>
+      <div class="kpi-sub">HD-0421 · 16/5/2026</div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="section-title">Thao tác nhanh</div>
+  <div class="quick-actions" style="margin-bottom:28px">
+    <div class="qa-btn"><span class="icon">🛒</span>Tạo đơn mới</div>
+    <div class="qa-btn"><span class="icon">📋</span>Xem catalog</div>
+    <div class="qa-btn"><span class="icon">🔄</span>Đơn định kỳ</div>
+    <div class="qa-btn"><span class="icon">📄</span>Hoá đơn VAT</div>
+    <div class="qa-btn"><span class="icon">📜</span>Chứng nhận ATTP</div>
+  </div>
+
+  <!-- 2 cột: đơn gần đây + lịch giao -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header">
+        <h3>Đơn hàng gần đây</h3>
+        <span class="badge badge-blue">12 đơn tháng 5</span>
+      </div>
+      <table>
+        <thead><tr><th>Số đơn</th><th>Ngày</th><th>Sản phẩm</th><th>Tổng</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          <tr><td>#ORD-0580</td><td>7/5</td><td>Trà đào 50kg + Syrup 20ch</td><td>13.125.000</td><td><span class="badge badge-yellow">PENDING</span></td></tr>
+          <tr><td>#ORD-0571</td><td>3/5</td><td>Trà sữa matcha 30kg</td><td>9.255.000</td><td><span class="badge badge-green">DELIVERED</span></td></tr>
+          <tr><td>#ORD-0562</td><td>28/4</td><td>Syrup vải 24 chai + Trà đào 20kg</td><td>11.660.000</td><td><span class="badge badge-green">PAID</span></td></tr>
+          <tr><td>#ORD-0551</td><td>21/4</td><td>Trà đen Ceylon 40kg</td><td>7.840.000</td><td><span class="badge badge-green">PAID</span></td></tr>
+          <tr><td>#ORD-0540</td><td>14/4</td><td>Trà ô long 25kg + Bột matcha 5kg</td><td>10.425.000</td><td><span class="badge badge-green">PAID</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Lịch giao hàng tuần</h3></div>
+      <div class="delivery-item">
+        <div>
+          <div style="font-weight:600;font-size:13px">T3 — 12/5/2026</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px">Đơn định kỳ #REC-003 · 6 SP</div>
+        </div>
+        <span class="badge badge-yellow">Chờ duyệt</span>
+      </div>
+      <div class="delivery-item">
+        <div>
+          <div style="font-weight:600;font-size:13px">T5 — 14/5/2026</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px">ORD-0580 · Trà đào + Syrup</div>
+        </div>
+        <span class="badge badge-green">Đã duyệt</span>
+      </div>
+      <div class="delivery-item">
+        <div>
+          <div style="font-weight:600;font-size:13px">T3 — 19/5/2026</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px">Đơn định kỳ #REC-003 · dự kiến</div>
+        </div>
+        <span class="badge badge-blue">Lên lịch</span>
+      </div>
+      <div style="padding:16px 20px;text-align:center">
+        <button class="btn-sm btn-primary" style="width:100%">Xem lịch đầy đủ →</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

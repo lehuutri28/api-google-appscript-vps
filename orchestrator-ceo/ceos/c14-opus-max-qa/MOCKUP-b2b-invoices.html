@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoá đơn VAT | B2B NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a2e1a 0%,#2d4a2d 60%,#3d5c3d 100%);color:#fff}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(12px)}
+.brand-mini{display:flex;align-items:center;gap:10px}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,#4CAF50,#8B5E3C);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand-name{font-size:15px;font-weight:700;color:#D4A373}
+.nav a{padding:7px 14px;border-radius:8px;color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;text-decoration:none;margin-right:2px}
+.nav a.active{background:rgba(76,175,80,0.2);color:#fff}
+.user-badge{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,#4CAF50,#D4A373);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.main{padding:28px 32px;max-width:1100px;margin:0 auto}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-title{font-size:22px;font-weight:700}
+.banner-overdue{background:rgba(211,47,47,0.18);border:1px solid rgba(211,47,47,0.4);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi-mini{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px}
+.kpi-mini .label{font-size:11px;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-mini .value{font-size:20px;font-weight:700}
+.filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+select,input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:9px;padding:9px 13px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none}
+select option{background:#2d4a2d}
+input:focus,select:focus{border-color:#4CAF50}
+input::placeholder{color:rgba(255,255,255,0.35)}
+.table-card{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;margin-bottom:20px}
+table{width:100%;border-collapse:collapse}
+thead{background:rgba(0,0,0,0.2)}
+th{padding:12px 16px;font-size:11px;color:rgba(255,255,255,0.4);text-align:left;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+td{padding:14px 16px;font-size:13px;border-top:1px solid rgba(255,255,255,0.05);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,0.03)}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-red{background:rgba(239,83,80,0.2);color:#EF9A9A}
+.badge-yellow{background:rgba(255,193,7,0.18);color:#FFD54F}
+.badge-green{background:rgba(76,175,80,0.2);color:#81C784}
+.badge-gray{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.5)}
+.overdue-row td{background:rgba(211,47,47,0.05)}
+.btn-icon{width:32px;height:32px;background:rgba(76,175,80,0.15);border:1px solid rgba(76,175,80,0.3);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-size:14px}
+.btn-icon:hover{background:rgba(76,175,80,0.3)}
+.btn-pay{padding:6px 14px;background:linear-gradient(135deg,#D32F2F,#B71C1C);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:'Be Vietnam Pro',sans-serif}
+.btn-primary{padding:11px 22px;background:linear-gradient(135deg,#4CAF50,#388E3C);border:none;border-radius:10px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.btn-secondary{padding:11px 20px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:rgba(255,255,255,0.7);font-family:'Be Vietnam Pro',sans-serif;font-size:13px;cursor:pointer}
+.serial{font-family:monospace;font-size:12px;color:rgba(255,255,255,0.45)}
+.amount{font-weight:600;color:#D4A373}
+.overdue-days{color:#EF5350;font-weight:600;font-size:12px}
+.action-bar{display:flex;gap:10px;justify-content:space-between;align-items:center}
+/* Upload modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:linear-gradient(135deg,#1e3a1e,#2a4a2a);border:1px solid rgba(255,255,255,0.15);border-radius:18px;width:460px;padding:28px}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:20px}
+.upload-zone{border:2px dashed rgba(76,175,80,0.4);border-radius:12px;padding:32px;text-align:center;cursor:pointer;transition:.2s}
+.upload-zone:hover{background:rgba(76,175,80,0.08);border-color:#4CAF50}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn-cancel{padding:10px 20px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:9px;color:rgba(255,255,255,0.7);font-family:'Be Vietnam Pro',sans-serif;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-mini">
+    <div class="brand-icon">🍵</div>
+    <div class="brand-name">NMVAT B2B</div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Catalog</a>
+    <a href="#">Đơn hàng</a>
+    <a href="#" class="active">Hoá đơn</a>
+    <a href="#">Hạn mức</a>
+    <a href="#">Chứng nhận</a>
+  </nav>
+  <div class="user-badge">
+    <div class="avatar">PL</div>
+    <div style="font-size:13px"><div style="font-weight:600;color:#fff">Passion Link HCM</div><div style="color:rgba(255,255,255,0.5)">B2B-001</div></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Hoá đơn VAT</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:4px">Lịch sử hoá đơn điện tử — Ký hiệu AA/26E</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-secondary" onclick="document.getElementById('modal').style.display='flex'">⬆ Upload UNC thanh toán</button>
+      <button class="btn-primary">⬇ Tải ZIP tháng 5</button>
+    </div>
+  </div>
+
+  <!-- Banner overdue -->
+  <div class="banner-overdue">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">🔴</span>
+      <div>
+        <div style="font-weight:600;color:#EF5350">1 hoá đơn quá hạn — Tài khoản bị hạn chế đặt hàng mới</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.6)">HD #AA/26E-0000421 · Hạn 16/5/2026 · Quá hạn 3 ngày · 8.400.000đ</div>
+      </div>
+    </div>
+    <button class="btn-pay">Thanh toán ngay →</button>
+  </div>
+
+  <!-- KPI summary -->
+  <div class="kpi-row">
+    <div class="kpi-mini">
+      <div class="label">Tháng 5 — Tổng HD</div>
+      <div class="value">5</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Tổng giá trị</div>
+      <div class="value" style="font-size:16px;color:#D4A373">56.800.000đ</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Đã thanh toán</div>
+      <div class="value" style="color:#81C784">16.300.000đ</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Còn nợ</div>
+      <div class="value" style="color:#EF5350">40.500.000đ</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <select><option>Tất cả trạng thái</option><option>OVERDUE</option><option>UNPAID</option><option>PAID</option></select>
+    <select><option>Tháng 5/2026</option><option>Tháng 4/2026</option><option>Tháng 3/2026</option></select>
+    <input type="text" placeholder="🔍  Tìm số HD, đơn hàng…" style="width:220px">
+    <span style="font-size:13px;color:rgba(255,255,255,0.45);margin-left:auto">Hiển thị 7 hoá đơn</span>
+  </div>
+
+  <!-- Invoice table -->
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Số hoá đơn</th>
+          <th>Ký hiệu / Serial</th>
+          <th>Ngày xuất</th>
+          <th>Đơn hàng</th>
+          <th>Tiền hàng</th>
+          <th>VAT 10%</th>
+          <th>Tổng TT</th>
+          <th>Hạn TT</th>
+          <th>Trạng thái</th>
+          <th style="width:80px">PDF</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="overdue-row">
+          <td style="font-weight:600">#0000421</td>
+          <td><span class="serial">AA/26E · 0000421</span></td>
+          <td>1/5/2026</td>
+          <td>#ORD-0551</td>
+          <td>7.636.364đ</td>
+          <td>763.636đ</td>
+          <td class="amount">8.400.000đ</td>
+          <td><span style="color:#EF5350;font-weight:600">16/5 ⚠</span><div class="overdue-days">Quá hạn 3 ngày</div></td>
+          <td><span class="badge badge-red">OVERDUE</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000418</td>
+          <td><span class="serial">AA/26E · 0000418</span></td>
+          <td>28/4/2026</td>
+          <td>#ORD-0540</td>
+          <td>11.000.000đ</td>
+          <td>1.100.000đ</td>
+          <td class="amount">12.100.000đ</td>
+          <td>28/5/2026</td>
+          <td><span class="badge badge-yellow">UNPAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000415</td>
+          <td><span class="serial">AA/26E · 0000415</span></td>
+          <td>21/4/2026</td>
+          <td>#ORD-0530</td>
+          <td>18.181.818đ</td>
+          <td>1.818.182đ</td>
+          <td class="amount">20.000.000đ</td>
+          <td>21/5/2026</td>
+          <td><span class="badge badge-yellow">UNPAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000409</td>
+          <td><span class="serial">AA/26E · 0000409</span></td>
+          <td>14/4/2026</td>
+          <td>#ORD-0521</td>
+          <td>9.454.545đ</td>
+          <td>945.455đ</td>
+          <td class="amount">10.400.000đ</td>
+          <td>14/5/2026</td>
+          <td><span class="badge badge-green">PAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000401</td>
+          <td><span class="serial">AA/26E · 0000401</span></td>
+          <td>7/4/2026</td>
+          <td>#ORD-0510</td>
+          <td>5.363.636đ</td>
+          <td>536.364đ</td>
+          <td class="amount">5.900.000đ</td>
+          <td>7/5/2026</td>
+          <td><span class="badge badge-green">PAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000395</td>
+          <td><span class="serial">AA/26E · 0000395</span></td>
+          <td>1/4/2026</td>
+          <td>#ORD-0499</td>
+          <td>10.363.636đ</td>
+          <td>1.036.364đ</td>
+          <td class="amount">11.400.000đ</td>
+          <td>1/5/2026</td>
+          <td><span class="badge badge-green">PAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">#0000388</td>
+          <td><span class="serial">AA/26E · 0000388</span></td>
+          <td>24/3/2026</td>
+          <td>#ORD-0487</td>
+          <td>10.909.091đ</td>
+          <td>1.090.909đ</td>
+          <td class="amount">12.000.000đ</td>
+          <td>23/4/2026</td>
+          <td><span class="badge badge-green">PAID</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="action-bar">
+    <div style="font-size:13px;color:rgba(255,255,255,0.45)">Tổng tháng 5: 56.800.000đ · VAT: 5.163.637đ · Công nợ chưa TT: 40.500.000đ</div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-secondary">⬇ Tải ZIP tháng 4</button>
+      <button class="btn-primary">⬇ Tải ZIP tháng 5</button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload UNC modal -->
+<div id="modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-title">⬆ Upload chứng từ thanh toán (UNC)</div>
+    <div style="margin-bottom:16px">
+      <label style="display:block;font-size:12px;font-weight:600;color:rgba(255,255,255,0.55);margin-bottom:6px;text-transform:uppercase">Hoá đơn cần xác nhận</label>
+      <select style="width:100%">
+        <option>HD #0000421 · 8.400.000đ · OVERDUE</option>
+        <option>HD #0000418 · 12.100.000đ · UNPAID</option>
+        <option>HD #0000415 · 20.000.000đ · UNPAID</option>
+      </select>
+    </div>
+    <div class="upload-zone">
+      <div style="font-size:32px;margin-bottom:10px">📎</div>
+      <div style="font-size:14px;font-weight:600">Kéo thả file UNC vào đây</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:6px">PDF, JPG, PNG · Tối đa 10MB</div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,0.45)">Sau khi upload, Wecha sẽ xác nhận trong 1-2 giờ làm việc.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="document.getElementById('modal').style.display='none'">Huỷ</button>
+      <button class="btn-primary">Gửi xác nhận</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

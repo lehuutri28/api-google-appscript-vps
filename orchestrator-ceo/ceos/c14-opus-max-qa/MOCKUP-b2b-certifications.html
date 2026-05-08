@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chứng nhận ATTP/HACCP | B2B NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a2e1a 0%,#2d4a2d 60%,#3d5c3d 100%);color:#fff}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(12px)}
+.brand-mini{display:flex;align-items:center;gap:10px}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,#4CAF50,#8B5E3C);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand-name{font-size:15px;font-weight:700;color:#D4A373}
+.nav a{padding:7px 14px;border-radius:8px;color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;text-decoration:none;margin-right:2px}
+.nav a.active{background:rgba(76,175,80,0.2);color:#fff}
+.user-badge{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,#4CAF50,#D4A373);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.main{padding:28px 32px;max-width:1100px;margin:0 auto}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-title{font-size:22px;font-weight:700}
+.info-box{background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.25);border-radius:12px;padding:14px 20px;margin-bottom:24px;font-size:13px;color:rgba(255,255,255,0.7);display:flex;align-items:flex-start;gap:10px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi-mini{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px}
+.kpi-mini .label{font-size:11px;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-mini .value{font-size:20px;font-weight:700}
+.filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+select,input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:9px;padding:9px 13px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none}
+select option{background:#2d4a2d}
+input:focus,select:focus{border-color:#4CAF50}
+input::placeholder{color:rgba(255,255,255,0.35)}
+.table-card{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;margin-bottom:24px}
+table{width:100%;border-collapse:collapse}
+thead{background:rgba(0,0,0,0.2)}
+th{padding:12px 16px;font-size:11px;color:rgba(255,255,255,0.4);text-align:left;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+td{padding:14px 16px;font-size:13px;border-top:1px solid rgba(255,255,255,0.05);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,0.03)}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(76,175,80,0.2);color:#81C784}
+.badge-yellow{background:rgba(255,193,7,0.18);color:#FFD54F}
+.badge-red{background:rgba(239,83,80,0.18);color:#EF9A9A}
+.badge-attp{background:rgba(33,150,243,0.18);color:#90CAF9}
+.badge-haccp{background:rgba(156,39,176,0.2);color:#CE93D8}
+.badge-coa{background:rgba(212,163,115,0.18);color:#D4A373}
+.lot-code{font-family:monospace;font-size:12px;color:rgba(255,255,255,0.6);background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:5px}
+.btn-icon{width:32px;height:32px;background:rgba(76,175,80,0.15);border:1px solid rgba(76,175,80,0.3);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;text-decoration:none}
+.btn-icon:hover{background:rgba(76,175,80,0.3)}
+.expiry-ok{color:#81C784;font-size:13px}
+.expiry-warn{color:#FFB74D;font-size:13px}
+.expiry-exp{color:#EF5350;font-size:13px}
+.exp-bar{height:4px;border-radius:2px;margin-top:5px;background:rgba(255,255,255,0.08)}
+.exp-fill{height:100%;border-radius:2px}
+/* Detail panel */
+.detail-panel{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:24px;margin-bottom:24px}
+.detail-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.detail-item .dl{font-size:11px;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.detail-item .dv{font-size:14px;font-weight:600}
+.cert-preview{background:rgba(0,0,0,0.2);border:1px dashed rgba(255,255,255,0.15);border-radius:10px;padding:24px;text-align:center;margin-top:16px}
+.btn-primary{padding:11px 24px;background:linear-gradient(135deg,#4CAF50,#388E3C);border:none;border-radius:10px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-mini">
+    <div class="brand-icon">🍵</div>
+    <div class="brand-name">NMVAT B2B</div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Catalog</a>
+    <a href="#">Đơn hàng</a>
+    <a href="#">Hoá đơn</a>
+    <a href="#">Hạn mức</a>
+    <a href="#" class="active">Chứng nhận</a>
+  </nav>
+  <div class="user-badge">
+    <div class="avatar">PL</div>
+    <div style="font-size:13px"><div style="font-weight:600;color:#fff">Passion Link HCM</div><div style="color:rgba(255,255,255,0.5)">B2B-001</div></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Chứng nhận lô hàng</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:4px">ATTP · HACCP · COA — Gắn theo lô sản xuất của từng đơn hàng</div>
+    </div>
+    <button class="btn-primary">⬇ Tải tất cả chứng nhận ZIP</button>
+  </div>
+
+  <div class="info-box">
+    <span style="font-size:18px;flex-shrink:0">📋</span>
+    <div>
+      Chứng nhận được cấp theo <strong>lô sản xuất (LOT)</strong> — một đơn hàng có thể chứa nhiều lô. Mỗi lô có đầy đủ ATTP (An toàn thực phẩm), HACCP và COA (Certificate of Analysis). Hạn sử dụng chứng nhận tính từ ngày cấp, thường 12 tháng.
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-row">
+    <div class="kpi-mini">
+      <div class="label">Tổng chứng nhận</div>
+      <div class="value">18</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Còn hiệu lực</div>
+      <div class="value" style="color:#81C784">15</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Sắp hết hạn (&lt;60 ngày)</div>
+      <div class="value" style="color:#FFB74D">2</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="label">Hết hạn</div>
+      <div class="value" style="color:#EF5350">1</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <input type="text" placeholder="🔍  Số đơn, mã LOT…" style="width:200px">
+    <select>
+      <option>Tất cả loại</option>
+      <option>ATTP</option>
+      <option>HACCP</option>
+      <option>COA</option>
+    </select>
+    <select>
+      <option>Tất cả SP</option>
+      <option>Trà đào hương TN</option>
+      <option>Trà sữa matcha</option>
+      <option>Syrup vải thiều</option>
+      <option>Bột matcha Nhật</option>
+    </select>
+    <select>
+      <option>Tất cả trạng thái</option>
+      <option>Còn hiệu lực</option>
+      <option>Sắp hết hạn</option>
+      <option>Hết hạn</option>
+    </select>
+    <span style="font-size:13px;color:rgba(255,255,255,0.45);margin-left:auto">18 chứng nhận · 7 lô hàng</span>
+  </div>
+
+  <!-- Main table -->
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Mã LOT</th>
+          <th>Sản phẩm</th>
+          <th>Đơn hàng</th>
+          <th>Loại CN</th>
+          <th>Ngày cấp</th>
+          <th>Hiệu lực đến</th>
+          <th>Tình trạng</th>
+          <th style="width:60px">PDF</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- LOT-2605 — 3 certs -->
+        <tr>
+          <td><span class="lot-code">LOT-2605</span></td>
+          <td>Trà đào hương tự nhiên 1kg</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0580</td>
+          <td><span class="badge badge-attp">ATTP</span></td>
+          <td>1/5/2026</td>
+          <td>
+            <span class="expiry-ok">1/5/2027</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:95%;background:#4CAF50"></div></div>
+          </td>
+          <td><span class="badge badge-green">Hiệu lực</span></td>
+          <td><a class="btn-icon" title="Tải PDF">⬇</a></td>
+        </tr>
+        <tr>
+          <td><span class="lot-code">LOT-2605</span></td>
+          <td>Trà đào hương tự nhiên 1kg</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0580</td>
+          <td><span class="badge badge-haccp">HACCP</span></td>
+          <td>1/5/2026</td>
+          <td>
+            <span class="expiry-ok">1/5/2027</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:95%;background:#4CAF50"></div></div>
+          </td>
+          <td><span class="badge badge-green">Hiệu lực</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <tr>
+          <td><span class="lot-code">LOT-2605</span></td>
+          <td>Trà đào hương tự nhiên 1kg</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0580</td>
+          <td><span class="badge badge-coa">COA</span></td>
+          <td>1/5/2026</td>
+          <td>
+            <span class="expiry-ok">1/5/2027</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:95%;background:#4CAF50"></div></div>
+          </td>
+          <td><span class="badge badge-green">Hiệu lực</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <!-- LOT-2604 -->
+        <tr>
+          <td><span class="lot-code">LOT-2604</span></td>
+          <td>Trà sữa matcha Nhật 1kg</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0571</td>
+          <td><span class="badge badge-attp">ATTP</span></td>
+          <td>15/4/2026</td>
+          <td>
+            <span class="expiry-ok">15/4/2027</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:90%;background:#4CAF50"></div></div>
+          </td>
+          <td><span class="badge badge-green">Hiệu lực</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <tr>
+          <td><span class="lot-code">LOT-2604</span></td>
+          <td>Trà sữa matcha Nhật 1kg</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0571</td>
+          <td><span class="badge badge-haccp">HACCP</span></td>
+          <td>15/4/2026</td>
+          <td>
+            <span class="expiry-ok">15/4/2027</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:90%;background:#4CAF50"></div></div>
+          </td>
+          <td><span class="badge badge-green">Hiệu lực</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <!-- LOT-2603 — sắp hết hạn -->
+        <tr>
+          <td><span class="lot-code">LOT-2603</span></td>
+          <td>Syrup vải thiều 750ml</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0562</td>
+          <td><span class="badge badge-attp">ATTP</span></td>
+          <td>8/7/2025</td>
+          <td>
+            <span class="expiry-warn">8/7/2026 ⚠</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:18%;background:#FFB74D"></div></div>
+          </td>
+          <td><span class="badge badge-yellow">Sắp hết hạn</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <tr>
+          <td><span class="lot-code">LOT-2603</span></td>
+          <td>Syrup vải thiều 750ml</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0562</td>
+          <td><span class="badge badge-coa">COA</span></td>
+          <td>8/7/2025</td>
+          <td>
+            <span class="expiry-warn">8/7/2026 ⚠</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:18%;background:#FFB74D"></div></div>
+          </td>
+          <td><span class="badge badge-yellow">Sắp hết hạn</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+        <!-- LOT-2510 — hết hạn -->
+        <tr>
+          <td><span class="lot-code">LOT-2510</span></td>
+          <td>Bột matcha Nhật loại A 500g</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5)">#ORD-0421</td>
+          <td><span class="badge badge-attp">ATTP</span></td>
+          <td>1/10/2024</td>
+          <td>
+            <span class="expiry-exp">1/10/2025 ✗</span>
+            <div class="exp-bar"><div class="exp-fill" style="width:100%;background:#EF5350"></div></div>
+          </td>
+          <td><span class="badge badge-red">Hết hạn</span></td>
+          <td><a class="btn-icon">⬇</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Detail panel for selected cert -->
+  <div class="detail-panel">
+    <div class="detail-title">
+      <span class="badge badge-attp" style="font-size:12px;padding:5px 12px">ATTP</span>
+      LOT-2605 — Chi tiết chứng nhận an toàn thực phẩm
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="dl">Mã LOT</div>
+        <div class="dv"><span class="lot-code">LOT-2605</span></div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Sản phẩm</div>
+        <div class="dv">Trà đào hương tự nhiên 1kg</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">SKU</div>
+        <div class="dv" style="font-family:monospace;font-size:13px">893100001</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Số lượng lô</div>
+        <div class="dv">500 kg</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Ngày sản xuất</div>
+        <div class="dv">28/4/2026</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Ngày cấp CN</div>
+        <div class="dv">1/5/2026</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Cơ quan cấp</div>
+        <div class="dv">Chi cục ATTP TP.HCM</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Số chứng nhận</div>
+        <div class="dv" style="font-family:monospace;font-size:13px">ATTP-2026-HCM-04521</div>
+      </div>
+      <div class="detail-item">
+        <div class="dl">Hiệu lực đến</div>
+        <div class="dv" style="color:#81C784">1/5/2027</div>
+      </div>
+    </div>
+    <div class="cert-preview">
+      <div style="font-size:28px;margin-bottom:8px">📄</div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:6px">ATTP-2026-HCM-04521.pdf</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:16px">1.2 MB · Đã ký số · Xem trực tuyến hoặc tải về</div>
+      <button class="btn-primary">⬇ Tải PDF chứng nhận</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

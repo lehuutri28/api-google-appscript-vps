@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gift Cards — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#C8E6C9;
+    --brown:#8B5E3C;--gold:#D4A373;
+    --bg:#F1F8E9;--surface:rgba(255,255,255,0.72);--surface-hover:rgba(255,255,255,0.88);
+    --border:rgba(76,175,80,0.18);--text:#2E3A2F;--text-muted:#6B8C6D;
+    --radius:14px;
+    --shadow:0 4px 24px rgba(76,175,80,0.10),0 1px 4px rgba(0,0,0,0.06);
+    --shadow-card:0 8px 32px rgba(76,175,80,0.13),0 2px 8px rgba(0,0,0,0.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+  .sidebar{width:220px;min-height:100vh;background:linear-gradient(180deg,#2E7D32,#1B5E20);padding:20px 0;flex-shrink:0;}
+  .sidebar-logo{padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,0.10);}
+  .sidebar-logo .brand{color:#fff;font-weight:700;font-size:18px;}
+  .sidebar-logo .sub{color:rgba(255,255,255,0.6);font-size:12px;}
+  .sidebar-nav{padding:16px 0;}
+  .nav-group-label{color:rgba(255,255,255,0.45);font-size:10px;font-weight:600;letter-spacing:1px;padding:10px 20px 4px;text-transform:uppercase;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:rgba(255,255,255,0.78);font-size:13.5px;cursor:pointer;text-decoration:none;}
+  .nav-item:hover{background:rgba(255,255,255,0.10);color:#fff;}
+  .nav-item.active{background:rgba(255,255,255,0.18);color:#fff;font-weight:600;border-left:3px solid var(--gold);}
+  .nav-icon{width:18px;text-align:center;font-size:14px;}
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--surface);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;}
+  .breadcrumb{font-size:13px;color:var(--text-muted);}
+  .breadcrumb span{color:var(--text);font-weight:500;}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;}
+  .content{flex:1;padding:28px;overflow-y:auto;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;font-family:inherit;}
+  .btn-primary{background:var(--green);color:#fff;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .btn-outline:hover{background:var(--surface-hover);}
+  .btn-sm{padding:5px 12px;font-size:12px;}
+  .card{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden;margin-bottom:20px;}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+  .input{border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:inherit;background:rgba(255,255,255,0.7);color:var(--text);outline:none;}
+  .input:focus{border-color:var(--green);}
+  table{width:100%;border-collapse:collapse;}
+  thead{background:rgba(76,175,80,0.06);}
+  th{padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);}
+  td{padding:12px 16px;font-size:13.5px;border-bottom:1px solid rgba(76,175,80,0.07);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(76,175,80,0.04);}
+  .code-mono{font-family:monospace;font-size:13px;background:#F1F8E9;padding:3px 8px;border-radius:4px;color:var(--green-dark);letter-spacing:1px;}
+
+  /* Stats */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+  .stat-card{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);}
+  .stat-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;margin-bottom:4px;}
+  .stat-value{font-size:24px;font-weight:700;}
+  .stat-sub{font-size:11px;color:var(--text-muted);margin-top:3px;}
+
+  /* Balance bar */
+  .balance-bar{height:8px;background:#E8F5E9;border-radius:10px;overflow:hidden;margin:6px 0 2px;}
+  .balance-fill{height:100%;border-radius:10px;transition:width 0.3s;}
+  .balance-fill.high{background:var(--green);}
+  .balance-fill.mid{background:var(--gold);}
+  .balance-fill.low{background:#EF9A9A;}
+
+  /* Gift card visual */
+  .gc-visual{background:linear-gradient(135deg,#2E7D32 0%,#388E3C 40%,#D4A373 100%);border-radius:12px;padding:16px 18px;color:#fff;width:240px;flex-shrink:0;}
+  .gc-visual-brand{font-size:13px;font-weight:700;opacity:0.85;margin-bottom:8px;}
+  .gc-visual-amount{font-size:26px;font-weight:800;margin-bottom:4px;}
+  .gc-visual-code{font-family:monospace;font-size:12px;opacity:0.8;letter-spacing:2px;}
+  .gc-visual-exp{font-size:11px;opacity:0.7;margin-top:6px;}
+
+  /* Issue form modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:#fff;border-radius:18px;width:560px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.18);max-height:90vh;overflow-y:auto;}
+  .modal-header{background:linear-gradient(135deg,#2E7D32,#4CAF50);padding:20px 24px;border-radius:18px 18px 0 0;color:#fff;position:sticky;top:0;z-index:1;}
+  .modal-title{font-size:17px;font-weight:700;}
+  .modal-body{padding:22px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-label{font-size:13px;font-weight:600;}
+  .form-hint{font-size:11px;color:var(--text-muted);}
+  .denom-grid{display:flex;gap:8px;flex-wrap:wrap;}
+  .denom-btn{padding:8px 16px;border-radius:8px;border:2px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:var(--surface);transition:all 0.15s;font-family:inherit;}
+  .denom-btn:hover{border-color:var(--green);}
+  .denom-btn.selected{background:var(--green);color:#fff;border-color:var(--green);}
+  .radio-group{display:flex;gap:10px;flex-wrap:wrap;}
+  .radio-opt{display:flex;align-items:center;gap:6px;padding:7px 12px;border:2px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.15s;}
+  .radio-opt.selected{border-color:var(--green);background:#E8F5E9;}
+  .notice{background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#5D4037;}
+  .notice-tax{background:#FFEBEE;border:1px solid #FFCDD2;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#B71C1C;margin-top:10px;}
+  .modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;bottom:0;background:#fff;}
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">🍵 Wecha ERP</div>
+    <div class="sub">Quản lý hệ thống</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group-label">Bán hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">🛒</span> Đơn hàng</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🎫</span> Voucher</a>
+    <a class="nav-item active" href="#"><span class="nav-icon">🎁</span> Thẻ quà tặng</a>
+    <div class="nav-group-label">Khách hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">👥</span> Danh sách KH</a>
+    <a class="nav-item" href="#"><span class="nav-icon">⭐</span> Tích điểm</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb">Bán hàng &nbsp;›&nbsp; <span>Thẻ quà tặng</span></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn btn-outline btn-sm">📤 Xuất Excel</button>
+      <button class="btn btn-outline" onclick="document.getElementById('issueModal').classList.add('open')">+ Phát hành lẻ</button>
+      <button class="btn btn-primary" onclick="document.getElementById('bulkModal').classList.add('open')">+ Phát hành loạt</button>
+      <div class="avatar">LT</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="font-size:22px;font-weight:700">Thẻ quà tặng (Gift Card) <span style="font-size:13px;color:var(--text-muted);font-weight:400;margin-left:8px">12 thẻ</span></div>
+      <div style="display:flex;gap:8px">
+        <input class="input" placeholder="🔍 Tìm mã thẻ / KH..." style="width:220px">
+        <select class="btn btn-outline btn-sm" style="cursor:pointer">
+          <option>Tất cả trạng thái</option>
+          <option>Active</option>
+          <option>Đã dùng hết</option>
+          <option>Hết hạn</option>
+          <option>Chờ kích hoạt</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Tổng thẻ phát hành</div>
+        <div class="stat-value">12</div>
+        <div class="stat-sub">Tổng mệnh giá: 5,300,000đ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Balance còn lại</div>
+        <div class="stat-value" style="color:var(--green)">3,120,000đ</div>
+        <div class="stat-sub">7 thẻ còn balance &gt; 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Đã redeem (ghi nhận DT)</div>
+        <div class="stat-value" style="color:var(--brown)">2,180,000đ</div>
+        <div class="stat-sub">Kỳ này: 680,000đ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Chờ kích hoạt</div>
+        <div class="stat-value" style="color:#1565C0">2</div>
+        <div class="stat-sub">Mệnh giá: 1,000,000đ</div>
+      </div>
+    </div>
+
+    <!-- Gift card table -->
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã thẻ</th>
+            <th>Mệnh giá</th>
+            <th>Balance còn</th>
+            <th>Tiến độ dùng</th>
+            <th>Người mua</th>
+            <th>Chủ thẻ hiện tại</th>
+            <th>Trạng thái</th>
+            <th>Hết hạn</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="code-mono">GC-100K-A1B2C3D4</span></td>
+            <td>100,000đ</td>
+            <td><strong style="color:var(--green)">80,000đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill high" style="width:80%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">80% còn lại · dùng 20k</div>
+            </td>
+            <td>Chị Lan Nguyễn</td>
+            <td>Chị Lan Nguyễn</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>31/12/2027</td>
+            <td>
+              <button class="btn btn-outline btn-sm">Chi tiết</button>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-500K-E5F6G7H8</span></td>
+            <td>500,000đ</td>
+            <td><strong style="color:var(--green)">320,000đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill mid" style="width:64%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">64% còn lại · dùng 180k</div>
+            </td>
+            <td>Anh Tú Trần</td>
+            <td>Anh Tú Trần</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>31/12/2027</td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-200K-I9J0K1L2</span></td>
+            <td>200,000đ</td>
+            <td><strong style="color:#9E9E9E)">0đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill low" style="width:0%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">Đã dùng hết</div>
+            </td>
+            <td>Cô Hoa Lê</td>
+            <td>Cô Hoa Lê</td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">✓ Redeemed</span></td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm">Lịch sử</button></td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-1TR-M3N4O5P6</span></td>
+            <td>1,000,000đ</td>
+            <td><strong style="color:var(--green)">1,000,000đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill high" style="width:100%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">Chưa sử dụng</div>
+            </td>
+            <td>—</td>
+            <td>— <small style="color:var(--text-muted)">(chưa kích hoạt)</small></td>
+            <td><span class="tag" style="background:#FFF3E0;color:#E65100">○ Pending</span></td>
+            <td>31/12/2027</td>
+            <td><button class="btn btn-primary btn-sm">Kích hoạt</button></td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-1TR-Q7R8S9T0</span></td>
+            <td>1,000,000đ</td>
+            <td><strong style="color:var(--green)">1,000,000đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill high" style="width:100%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">Chưa sử dụng</div>
+            </td>
+            <td>—</td>
+            <td>— <small style="color:var(--text-muted)">(chưa kích hoạt)</small></td>
+            <td><span class="tag" style="background:#FFF3E0;color:#E65100">○ Pending</span></td>
+            <td>31/12/2027</td>
+            <td><button class="btn btn-primary btn-sm">Kích hoạt</button></td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-200K-U1V2W3X4</span></td>
+            <td>200,000đ</td>
+            <td><strong style="color:var(--gold)">120,000đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill mid" style="width:60%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted)">60% còn lại · dùng 80k</div>
+            </td>
+            <td>Nguyễn Văn Bình</td>
+            <td>Trần Thị Thu <small style="color:var(--text-muted)">(đã chuyển)</small></td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>30/11/2027</td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><span class="code-mono">GC-500K-Y5Z6A7B8</span></td>
+            <td>500,000đ</td>
+            <td><strong style="color:#EF5350">0đ</strong></td>
+            <td>
+              <div class="balance-bar"><div class="balance-fill low" style="width:0%"></div></div>
+              <div style="font-size:11px;color:#C62828">Đã hết hạn · còn 50k chưa dùng</div>
+            </td>
+            <td>Lê Thị Hoa</td>
+            <td>Lê Thị Hoa</td>
+            <td><span class="tag" style="background:#FFEBEE;color:#C62828">✗ Expired</span></td>
+            <td>01/04/2026</td>
+            <td><button class="btn btn-outline btn-sm">Lịch sử</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="padding:12px 20px;text-align:center;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border)">
+        Hiển thị 7 / 12 thẻ &nbsp;·&nbsp; <a href="#" style="color:var(--green)">Xem tất cả</a>
+      </div>
+    </div>
+
+    <!-- Tax notice -->
+    <div style="background:#FFEBEE;border:1px solid #FFCDD2;border-radius:10px;padding:14px 18px;font-size:13px;color:#B71C1C;display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:18px;flex-shrink:0">⚠️</span>
+      <div>
+        <strong>Ghi nhận doanh thu Gift Card theo đúng quy định thuế:</strong><br>
+        Khi bán thẻ → phiếu thu <code>is_taxable=FALSE</code> (chưa ghi DT). Khi KH dùng thanh toán → mới ghi nhận DT <code>is_revenue_recognized=TRUE</code>.
+        Sai quy trình = khai thuế sai → phạt 1.5–3x thuế thiếu.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Issue single modal -->
+<div class="modal-overlay" id="issueModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🎁 Phát hành thẻ quà tặng</div>
+      <div style="font-size:13px;opacity:0.85;margin-top:2px">Tạo 1 thẻ lẻ</div>
+    </div>
+    <div class="modal-body">
+      <!-- Visual preview -->
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+        <div class="gc-visual">
+          <div class="gc-visual-brand">🍵 Wecha Gift Card</div>
+          <div class="gc-visual-amount">500,000đ</div>
+          <div class="gc-visual-code">GC-500K-XXXXXXXX</div>
+          <div class="gc-visual-exp">Hết hạn: 31/12/2028 · PIN: ••••</div>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6">
+          Mã và PIN sẽ được tạo tự động.<br>
+          PIN 4 số được mã hoá bcrypt.<br>
+          Khóa sau 5 lần nhập sai.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mệnh giá</label>
+        <div class="denom-grid">
+          <button class="denom-btn" onclick="selectDenom(this,'100k')">100,000đ</button>
+          <button class="denom-btn" onclick="selectDenom(this,'200k')">200,000đ</button>
+          <button class="denom-btn selected" onclick="selectDenom(this,'500k')">500,000đ</button>
+          <button class="denom-btn" onclick="selectDenom(this,'1tr')">1,000,000đ</button>
+          <button class="denom-btn" onclick="selectDenom(this,'custom')" id="customBtn">Tự chọn</button>
+        </div>
+        <input class="input" id="customInput" placeholder="Nhập số tiền (≥ 50,000đ)" style="margin-top:8px;display:none">
+      </div>
+
+      <div class="form-row" style="margin-bottom:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Người mua</label>
+          <input class="input" placeholder="🔍 Tìm KH...">
+          <div class="form-hint">Để trống = bán tại quầy (không gán KH)</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Hết hạn</label>
+          <input class="input" type="date" value="2028-12-31">
+          <div class="form-hint">Mặc định 24 tháng từ ngày phát hành</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Người nhận thẻ</label>
+        <div class="radio-group">
+          <div class="radio-opt selected"><input type="radio" name="recv" checked> Cùng người mua</div>
+          <div class="radio-opt"><input type="radio" name="recv"> Người khác (nhập SĐT)</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Hình thức giao thẻ</label>
+        <div class="radio-group">
+          <div class="radio-opt selected"><input type="radio" name="delivery" checked> In thẻ vật lý (PDF QR)</div>
+          <div class="radio-opt"><input type="radio" name="delivery"> Gửi email</div>
+          <div class="radio-opt"><input type="radio" name="delivery"> Gửi Zalo OA</div>
+        </div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:12px">
+        <input type="checkbox" checked style="accent-color:var(--green)">
+        <span>Cho phép chuyển nhượng cho người khác</span>
+      </label>
+
+      <div class="notice">
+        💡 Thẻ sẽ được gán mã <strong>tự động</strong> dạng <code>GC-500K-XXXXXXXX</code> và PIN 4 số ngẫu nhiên.
+      </div>
+      <div class="notice-tax">
+        ⚠️ <strong>Kế toán:</strong> Doanh thu KHÔNG ghi nhận lúc bán. Chỉ ghi nhận khi KH dùng thanh toán đơn hàng.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('issueModal').classList.remove('open')">Huỷ</button>
+      <button class="btn btn-primary">✓ Phát hành thẻ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk issue modal -->
+<div class="modal-overlay" id="bulkModal">
+  <div class="modal-box" style="width:500px">
+    <div class="modal-header">
+      <div class="modal-title">📦 Phát hành Gift Card hàng loạt</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Mệnh giá cần phát (chọn nhiều)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" style="accent-color:var(--green)"> 100,000đ × <input class="input" value="50" style="width:50px;padding:3px 6px;font-size:12px">
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--green);border-radius:8px;cursor:pointer;font-size:13px;background:#E8F5E9">
+            <input type="checkbox" checked style="accent-color:var(--green)"> 200,000đ × <input class="input" value="30" style="width:50px;padding:3px 6px;font-size:12px">
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--green);border-radius:8px;cursor:pointer;font-size:13px;background:#E8F5E9">
+            <input type="checkbox" checked style="accent-color:var(--green)"> 500,000đ × <input class="input" value="20" style="width:50px;padding:3px 6px;font-size:12px">
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" style="accent-color:var(--green)"> 1,000,000đ × <input class="input" value="10" style="width:50px;padding:3px 6px;font-size:12px">
+          </label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hết hạn (tất cả thẻ)</label>
+        <input class="input" type="date" value="2028-12-31">
+      </div>
+      <div style="background:#E8F5E9;border-radius:8px;padding:12px 14px;font-size:13px;color:#2E7D32">
+        ✓ Sẽ tạo <strong>50 thẻ</strong> (200k×30 + 500k×20) · Tổng mệnh giá: <strong>16,000,000đ</strong>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('bulkModal').classList.remove('open')">Huỷ</button>
+      <button class="btn btn-primary">✓ Phát hành 50 thẻ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function selectDenom(el, val) {
+    document.querySelectorAll('.denom-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('customInput').style.display = val === 'custom' ? 'block' : 'none';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhật Ký Hệ Thống — Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: rgba(76,175,80,0.15);
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --gold-light: rgba(212,163,115,0.15);
+    --bg-dark: rgba(20,30,25,0.97);
+    --bg-card: rgba(28,42,32,0.92);
+    --bg-card2: rgba(35,52,40,0.88);
+    --border: rgba(76,175,80,0.18);
+    --border-gold: rgba(212,163,115,0.25);
+    --text-main: #e8f5e9;
+    --text-sub: #a5c8a8;
+    --text-dim: #6e9471;
+    --red: #ef5350;
+    --red-light: rgba(239,83,80,0.15);
+    --orange: #FF9800;
+    --orange-light: rgba(255,152,0,0.12);
+    --info: #29b6f6;
+    --info-light: rgba(41,182,246,0.12);
+    --radius: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.45);
+  }
+
+  body {
+    font-family: 'Be Vietnam Pro', 'Lexend', system-ui, sans-serif;
+    background: var(--bg-dark);
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(76,175,80,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(212,163,115,0.06) 0%, transparent 60%),
+      url('https://phache.com.vn/wp-content/uploads/2023/04/banner-2-1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(20,30,25,0.96);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .brand-mini {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--matcha);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #fff;
+  }
+  .topbar-title { font-size: 15px; font-weight: 600; color: var(--text-main); }
+  .topbar-sub { font-size: 12px; color: var(--text-dim); }
+  .topbar-nav { display: flex; gap: 4px; }
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    color: var(--text-sub); text-decoration: none; cursor: pointer; border: none;
+    background: transparent; transition: all 0.15s;
+  }
+  .nav-link:hover { background: var(--matcha-light); color: var(--matcha); }
+  .nav-link.active { background: var(--matcha-light); color: var(--matcha); }
+  .nav-link.critical-link { color: var(--red); }
+  .nav-link.critical-link:hover { background: var(--red-light); }
+
+  /* Main */
+  .main { max-width: 1400px; margin: 0 auto; padding: 24px 28px; }
+
+  /* KPI Cards */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .kpi-card.green::before { background: var(--matcha); }
+  .kpi-card.gold::before { background: var(--gold); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.orange::before { background: var(--orange); }
+
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .kpi-value { font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 4px; font-family: 'Lexend', sans-serif; }
+  .kpi-card.green .kpi-value { color: var(--matcha); }
+  .kpi-card.gold .kpi-value { color: var(--gold); }
+  .kpi-card.red .kpi-value { color: var(--red); }
+  .kpi-card.orange .kpi-value { color: var(--orange); }
+  .kpi-sub { font-size: 11px; color: var(--text-dim); }
+  .kpi-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
+    margin-top: 4px;
+  }
+  .kpi-badge.up { background: rgba(76,175,80,0.15); color: var(--matcha); }
+  .kpi-badge.down { background: rgba(239,83,80,0.15); color: var(--red); }
+
+  /* Filter bar */
+  .filter-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(10px);
+  }
+  .filter-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-label { font-size: 10px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .filter-input, .filter-select {
+    background: rgba(20,30,25,0.8);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 12px;
+    min-width: 140px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .filter-input:focus, .filter-select:focus { border-color: var(--matcha); }
+  .filter-input::placeholder { color: var(--text-dim); }
+  .filter-select option { background: #1a2a1e; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 7px; font-family: inherit;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--matcha); color: #fff; }
+  .btn-primary:hover { background: var(--matcha-dark); }
+  .btn-outline {
+    background: transparent; color: var(--gold);
+    border: 1px solid var(--border-gold);
+  }
+  .btn-outline:hover { background: var(--gold-light); }
+  .btn-ghost { background: transparent; color: var(--text-sub); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--matcha-light); color: var(--matcha); border-color: var(--matcha); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+    color: var(--text-sub); background: transparent; font-family: inherit;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab:hover { background: var(--matcha-light); color: var(--matcha); }
+  .tab.active { background: var(--matcha-light); color: var(--matcha); border-color: rgba(76,175,80,0.3); }
+  .tab.critical-tab.active { background: var(--red-light); color: var(--red); border-color: rgba(239,83,80,0.3); }
+  .tab.sensitive-tab.active { background: var(--orange-light); color: var(--orange); border-color: rgba(255,152,0,0.3); }
+
+  .red-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--red);
+    animation: pulse-red 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-red {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  .tab-count {
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 1px 7px;
+    font-size: 11px; font-weight: 700;
+  }
+  .tab.active .tab-count { background: rgba(76,175,80,0.25); }
+  .tab.critical-tab.active .tab-count { background: rgba(239,83,80,0.25); }
+
+  /* Table */
+  .table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+  }
+  .table-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+  .table-actions { display: flex; gap: 8px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 11px 14px; text-align: left;
+    font-size: 10px; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    background: rgba(20,30,25,0.5);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(76,175,80,0.07);
+    transition: background 0.12s;
+    cursor: pointer;
+  }
+  tbody tr:hover { background: rgba(76,175,80,0.06); }
+  tbody tr:last-child { border-bottom: none; }
+  td {
+    padding: 12px 14px; font-size: 13px; color: var(--text-main);
+    vertical-align: middle;
+  }
+
+  .time-cell { white-space: nowrap; }
+  .time-rel { font-size: 12px; font-weight: 500; color: var(--text-main); }
+  .time-abs { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+
+  .actor-cell { display: flex; align-items: center; gap: 8px; }
+  .actor-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--matcha-dark); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700;
+    color: #fff; flex-shrink: 0;
+  }
+  .actor-name { font-size: 12px; font-weight: 500; }
+  .actor-email { font-size: 10px; color: var(--text-dim); }
+  .role-badge {
+    display: inline-block; padding: 1px 7px; border-radius: 4px;
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+  .role-admin { background: rgba(212,163,115,0.2); color: var(--gold); }
+  .role-staff { background: rgba(76,175,80,0.15); color: var(--matcha); }
+  .role-manager { background: rgba(41,182,246,0.15); color: var(--info); }
+
+  .action-cell { display: flex; align-items: center; gap: 6px; }
+  .action-icon { font-size: 15px; }
+  .action-text { font-size: 12px; font-weight: 500; }
+
+  .module-badge {
+    padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 600;
+  }
+  .mod-products { background: rgba(76,175,80,0.12); color: var(--matcha); }
+  .mod-orders { background: rgba(212,163,115,0.12); color: var(--gold); }
+  .mod-users { background: rgba(41,182,246,0.12); color: var(--info); }
+  .mod-pricing { background: rgba(239,83,80,0.12); color: var(--red); }
+  .mod-recipes { background: rgba(255,152,0,0.12); color: var(--orange); }
+  .mod-reports { background: rgba(156,39,176,0.12); color: #ce93d8; }
+  .mod-customers { background: rgba(0,188,212,0.12); color: #80deea; }
+  .mod-auth { background: rgba(244,67,54,0.15); color: #ef9a9a; }
+
+  .target-link { color: var(--gold); text-decoration: none; font-size: 12px; }
+  .target-link:hover { color: var(--text-main); text-decoration: underline; }
+
+  .sev-badge {
+    padding: 3px 10px; border-radius: 20px; font-size: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .sev-info { background: var(--info-light); color: var(--info); border: 1px solid rgba(41,182,246,0.2); }
+  .sev-warn { background: var(--orange-light); color: var(--orange); border: 1px solid rgba(255,152,0,0.25); }
+  .sev-critical {
+    background: var(--red-light); color: var(--red);
+    border: 1px solid rgba(239,83,80,0.3);
+    animation: pulse-sev 2s ease-in-out infinite;
+  }
+  @keyframes pulse-sev {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,83,80,0); }
+    50% { box-shadow: 0 0 0 3px rgba(239,83,80,0.15); }
+  }
+
+  .ip-cell { font-size: 11px; color: var(--text-dim); font-family: monospace; }
+  .ip-flag { font-size: 14px; margin-right: 3px; }
+
+  .detail-btn {
+    padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    background: var(--matcha-light); color: var(--matcha);
+    border: 1px solid rgba(76,175,80,0.25); cursor: pointer;
+    font-family: inherit; text-decoration: none; white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .detail-btn:hover { background: var(--matcha); color: #fff; }
+
+  /* Pagination */
+  .pagination {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    background: rgba(20,30,25,0.4);
+  }
+  .page-info { font-size: 12px; color: var(--text-dim); }
+  .page-btns { display: flex; gap: 6px; }
+  .page-btn {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-sub); font-family: inherit; transition: all 0.12s;
+  }
+  .page-btn:hover { background: var(--matcha-light); color: var(--matcha); border-color: var(--matcha); }
+  .page-btn.active { background: var(--matcha); color: #fff; border-color: var(--matcha); }
+
+  /* Sensitive row highlight */
+  tr.row-sensitive { background: rgba(255,152,0,0.04); }
+  tr.row-critical { background: rgba(239,83,80,0.04); }
+  tr.row-critical:hover { background: rgba(239,83,80,0.08); }
+
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 14px; }
+  .search-input {
+    width: 100%; padding: 7px 12px 7px 32px;
+    background: rgba(20,30,25,0.8);
+    border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text-main); font-family: inherit; font-size: 13px; outline: none;
+  }
+  .search-input:focus { border-color: var(--matcha); }
+  .search-input::placeholder { color: var(--text-dim); }
+
+  .filter-divider { width: 1px; height: 32px; background: var(--border); margin: 0 4px; }
+
+  .header-note {
+    background: rgba(212,163,115,0.08);
+    border: 1px solid var(--border-gold);
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--gold);
+    display: flex; align-items: center; gap: 10px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="brand-mini">W</div>
+    <div>
+      <div class="topbar-title">Wecha ERP — Nhật Ký Hệ Thống</div>
+      <div class="topbar-sub">Audit Log Immutable · ISO 27001 A.12.4</div>
+    </div>
+  </div>
+  <nav class="topbar-nav">
+    <a class="nav-link active" href="#">Danh sách</a>
+    <a class="nav-link critical-link" href="MOCKUP-audit-log-critical.html">🚨 Critical</a>
+    <a class="nav-link" href="MOCKUP-audit-log-detail.html">Chi tiết mẫu</a>
+  </nav>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <div class="header-note">
+    🔒 Nhật ký bất biến — KHÔNG thể sửa hoặc xoá. Lưu trữ vĩnh viễn theo 3 tầng: VPS (1–2 năm) → NAS công ty (2–5 năm) → Wasabi Cloud (>5 năm)
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">Tổng nhật ký</div>
+      <div class="kpi-value">24,719</div>
+      <div class="kpi-sub">Tất cả thời gian</div>
+      <div class="kpi-badge up">↑ 312 hôm nay</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-label">Hôm nay</div>
+      <div class="kpi-value">312</div>
+      <div class="kpi-sub">04/05/2026</div>
+      <div class="kpi-badge up">↑ 18% so hôm qua</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Critical 24h</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-sub">Cần xem xét ngay</div>
+      <div class="kpi-badge down">↑ 2 chưa xử lý</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">GET nhạy cảm</div>
+      <div class="kpi-value">23</div>
+      <div class="kpi-sub">BOM / Giá vốn / PII</div>
+      <div class="kpi-badge down">↑ 7 trong 1h qua</div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="text" placeholder="Tìm theo tên SP, nhân viên, hành động...">
+      </div>
+      <div class="filter-divider"></div>
+      <div class="filter-group">
+        <div class="filter-label">Nhân viên</div>
+        <select class="filter-select">
+          <option value="">Tất cả</option>
+          <option>Lê Hữu Trí (admin)</option>
+          <option>Nguyễn Thị Mai (manager)</option>
+          <option>Trần Văn Bình (staff)</option>
+          <option>Phạm Thị Hoa (kế toán)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Module</div>
+        <select class="filter-select">
+          <option value="">Tất cả</option>
+          <option>Sản phẩm</option>
+          <option>Đơn hàng</option>
+          <option>Công thức</option>
+          <option>Khách hàng</option>
+          <option>Báo cáo</option>
+          <option>Người dùng</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Hành động</div>
+        <select class="filter-select">
+          <option value="">Tất cả</option>
+          <option>Tạo mới</option>
+          <option>Cập nhật</option>
+          <option>Xoá</option>
+          <option>Xem nhạy cảm</option>
+          <option>Export</option>
+          <option>Đăng nhập</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Mức độ</div>
+        <select class="filter-select">
+          <option value="">Tất cả</option>
+          <option>Info</option>
+          <option>Warn</option>
+          <option>Critical</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Từ ngày</div>
+        <input class="filter-input" type="date" value="2026-04-27" style="min-width:130px">
+      </div>
+      <div class="filter-group">
+        <div class="filter-label">Đến ngày</div>
+        <input class="filter-input" type="date" value="2026-05-04" style="min-width:130px">
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px">Lọc</button>
+      <button class="btn btn-ghost" style="margin-top:16px">Đặt lại</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'all')">
+      Tất cả
+      <span class="tab-count">312</span>
+    </button>
+    <button class="tab critical-tab" onclick="switchTab(this,'critical')">
+      <span class="red-dot"></span>
+      Chỉ Critical
+      <span class="tab-count">5</span>
+    </button>
+    <button class="tab sensitive-tab" onclick="switchTab(this,'sensitive')">
+      🔒 GET nhạy cảm
+      <span class="tab-count">23</span>
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <div class="table-title">Hiển thị 15 / 312 bản ghi — Hôm nay 04/05/2026</div>
+      <div class="table-actions">
+        <button class="btn btn-outline" onclick="alert('Export Excel — server stream XLSX, sẽ tự log action=export severity=warn')">📥 Export Excel</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Nhân viên</th>
+          <th>Hành động</th>
+          <th>Module</th>
+          <th>Đối tượng</th>
+          <th>Mức độ</th>
+          <th>IP</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr class="row-critical" onclick="window.location='MOCKUP-audit-log-detail.html'">
+          <td class="time-cell">
+            <div class="time-rel">5 phút trước</div>
+            <div class="time-abs">Hôm nay 14:23:07</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#ef5350">L</div>
+              <div>
+                <div class="actor-name">Lê Hữu Trí</div>
+                <div class="actor-email">letri@wecha.vn</div>
+                <span class="role-badge role-admin">Admin</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">✏️</span>
+            <span class="action-text">Cập nhật giá vốn</span>
+          </td>
+          <td><span class="module-badge mod-pricing">Định giá</span></td>
+          <td><a class="target-link" href="MOCKUP-audit-log-detail.html">Trà Đào 500gr</a></td>
+          <td><span class="sev-badge sev-critical">🔴 Critical</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>103.75.24.88</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr class="row-sensitive">
+          <td class="time-cell">
+            <div class="time-rel">12 phút trước</div>
+            <div class="time-abs">Hôm nay 14:16:44</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#8B5E3C">N</div>
+              <div>
+                <div class="actor-name">Nguyễn Thị Mai</div>
+                <div class="actor-email">mai.nt@wecha.vn</div>
+                <span class="role-badge role-manager">Manager</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">👁</span>
+            <span class="action-text">Xem BOM bí mật</span>
+          </td>
+          <td><span class="module-badge mod-recipes">Công thức</span></td>
+          <td><a class="target-link" href="#">Công thức Trà Sữa Oolong</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.21</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">28 phút trước</div>
+            <div class="time-abs">Hôm nay 14:00:15</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#4CAF50">T</div>
+              <div>
+                <div class="actor-name">Trần Văn Bình</div>
+                <div class="actor-email">binh.tv@wecha.vn</div>
+                <span class="role-badge role-staff">Staff</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">🛒</span>
+            <span class="action-text">Tạo đơn hàng</span>
+          </td>
+          <td><span class="module-badge mod-orders">Đơn hàng</span></td>
+          <td><a class="target-link" href="#">Đơn #DH-2026-0512</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>42.116.7.204</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">45 phút trước</div>
+            <div class="time-abs">Hôm nay 13:43:29</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#D4A373">P</div>
+              <div>
+                <div class="actor-name">Phạm Thị Hoa</div>
+                <div class="actor-email">hoa.pt@wecha.vn</div>
+                <span class="role-badge role-manager">Kế toán</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">📊</span>
+            <span class="action-text">Xem báo cáo P&L</span>
+          </td>
+          <td><span class="module-badge mod-reports">Báo cáo</span></td>
+          <td><a class="target-link" href="#">P&L Tháng 4/2026</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.90</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">1 giờ trước</div>
+            <div class="time-abs">Hôm nay 13:12:05</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#29b6f6">V</div>
+              <div>
+                <div class="actor-name">Vũ Thị Lan</div>
+                <div class="actor-email">lan.vt@wecha.vn</div>
+                <span class="role-badge role-staff">Staff</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">➕</span>
+            <span class="action-text">Thêm sản phẩm</span>
+          </td>
+          <td><span class="module-badge mod-products">Sản phẩm</span></td>
+          <td><a class="target-link" href="#">Hồng Trà Nhài 250gr</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>42.116.7.204</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr class="row-critical">
+          <td class="time-cell">
+            <div class="time-rel">1 giờ trước</div>
+            <div class="time-abs">Hôm nay 13:07:44</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#ef5350">?</div>
+              <div>
+                <div class="actor-name">Nguồn lạ</div>
+                <div class="actor-email">unknown@188.214.xx.xx</div>
+                <span class="role-badge" style="background:rgba(239,83,80,0.2);color:#ef5350">Không rõ</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">🔐</span>
+            <span class="action-text">Đăng nhập thất bại ×7</span>
+          </td>
+          <td><span class="module-badge mod-auth">Xác thực</span></td>
+          <td><a class="target-link" href="#">letri@wecha.vn</a></td>
+          <td><span class="sev-badge sev-critical">🔴 Critical</span></td>
+          <td class="ip-cell" style="color:#ef9a9a"><span class="ip-flag">🇩🇪</span>188.214.60.21</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">2 giờ trước</div>
+            <div class="time-abs">Hôm nay 12:34:18</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#4CAF50">T</div>
+              <div>
+                <div class="actor-name">Trần Văn Bình</div>
+                <div class="actor-email">binh.tv@wecha.vn</div>
+                <span class="role-badge role-staff">Staff</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">✏️</span>
+            <span class="action-text">Cập nhật tồn kho</span>
+          </td>
+          <td><span class="module-badge mod-products">Sản phẩm</span></td>
+          <td><a class="target-link" href="#">Matcha Nhật 100gr × 12</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>42.116.7.204</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr class="row-sensitive">
+          <td class="time-cell">
+            <div class="time-rel">2 giờ trước</div>
+            <div class="time-abs">Hôm nay 12:20:03</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#8B5E3C">N</div>
+              <div>
+                <div class="actor-name">Nguyễn Thị Mai</div>
+                <div class="actor-email">mai.nt@wecha.vn</div>
+                <span class="role-badge role-manager">Manager</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">💰</span>
+            <span class="action-text">Xem giá vốn món</span>
+          </td>
+          <td><span class="module-badge mod-pricing">Định giá</span></td>
+          <td><a class="target-link" href="#">Báo cáo giá vốn T4/2026</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.21</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">3 giờ trước</div>
+            <div class="time-abs">Hôm nay 11:55:47</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#D4A373">P</div>
+              <div>
+                <div class="actor-name">Phạm Thị Hoa</div>
+                <div class="actor-email">hoa.pt@wecha.vn</div>
+                <span class="role-badge role-manager">Kế toán</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">📤</span>
+            <span class="action-text">Export MISA</span>
+          </td>
+          <td><span class="module-badge mod-reports">Báo cáo</span></td>
+          <td><a class="target-link" href="#">MISA export T4/2026.xlsx</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.90</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">4 giờ trước</div>
+            <div class="time-abs">Hôm nay 10:48:31</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#4CAF50">V</div>
+              <div>
+                <div class="actor-name">Vũ Thị Lan</div>
+                <div class="actor-email">lan.vt@wecha.vn</div>
+                <span class="role-badge role-staff">Staff</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">👤</span>
+            <span class="action-text">Xem SĐT khách</span>
+          </td>
+          <td><span class="module-badge mod-customers">Khách hàng</span></td>
+          <td><a class="target-link" href="#">Nguyễn Văn An (090****789)</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>42.116.7.204</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">5 giờ trước</div>
+            <div class="time-abs">Hôm nay 09:23:14</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#ef5350">L</div>
+              <div>
+                <div class="actor-name">Lê Hữu Trí</div>
+                <div class="actor-email">letri@wecha.vn</div>
+                <span class="role-badge role-admin">Admin</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">👥</span>
+            <span class="action-text">Thêm người dùng</span>
+          </td>
+          <td><span class="module-badge mod-users">Người dùng</span></td>
+          <td><a class="target-link" href="#">Đinh Thị Thu (kế toán mới)</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>103.75.24.88</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">Hôm qua</div>
+            <div class="time-abs">03/05/2026 17:05:22</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#8B5E3C">N</div>
+              <div>
+                <div class="actor-name">Nguyễn Thị Mai</div>
+                <div class="actor-email">mai.nt@wecha.vn</div>
+                <span class="role-badge role-manager">Manager</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">🗑</span>
+            <span class="action-text">Xoá sản phẩm</span>
+          </td>
+          <td><span class="module-badge mod-products">Sản phẩm</span></td>
+          <td><a class="target-link" href="#">Trà Cúc Vạn Thọ 200gr (hết hàng)</a></td>
+          <td><span class="sev-badge sev-warn">⚠️ Warn</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.21</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">Hôm qua</div>
+            <div class="time-abs">03/05/2026 15:40:09</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#29b6f6">H</div>
+              <div>
+                <div class="actor-name">Hoàng Minh Tuấn</div>
+                <div class="actor-email">tuan.hm@wecha.vn</div>
+                <span class="role-badge role-staff">Staff</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">🛒</span>
+            <span class="action-text">Tạo đơn hàng</span>
+          </td>
+          <td><span class="module-badge mod-orders">Đơn hàng</span></td>
+          <td><a class="target-link" href="#">Đơn #DH-2026-0511</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>113.161.88.42</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr class="row-critical">
+          <td class="time-cell">
+            <div class="time-rel">Hôm qua</div>
+            <div class="time-abs">03/05/2026 09:12:55</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#8B5E3C">N</div>
+              <div>
+                <div class="actor-name">Nguyễn Thị Mai</div>
+                <div class="actor-email">mai.nt@wecha.vn</div>
+                <span class="role-badge role-manager">Manager</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">👁</span>
+            <span class="action-text">Xem BOM bí mật ×50</span>
+          </td>
+          <td><span class="module-badge mod-recipes">Công thức</span></td>
+          <td><a class="target-link" href="#">50 lần trong 1h — BOM toàn bộ</a></td>
+          <td><span class="sev-badge sev-critical">🔴 Critical</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>171.243.48.21</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+        <tr>
+          <td class="time-cell">
+            <div class="time-rel">2 ngày trước</div>
+            <div class="time-abs">02/05/2026 14:22:38</div>
+          </td>
+          <td>
+            <div class="actor-cell">
+              <div class="actor-avatar" style="background:#ef5350">L</div>
+              <div>
+                <div class="actor-name">Lê Hữu Trí</div>
+                <div class="actor-email">letri@wecha.vn</div>
+                <span class="role-badge role-admin">Admin</span>
+              </div>
+            </div>
+          </td>
+          <td class="action-cell">
+            <span class="action-icon">⚙️</span>
+            <span class="action-text">Cài đặt hệ thống</span>
+          </td>
+          <td><span class="module-badge mod-users">Cài đặt</span></td>
+          <td><a class="target-link" href="#">Cấu hình Telegram alert</a></td>
+          <td><span class="sev-badge sev-info">ℹ️ Info</span></td>
+          <td class="ip-cell"><span class="ip-flag">🇻🇳</span>103.75.24.88</td>
+          <td><a class="detail-btn" href="MOCKUP-audit-log-detail.html">Chi tiết</a></td>
+        </tr>
+
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <div class="page-info">Hiển thị 1–15 trong tổng 312 bản ghi hôm nay · Cursor-based pagination</div>
+      <div class="page-btns">
+        <button class="page-btn">‹</button>
+        <button class="page-btn active">1</button>
+        <button class="page-btn">2</button>
+        <button class="page-btn">3</button>
+        <button class="page-btn">...</button>
+        <button class="page-btn">21</button>
+        <button class="page-btn">›</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(el, type) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

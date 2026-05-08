@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cấu hình SLA – Ticket Categories</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#4CAF50; --green-dark:#388E3C; --green-light:#E8F5E9;
+    --brown:#8B5E3C; --gold:#D4A373; --gold-light:#FFF8EE;
+    --red:#E53935; --orange:#F57C00;
+    --text:#2D2D2D; --text-muted:#757575;
+    --border:rgba(139,94,60,0.15);
+    --bg:#F9F6F1; --card:rgba(255,255,255,0.82); --glass:rgba(255,255,255,0.65);
+    --shadow:0 4px 24px rgba(139,94,60,0.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Be Vietnam Pro',sans-serif;
+    background:var(--bg);
+    background-image:url('https://www.phache.com.vn/wp-content/uploads/2023/01/banner-home.jpg');
+    background-size:cover;background-attachment:fixed;
+    color:var(--text);min-height:100vh;
+  }
+  body::before{content:'';position:fixed;inset:0;background:rgba(249,246,241,0.88);z-index:0;}
+  .layout{display:flex;min-height:100vh;position:relative;z-index:1;}
+
+  .sidebar{width:200px;flex-shrink:0;background:rgba(255,255,255,0.72);backdrop-filter:blur(16px);border-right:1px solid var(--border);padding:16px 0;}
+  .brand{padding:0 16px 16px;border-bottom:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .brand-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--green),var(--green-dark));border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;}
+  .brand-name{font-family:'Lexend',sans-serif;font-weight:600;color:var(--brown);font-size:14px;}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:7px 12px;margin:0 8px 2px;border-radius:7px;font-size:13px;color:var(--text-muted);cursor:pointer;}
+  .nav-item.active{background:linear-gradient(135deg,var(--green-light),#C8E6C9);color:var(--green-dark);font-weight:600;}
+
+  .main{flex:1;padding:24px;overflow-y:auto;}
+  .page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .page-title{font-family:'Lexend',sans-serif;font-size:22px;font-weight:600;color:var(--brown);}
+  .page-sub{font-size:13px;color:var(--text-muted);margin-bottom:20px;}
+  .btn{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s;}
+  .btn-primary{background:linear-gradient(135deg,var(--green),var(--green-dark));color:#fff;box-shadow:0 2px 8px rgba(76,175,80,0.25);}
+  .btn-primary:hover{transform:translateY(-1px);}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-muted);}
+  .btn-sm{padding:5px 11px;font-size:12px;}
+  .btn-danger{background:#FFEBEE;color:var(--red);border:1px solid #FFCDD2;}
+
+  /* Info banner */
+  .info-banner{
+    background:linear-gradient(135deg,var(--gold-light),rgba(212,163,115,0.12));
+    border:1px solid rgba(212,163,115,0.4);
+    border-radius:12px;padding:14px 18px;margin-bottom:20px;
+    display:flex;align-items:flex-start;gap:12px;font-size:13px;
+  }
+  .info-banner-icon{font-size:20px;flex-shrink:0;margin-top:1px;}
+  .info-banner strong{color:var(--brown);}
+
+  /* Cards grid */
+  .categories-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-bottom:32px;}
+
+  .cat-card{
+    background:var(--card);backdrop-filter:blur(16px);
+    border:1px solid var(--border);border-radius:14px;
+    box-shadow:var(--shadow);overflow:hidden;
+    transition:transform .15s,box-shadow .15s;
+  }
+  .cat-card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(139,94,60,0.15);}
+  .cat-card.inactive{opacity:.6;}
+
+  .cat-header{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .cat-icon-wrap{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  .cat-name{font-family:'Lexend',sans-serif;font-weight:700;font-size:15px;color:var(--text);}
+  .cat-code{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-top:2px;}
+  .cat-active-badge{margin-left:auto;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+  .badge-active{background:var(--green-light);color:var(--green-dark);}
+  .badge-inactive{background:#ECEFF1;color:#546E7A;}
+
+  .cat-body{padding:14px 18px;}
+  .sla-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  .sla-item{background:rgba(139,94,60,0.04);border-radius:8px;padding:10px 12px;}
+  .sla-item-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);margin-bottom:4px;}
+  .sla-item-value{font-family:'Lexend',sans-serif;font-size:18px;font-weight:700;color:var(--brown);display:flex;align-items:baseline;gap:4px;}
+  .sla-item-unit{font-size:11px;font-weight:500;color:var(--text-muted);}
+
+  .meta-row{display:flex;flex-direction:column;gap:6px;}
+  .meta-item{display:flex;align-items:center;gap:8px;font-size:12px;}
+  .meta-label{color:var(--text-muted);width:110px;flex-shrink:0;}
+  .meta-val{color:var(--text);font-weight:500;}
+  .priority-chip{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;}
+  .p-urgent{background:#FFEBEE;color:#C62828;}
+  .p-high{background:#FFF3E0;color:#E65100;}
+  .p-normal{background:#E8F5E9;color:#2E7D32;}
+  .p-low{background:#F3E5F5;color:#6A1B9A;}
+  .role-chip{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#E3F2FD;color:#1565C0;}
+
+  .cat-footer{padding:10px 18px;border-top:1px solid var(--border);display:flex;gap:6px;justify-content:flex-end;background:rgba(255,255,255,0.4);}
+
+  /* Add new card */
+  .cat-card-add{
+    background:rgba(255,255,255,0.45);backdrop-filter:blur(12px);
+    border:2px dashed rgba(139,94,60,0.25);border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;padding:32px;cursor:pointer;min-height:200px;
+    transition:all .15s;
+  }
+  .cat-card-add:hover{border-color:var(--green);background:rgba(76,175,80,0.05);}
+  .add-icon{width:48px;height:48px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--green-dark);}
+  .add-label{font-size:14px;font-weight:600;color:var(--text-muted);}
+  .add-sub{font-size:12px;color:var(--text-muted);}
+
+  /* Modal overlay */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.35);backdrop-filter:blur(4px);
+    z-index:100;display:flex;align-items:center;justify-content:center;
+  }
+  .modal{
+    background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);
+    border-radius:16px;width:520px;max-width:95vw;
+    box-shadow:0 20px 60px rgba(0,0,0,0.2);
+    border:1px solid var(--border);overflow:hidden;
+  }
+  .modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .modal-title{font-family:'Lexend',sans-serif;font-size:16px;font-weight:700;color:var(--brown);}
+  .modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);line-height:1;}
+  .modal-body{padding:20px 24px;}
+  .modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:rgba(249,246,241,0.6);}
+
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+  .form-row.single{grid-template-columns:1fr;}
+  .form-group{display:flex;flex-direction:column;gap:5px;}
+  .form-label{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;}
+  .form-input,.form-select{padding:9px 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-family:inherit;background:rgba(255,255,255,0.9);outline:none;width:100%;}
+  .form-input:focus,.form-select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(76,175,80,0.1);}
+  .form-hint{font-size:11px;color:var(--text-muted);}
+  .form-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--brown);margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;}
+  .toggle-label{font-size:13px;font-weight:500;}
+  .toggle{position:relative;width:42px;height:24px;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .toggle-slider{position:absolute;inset:0;background:#ccc;border-radius:24px;cursor:pointer;transition:.3s;}
+  .toggle-slider::before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+  .toggle input:checked + .toggle-slider{background:var(--green);}
+  .toggle input:checked + .toggle-slider::before{transform:translateX(18px);}
+
+  /* Stats row at top */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+  .stat-mini{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:12px 16px;text-align:center;}
+  .stat-mini-val{font-family:'Lexend',sans-serif;font-size:22px;font-weight:700;color:var(--brown);}
+  .stat-mini-label{font-size:11px;color:var(--text-muted);margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🍵</div>
+      <div class="brand-name">Wecha ERP</div>
+    </div>
+    <div class="nav-item">🎫 Tickets</div>
+    <div class="nav-item">📊 Dashboard</div>
+    <div class="nav-item active">⚙️ Cấu hình SLA</div>
+    <div class="nav-item">🏪 POS</div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Cấu hình loại ticket &amp; SLA</div>
+      </div>
+      <button class="btn btn-primary">➕ Thêm loại mới</button>
+    </div>
+    <div class="page-sub">Letri cấu hình SLA response/resolution + người tiếp nhận mặc định cho từng loại yêu cầu</div>
+
+    <!-- Info banner -->
+    <div class="info-banner">
+      <span class="info-banner-icon">⚙️</span>
+      <div>
+        <strong>Cách hoạt động:</strong> Khi ticket mới được tạo, hệ thống tự động tính <strong>SLA deadline</strong> và <strong>gán người phụ trách</strong> dựa trên loại yêu cầu. Nếu quá hạn → tự động escalate lên quản lý chi nhánh và thông báo qua Zalo group.
+      </div>
+    </div>
+
+    <!-- Stats mini -->
+    <div class="stats-row">
+      <div class="stat-mini">
+        <div class="stat-mini-val">5</div>
+        <div class="stat-mini-label">Loại đang hoạt động</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val">4h</div>
+        <div class="stat-mini-label">SLA response TB</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val">22h</div>
+        <div class="stat-mini-label">SLA resolve TB</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-val">92%</div>
+        <div class="stat-mini-label">Tỷ lệ đúng hạn</div>
+      </div>
+    </div>
+
+    <!-- Categories grid -->
+    <div class="categories-grid">
+
+      <!-- 1. Khiếu nại SP -->
+      <div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-icon-wrap" style="background:#FFEBEE;">🔴</div>
+          <div>
+            <div class="cat-name">Khiếu nại sản phẩm</div>
+            <div class="cat-code">PRODUCT_COMPLAINT</div>
+          </div>
+          <span class="cat-active-badge badge-active">● Hoạt động</span>
+        </div>
+        <div class="cat-body">
+          <div class="sla-row">
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Phản hồi</div>
+              <div class="sla-item-value">2 <span class="sla-item-unit">giờ</span></div>
+            </div>
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Giải quyết</div>
+              <div class="sla-item-value">8 <span class="sla-item-unit">giờ</span></div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <span class="meta-label">Priority mặc định</span>
+              <span class="priority-chip p-high">🟠 High</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Gán cho</span>
+              <span class="role-chip">🔬 QC Team</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Escalate sau</span>
+              <span class="meta-val">30 phút quá hạn → QC Manager</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">7 ngày qua</span>
+              <span class="meta-val">42 ticket · SLA hit 88%</span>
+            </div>
+          </div>
+        </div>
+        <div class="cat-footer">
+          <button class="btn btn-ghost btn-sm">📊 Xem stats</button>
+          <button class="btn btn-ghost btn-sm">✏️ Chỉnh sửa</button>
+        </div>
+      </div>
+
+      <!-- 2. Lỗi đơn -->
+      <div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-icon-wrap" style="background:#E3F2FD;">📦</div>
+          <div>
+            <div class="cat-name">Lỗi đơn hàng</div>
+            <div class="cat-code">ORDER_ISSUE</div>
+          </div>
+          <span class="cat-active-badge badge-active">● Hoạt động</span>
+        </div>
+        <div class="cat-body">
+          <div class="sla-row">
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Phản hồi</div>
+              <div class="sla-item-value">4 <span class="sla-item-unit">giờ</span></div>
+            </div>
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Giải quyết</div>
+              <div class="sla-item-value">24 <span class="sla-item-unit">giờ</span></div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <span class="meta-label">Priority mặc định</span>
+              <span class="priority-chip p-high">🟠 High</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Gán cho</span>
+              <span class="role-chip">🏪 Quản lý chi nhánh</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Escalate sau</span>
+              <span class="meta-val">1 giờ quá hạn → Branch Manager</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">7 ngày qua</span>
+              <span class="meta-val">38 ticket · SLA hit 94%</span>
+            </div>
+          </div>
+        </div>
+        <div class="cat-footer">
+          <button class="btn btn-ghost btn-sm">📊 Xem stats</button>
+          <button class="btn btn-ghost btn-sm">✏️ Chỉnh sửa</button>
+        </div>
+      </div>
+
+      <!-- 3. Hoàn tiền -->
+      <div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-icon-wrap" style="background:#FFF3E0;">💰</div>
+          <div>
+            <div class="cat-name">Hoàn tiền</div>
+            <div class="cat-code">REFUND_REQUEST</div>
+          </div>
+          <span class="cat-active-badge badge-active">● Hoạt động</span>
+        </div>
+        <div class="cat-body">
+          <div class="sla-row">
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Phản hồi</div>
+              <div class="sla-item-value">4 <span class="sla-item-unit">giờ</span></div>
+            </div>
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Giải quyết</div>
+              <div class="sla-item-value">24 <span class="sla-item-unit">giờ</span></div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <span class="meta-label">Priority mặc định</span>
+              <span class="priority-chip p-normal">⚪ Normal</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Gán cho</span>
+              <span class="role-chip">🏪 Quản lý chi nhánh</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Escalate sau</span>
+              <span class="meta-val">2 giờ quá hạn → Branch Manager</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">7 ngày qua</span>
+              <span class="meta-val">28 ticket · SLA hit 96%</span>
+            </div>
+          </div>
+        </div>
+        <div class="cat-footer">
+          <button class="btn btn-ghost btn-sm">📊 Xem stats</button>
+          <button class="btn btn-ghost btn-sm">✏️ Chỉnh sửa</button>
+        </div>
+      </div>
+
+      <!-- 4. Tư vấn -->
+      <div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-icon-wrap" style="background:#E8F5E9;">💬</div>
+          <div>
+            <div class="cat-name">Tư vấn sản phẩm / khoá học</div>
+            <div class="cat-code">CONSULTATION</div>
+          </div>
+          <span class="cat-active-badge badge-active">● Hoạt động</span>
+        </div>
+        <div class="cat-body">
+          <div class="sla-row">
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Phản hồi</div>
+              <div class="sla-item-value">8 <span class="sla-item-unit">giờ</span></div>
+            </div>
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Giải quyết</div>
+              <div class="sla-item-value">48 <span class="sla-item-unit">giờ</span></div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <span class="meta-label">Priority mặc định</span>
+              <span class="priority-chip p-normal">⚪ Normal</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Gán cho</span>
+              <span class="role-chip">👤 Support Agent</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Escalate sau</span>
+              <span class="meta-val">4 giờ quá hạn → Support Admin</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">7 ngày qua</span>
+              <span class="meta-val">25 ticket · SLA hit 100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="cat-footer">
+          <button class="btn btn-ghost btn-sm">📊 Xem stats</button>
+          <button class="btn btn-ghost btn-sm">✏️ Chỉnh sửa</button>
+        </div>
+      </div>
+
+      <!-- 5. Khen -->
+      <div class="cat-card">
+        <div class="cat-header">
+          <div class="cat-icon-wrap" style="background:#FCE4EC;">🌟</div>
+          <div>
+            <div class="cat-name">Khen ngợi</div>
+            <div class="cat-code">PRAISE</div>
+          </div>
+          <span class="cat-active-badge badge-active">● Hoạt động</span>
+        </div>
+        <div class="cat-body">
+          <div class="sla-row">
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Phản hồi</div>
+              <div class="sla-item-value">24 <span class="sla-item-unit">giờ</span></div>
+            </div>
+            <div class="sla-item">
+              <div class="sla-item-label">SLA Giải quyết</div>
+              <div class="sla-item-value">48 <span class="sla-item-unit">giờ</span></div>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <span class="meta-label">Priority mặc định</span>
+              <span class="priority-chip p-low">🔵 Low</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Gán cho</span>
+              <span class="role-chip">👤 Support Agent</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Escalate sau</span>
+              <span class="meta-val">Không escalate</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">7 ngày qua</span>
+              <span class="meta-val">9 ticket · SLA hit 100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="cat-footer">
+          <button class="btn btn-ghost btn-sm">📊 Xem stats</button>
+          <button class="btn btn-ghost btn-sm">✏️ Chỉnh sửa</button>
+        </div>
+      </div>
+
+      <!-- Add new -->
+      <div class="cat-card-add">
+        <div class="add-icon">➕</div>
+        <div class="add-label">Thêm loại ticket mới</div>
+        <div class="add-sub">Cấu hình SLA + người tiếp nhận</div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Edit category (shown as example) -->
+<div class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✏️ Chỉnh sửa loại ticket — Khiếu nại sản phẩm</div>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Mã loại *</label>
+          <input class="form-input" type="text" value="PRODUCT_COMPLAINT" placeholder="VD: PRODUCT_COMPLAINT">
+          <span class="form-hint">Chữ hoa, không dấu, gạch dưới</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tên hiển thị *</label>
+          <input class="form-input" type="text" value="Khiếu nại sản phẩm">
+        </div>
+      </div>
+
+      <div class="form-section-title">⏱ Cấu hình SLA</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">SLA Phản hồi (giờ) *</label>
+          <input class="form-input" type="number" value="2" min="1" max="72">
+          <span class="form-hint">Urgent: 1h · High: 2h · Normal: 4h · Low: 8h</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">SLA Giải quyết (giờ) *</label>
+          <input class="form-input" type="number" value="8" min="1" max="168">
+        </div>
+      </div>
+
+      <div class="form-section-title">🎯 Phân công &amp; Priority</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority mặc định</label>
+          <select class="form-select">
+            <option value="low">🔵 Low</option>
+            <option value="normal">⚪ Normal</option>
+            <option value="high" selected>🟠 High</option>
+            <option value="urgent">🔴 Urgent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gán mặc định cho</label>
+          <select class="form-select">
+            <option value="support_agent">👤 Support Agent</option>
+            <option value="branch_manager">🏪 Quản lý chi nhánh</option>
+            <option value="qc_team" selected>🔬 QC Team</option>
+            <option value="support_admin">🛡 Support Admin</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section-title">⚠ Escalation</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Escalate sau (phút)</label>
+          <input class="form-input" type="number" value="30" min="0">
+          <span class="form-hint">0 = không tự escalate</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Escalate lên role</label>
+          <select class="form-select">
+            <option>🏪 Branch Manager</option>
+            <option>🛡 Support Admin</option>
+            <option selected>🔬 QC Manager</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Kích hoạt loại này</span>
+        <label class="toggle">
+          <input type="checkbox" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm">🗑 Vô hiệu hoá</button>
+      <div style="flex:1;"></div>
+      <button class="btn btn-ghost">Huỷ</button>
+      <button class="btn btn-primary">💾 Lưu thay đổi</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

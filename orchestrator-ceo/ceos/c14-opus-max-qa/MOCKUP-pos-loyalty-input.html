@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS — Loyalty / Voucher / Gift Card — Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#C8E6C9;
+    --brown:#8B5E3C;--gold:#D4A373;
+    --bg:#1A2E1B;--surface:rgba(255,255,255,0.08);--surface-light:rgba(255,255,255,0.12);
+    --surface-solid:rgba(30,50,30,0.95);
+    --border:rgba(76,175,80,0.22);--border-light:rgba(76,175,80,0.14);
+    --text:#E8F5E9;--text-muted:#78997A;
+    --radius:12px;
+    --shadow:0 4px 24px rgba(0,0,0,0.3);
+    --shadow-card:0 8px 32px rgba(0,0,0,0.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+
+  /* POS topbar */
+  .pos-topbar{background:rgba(20,40,20,0.95);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;}
+  .pos-branch{font-size:13px;font-weight:600;color:var(--green-light);}
+  .pos-branch span{color:var(--text-muted);font-weight:400;margin-left:6px;}
+  .pos-topbar-right{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--text-muted);}
+  .pos-time{color:var(--green-light);font-weight:600;}
+
+  /* POS main layout */
+  .pos-layout{flex:1;display:grid;grid-template-columns:1fr 420px;gap:0;height:calc(100vh - 45px);}
+
+  /* Left: product area (simplified) */
+  .pos-left{background:rgba(15,30,15,0.6);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .pos-search{padding:14px 16px;border-bottom:1px solid var(--border);}
+  .pos-search input{width:100%;background:var(--surface-light);border:1.5px solid var(--border);border-radius:8px;padding:9px 14px;font-size:13.5px;color:var(--text);font-family:inherit;outline:none;}
+  .pos-search input:focus{border-color:var(--green);}
+  .pos-search input::placeholder{color:var(--text-muted);}
+  .pos-cats{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border-light);overflow-x:auto;scrollbar-width:none;}
+  .pos-cat{padding:5px 14px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;border:1.5px solid var(--border);color:var(--text-muted);transition:all 0.15s;}
+  .pos-cat:hover{border-color:var(--green);color:var(--text);}
+  .pos-cat.active{background:var(--green);color:#fff;border-color:var(--green);}
+  .pos-products{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px;overflow-y:auto;align-content:start;}
+  .pos-product{background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px;cursor:pointer;transition:all 0.15s;}
+  .pos-product:hover{background:var(--surface-light);border-color:var(--green);}
+  .pos-product:active{transform:scale(0.97);}
+  .product-emoji{font-size:24px;margin-bottom:6px;}
+  .product-name{font-size:12.5px;font-weight:600;margin-bottom:3px;line-height:1.3;}
+  .product-price{font-size:13px;font-weight:700;color:var(--green);}
+
+  /* Right: cart + payment */
+  .pos-right{background:rgba(20,42,20,0.98);display:flex;flex-direction:column;overflow:hidden;}
+
+  /* Customer bar */
+  .cust-bar{padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.04);}
+  .cust-bar-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+  .cust-bar-row{display:flex;align-items:center;gap:10px;}
+  .cust-bar-input{flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--text);font-family:inherit;outline:none;}
+  .cust-bar-input:focus{border-color:var(--green);}
+  .cust-bar-input::placeholder{color:var(--text-muted);}
+  .cust-found{background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.3);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:8px;}
+  .tier-pill{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;}
+  .tier-silver{background:#E0E0E0;color:#424242;}
+  .tier-gold{background:#FFF8E1;color:#F57F17;}
+  .tier-diamond{background:#E3F2FD;color:#1565C0;}
+
+  /* Cart items */
+  .cart-section{flex:1;overflow-y:auto;padding:10px 16px;}
+  .cart-header{display:flex;justify-content:space-between;align-items:center;padding:6px 0 10px;font-size:12px;color:var(--text-muted);}
+  .cart-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border-light);}
+  .cart-item:last-child{border-bottom:none;}
+  .cart-item-name{flex:1;font-size:13.5px;font-weight:500;}
+  .cart-item-qty{display:flex;align-items:center;gap:6px;}
+  .qty-btn{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+  .qty-btn:hover{background:var(--green);border-color:var(--green);}
+  .qty-num{font-size:14px;font-weight:600;min-width:20px;text-align:center;}
+  .cart-item-price{font-size:14px;font-weight:700;color:var(--green);min-width:80px;text-align:right;}
+
+  /* Divider */
+  .section-divider{height:1px;background:var(--border);margin:0 16px;}
+
+  /* Discount section — THE MAIN FEATURE */
+  .discount-section{padding:14px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,0.15);}
+  .discount-title{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;font-weight:600;}
+
+  .discount-block{background:var(--surface);border:1.5px solid var(--border-light);border-radius:10px;padding:12px;margin-bottom:10px;transition:border-color 0.15s;}
+  .discount-block.applied{border-color:var(--green);background:rgba(76,175,80,0.08);}
+  .discount-block.error{border-color:#EF5350;background:rgba(239,83,80,0.06);}
+  .discount-block-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .discount-icon{font-size:16px;}
+  .discount-label{font-size:13px;font-weight:600;}
+  .discount-label-sub{font-size:11px;color:var(--text-muted);margin-left:auto;}
+
+  .discount-input-row{display:flex;gap:8px;align-items:center;}
+  .discount-input{flex:1;background:rgba(255,255,255,0.08);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--text);font-family:'Be Vietnam Pro',monospace;outline:none;letter-spacing:0.5px;}
+  .discount-input:focus{border-color:var(--green);}
+  .discount-input::placeholder{color:var(--text-muted);letter-spacing:0;}
+  .discount-input.pin{width:90px;flex:none;letter-spacing:4px;text-align:center;}
+  .discount-input.has-value{border-color:rgba(76,175,80,0.5);}
+  .apply-btn{padding:8px 14px;border-radius:8px;border:none;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;white-space:nowrap;}
+  .apply-btn-green{background:var(--green);color:#fff;}
+  .apply-btn-green:hover{background:var(--green-dark);}
+  .apply-btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text-muted);}
+
+  /* Applied result */
+  .applied-result{display:flex;align-items:center;gap:8px;padding:6px 0 0;font-size:13px;}
+  .applied-check{color:var(--green);font-size:15px;font-weight:700;}
+  .applied-desc{flex:1;color:var(--text);}
+  .applied-amount{font-weight:700;color:var(--green);}
+  .applied-remove{cursor:pointer;color:var(--text-muted);font-size:14px;padding:2px 6px;border-radius:4px;}
+  .applied-remove:hover{color:#EF5350;}
+
+  /* Loyalty points special */
+  .loyalty-points-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;}
+  .pts-badge{background:rgba(76,175,80,0.15);border:1px solid rgba(76,175,80,0.3);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--green-light);}
+  .pts-max{color:var(--text-muted);font-size:12px;}
+  .pts-slider-row{display:flex;align-items:center;gap:8px;}
+  .pts-slider{flex:1;accent-color:var(--green);cursor:pointer;}
+  .pts-value-input{width:80px;background:rgba(255,255,255,0.08);border:1.5px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--text);font-family:inherit;text-align:center;outline:none;}
+  .pts-value-input:focus{border-color:var(--green);}
+  .pts-equiv{font-size:11px;color:var(--gold);}
+
+  /* Error state */
+  .error-msg{font-size:12px;color:#EF5350;margin-top:4px;display:flex;align-items:center;gap:4px;}
+
+  /* Totals */
+  .totals-section{padding:14px 16px;border-top:1px solid var(--border);}
+  .total-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:13.5px;}
+  .total-row.subtotal{color:var(--text-muted);}
+  .total-row.discount{color:var(--green);}
+  .total-row.grand{font-size:20px;font-weight:800;color:#fff;padding-top:8px;border-top:1px solid var(--border);margin-top:4px;}
+
+  /* Payment buttons */
+  .payment-section{padding:12px 16px;border-top:1px solid var(--border);}
+  .payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+  .pay-btn{padding:11px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center;}
+  .pay-btn:hover{border-color:var(--green);background:rgba(76,175,80,0.1);}
+  .pay-btn.active{background:var(--green);border-color:var(--green);color:#fff;}
+  .checkout-btn{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--green),var(--green-dark));color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s;}
+  .checkout-btn:hover{opacity:0.9;transform:translateY(-1px);}
+  .checkout-btn:active{transform:translateY(0);}
+
+  /* State: voucher error demo */
+  .discount-block.applied .discount-input{opacity:0.6;pointer-events:none;}
+</style>
+</head>
+<body>
+<!-- POS topbar -->
+<div class="pos-topbar">
+  <div class="pos-branch">POS Chi Nhánh HCM – Q5 <span>Quầy 1</span></div>
+  <div class="pos-topbar-right">
+    <span>NV: Minh Tuấn</span>
+    <span class="pos-time" id="clock">05/05/2026 – 14:35</span>
+    <span style="cursor:pointer" title="Cài đặt">⚙️</span>
+    <span style="cursor:pointer" title="Đăng xuất">🚪</span>
+  </div>
+</div>
+
+<div class="pos-layout">
+  <!-- LEFT: products -->
+  <div class="pos-left">
+    <div class="pos-search">
+      <input placeholder="🔍 Tìm sản phẩm, scan barcode..." id="productSearch">
+    </div>
+    <div class="pos-cats">
+      <div class="pos-cat active">Tất cả</div>
+      <div class="pos-cat">Trà đóng gói</div>
+      <div class="pos-cat">Nguyên liệu pha chế</div>
+      <div class="pos-cat">Khoá học</div>
+      <div class="pos-cat">Phụ kiện</div>
+      <div class="pos-cat">🎁 Gift Card</div>
+    </div>
+    <div class="pos-products">
+      <div class="pos-product" onclick="addToCart('Trà Olong Wecha 250g','120000')">
+        <div class="product-emoji">🍃</div>
+        <div class="product-name">Trà Olong Wecha 250g</div>
+        <div class="product-price">120,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Trà Atiso Đỏ 200g','95000')">
+        <div class="product-emoji">🌺</div>
+        <div class="product-name">Trà Atiso Đỏ 200g</div>
+        <div class="product-price">95,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Matcha Wecha 100g','180000')">
+        <div class="product-emoji">🍵</div>
+        <div class="product-name">Matcha Wecha 100g</div>
+        <div class="product-price">180,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Trà Shan Tuyết 100g','220000')">
+        <div class="product-emoji">❄️</div>
+        <div class="product-name">Trà Shan Tuyết 100g</div>
+        <div class="product-price">220,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Bộ pha trà Gongfu','350000')">
+        <div class="product-emoji">🫖</div>
+        <div class="product-name">Bộ pha trà Gongfu</div>
+        <div class="product-price">350,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Mật ong rừng 500ml','145000')">
+        <div class="product-emoji">🍯</div>
+        <div class="product-name">Mật ong rừng 500ml</div>
+        <div class="product-price">145,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Khoá Pha Chế Cơ Bản','500000')">
+        <div class="product-emoji">📚</div>
+        <div class="product-name">Khoá Pha Chế Cơ Bản</div>
+        <div class="product-price">500,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Gift Card 100k','100000')">
+        <div class="product-emoji">🎁</div>
+        <div class="product-name">Gift Card 100,000đ</div>
+        <div class="product-price">100,000đ</div>
+      </div>
+      <div class="pos-product" onclick="addToCart('Trà Hoa Cúc 150g','75000')">
+        <div class="product-emoji">🌼</div>
+        <div class="product-name">Trà Hoa Cúc 150g</div>
+        <div class="product-price">75,000đ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: cart + payment -->
+  <div class="pos-right">
+    <!-- Customer lookup -->
+    <div class="cust-bar">
+      <div class="cust-bar-label">Khách hàng</div>
+      <div id="custSearch" style="display:flex;gap:8px">
+        <input class="cust-bar-input" placeholder="Nhập SĐT hoặc tên KH..." id="custInput" oninput="lookupCustomer(this.value)">
+        <button class="apply-btn apply-btn-green" onclick="showCustomer()">Tìm</button>
+      </div>
+      <div id="custFound" class="cust-found" style="display:none">
+        <span style="font-size:16px">👩</span>
+        <div style="flex:1">
+          <div style="font-size:13.5px;font-weight:600">Chị Lan Nguyễn &nbsp;<span class="tier-pill tier-silver">Silver</span></div>
+          <div style="font-size:12px;color:var(--text-muted)">0901-234-567 &nbsp;·&nbsp; <span style="color:var(--green)">12,500 điểm</span> &nbsp;·&nbsp; ≈ 125,000đ</div>
+        </div>
+        <span style="cursor:pointer;color:var(--text-muted);font-size:14px" onclick="removeCustomer()">✕</span>
+      </div>
+    </div>
+
+    <!-- Cart -->
+    <div class="cart-section">
+      <div class="cart-header">
+        <span>Giỏ hàng</span>
+        <span style="cursor:pointer;color:#EF5350;font-size:12px" onclick="clearCart()">Xoá tất cả</span>
+      </div>
+      <div id="cartItems">
+        <div class="cart-item" data-price="250000">
+          <div style="flex:1">
+            <div class="cart-item-name">Trà Olong Wecha 250g</div>
+            <div style="font-size:11px;color:var(--text-muted)">120,000đ / cái</div>
+          </div>
+          <div class="cart-item-qty">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">2</span>
+            <button class="qty-btn">+</button>
+          </div>
+          <div class="cart-item-price">240,000đ</div>
+        </div>
+        <div class="cart-item" data-price="180000">
+          <div style="flex:1">
+            <div class="cart-item-name">Matcha Wecha 100g</div>
+            <div style="font-size:11px;color:var(--text-muted)">180,000đ / cái</div>
+          </div>
+          <div class="cart-item-qty">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+          <div class="cart-item-price">180,000đ</div>
+        </div>
+        <div class="cart-item" data-price="120000">
+          <div style="flex:1">
+            <div class="cart-item-name">Mật ong rừng 500ml</div>
+            <div style="font-size:11px;color:var(--text-muted)">145,000đ / cái</div>
+          </div>
+          <div class="cart-item-qty">
+            <button class="qty-btn">−</button>
+            <span class="qty-num">1</span>
+            <button class="qty-btn">+</button>
+          </div>
+          <div class="cart-item-price">145,000đ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Discount section -->
+    <div class="discount-section">
+      <div class="discount-title">Giảm giá &amp; Thanh toán đặc biệt</div>
+
+      <!-- 1. Loyalty points -->
+      <div class="discount-block" id="loyaltyBlock">
+        <div class="discount-block-header">
+          <span class="discount-icon">⭐</span>
+          <span class="discount-label">Dùng điểm tích luỹ</span>
+          <span class="discount-label-sub" id="ptsAvail">12,500 điểm có sẵn (≈ 125,000đ)</span>
+        </div>
+        <div class="loyalty-points-row">
+          <span class="pts-badge">Silver · 12,500 điểm</span>
+          <span class="pts-max">Tối đa: 1,000 điểm = 10,000đ / lần</span>
+        </div>
+        <div class="pts-slider-row">
+          <input type="range" class="pts-slider" min="0" max="1000" step="100" value="1000" id="ptsSlider" oninput="updatePoints(this.value)">
+          <input type="number" class="pts-value-input" id="ptsInput" value="1000" min="0" max="1000" step="100" oninput="updatePoints(this.value)">
+          <span class="pts-equiv" id="ptsEquiv">= 10,000đ giảm</span>
+        </div>
+        <div id="ptsApplied" class="applied-result" style="display:none">
+          <span class="applied-check">✓</span>
+          <span class="applied-desc">Đổi 1,000 điểm</span>
+          <span class="applied-amount">−10,000đ</span>
+          <span class="applied-remove" onclick="removeLoyalty()">✕</span>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="apply-btn apply-btn-green" onclick="applyLoyalty()">Áp dụng điểm</button>
+          <span style="font-size:11.5px;color:var(--text-muted);align-self:center">⚠ Không tích điểm mới khi đổi điểm</span>
+        </div>
+      </div>
+
+      <!-- 2. Voucher code -->
+      <div class="discount-block applied" id="voucherBlock">
+        <div class="discount-block-header">
+          <span class="discount-icon">🎫</span>
+          <span class="discount-label">Mã giảm giá (Voucher)</span>
+        </div>
+        <div class="discount-input-row">
+          <input class="discount-input has-value" id="voucherInput" value="WECHA-SINHNHAT-2026-XYZ123" placeholder="Nhập mã voucher..." autocomplete="off" style="text-transform:uppercase">
+          <button class="apply-btn apply-btn-outline" onclick="removeVoucher()">✕ Xoá</button>
+        </div>
+        <div class="applied-result">
+          <span class="applied-check">✓</span>
+          <span class="applied-desc">Sinh nhật KH 2026 · Khoá học · Hạn 04/06/2026</span>
+          <span class="applied-amount">−50,000đ</span>
+        </div>
+      </div>
+
+      <!-- 3. Gift card -->
+      <div class="discount-block" id="gcBlock">
+        <div class="discount-block-header">
+          <span class="discount-icon">🎁</span>
+          <span class="discount-label">Thẻ quà tặng (Gift Card)</span>
+          <span class="discount-label-sub">Nhập mã + PIN để dùng</span>
+        </div>
+        <div class="discount-input-row">
+          <input class="discount-input" id="gcInput" placeholder="GC-100K-XXXXXXXX" autocomplete="off" style="text-transform:uppercase;flex:2" oninput="checkGC(this.value)">
+          <input class="discount-input pin" id="gcPin" placeholder="PIN" maxlength="4" type="password">
+          <button class="apply-btn apply-btn-green" onclick="applyGC()">Kiểm tra</button>
+        </div>
+        <div id="gcResult" style="display:none" class="applied-result">
+          <span class="applied-check">✓</span>
+          <span class="applied-desc" id="gcDesc">GC-100K-A1B2C3D4 · Balance: 80,000đ</span>
+          <span class="applied-amount" id="gcAmount">−80,000đ</span>
+          <span class="applied-remove" onclick="removeGC()">✕</span>
+        </div>
+        <div id="gcError" style="display:none" class="error-msg">
+          <span>⚠</span> Mã không tồn tại hoặc PIN sai (còn 4/5 lần thử)
+        </div>
+        <div id="gcDemo" style="margin-top:8px;display:flex;gap:6px">
+          <button class="apply-btn" style="background:rgba(76,175,80,0.15);border:1px solid var(--border);color:var(--text-muted);font-size:11px" onclick="demoGCSuccess()">Demo: Thẻ hợp lệ</button>
+          <button class="apply-btn" style="background:rgba(239,83,80,0.1);border:1px solid rgba(239,83,80,0.3);color:#EF9A9A;font-size:11px" onclick="demoGCError()">Demo: Sai PIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Totals -->
+    <div class="totals-section">
+      <div class="total-row subtotal">
+        <span>Tạm tính (3 món)</span>
+        <span id="subtotalDisplay">565,000đ</span>
+      </div>
+      <div class="total-row discount" id="discountLoyaltyRow" style="display:none">
+        <span>⭐ Giảm điểm tích luỹ</span>
+        <span id="discountLoyaltyAmt">−10,000đ</span>
+      </div>
+      <div class="total-row discount">
+        <span>🎫 Giảm voucher sinh nhật</span>
+        <span>−50,000đ</span>
+      </div>
+      <div class="total-row discount" id="discountGCRow" style="display:none">
+        <span>🎁 Thẻ quà tặng</span>
+        <span id="discountGCAmt">−80,000đ</span>
+      </div>
+      <div class="total-row grand">
+        <span>THANH TOÁN</span>
+        <span id="grandTotal">515,000đ</span>
+      </div>
+    </div>
+
+    <!-- Payment methods -->
+    <div class="payment-section">
+      <div class="payment-methods">
+        <button class="pay-btn active">💵 Tiền mặt</button>
+        <button class="pay-btn">🏦 Chuyển khoản</button>
+        <button class="pay-btn">📱 QR Code</button>
+        <button class="pay-btn">💳 Hỗn hợp</button>
+      </div>
+      <button class="checkout-btn" onclick="checkout()">
+        ✓ THANH TOÁN &nbsp;—&nbsp; <span id="checkoutAmount">515,000đ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    const d = now.toLocaleDateString('vi-VN').replace(/\//g,'/');
+    const t = now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('clock').textContent = `05/05/2026 – ${t}`;
+  }
+  setInterval(updateClock, 1000);
+
+  // Customer
+  function lookupCustomer(v) {}
+  function showCustomer() {
+    document.getElementById('custSearch').style.display = 'none';
+    document.getElementById('custFound').style.display = 'flex';
+    updateTotals();
+  }
+  function removeCustomer() {
+    document.getElementById('custSearch').style.display = 'flex';
+    document.getElementById('custFound').style.display = 'none';
+    document.getElementById('custInput').value = '';
+  }
+
+  // Points
+  let loyaltyApplied = false;
+  function updatePoints(v) {
+    v = Math.round(v/100)*100;
+    if(v>1000) v=1000;
+    document.getElementById('ptsSlider').value = v;
+    document.getElementById('ptsInput').value = v;
+    document.getElementById('ptsEquiv').textContent = `= ${(v/100*1000).toLocaleString('vi-VN')}đ giảm`;
+  }
+  function applyLoyalty() {
+    loyaltyApplied = true;
+    document.getElementById('ptsApplied').style.display = 'flex';
+    document.getElementById('loyaltyBlock').classList.add('applied');
+    document.getElementById('discountLoyaltyRow').style.display = 'flex';
+    updateTotals();
+  }
+  function removeLoyalty() {
+    loyaltyApplied = false;
+    document.getElementById('ptsApplied').style.display = 'none';
+    document.getElementById('loyaltyBlock').classList.remove('applied');
+    document.getElementById('discountLoyaltyRow').style.display = 'none';
+    updateTotals();
+  }
+
+  // Voucher
+  function removeVoucher() {
+    document.getElementById('voucherBlock').classList.remove('applied');
+    document.getElementById('voucherInput').value = '';
+    updateTotals();
+  }
+
+  // GC
+  let gcApplied = false;
+  function checkGC(v) {
+    document.getElementById('gcError').style.display = 'none';
+    document.getElementById('gcResult').style.display = 'none';
+  }
+  function applyGC() {
+    const code = document.getElementById('gcInput').value.trim();
+    const pin = document.getElementById('gcPin').value.trim();
+    if(!code) return;
+    if(code.toUpperCase() === 'GC-100K-A1B2C3D4' && pin === '1234') {
+      demoGCSuccess();
+    } else {
+      demoGCError();
+    }
+  }
+  function demoGCSuccess() {
+    gcApplied = true;
+    document.getElementById('gcInput').value = 'GC-100K-A1B2C3D4';
+    document.getElementById('gcPin').value = '••••';
+    document.getElementById('gcResult').style.display = 'flex';
+    document.getElementById('gcError').style.display = 'none';
+    document.getElementById('gcBlock').classList.add('applied');
+    document.getElementById('gcBlock').classList.remove('error');
+    document.getElementById('discountGCRow').style.display = 'flex';
+    document.getElementById('gcDemo').style.display = 'none';
+    updateTotals();
+  }
+  function demoGCError() {
+    gcApplied = false;
+    document.getElementById('gcResult').style.display = 'none';
+    document.getElementById('gcError').style.display = 'flex';
+    document.getElementById('gcBlock').classList.add('error');
+    document.getElementById('gcBlock').classList.remove('applied');
+    document.getElementById('discountGCRow').style.display = 'none';
+    updateTotals();
+  }
+  function removeGC() {
+    gcApplied = false;
+    document.getElementById('gcInput').value = '';
+    document.getElementById('gcPin').value = '';
+    document.getElementById('gcResult').style.display = 'none';
+    document.getElementById('gcBlock').classList.remove('applied','error');
+    document.getElementById('discountGCRow').style.display = 'none';
+    document.getElementById('gcDemo').style.display = 'flex';
+    updateTotals();
+  }
+
+  // Totals
+  function updateTotals() {
+    const sub = 565000;
+    let disc = 0;
+    const voucherApplied = document.getElementById('voucherBlock').classList.contains('applied');
+    if(voucherApplied) disc += 50000;
+    if(loyaltyApplied) disc += 10000;
+    if(gcApplied) disc += 80000;
+    const grand = Math.max(0, sub - disc);
+    document.getElementById('grandTotal').textContent = grand.toLocaleString('vi-VN') + 'đ';
+    document.getElementById('checkoutAmount').textContent = grand.toLocaleString('vi-VN') + 'đ';
+  }
+
+  function clearCart() {
+    if(confirm('Xoá toàn bộ giỏ hàng?')) {
+      document.getElementById('cartItems').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">Giỏ hàng trống</div>';
+    }
+  }
+
+  function addToCart(name, price) {
+    const p = parseInt(price);
+    const row = document.createElement('div');
+    row.className = 'cart-item';
+    row.setAttribute('data-price', p);
+    row.innerHTML = `
+      <div style="flex:1">
+        <div class="cart-item-name">${name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${p.toLocaleString('vi-VN')}đ / cái</div>
+      </div>
+      <div class="cart-item-qty">
+        <button class="qty-btn">−</button>
+        <span class="qty-num">1</span>
+        <button class="qty-btn">+</button>
+      </div>
+      <div class="cart-item-price">${p.toLocaleString('vi-VN')}đ</div>`;
+    document.getElementById('cartItems').appendChild(row);
+  }
+
+  function checkout() {
+    const amt = document.getElementById('checkoutAmount').textContent;
+    alert(`✓ Thanh toán thành công!\n\nTổng: ${amt}\nIn hoá đơn...`);
+  }
+
+  // Payment method toggle
+  document.querySelectorAll('.pay-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  updateTotals();
+</script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KH Detail — Tab Loyalty — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4CAF50; --green-dark: #388E3C; --green-light: #C8E6C9;
+    --brown: #8B5E3C; --gold: #D4A373;
+    --bg: #F1F8E9; --surface: rgba(255,255,255,0.72); --surface-hover: rgba(255,255,255,0.88);
+    --border: rgba(76,175,80,0.18); --text: #2E3A2F; --text-muted: #6B8C6D;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(76,175,80,0.10), 0 1px 4px rgba(0,0,0,0.06);
+    --shadow-card: 0 8px 32px rgba(76,175,80,0.13), 0 2px 8px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Be Vietnam Pro', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; min-height: 100vh; background: linear-gradient(180deg,#2E7D32,#1B5E20); padding: 20px 0; flex-shrink: 0; box-shadow: 2px 0 12px rgba(0,0,0,0.10); }
+  .sidebar-logo { padding: 0 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+  .sidebar-logo .brand { color:#fff; font-weight:700; font-size:18px; }
+  .sidebar-logo .sub { color:rgba(255,255,255,0.6); font-size:12px; }
+  .sidebar-nav { padding: 16px 0; }
+  .nav-group-label { color:rgba(255,255,255,0.45); font-size:10px; font-weight:600; letter-spacing:1px; padding:10px 20px 4px; text-transform:uppercase; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 20px; color:rgba(255,255,255,0.78); font-size:13.5px; cursor:pointer; text-decoration:none; }
+  .nav-item:hover { background:rgba(255,255,255,0.10); color:#fff; }
+  .nav-item.active { background:rgba(255,255,255,0.18); color:#fff; font-weight:600; border-left:3px solid var(--gold); }
+  .nav-icon { width:18px; text-align:center; font-size:14px; }
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { background:var(--surface); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; }
+  .breadcrumb { font-size:13px; color:var(--text-muted); }
+  .breadcrumb span { color:var(--text); font-weight:500; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:13px; }
+  .content { flex:1; padding:28px; overflow-y:auto; }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:8px; font-size:13.5px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; font-family:inherit; }
+  .btn-primary { background:var(--green); color:#fff; }
+  .btn-primary:hover { background:var(--green-dark); }
+  .btn-outline { background:transparent; border:1.5px solid var(--border); color:var(--text); }
+  .btn-outline:hover { background:var(--surface-hover); }
+  .btn-sm { padding:5px 12px; font-size:12px; }
+  .card { background:var(--surface); backdrop-filter:blur(12px); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:20px; }
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+
+  /* Customer header */
+  .cust-header { background: linear-gradient(135deg, #2E7D32 0%, #388E3C 60%, #4CAF50 100%); padding:28px; color:#fff; display:flex; align-items:center; gap:24px; border-radius:var(--radius); margin-bottom:20px; box-shadow:var(--shadow-card); }
+  .cust-avatar { width:72px; height:72px; border-radius:50%; background:rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:28px; flex-shrink:0; border:3px solid rgba(255,255,255,0.4); }
+  .cust-name { font-size:22px; font-weight:700; margin-bottom:4px; }
+  .cust-meta { font-size:13px; opacity:0.85; display:flex; gap:16px; flex-wrap:wrap; }
+  .cust-meta span { display:flex; align-items:center; gap:4px; }
+  .tier-badge { margin-left:auto; text-align:center; }
+  .tier-badge-icon { font-size:40px; line-height:1; }
+  .tier-badge-label { font-size:13px; font-weight:700; opacity:0.9; letter-spacing:1px; text-transform:uppercase; }
+
+  /* Customer tabs */
+  .cust-tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px; }
+  .cust-tab { padding:10px 20px; font-size:13.5px; cursor:pointer; color:var(--text-muted); font-weight:500; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all 0.15s; }
+  .cust-tab.active { color:var(--green); border-bottom-color:var(--green); font-weight:600; }
+  .cust-tab:hover:not(.active) { color:var(--text); }
+
+  /* Stats grid */
+  .loyalty-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:20px; }
+  .loyalty-stat { background:var(--surface); backdrop-filter:blur(12px); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); }
+  .loyalty-stat-label { font-size:12px; color:var(--text-muted); font-weight:500; margin-bottom:6px; }
+  .loyalty-stat-value { font-size:28px; font-weight:700; color:var(--text); line-height:1; }
+  .loyalty-stat-sub { font-size:12px; color:var(--text-muted); margin-top:4px; }
+
+  /* Progress bar */
+  .progress-section { background:var(--surface); backdrop-filter:blur(12px); border:1px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; }
+  .progress-bar { height:10px; background:#E8F5E9; border-radius:20px; overflow:hidden; margin-bottom:6px; }
+  .progress-fill { height:100%; border-radius:20px; background:linear-gradient(90deg,var(--green),var(--gold)); transition:width 0.4s; }
+  .progress-ticks { display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); }
+
+  /* Action buttons */
+  .action-row { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .btn-action { background:var(--surface); border:1.5px solid var(--border); border-radius:10px; padding:10px 16px; font-size:13px; font-weight:500; cursor:pointer; font-family:inherit; color:var(--text); display:flex; align-items:center; gap:8px; transition:all 0.15s; }
+  .btn-action:hover { background:var(--surface-hover); border-color:var(--green); }
+
+  /* History table */
+  table { width:100%; border-collapse:collapse; }
+  thead { background:rgba(76,175,80,0.06); }
+  th { padding:10px 16px; text-align:left; font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); }
+  td { padding:12px 16px; font-size:13.5px; border-bottom:1px solid rgba(76,175,80,0.07); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(76,175,80,0.04); }
+  .pts-earn { color:var(--green); font-weight:700; }
+  .pts-redeem { color:#E65100; font-weight:700; }
+  .pts-bonus { color:#E91E63; font-weight:700; }
+  .pts-expire { color:#9E9E9E; font-weight:700; }
+
+  /* 3 customer selector */
+  .cust-selector { display:flex; gap:10px; margin-bottom:20px; }
+  .cust-pill { padding:7px 16px; border-radius:30px; border:2px solid var(--border); font-size:13px; font-weight:500; cursor:pointer; background:var(--surface); transition:all 0.15s; }
+  .cust-pill:hover { border-color:var(--green); }
+  .cust-pill.active { background:var(--green); color:#fff; border-color:var(--green); }
+  .cust-pill .badge-mini { font-size:10px; margin-left:4px; padding:1px 6px; border-radius:10px; }
+  .silver-mini { background:#E0E0E0; color:#424242; }
+  .gold-mini { background:#FFF8E1; color:#F57F17; }
+  .diamond-mini { background:#E3F2FD; color:#1565C0; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">🍵 Wecha ERP</div>
+      <div class="sub">Quản lý hệ thống</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-group-label">Khách hàng</div>
+      <a class="nav-item active" href="#"><span class="nav-icon">👥</span> Danh sách KH</a>
+      <a class="nav-item" href="#"><span class="nav-icon">⭐</span> Tích điểm</a>
+      <div class="nav-group-label">Bán hàng</div>
+      <a class="nav-item" href="#"><span class="nav-icon">🛒</span> Đơn hàng</a>
+      <a class="nav-item" href="#"><span class="nav-icon">🎫</span> Voucher</a>
+      <a class="nav-item" href="#"><span class="nav-icon">🎁</span> Thẻ quà tặng</a>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">Khách hàng &nbsp;›&nbsp; <span>Chi tiết khách hàng</span> &nbsp;›&nbsp; Tab Loyalty</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-outline btn-sm">← Quay lại danh sách</button>
+        <div class="avatar">LT</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- Customer selector (demo 3 KH) -->
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">DEMO — Chọn khách hàng:</div>
+        <div class="cust-selector">
+          <div class="cust-pill active">Chị Lan <span class="badge-mini silver-mini">Silver</span></div>
+          <div class="cust-pill">Anh Tú <span class="badge-mini gold-mini">Gold</span></div>
+          <div class="cust-pill">Cô Hoa <span class="badge-mini diamond-mini">Diamond</span></div>
+        </div>
+      </div>
+
+      <!-- Customer header (Chị Lan - Silver) -->
+      <div class="cust-header">
+        <div class="cust-avatar">👩</div>
+        <div style="flex:1">
+          <div class="cust-name">Nguyễn Thị Lan</div>
+          <div class="cust-meta">
+            <span>📱 0901-234-567</span>
+            <span>📧 lan.nguyen@gmail.com</span>
+            <span>🏙️ TP.HCM</span>
+            <span>📅 KH từ 12/03/2024</span>
+          </div>
+        </div>
+        <div class="tier-badge">
+          <div class="tier-badge-icon">🥈</div>
+          <div class="tier-badge-label">Silver</div>
+          <div style="font-size:11px;opacity:0.75;margin-top:2px">Hết hạn 31/03/2027</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="cust-tabs">
+        <div class="cust-tab">Thông tin</div>
+        <div class="cust-tab">Đơn hàng</div>
+        <div class="cust-tab active">⭐ Tích điểm</div>
+        <div class="cust-tab">🎫 Voucher</div>
+        <div class="cust-tab">🎁 Thẻ quà tặng</div>
+        <div class="cust-tab">📝 Ghi chú</div>
+      </div>
+
+      <!-- Loyalty stats -->
+      <div class="loyalty-stats">
+        <div class="loyalty-stat">
+          <div class="loyalty-stat-label">ĐIỂM HIỆN CÓ</div>
+          <div class="loyalty-stat-value" style="color:var(--green)">12,500</div>
+          <div class="loyalty-stat-sub">≈ 125,000đ giá trị quy đổi</div>
+        </div>
+        <div class="loyalty-stat">
+          <div class="loyalty-stat-label">TỔNG ĐIỂM ĐÃ TÍCH (lifetime)</div>
+          <div class="loyalty-stat-value">24,800</div>
+          <div class="loyalty-stat-sub">Kể từ 12/03/2024</div>
+        </div>
+        <div class="loyalty-stat">
+          <div class="loyalty-stat-label">CHI TIÊU NĂM 2026</div>
+          <div class="loyalty-stat-value">3,200,000đ</div>
+          <div class="loyalty-stat-sub">Còn 1.8tr nữa lên hạng Vàng</div>
+        </div>
+      </div>
+
+      <!-- Progress to Gold -->
+      <div class="progress-section">
+        <div style="font-size:14px;font-weight:600;margin-bottom:12px">📈 Tiến độ lên hạng Vàng</div>
+        <div class="progress-label">
+          <span>🥈 Bạc — 3,200,000đ đã chi tiêu</span>
+          <span style="color:var(--green);font-weight:600">64% → 🥇 Vàng</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:64%"></div></div>
+        <div class="progress-ticks">
+          <span>0đ</span>
+          <span>🥈 Bạc (hiện tại)</span>
+          <span>🥇 Vàng (5tr)</span>
+          <span>💎 Kim Cương (20tr)</span>
+        </div>
+        <div style="margin-top:10px;font-size:13px;color:var(--text-muted)">
+          Cần thêm <strong style="color:var(--brown)">1,800,000đ</strong> trong năm 2026 để lên hạng Vàng (giảm thêm 3%)
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="action-row">
+        <button class="btn-action">➕ Cộng điểm thủ công</button>
+        <button class="btn-action">➖ Trừ điểm</button>
+        <button class="btn-action">🔄 Đổi điểm thành voucher</button>
+        <button class="btn-action">🎂 Tặng bonus sinh nhật</button>
+        <button class="btn-action">📤 Xuất lịch sử</button>
+      </div>
+
+      <!-- History table -->
+      <div class="card" style="margin-bottom:0">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:15px;font-weight:600">Lịch sử điểm</div>
+          <div style="display:flex;gap:8px">
+            <select class="btn btn-outline btn-sm" style="padding:5px 10px;cursor:pointer">
+              <option>Tất cả loại</option>
+              <option>EARN</option>
+              <option>REDEEM</option>
+              <option>BIRTHDAY</option>
+              <option>ADJUST</option>
+              <option>EXPIRE</option>
+            </select>
+            <input type="month" class="btn btn-outline btn-sm" value="2026-05" style="cursor:pointer">
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ngày giờ</th>
+              <th>Loại</th>
+              <th>Chi nhánh</th>
+              <th>Đơn hàng</th>
+              <th>Điểm</th>
+              <th>Quy đổi</th>
+              <th>Số dư sau</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>05/05/2026 14:23</td>
+              <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">EARN</span></td>
+              <td>HCM</td>
+              <td><a href="#" style="color:var(--green)">#POS-1024</a></td>
+              <td class="pts-earn">+250</td>
+              <td>250,000đ mua</td>
+              <td style="font-weight:600">12,500</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>03/05/2026 10:11</td>
+              <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">EARN</span></td>
+              <td>HCM</td>
+              <td><a href="#" style="color:var(--green)">#POS-1018</a></td>
+              <td class="pts-earn">+380</td>
+              <td>380,000đ mua</td>
+              <td style="font-weight:600">12,250</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>28/04/2026 16:45</td>
+              <td><span class="tag" style="background:#FFF3E0;color:#E65100">REDEEM</span></td>
+              <td>HCM</td>
+              <td><a href="#" style="color:var(--green)">#POS-0998</a></td>
+              <td class="pts-redeem">-1,000</td>
+              <td>-10,000đ giảm</td>
+              <td style="font-weight:600">11,870</td>
+              <td>Đổi điểm giảm trực tiếp</td>
+            </tr>
+            <tr>
+              <td>15/04/2026 09:00</td>
+              <td><span class="tag" style="background:#FCE4EC;color:#880E4F">BIRTHDAY</span></td>
+              <td>—</td>
+              <td>—</td>
+              <td class="pts-bonus">+1,000</td>
+              <td>Tặng sinh nhật</td>
+              <td style="font-weight:600">12,870</td>
+              <td>Tự động · Sinh nhật 15/04</td>
+            </tr>
+            <tr>
+              <td>10/04/2026 14:30</td>
+              <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">EARN</span></td>
+              <td>HCM</td>
+              <td><a href="#" style="color:var(--green)">#POS-0952</a></td>
+              <td class="pts-earn">+520</td>
+              <td>520,000đ mua</td>
+              <td style="font-weight:600">11,870</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>02/04/2026 11:00</td>
+              <td><span class="tag" style="background:#EDE7F6;color:#4A148C">ADJUST</span></td>
+              <td>—</td>
+              <td>—</td>
+              <td class="pts-bonus">+200</td>
+              <td>—</td>
+              <td style="font-weight:600">11,350</td>
+              <td>Bù điểm đơn hoàn #POS-0901</td>
+            </tr>
+            <tr>
+              <td>28/03/2026 15:20</td>
+              <td><span class="tag" style="background:#FFF3E0;color:#E65100">REDEEM</span></td>
+              <td>HCM</td>
+              <td><a href="#" style="color:var(--green)">#POS-0920</a></td>
+              <td class="pts-redeem">-2,000</td>
+              <td>-20,000đ giảm</td>
+              <td style="font-weight:600">11,150</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>15/03/2026 10:00</td>
+              <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">EARN</span></td>
+              <td>HN</td>
+              <td><a href="#" style="color:var(--green)">#POS-0890</a></td>
+              <td class="pts-earn">+150</td>
+              <td>150,000đ mua</td>
+              <td style="font-weight:600">13,150</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="padding:12px 20px;text-align:center;font-size:13px;color:var(--text-muted)">
+          Hiển thị 8 / 47 giao dịch &nbsp;·&nbsp; <a href="#" style="color:var(--green)">Xem tất cả</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

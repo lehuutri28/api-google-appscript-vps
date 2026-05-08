@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voucher Campaigns — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#4CAF50; --green-dark:#388E3C; --green-light:#C8E6C9;
+    --brown:#8B5E3C; --gold:#D4A373;
+    --bg:#F1F8E9; --surface:rgba(255,255,255,0.72); --surface-hover:rgba(255,255,255,0.88);
+    --border:rgba(76,175,80,0.18); --text:#2E3A2F; --text-muted:#6B8C6D;
+    --radius:14px;
+    --shadow:0 4px 24px rgba(76,175,80,0.10),0 1px 4px rgba(0,0,0,0.06);
+    --shadow-card:0 8px 32px rgba(76,175,80,0.13),0 2px 8px rgba(0,0,0,0.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+  .sidebar{width:220px;min-height:100vh;background:linear-gradient(180deg,#2E7D32,#1B5E20);padding:20px 0;flex-shrink:0;}
+  .sidebar-logo{padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,0.10);}
+  .sidebar-logo .brand{color:#fff;font-weight:700;font-size:18px;}
+  .sidebar-logo .sub{color:rgba(255,255,255,0.6);font-size:12px;}
+  .sidebar-nav{padding:16px 0;}
+  .nav-group-label{color:rgba(255,255,255,0.45);font-size:10px;font-weight:600;letter-spacing:1px;padding:10px 20px 4px;text-transform:uppercase;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:rgba(255,255,255,0.78);font-size:13.5px;cursor:pointer;text-decoration:none;}
+  .nav-item:hover{background:rgba(255,255,255,0.10);color:#fff;}
+  .nav-item.active{background:rgba(255,255,255,0.18);color:#fff;font-weight:600;border-left:3px solid var(--gold);}
+  .nav-icon{width:18px;text-align:center;font-size:14px;}
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--surface);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;}
+  .breadcrumb{font-size:13px;color:var(--text-muted);}
+  .breadcrumb span{color:var(--text);font-weight:500;}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;}
+  .content{flex:1;padding:28px;overflow-y:auto;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;font-family:inherit;}
+  .btn-primary{background:var(--green);color:#fff;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .btn-outline:hover{background:var(--surface-hover);}
+  .btn-sm{padding:5px 12px;font-size:12px;}
+  .btn-danger{background:#FFEBEE;color:#C62828;border:1.5px solid #FFCDD2;}
+  .card{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden;margin-bottom:20px;}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+  .tag{display:inline-block;padding:3px 10px;border-radius:4px;font-size:12px;font-weight:600;}
+  .input{border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:inherit;background:rgba(255,255,255,0.7);color:var(--text);outline:none;}
+  .input:focus{border-color:var(--green);}
+  table{width:100%;border-collapse:collapse;}
+  thead{background:rgba(76,175,80,0.06);}
+  th{padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);}
+  td{padding:13px 16px;font-size:13.5px;border-bottom:1px solid rgba(76,175,80,0.07);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(76,175,80,0.04);}
+
+  /* Campaign cards grid */
+  .campaign-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+  .campaign-card{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);padding:0;box-shadow:var(--shadow);overflow:hidden;transition:transform 0.15s,box-shadow 0.15s;cursor:pointer;}
+  .campaign-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-card);}
+  .campaign-card-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+  .campaign-card-body{padding:0 16px 14px;}
+  .campaign-name{font-size:14px;font-weight:700;margin-bottom:4px;}
+  .campaign-meta{font-size:12px;color:var(--text-muted);}
+  .campaign-value{font-size:22px;font-weight:700;color:var(--green);}
+  .campaign-progress{margin-top:10px;}
+  .prog-bar{height:6px;background:#E8F5E9;border-radius:10px;overflow:hidden;margin:4px 0;}
+  .prog-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--green),var(--gold));}
+  .prog-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);}
+
+  /* Wizard */
+  .wizard-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;}
+  .wizard-overlay.open{display:flex;}
+  .wizard-box{background:#fff;border-radius:20px;width:620px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.18);overflow:hidden;}
+  .wizard-header{background:linear-gradient(135deg,#2E7D32,#4CAF50);padding:20px 24px;color:#fff;}
+  .wizard-title{font-size:18px;font-weight:700;}
+  .wizard-steps{display:flex;gap:0;margin-top:14px;}
+  .wstep{flex:1;text-align:center;font-size:12px;padding:6px 4px;border-radius:8px;color:rgba(255,255,255,0.6);font-weight:500;}
+  .wstep.done{color:rgba(255,255,255,0.85);}
+  .wstep.active{background:rgba(255,255,255,0.2);color:#fff;font-weight:700;}
+  .wstep-num{display:block;font-size:18px;font-weight:700;margin-bottom:2px;}
+  .wizard-body{padding:24px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;}
+  .form-label{font-size:13px;font-weight:600;color:var(--text);}
+  .form-hint{font-size:11px;color:var(--text-muted);}
+  .radio-group{display:flex;gap:12px;}
+  .radio-opt{display:flex;align-items:center;gap:6px;padding:8px 14px;border:2px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.15s;}
+  .radio-opt.selected{border-color:var(--green);background:#E8F5E9;color:var(--green-dark);}
+  .checkbox-opt{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px;cursor:pointer;}
+  .checkbox-opt input{accent-color:var(--green);}
+  .wizard-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;}
+  .notice{background:#FFF8E1;border:1px solid #FFE082;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#5D4037;margin-top:12px;}
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">🍵 Wecha ERP</div>
+    <div class="sub">Quản lý hệ thống</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group-label">Bán hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">🛒</span> Đơn hàng</a>
+    <a class="nav-item active" href="#"><span class="nav-icon">🎫</span> Voucher</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🎁</span> Thẻ quà tặng</a>
+    <div class="nav-group-label">Khách hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">👥</span> Danh sách KH</a>
+    <a class="nav-item" href="#"><span class="nav-icon">⭐</span> Tích điểm</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb">Bán hàng &nbsp;›&nbsp; Voucher &nbsp;›&nbsp; <span>Chiến dịch</span></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="btn btn-outline btn-sm">📤 Xuất báo cáo</button>
+      <button class="btn btn-primary" onclick="document.getElementById('wizard').classList.add('open')">+ Tạo chiến dịch</button>
+      <div class="avatar">LT</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div style="font-size:22px;font-weight:700">Chiến dịch Voucher <span style="font-size:13px;color:var(--text-muted);font-weight:400;margin-left:8px">5 chiến dịch</span></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input class="input" placeholder="🔍 Tìm chiến dịch..." style="width:220px">
+        <select class="btn btn-outline btn-sm" style="cursor:pointer">
+          <option>Tất cả trạng thái</option>
+          <option>Đang chạy</option>
+          <option>Sắp hết hạn</option>
+          <option>Đã kết thúc</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Campaign cards -->
+    <div class="campaign-grid">
+      <!-- 1 Sinh nhật -->
+      <div class="campaign-card">
+        <div class="campaign-card-header">
+          <div>
+            <div class="campaign-name">🎂 Sinh nhật KH</div>
+            <div class="campaign-meta">BIRTHDAY_2026 · Tự động · F&B + Khoá học</div>
+          </div>
+          <span class="tag" style="background:#E8F5E9;color:#2E7D32;font-size:11px">● Đang chạy</span>
+        </div>
+        <div class="campaign-card-body">
+          <div class="campaign-value">50,000đ</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Cố định · Đơn tối thiểu 200k · Hạn 30 ngày</div>
+          <div class="campaign-progress">
+            <div class="prog-label"><span>Đã phát: 124 mã</span><span>Đã dùng: 38</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:31%"></div></div>
+            <div class="prog-label"><span>Tỷ lệ dùng: 31%</span><span>Còn: 86 mã active</span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:12px">
+            <button class="btn btn-outline btn-sm">Xem mã</button>
+            <button class="btn btn-outline btn-sm">Sửa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 Khai trương HCM -->
+      <div class="campaign-card">
+        <div class="campaign-card-header">
+          <div>
+            <div class="campaign-name">🏪 Khai trương CN HCM</div>
+            <div class="campaign-meta">KTTQ_HCM_2026 · Thủ công · Tất cả</div>
+          </div>
+          <span class="tag" style="background:#E8F5E9;color:#2E7D32;font-size:11px">● Đang chạy</span>
+        </div>
+        <div class="campaign-card-body">
+          <div class="campaign-value">10%</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Phần trăm · Tối đa 50k · Đơn ≥ 150k</div>
+          <div class="campaign-progress">
+            <div class="prog-label"><span>Đã phát: 5,000 mã</span><span>Đã dùng: 1,247</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:25%"></div></div>
+            <div class="prog-label"><span>Tỷ lệ dùng: 25%</span><span>Hết hạn: 31/05/2026</span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:12px">
+            <button class="btn btn-outline btn-sm">Xem mã</button>
+            <button class="btn btn-outline btn-sm">Sửa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Hè 2026 -->
+      <div class="campaign-card">
+        <div class="campaign-card-header">
+          <div>
+            <div class="campaign-name">☀️ Hè 2026</div>
+            <div class="campaign-meta">SUMMER_2026 · Thủ công · F&B</div>
+          </div>
+          <span class="tag" style="background:#FFF8E1;color:#F57F17;font-size:11px">⚡ Sắp hết hạn</span>
+        </div>
+        <div class="campaign-card-body">
+          <div class="campaign-value">15%</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Phần trăm · Tối đa 75k · Đơn ≥ 300k</div>
+          <div class="campaign-progress">
+            <div class="prog-label"><span>Đã phát: 2,000 mã</span><span>Đã dùng: 890</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:44%"></div></div>
+            <div class="prog-label"><span>Tỷ lệ dùng: 44%</span><span style="color:#E65100">Hết hạn: 10/05/2026</span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:12px">
+            <button class="btn btn-outline btn-sm">Xem mã</button>
+            <button class="btn btn-outline btn-sm">Gia hạn</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Black Friday -->
+      <div class="campaign-card">
+        <div class="campaign-card-header">
+          <div>
+            <div class="campaign-name">🖤 Black Friday 2026</div>
+            <div class="campaign-meta">BF_2026 · Thủ công · Tất cả</div>
+          </div>
+          <span class="tag" style="background:#E3F2FD;color:#1565C0;font-size:11px">○ Chưa bắt đầu</span>
+        </div>
+        <div class="campaign-card-body">
+          <div class="campaign-value">200,000đ</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Cố định · Đơn ≥ 1,000k · Bắt đầu 27/11/2026</div>
+          <div class="campaign-progress">
+            <div class="prog-label"><span>Đã phát: 0 mã</span><span>—</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:0%"></div></div>
+            <div class="prog-label"><span>Chưa phát hành</span><span>Kế hoạch: 10,000 mã</span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:12px">
+            <button class="btn btn-primary btn-sm">Phát mã</button>
+            <button class="btn btn-outline btn-sm">Sửa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Khoá học 20% -->
+      <div class="campaign-card">
+        <div class="campaign-card-header">
+          <div>
+            <div class="campaign-name">📚 Khoá học giảm 20%</div>
+            <div class="campaign-meta">COURSE_20_2026 · Thủ công · Khoá học</div>
+          </div>
+          <span class="tag" style="background:#FFEBEE;color:#C62828;font-size:11px">✗ Đã kết thúc</span>
+        </div>
+        <div class="campaign-card-body">
+          <div class="campaign-value" style="color:var(--text-muted)">20%</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Kết thúc 30/04/2026 · Tối đa 100k/khoá</div>
+          <div class="campaign-progress">
+            <div class="prog-label"><span>Đã phát: 300 mã</span><span>Đã dùng: 218</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:73%;background:linear-gradient(90deg,#9E9E9E,#BDBDBD)"></div></div>
+            <div class="prog-label"><span>Tỷ lệ dùng: 73%</span><span>Đã kết thúc</span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:12px">
+            <button class="btn btn-outline btn-sm">Xem báo cáo</button>
+            <button class="btn btn-outline btn-sm">Nhân bản</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add new card -->
+      <div class="campaign-card" style="border:2px dashed var(--border);background:rgba(76,175,80,0.02);display:flex;align-items:center;justify-content:center;min-height:200px;" onclick="document.getElementById('wizard').classList.add('open')">
+        <div style="text-align:center;color:var(--text-muted)">
+          <div style="font-size:32px;margin-bottom:8px">+</div>
+          <div style="font-size:13px;font-weight:500">Tạo chiến dịch mới</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary table -->
+    <div class="card">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border)">
+        <div style="font-size:15px;font-weight:600">Tổng hợp hiệu quả chiến dịch</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Chiến dịch</th>
+            <th>Loại</th>
+            <th>Phạm vi</th>
+            <th>Đã phát</th>
+            <th>Đã dùng</th>
+            <th>Tỷ lệ</th>
+            <th>Tổng giảm giá</th>
+            <th>Trạng thái</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Sinh nhật KH</strong></td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">50,000đ</span></td>
+            <td>Khoá học</td>
+            <td>124</td>
+            <td>38</td>
+            <td>31%</td>
+            <td>1,900,000đ</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">Đang chạy</span></td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><strong>Khai trương CN HCM</strong></td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">10%</span></td>
+            <td>Tất cả</td>
+            <td>5,000</td>
+            <td>1,247</td>
+            <td>25%</td>
+            <td>42,350,000đ</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">Đang chạy</span></td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><strong>Hè 2026</strong></td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">15%</span></td>
+            <td>F&B</td>
+            <td>2,000</td>
+            <td>890</td>
+            <td>44%</td>
+            <td>28,750,000đ</td>
+            <td><span class="tag" style="background:#FFF8E1;color:#F57F17">Sắp hết hạn</span></td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><strong>Black Friday 2026</strong></td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">200,000đ</span></td>
+            <td>Tất cả</td>
+            <td>0</td>
+            <td>0</td>
+            <td>—</td>
+            <td>—</td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">Chưa bắt đầu</span></td>
+            <td><button class="btn btn-outline btn-sm">Chi tiết</button></td>
+          </tr>
+          <tr>
+            <td><strong>Khoá học giảm 20%</strong></td>
+            <td><span class="tag" style="background:#F3E5F5;color:#6A1B9A">20%</span></td>
+            <td>Khoá học</td>
+            <td>300</td>
+            <td>218</td>
+            <td>73%</td>
+            <td>18,400,000đ</td>
+            <td><span class="tag" style="background:#FFEBEE;color:#C62828">Đã kết thúc</span></td>
+            <td><button class="btn btn-outline btn-sm">Báo cáo</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Wizard modal -->
+<div class="wizard-overlay" id="wizard">
+  <div class="wizard-box">
+    <div class="wizard-header">
+      <div class="wizard-title">🎫 Tạo chiến dịch voucher mới</div>
+      <div class="wizard-steps">
+        <div class="wstep done"><span class="wstep-num">①</span>Thông tin</div>
+        <div class="wstep active"><span class="wstep-num">②</span>Loại giảm</div>
+        <div class="wstep"><span class="wstep-num">③</span>Áp dụng</div>
+        <div class="wstep"><span class="wstep-num">④</span>Phát hành</div>
+      </div>
+    </div>
+    <div class="wizard-body">
+      <div style="font-size:14px;font-weight:600;margin-bottom:14px;color:var(--text-muted)">Bước 2/4 — Cấu hình loại giảm giá</div>
+      <div style="margin-bottom:16px">
+        <div class="form-label" style="margin-bottom:8px">Loại giảm giá</div>
+        <div class="radio-group">
+          <div class="radio-opt"><input type="radio" name="type" checked> Số tiền cố định (VND)</div>
+          <div class="radio-opt selected"><input type="radio" name="type"> Phần trăm (%)</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Giá trị giảm</label>
+          <input class="input" value="10" placeholder="Ví dụ: 10">
+          <div class="form-hint">Nhập 10 = giảm 10%</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Giảm tối đa (cap)</label>
+          <input class="input" value="50,000" placeholder="50000">
+          <div class="form-hint">Để trống = không giới hạn</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Đơn hàng tối thiểu</label>
+          <input class="input" value="200,000" placeholder="200000">
+          <div class="form-hint">Đơn dưới giá trị này không áp dụng</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Số lần dùng / mã</label>
+          <input class="input" value="1" placeholder="1">
+          <div class="form-hint">1 = mỗi mã dùng 1 lần</div>
+        </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="form-label" style="margin-bottom:8px">Quy tắc ghép</div>
+        <label class="checkbox-opt"><input type="checkbox" checked> Cho phép cộng dồn với tích điểm (Loyalty)</label>
+        <label class="checkbox-opt"><input type="checkbox"> Cho phép cộng dồn với voucher khác <span style="font-size:11px;color:#E65100;margin-left:4px">(⚠ % và VND không cộng dồn)</span></label>
+      </div>
+      <div class="notice">
+        ⚠️ <strong>Lưu ý:</strong> Voucher % và voucher cố định VND <strong>không thể cộng dồn</strong> trong cùng đơn hàng để tránh lạm dụng.
+      </div>
+    </div>
+    <div class="wizard-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('wizard').classList.remove('open')">✕ Huỷ</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline">← Quay lại</button>
+        <button class="btn btn-primary">Tiếp theo →</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

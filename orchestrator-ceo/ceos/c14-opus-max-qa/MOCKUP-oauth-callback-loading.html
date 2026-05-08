@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOCKUP — OAuth Callback Loading</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --brown: #8B5E3C;
+    --tea-gold: #D4A373;
+    --google-red: #EA4335;
+    --fb-blue: #1877F2;
+    --zalo-teal: #0068FF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #2d5a27 0%, #4CAF50 40%, #8B5E3C 100%);
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212,163,115,0.3) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    pointer-events: none;
+  }
+
+  .card {
+    background: rgba(255,255,255,0.93);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 420px;
+    max-width: 95vw;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+
+  /* Provider badge */
+  .provider-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 2px solid var(--provider-color);
+    border-radius: 50px;
+    padding: 8px 20px;
+    margin-bottom: 32px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--provider-color);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  .provider-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* Spinner */
+  .spinner-wrapper {
+    position: relative;
+    width: 80px; height: 80px;
+    margin: 0 auto 28px;
+  }
+
+  .spinner-ring {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 4px solid #e5e7eb;
+    border-top-color: var(--matcha);
+    animation: spin 0.9s linear infinite;
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  .spinner-ring-2 {
+    width: 60px; height: 60px;
+    top: 10px; left: 10px;
+    border: 3px solid #f3f4f6;
+    border-bottom-color: var(--tea-gold);
+    animation: spin 1.3s linear infinite reverse;
+  }
+
+  .spinner-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .status-text {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+  }
+
+  .status-sub {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  /* Step indicators */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 32px;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .step-icon {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .step.done .step-icon { background: var(--matcha); color: #fff; }
+  .step.active .step-icon { background: #FEF3C7; border: 2px solid #F59E0B; color: #F59E0B; animation: pulse 1.2s ease-in-out infinite; }
+  .step.waiting .step-icon { background: #f3f4f6; color: #d1d5db; border: 2px solid #e5e7eb; }
+
+  .step.done { color: #374151; }
+  .step.active { color: #1a1a1a; font-weight: 600; }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(245,158,11,0); }
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #e5e7eb;
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--matcha), var(--tea-gold));
+    border-radius: 2px;
+    width: 60%;
+    animation: progress 2s ease-out forwards;
+  }
+
+  @keyframes progress {
+    from { width: 20%; }
+    to { width: 75%; }
+  }
+
+  .back-link {
+    font-size: 13px;
+    color: #9ca3af;
+    cursor: pointer;
+  }
+
+  .back-link a {
+    color: var(--matcha-dark);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .back-link a:hover { text-decoration: underline; }
+
+  /* State switcher for demo */
+  .demo-switcher {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    background: rgba(0,0,0,0.7);
+    border-radius: 50px;
+    padding: 8px 12px;
+    z-index: 100;
+  }
+
+  .demo-btn {
+    padding: 6px 14px;
+    border-radius: 50px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .demo-btn.active { background: var(--matcha); color: #fff; }
+  .demo-btn:not(.active) { background: rgba(255,255,255,0.15); color: #ccc; }
+  .demo-btn:not(.active):hover { background: rgba(255,255,255,0.25); }
+
+  /* Error state */
+  .error-card { display: none; }
+  .error-icon { font-size: 48px; margin-bottom: 16px; }
+  .error-title { font-size: 18px; font-weight: 600; color: #DC2626; margin-bottom: 8px; }
+  .error-desc { font-size: 13px; color: #6b7280; margin-bottom: 24px; line-height: 1.6; }
+  .btn-retry {
+    display: inline-block;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, var(--matcha), var(--matcha-dark));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+  }
+
+  /* Success state */
+  .success-card { display: none; }
+  .success-icon { font-size: 56px; margin-bottom: 16px; animation: bounceIn 0.5s ease; }
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .success-title { font-size: 18px; font-weight: 600; color: #166534; margin-bottom: 8px; }
+  .success-desc { font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+  .redirect-counter {
+    font-size: 12px;
+    color: #9ca3af;
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 8px 16px;
+    display: inline-block;
+  }
+
+  .mockup-banner {
+    background: linear-gradient(90deg, #4CAF50, #8B5E3C);
+    color: #fff;
+    text-align: center;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">MOCKUP — OAuth Callback Loading Screen | File 2/4</div>
+
+<div class="card" id="loadingCard" style="margin-top: 32px;">
+  <!-- Provider badge — changes per provider -->
+  <div class="provider-badge" id="providerBadge" style="--provider-color: #EA4335;">
+    <div class="provider-icon" style="background:#EA4335; color:#fff;">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#fff"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#fff"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#fff"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#fff"/></svg>
+    </div>
+    <span id="providerLabel">Google</span>
+  </div>
+
+  <div class="spinner-wrapper">
+    <div class="spinner-ring"></div>
+    <div class="spinner-ring spinner-ring-2"></div>
+    <div class="spinner-center">🍵</div>
+  </div>
+
+  <div class="status-text">Đang xác thực...</div>
+  <div class="status-sub">Vui lòng đợi trong giây lát.<br>Không đóng tab này.</div>
+
+  <div class="progress-bar">
+    <div class="progress-fill"></div>
+  </div>
+
+  <div class="steps">
+    <div class="step done">
+      <div class="step-icon">✓</div>
+      <span>Nhận callback từ Google</span>
+    </div>
+    <div class="step done">
+      <div class="step-icon">✓</div>
+      <span>Xác minh state token (CSRF)</span>
+    </div>
+    <div class="step active">
+      <div class="step-icon">⟳</div>
+      <span>Đổi authorization code → user info</span>
+    </div>
+    <div class="step waiting">
+      <div class="step-icon">·</div>
+      <span>Kiểm tra tài khoản ERP</span>
+    </div>
+    <div class="step waiting">
+      <div class="step-icon">·</div>
+      <span>Cấp JWT &amp; redirect dashboard</span>
+    </div>
+  </div>
+
+  <div class="back-link">
+    Gặp vấn đề? <a href="#">Quay lại đăng nhập</a>
+  </div>
+</div>
+
+<!-- Success state (hidden by default) -->
+<div class="card success-card" id="successCard" style="margin-top:32px;">
+  <div class="success-icon">✅</div>
+  <div class="success-title">Xác thực thành công!</div>
+  <div class="success-desc">Xin chào <strong>Letri</strong>! Đang chuyển đến dashboard...</div>
+  <div class="redirect-counter" id="counter">Tự động chuyển sau <strong>3</strong> giây...</div>
+</div>
+
+<!-- Error state (hidden by default) -->
+<div class="card error-card" id="errorCard" style="margin-top:32px;">
+  <div class="error-icon">⚠️</div>
+  <div class="error-title">Xác thực thất bại</div>
+  <div class="error-desc" id="errorDesc">
+    Không tìm thấy tài khoản ERP tương ứng với email này.<br>
+    Vui lòng liên hệ admin để được cấp quyền truy cập.
+  </div>
+  <button class="btn-retry" onclick="showState('loading')">← Quay lại đăng nhập</button>
+</div>
+
+<!-- Demo controls -->
+<div class="demo-switcher">
+  <span style="color:#9ca3af; font-size:11px; padding-top:2px;">Demo:</span>
+  <button class="demo-btn active" onclick="showState('loading'); setProvider('google')">Loading (Google)</button>
+  <button class="demo-btn" onclick="showState('loading'); setProvider('facebook')">Loading (FB)</button>
+  <button class="demo-btn" onclick="showState('loading'); setProvider('zalo')">Loading (Zalo)</button>
+  <button class="demo-btn" onclick="showState('success')">✅ Success</button>
+  <button class="demo-btn" onclick="showState('error')">❌ Error</button>
+</div>
+
+<script>
+  let countdownInterval;
+
+  function showState(state) {
+    document.getElementById('loadingCard').style.display = state === 'loading' ? 'block' : 'none';
+    document.getElementById('successCard').style.display = state === 'success' ? 'block' : 'none';
+    document.getElementById('errorCard').style.display = state === 'error' ? 'block' : 'none';
+
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    if (state === 'success') startCountdown();
+    else clearInterval(countdownInterval);
+  }
+
+  function setProvider(p) {
+    const configs = {
+      google: { label: 'Google', color: '#EA4335', icon: `<svg width="16" height="16" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#fff"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#fff"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#fff"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#fff"/></svg>` },
+      facebook: { label: 'Facebook', color: '#1877F2', icon: `<span style="font-weight:900;font-size:18px;color:#fff">f</span>` },
+      zalo: { label: 'Zalo', color: '#0068FF', icon: `<span style="font-size:9px;font-weight:700;color:#fff;letter-spacing:-0.5px">Zalo</span>` }
+    };
+    const c = configs[p];
+    document.getElementById('providerBadge').style.setProperty('--provider-color', c.color);
+    document.getElementById('providerBadge').querySelector('.provider-icon').style.background = c.color;
+    document.getElementById('providerBadge').querySelector('.provider-icon').innerHTML = c.icon;
+    document.getElementById('providerLabel').textContent = c.label;
+    document.querySelector('.status-text').textContent = `Đang xác thực với ${c.label}...`;
+  }
+
+  function startCountdown() {
+    let sec = 3;
+    clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+      sec--;
+      document.getElementById('counter').innerHTML = `Tự động chuyển sau <strong>${sec}</strong> giây...`;
+      if (sec <= 0) { clearInterval(countdownInterval); document.getElementById('counter').textContent = 'Đang chuyển trang...'; }
+    }, 1000);
+  }
+</script>
+</body>
+</html>

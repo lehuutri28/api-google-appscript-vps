@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HACCP Audit Report — Bộ Y Tế</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#E8F5E9;
+    --brown:#8B5E3C;--gold:#D4A373;--gold-light:#FFF8F0;
+    --bg:#F5F0EB;--gray50:#FAFAFA;--gray100:#F5F5F5;--gray200:#EEEEEE;
+    --gray400:#BDBDBD;--gray600:#757575;--gray800:#424242;
+    --red:#E53935;--orange:#FB8C00;--blue:#1976D2;
+    --shadow:0 2px 12px rgba(139,94,60,.12);--radius:12px;--radius-sm:8px;
+  }
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--gray800);min-height:100vh}
+  .topbar{background:rgba(255,255,255,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(212,163,115,.25);
+    padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .brand{font-family:'Lexend',sans-serif;font-weight:600;font-size:16px;color:var(--brown);display:flex;align-items:center;gap:8px}
+  .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .breadcrumb{font-size:13px;color:var(--gray600)}.breadcrumb span{color:var(--green);font-weight:500}
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:220px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-right:1px solid rgba(212,163,115,.2);padding:16px 0;flex-shrink:0}
+  .sidebar-section{padding:8px 16px 4px;font-size:11px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.8px}
+  .sidebar-item{display:flex;align-items:center;gap:8px;padding:9px 20px;font-size:13.5px;color:var(--gray800);cursor:pointer;transition:.15s;border-left:3px solid transparent}
+  .sidebar-item:hover{background:var(--green-light);color:var(--green-dark)}
+  .sidebar-item.active{background:var(--green-light);color:var(--green-dark);border-left-color:var(--green);font-weight:600}
+  .main{flex:1;padding:24px;display:flex;gap:20px;align-items:flex-start}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);font-family:'Be Vietnam Pro',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:.15s}
+  .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
+  .btn-outline{background:#fff;color:var(--gray800);border:1.5px solid var(--gray200)}.btn-outline:hover{border-color:var(--green);color:var(--green)}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+  .btn-export{background:linear-gradient(135deg,var(--green),var(--green-dark));color:#fff;padding:10px 22px;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(76,175,80,.35)}
+  .btn-export:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(76,175,80,.45)}
+
+  /* LEFT: CONFIG PANEL */
+  .config-panel{width:340px;flex-shrink:0}
+  .config-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+  .config-card-header{background:linear-gradient(135deg,var(--green-light),var(--gold-light));padding:12px 18px;
+    font-family:'Lexend',sans-serif;font-size:14px;font-weight:600;color:var(--brown)}
+  .config-body{padding:16px 18px}
+  .form-row{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .form-row:last-child{margin-bottom:0}
+  .form-label{font-size:12.5px;font-weight:600;color:var(--gray600)}
+  .form-input{border:1.5px solid var(--gray200);border-radius:var(--radius-sm);padding:8px 12px;
+    font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none;transition:.15s}
+  .form-input:focus{border-color:var(--green)}
+  .date-range{display:flex;gap:8px;align-items:center}
+  .date-range input{flex:1;border:1.5px solid var(--gray200);border-radius:var(--radius-sm);padding:7px 10px;
+    font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none;transition:.15s}
+  .date-range input:focus{border-color:var(--green)}
+
+  /* Checkboxes */
+  .check-list{display:flex;flex-direction:column;gap:8px}
+  .check-item{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+  .check-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);margin-top:2px;flex-shrink:0}
+  .check-text{font-size:13px;color:var(--gray800)}.check-sub{font-size:11.5px;color:var(--gray600);margin-top:1px}
+
+  /* Format radio */
+  .radio-group{display:flex;gap:16px}
+  .radio-item{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px}
+  .radio-item input[type=radio]{accent-color:var(--green);width:15px;height:15px}
+
+  /* RIGHT: PDF PREVIEW */
+  .preview-panel{flex:1;min-width:0}
+  .preview-label{font-size:12.5px;color:var(--gray600);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .pdf-preview{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--gray200)}
+  .pdf-toolbar{background:var(--gray800);padding:8px 16px;display:flex;align-items:center;justify-content:space-between}
+  .pdf-filename{font-size:12px;color:var(--gray400);font-family:'Lexend',sans-serif}
+  .pdf-nav{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--gray400)}
+  .pdf-nav button{background:rgba(255,255,255,.1);border:none;color:#fff;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:12px}
+
+  /* PDF PAGE CONTENT */
+  .pdf-page{padding:32px 36px;font-family:'Be Vietnam Pro',sans-serif;max-width:700px;margin:0 auto}
+
+  /* PDF Header official */
+  .pdf-official-header{text-align:center;margin-bottom:24px;padding-bottom:18px;border-bottom:2px solid var(--green)}
+  .pdf-logo-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:10px}
+  .pdf-logo-box{width:52px;height:52px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--green-dark));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+  .pdf-company{text-align:left}
+  .pdf-company-name{font-family:'Lexend',sans-serif;font-size:15px;font-weight:700;color:var(--brown)}
+  .pdf-company-sub{font-size:11.5px;color:var(--gray600)}
+  .pdf-doc-title{font-family:'Lexend',sans-serif;font-size:18px;font-weight:700;color:var(--green-dark);margin-top:8px}
+  .pdf-doc-sub{font-size:12px;color:var(--gray600);margin-top:4px}
+  .pdf-ref-row{display:flex;justify-content:center;gap:24px;margin-top:10px}
+  .pdf-ref{font-size:12px;color:var(--gray600)}.pdf-ref strong{color:var(--gray800)}
+
+  /* PDF sections */
+  .pdf-section{margin-bottom:20px}
+  .pdf-section-title{font-family:'Lexend',sans-serif;font-size:13px;font-weight:700;color:var(--brown);
+    background:linear-gradient(135deg,var(--green-light),var(--gold-light));
+    padding:6px 12px;border-radius:6px;margin-bottom:10px;border-left:3px solid var(--green)}
+  .pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+  .pdf-table th{background:var(--green-light);color:var(--green-dark);padding:6px 10px;text-align:left;font-weight:600;border:1px solid rgba(76,175,80,.3)}
+  .pdf-table td{padding:6px 10px;border:1px solid var(--gray200);vertical-align:top}
+  .pdf-table tr:nth-child(even) td{background:var(--gray50)}
+
+  /* Stats row in PDF */
+  .pdf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .pdf-stat{background:var(--gray50);border-radius:6px;padding:8px 12px;text-align:center;border:1px solid var(--gray200)}
+  .pdf-stat-num{font-family:'Lexend',sans-serif;font-size:18px;font-weight:700;color:var(--brown)}
+  .pdf-stat-label{font-size:10px;color:var(--gray600);margin-top:2px}
+
+  /* Sparkline in PDF */
+  .pdf-chart-box{background:var(--gray50);border:1px solid var(--gray200);border-radius:6px;padding:10px;margin-bottom:8px}
+  .pdf-chart-title{font-size:11px;font-weight:600;color:var(--brown);margin-bottom:6px}
+
+  /* Signature row */
+  .pdf-signature-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px;padding-top:16px;border-top:1px solid var(--gray200)}
+  .pdf-sig-box{text-align:center}
+  .pdf-sig-line{border-bottom:1px solid var(--gray800);height:40px;margin-bottom:6px;display:flex;align-items:flex-end;justify-content:center}
+  .pdf-sig-img{font-size:22px;opacity:.5}
+  .pdf-sig-name{font-size:12px;font-weight:600;color:var(--gray800)}
+  .pdf-sig-title{font-size:11px;color:var(--gray600)}
+
+  /* Watermark */
+  .pdf-watermark{text-align:center;margin-top:16px;font-size:11px;color:var(--gray400);letter-spacing:.3px}
+
+  /* Deviation highlight in PDF */
+  .pdf-dev-row td:nth-child(4){color:var(--red);font-weight:600}
+  .pdf-dev-resolved{color:var(--green-dark);font-weight:600}
+  .pdf-dev-open{color:var(--orange);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="brand"><div class="brand-dot"></div>Wecha ERP</div>
+    <div class="breadcrumb">HACCP › <span>Xuất báo cáo Bộ Y Tế</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--gray600)">
+    <span>NMVAT Bà Điểm</span>
+    <div style="width:30px;height:30px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center">👤</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Sản xuất</div>
+    <div class="sidebar-item">🏭 Lệnh sản xuất</div>
+    <div class="sidebar-item">📦 Kho NVL</div>
+    <div class="sidebar-section">HACCP</div>
+    <div class="sidebar-item">📋 HACCP Plans</div>
+    <div class="sidebar-item">🎯 Định nghĩa CCP</div>
+    <div class="sidebar-item">📡 Monitoring realtime</div>
+    <div class="sidebar-item">⚠️ Sự cố / Deviation</div>
+    <div class="sidebar-item">✅ Verification</div>
+    <div class="sidebar-item active">📄 Báo cáo Bộ Y Tế</div>
+  </div>
+
+  <div class="main">
+    <!-- LEFT: Config -->
+    <div class="config-panel">
+      <div style="font-family:'Lexend',sans-serif;font-size:20px;font-weight:600;color:var(--brown);margin-bottom:14px">
+        Xuất báo cáo Bộ Y Tế
+      </div>
+
+      <!-- Plan & period -->
+      <div class="config-card">
+        <div class="config-card-header">1. Chọn Plan & khoảng thời gian</div>
+        <div class="config-body">
+          <div class="form-row">
+            <div class="form-label">HACCP Plan</div>
+            <select class="form-input">
+              <option>HACCP-2026-001 — Atiso Đỏ Nghiền 1L (v3)</option>
+              <option>HACCP-2026-002 — Trà Sữa Olong Bột 500g</option>
+              <option>HACCP-2026-004 — Chiết Xuất Gừng 250ml</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-label">Khoảng thời gian báo cáo</div>
+            <div class="date-range">
+              <input type="date" value="2026-04-01">
+              <span style="color:var(--gray600);font-size:13px">→</span>
+              <input type="date" value="2026-04-30">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Include sections -->
+      <div class="config-card">
+        <div class="config-card-header">2. Nội dung bao gồm</div>
+        <div class="config-body">
+          <div class="check-list">
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Hazard analysis + sơ đồ quy trình SX</div>
+              <div class="check-sub">Bảng phân tích mối nguy sinh/hoá/vật lý</div></div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Bảng CCP + critical limits</div>
+              <div class="check-sub">5 CCP với giới hạn tới hạn và tần suất</div></div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Monitoring log — tóm tắt min/max/avg + biểu đồ</div>
+              <div class="check-sub">Tháng 4/2026 · ~13,000 readings</div></div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Deviations + corrective actions</div>
+              <div class="check-sub">4 sự cố trong kỳ + hành động khắc phục</div></div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Verification records + lab certificates</div>
+              <div class="check-sub">Đính kèm PDF QUATEST, Eurofins</div></div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" checked>
+              <div><div class="check-text">Chữ ký số HACCP Team Leader + Giám đốc CL</div>
+              <div class="check-sub">eSign theo NĐ 30/2020/NĐ-CP</div></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Format -->
+      <div class="config-card">
+        <div class="config-card-header">3. Định dạng xuất</div>
+        <div class="config-body">
+          <div class="radio-group">
+            <label class="radio-item"><input type="radio" name="fmt" checked> PDF chuẩn Bộ Y Tế</label>
+            <label class="radio-item"><input type="radio" name="fmt"> Excel</label>
+            <label class="radio-item"><input type="radio" name="fmt"> Cả hai + ZIP</label>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--gray600);background:var(--gray50);border-radius:6px;padding:8px 10px">
+            📄 Tên file: <strong style="color:var(--brown)">HACCP-AUDIT-001-202604-{timestamp}.pdf</strong><br>
+            + bundle ZIP đính kèm chứng chỉ lab
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-outline">Hủy</button>
+        <button class="btn btn-export">📄 Xuất báo cáo</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: PDF Preview -->
+    <div class="preview-panel">
+      <div class="preview-label">
+        👁 Xem trước PDF — <strong style="color:var(--brown)">HACCP-AUDIT-001-202604.pdf</strong>
+        <span style="margin-left:auto;color:var(--green-dark);font-size:12px">● Tháng 4/2026 · 32 trang dự kiến</span>
+      </div>
+      <div class="pdf-preview">
+        <div class="pdf-toolbar">
+          <span class="pdf-filename">HACCP-AUDIT-H001-202604-20260507T143300.pdf</span>
+          <div class="pdf-nav">
+            <button>‹</button>
+            <span>Trang 1 / 32</span>
+            <button>›</button>
+            <button style="margin-left:8px;background:var(--green)">📥 Tải về</button>
+          </div>
+        </div>
+
+        <div class="pdf-page">
+          <!-- Official header -->
+          <div class="pdf-official-header">
+            <div class="pdf-logo-row">
+              <div class="pdf-logo-box">🍃</div>
+              <div class="pdf-company">
+                <div class="pdf-company-name">CÔNG TY WECHA — NHÀ MÁY VUA AN TOÀN</div>
+                <div class="pdf-company-sub">Ấp 1, xã Bà Điểm, Hóc Môn, TP.HCM · MST: 0312345678</div>
+                <div class="pdf-company-sub">ĐT: 028.xxxx.xxxx · Email: quality@wecha.vn</div>
+              </div>
+            </div>
+            <div class="pdf-doc-title">BÁO CÁO HỆ THỐNG HACCP</div>
+            <div class="pdf-doc-sub">Theo NĐ 15/2018/NĐ-CP · TCVN 5603:2008 (ISO 22000) · CODEX HACCP</div>
+            <div class="pdf-ref-row">
+              <span class="pdf-ref"><strong>Sản phẩm:</strong> Atiso Đỏ Nghiền 1L</span>
+              <span class="pdf-ref"><strong>HACCP Plan:</strong> HACCP-2026-001 v3</span>
+              <span class="pdf-ref"><strong>Kỳ báo cáo:</strong> Tháng 4/2026</span>
+            </div>
+          </div>
+
+          <!-- Summary stats -->
+          <div class="pdf-section">
+            <div class="pdf-section-title">I. TÓM TẮT KỲ BÁO CÁO — THÁNG 4/2026</div>
+            <div class="pdf-stats">
+              <div class="pdf-stat">
+                <div class="pdf-stat-num">13,248</div>
+                <div class="pdf-stat-label">Readings đã ghi nhận</div>
+              </div>
+              <div class="pdf-stat">
+                <div class="pdf-stat-num" style="color:var(--green-dark)">99.97%</div>
+                <div class="pdf-stat-label">Tỷ lệ trong giới hạn</div>
+              </div>
+              <div class="pdf-stat">
+                <div class="pdf-stat-num" style="color:var(--orange)">4</div>
+                <div class="pdf-stat-label">Sự cố (0 Critical)</div>
+              </div>
+              <div class="pdf-stat">
+                <div class="pdf-stat-num" style="color:var(--green-dark)">3/4</div>
+                <div class="pdf-stat-label">Sự cố đã giải quyết</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CCP table -->
+          <div class="pdf-section">
+            <div class="pdf-section-title">II. BẢNG ĐIỂM KIỂM SOÁT TỚI HẠN (CCP)</div>
+            <table class="pdf-table">
+              <thead><tr><th>Mã CCP</th><th>Bước SX</th><th>Thông số</th><th>Giới hạn tới hạn</th><th>Sensor</th><th>Tần suất</th></tr></thead>
+              <tbody>
+                <tr><td>CCP-1</td><td>Lò hấp tiệt trùng</td><td>Nhiệt độ</td><td>118 – 125°C</td><td>DS18B20-A01</td><td>Liên tục 30s</td></tr>
+                <tr><td>CCP-2</td><td>Làm nguội nhanh</td><td>Nhiệt độ</td><td>≤4°C / 30 phút</td><td>DS18B20-A02</td><td>Liên tục 30s</td></tr>
+                <tr><td>CCP-3</td><td>Điều chỉnh pH</td><td>pH</td><td>3.8 – 4.2</td><td>Manual probe</td><td>Mỗi mẻ</td></tr>
+                <tr><td>CCP-4</td><td>Đóng gói kín</td><td>Áp suất</td><td>≥ 0.8 bar</td><td>Manual gauge</td><td>Mỗi mẻ</td></tr>
+                <tr><td>CCP-5</td><td>Kho lạnh trà</td><td>Nhiệt độ</td><td>4 – 8°C</td><td>LoRa-LHT65-01</td><td>Mỗi giờ</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Monitoring summary -->
+          <div class="pdf-section">
+            <div class="pdf-section-title">III. TÓM TẮT MONITORING THÁNG 4/2026</div>
+            <div class="pdf-chart-box">
+              <div class="pdf-chart-title">CCP-1 Lò hấp tiệt trùng — Nhiệt độ (°C) · Tháng 4/2026</div>
+              <svg viewBox="0 0 500 80" style="width:100%;height:60px">
+                <!-- grid lines -->
+                <line x1="0" y1="15" x2="500" y2="15" stroke="#FFCC80" stroke-width="0.8" stroke-dasharray="4,3"/>
+                <line x1="0" y1="50" x2="500" y2="50" stroke="#FFCC80" stroke-width="0.8" stroke-dasharray="4,3"/>
+                <!-- data line -->
+                <polyline points="0,35 25,33 50,34 75,32 100,33 125,31 150,32 175,33 200,32 225,31 250,33 275,32 300,31 325,33 350,32 375,33 400,32 425,31 450,32 475,33 500,32"
+                  fill="none" stroke="#4CAF50" stroke-width="1.5"/>
+                <!-- spike deviation -->
+                <polyline points="320,32 325,70 330,32" fill="none" stroke="#E53935" stroke-width="2"/>
+                <circle cx="325" cy="70" r="3" fill="#E53935"/>
+                <text x="326" y="78" font-size="8" fill="#E53935">DEV</text>
+                <!-- labels -->
+                <text x="2" y="13" font-size="8" fill="#757575">125°C</text>
+                <text x="2" y="54" font-size="8" fill="#757575">118°C</text>
+              </svg>
+            </div>
+            <table class="pdf-table">
+              <thead><tr><th>CCP</th><th>Min ghi nhận</th><th>Max ghi nhận</th><th>Trung bình</th><th>Readings OK</th><th>Readings lỗi</th></tr></thead>
+              <tbody>
+                <tr><td>CCP-1</td><td>118.2°C</td><td>124.8°C</td><td>121.3°C</td><td>5,395</td><td style="color:var(--red)">1 (DEV-13)</td></tr>
+                <tr><td>CCP-2</td><td>1.8°C</td><td>3.9°C</td><td>3.2°C</td><td>5,396</td><td style="color:var(--green-dark)">0</td></tr>
+                <tr><td>CCP-3</td><td>3.82 pH</td><td>4.18 pH</td><td>4.01 pH</td><td>48</td><td style="color:var(--green-dark)">0</td></tr>
+                <tr><td>CCP-4</td><td>0.83 bar</td><td>0.97 bar</td><td>0.91 bar</td><td>48</td><td style="color:var(--green-dark)">0</td></tr>
+                <tr><td>CCP-5</td><td>4.1°C</td><td>7.8°C</td><td>5.6°C</td><td>720</td><td style="color:var(--orange)">1 (DEV-12)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Deviations -->
+          <div class="pdf-section">
+            <div class="pdf-section-title">IV. SỰ CỐ VÀ HÀNH ĐỘNG KHẮC PHỤC</div>
+            <table class="pdf-table">
+              <thead><tr><th>Mã</th><th>CCP</th><th>Ngày phát hiện</th><th>Đo được</th><th>Mức độ</th><th>Hành động</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                <tr class="pdf-dev-row"><td>DEV-13</td><td>CCP-1</td><td>05/05/2026 14:23</td><td>92.0°C</td><td>Major</td><td>HOLD 240 chai, tăng setpoint, gửi lab Eurofins</td><td class="pdf-dev-open">Đang xử lý</td></tr>
+                <tr class="pdf-dev-row"><td>DEV-12</td><td>CCP-5</td><td>01/05/2026 22:30</td><td>8.4°C</td><td>Minor</td><td>Kiểm tra cửa kho, điều chỉnh nhiệt độ setpoint</td><td class="pdf-dev-resolved">Đã giải quyết</td></tr>
+                <tr class="pdf-dev-row"><td>DEV-11</td><td>CCP-3</td><td>29/04/2026 10:05</td><td>4.35 pH</td><td>Minor</td><td>Rework: bổ sung acid citric, kiểm tra lại pH = 4.08</td><td class="pdf-dev-resolved">Đã giải quyết</td></tr>
+                <tr class="pdf-dev-row"><td>DEV-10</td><td>CCP-2</td><td>25/04/2026 16:40</td><td>5.1°C</td><td>Minor</td><td>Kiểm tra blast chiller, vệ sinh evaporator</td><td class="pdf-dev-resolved">Đã giải quyết</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Signatures -->
+          <div class="pdf-signature-row">
+            <div class="pdf-sig-box">
+              <div class="pdf-sig-line"><span class="pdf-sig-img">✍️</span></div>
+              <div class="pdf-sig-name">Nguyễn Minh Trang</div>
+              <div class="pdf-sig-title">HACCP Team Leader · NV.QA1</div>
+              <div style="font-size:11px;color:var(--gray600);margin-top:2px">Ngày: 07/05/2026</div>
+            </div>
+            <div class="pdf-sig-box">
+              <div class="pdf-sig-line"><span class="pdf-sig-img">✍️</span></div>
+              <div class="pdf-sig-name">Lê Hữu Trí</div>
+              <div class="pdf-sig-title">Giám đốc Chất Lượng</div>
+              <div style="font-size:11px;color:var(--gray600);margin-top:2px">Ngày: 07/05/2026</div>
+            </div>
+          </div>
+
+          <div class="pdf-watermark">
+            Tài liệu được tạo tự động bởi Wecha ERP — HACCP Module · 2026-05-07T14:33:00+07:00<br>
+            Tham chiếu: NĐ 15/2018/NĐ-CP · TCVN 5603:2008 · CODEX HACCP 2020
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

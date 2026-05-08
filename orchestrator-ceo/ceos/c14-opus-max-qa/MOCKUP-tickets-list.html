@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Service – Danh sách ticket</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4CAF50;
+    --green-dark: #388E3C;
+    --green-light: #E8F5E9;
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --gold-light: #FFF8EE;
+    --red: #E53935;
+    --red-light: #FFEBEE;
+    --orange: #F57C00;
+    --orange-light: #FFF3E0;
+    --blue: #1976D2;
+    --text: #2D2D2D;
+    --text-muted: #757575;
+    --border: rgba(139,94,60,0.15);
+    --bg: #F9F6F1;
+    --card: rgba(255,255,255,0.82);
+    --glass: rgba(255,255,255,0.65);
+    --shadow: 0 4px 24px rgba(139,94,60,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    background-image: url('https://www.phache.com.vn/wp-content/uploads/2023/01/banner-home.jpg');
+    background-size: cover; background-attachment: fixed; background-position: center;
+    color: var(--text); min-height: 100vh;
+  }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.88); z-index:0; }
+  .layout { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+  }
+  .brand { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .brand-logo { display:flex; align-items:center; gap:8px; }
+  .brand-icon { width:36px; height:36px; background: linear-gradient(135deg, var(--green), var(--green-dark)); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:18px; }
+  .brand-name { font-family:'Lexend',sans-serif; font-weight:600; color:var(--brown); font-size:15px; }
+  .brand-sub { font-size:10px; color:var(--text-muted); }
+  .nav-section { padding: 0 12px; margin-bottom:8px; }
+  .nav-label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; padding: 8px 8px 4px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; font-size:13px; color:var(--text-muted); cursor:pointer; transition:all .15s; margin-bottom:2px; }
+  .nav-item:hover { background:var(--green-light); color:var(--green-dark); }
+  .nav-item.active { background: linear-gradient(135deg, var(--green-light), #C8E6C9); color:var(--green-dark); font-weight:600; }
+  .nav-badge { margin-left:auto; background:var(--red); color:#fff; border-radius:10px; font-size:10px; padding:1px 6px; font-weight:700; }
+  .nav-badge.yellow { background:var(--orange); }
+
+  /* Main */
+  .main { flex:1; padding: 24px; overflow:auto; }
+  .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .page-title { font-family:'Lexend',sans-serif; font-size:22px; font-weight:600; color:var(--brown); }
+  .page-sub { font-size:13px; color:var(--text-muted); margin-top:2px; }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:all .15s; font-family:inherit; }
+  .btn-primary { background: linear-gradient(135deg, var(--green), var(--green-dark)); color:#fff; box-shadow:0 2px 8px rgba(76,175,80,0.3); }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(76,175,80,0.4); }
+
+  /* Tabs */
+  .tabs { display:flex; gap:4px; margin-bottom:16px; background:var(--glass); backdrop-filter:blur(12px); padding:4px; border-radius:12px; border:1px solid var(--border); width:fit-content; }
+  .tab { padding:7px 18px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; color:var(--text-muted); transition:all .15s; white-space:nowrap; }
+  .tab.active { background: linear-gradient(135deg, var(--green), var(--green-dark)); color:#fff; box-shadow:0 2px 8px rgba(76,175,80,0.25); }
+  .tab .count { font-size:11px; font-weight:700; margin-left:6px; background:rgba(0,0,0,0.12); padding:1px 6px; border-radius:8px; }
+  .tab.active .count { background:rgba(255,255,255,0.25); }
+  .tab.sla .count { background:var(--red); color:#fff; }
+
+  /* Filters */
+  .filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+  .filter-select { padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:var(--glass); backdrop-filter:blur(8px); font-size:13px; color:var(--text); font-family:inherit; cursor:pointer; }
+  .search-box { flex:1; min-width:200px; max-width:320px; padding:7px 14px 7px 36px; border-radius:8px; border:1px solid var(--border); background:var(--glass); backdrop-filter:blur(8px); font-size:13px; font-family:inherit; position:relative; }
+  .search-wrap { position:relative; flex:1; min-width:200px; max-width:320px; }
+  .search-wrap::before { content:'🔍'; position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:13px; }
+
+  /* Table */
+  .table-wrap {
+    background:var(--card);
+    backdrop-filter:blur(16px);
+    border-radius:14px;
+    border:1px solid var(--border);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead th {
+    padding:11px 14px; text-align:left; font-size:11px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.7px; color:var(--text-muted);
+    background:rgba(139,94,60,0.04); border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody tr { border-bottom:1px solid var(--border); transition:background .12s; cursor:pointer; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:rgba(76,175,80,0.05); }
+  tbody tr.row-red { background:rgba(229,57,53,0.06); }
+  tbody tr.row-red:hover { background:rgba(229,57,53,0.10); }
+  tbody tr.row-yellow { background:rgba(245,124,0,0.05); }
+  tbody tr.row-yellow:hover { background:rgba(245,124,0,0.09); }
+  td { padding:11px 14px; vertical-align:middle; }
+
+  /* Ticket code */
+  .ticket-code { font-family:'Lexend',sans-serif; font-weight:600; font-size:12px; color:var(--brown); }
+  .channel-icon { font-size:15px; }
+
+  /* Customer */
+  .kh-name { font-weight:600; font-size:13px; }
+  .kh-phone { font-size:11px; color:var(--text-muted); }
+
+  /* Subject */
+  .subject-text { max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .category-tag { font-size:10px; font-weight:600; padding:2px 7px; border-radius:8px; margin-top:3px; display:inline-block; }
+  .cat-complaint { background:#FFEBEE; color:#C62828; }
+  .cat-order { background:#E3F2FD; color:#1565C0; }
+  .cat-refund { background:#FFF3E0; color:#E65100; }
+  .cat-consult { background:#E8F5E9; color:#2E7D32; }
+  .cat-praise { background:#FCE4EC; color:#880E4F; }
+
+  /* Priority */
+  .priority { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; padding:3px 8px; border-radius:6px; }
+  .p-urgent { background:#FFEBEE; color:#C62828; }
+  .p-high { background:#FFF3E0; color:#E65100; }
+  .p-normal { background:#E8F5E9; color:#2E7D32; }
+  .p-low { background:#F3E5F5; color:#6A1B9A; }
+
+  /* Status */
+  .status { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:3px 8px; border-radius:6px; }
+  .s-open { background:#E3F2FD; color:#1565C0; }
+  .s-assigned { background:#F3E5F5; color:#6A1B9A; }
+  .s-inprog { background:#E8F5E9; color:#2E7D32; }
+  .s-pending { background:#FFF3E0; color:#E65100; }
+  .s-resolved { background:#E0F2F1; color:#00695C; }
+  .s-closed { background:#ECEFF1; color:#546E7A; }
+
+  /* SLA */
+  .sla-badge { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:8px; white-space:nowrap; }
+  .sla-red { background:#FFEBEE; color:#C62828; animation: pulse 1.5s infinite; }
+  .sla-yellow { background:#FFF3E0; color:#E65100; }
+  .sla-green { background:#E8F5E9; color:#2E7D32; }
+  .sla-ok { background:#E0F2F1; color:#00695C; font-size:14px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.65} }
+
+  /* Agent */
+  .agent-chip { display:inline-flex; align-items:center; gap:5px; }
+  .agent-avatar { width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,var(--gold),var(--brown)); color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .agent-name { font-size:12px; font-weight:500; }
+  .unassigned { color:var(--text-muted); font-size:12px; }
+
+  /* Pagination */
+  .pagination { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-top:1px solid var(--border); font-size:13px; color:var(--text-muted); }
+  .page-btns { display:flex; gap:6px; }
+  .page-btn { width:30px; height:30px; border-radius:6px; border:1px solid var(--border); background:var(--glass); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; font-weight:600; }
+  .page-btn.active { background:var(--green); color:#fff; border-color:var(--green); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <div class="brand-icon">🍵</div>
+        <div>
+          <div class="brand-name">Wecha ERP</div>
+          <div class="brand-sub">Customer Service</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Support</div>
+      <div class="nav-item active">🎫 Tickets <span class="nav-badge yellow">5</span></div>
+      <div class="nav-item">📊 Dashboard</div>
+      <div class="nav-item">⚙️ Cấu hình SLA</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Modules</div>
+      <div class="nav-item">🏪 POS</div>
+      <div class="nav-item">📦 Kho</div>
+      <div class="nav-item">👥 Nhân sự</div>
+      <div class="nav-item">📋 Đơn hàng</div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Customer Service · Tickets</div>
+        <div class="page-sub">Quản lý yêu cầu hỗ trợ khách hàng — 5 kênh tiếp nhận</div>
+      </div>
+      <button class="btn btn-primary">➕ Tạo ticket</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active">Tất cả <span class="count">142</span></div>
+      <div class="tab">Chờ tôi <span class="count">18</span></div>
+      <div class="tab sla">⚠ Quá SLA <span class="count" style="background:var(--red);color:#fff;">5</span></div>
+      <div class="tab">Đã đóng <span class="count">89</span></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <select class="filter-select">
+        <option>📡 Tất cả kênh</option>
+        <option>📞 Hotline</option>
+        <option>📧 Email</option>
+        <option>💬 Zalo</option>
+        <option>📘 Facebook</option>
+        <option>👥 Walk-in</option>
+      </select>
+      <select class="filter-select">
+        <option>🎯 Tất cả priority</option>
+        <option>🔴 Urgent</option>
+        <option>🟠 High</option>
+        <option>⚪ Normal</option>
+        <option>🔵 Low</option>
+      </select>
+      <select class="filter-select">
+        <option>🏪 Tất cả chi nhánh</option>
+        <option>HCM</option>
+        <option>HN</option>
+        <option>CT</option>
+        <option>DN</option>
+        <option>NMVAT</option>
+      </select>
+      <select class="filter-select">
+        <option>📂 Tất cả loại</option>
+        <option>Khiếu nại SP</option>
+        <option>Lỗi đơn</option>
+        <option>Hoàn tiền</option>
+        <option>Tư vấn</option>
+        <option>Khen</option>
+      </select>
+      <select class="filter-select">
+        <option>👤 Tất cả NV</option>
+        <option>Trang</option>
+        <option>Linh</option>
+        <option>Hằng</option>
+      </select>
+      <div class="search-wrap">
+        <input class="search-box" type="text" placeholder="Tìm ticket, khách hàng...">
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã ticket</th>
+            <th>Khách hàng</th>
+            <th>Nội dung</th>
+            <th>Kênh</th>
+            <th>Priority</th>
+            <th>Trạng thái</th>
+            <th>SLA</th>
+            <th>Phụ trách</th>
+            <th>Tạo lúc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Quá SLA — row đỏ -->
+          <tr class="row-red">
+            <td><div class="ticket-code">SP-2026-00142</div></td>
+            <td><div class="kh-name">Nguyễn Văn Hùng</div><div class="kh-phone">0901 234 567</div></td>
+            <td>
+              <div class="subject-text">Trà sữa mua hôm qua bị cháy đắng, uống không được</div>
+              <span class="category-tag cat-complaint">Khiếu nại SP</span>
+            </td>
+            <td><span class="channel-icon" title="Hotline">📞</span></td>
+            <td><span class="priority p-urgent">🔴 Urgent</span></td>
+            <td><span class="status s-inprog">🔄 Đang xử lý</span></td>
+            <td><span class="sla-badge sla-red">⏰ QUÁ 28p</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">T</div>
+                <span class="agent-name">Trang</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm nay 08:12</td>
+          </tr>
+
+          <!-- Sắp quá SLA — row vàng -->
+          <tr class="row-yellow">
+            <td><div class="ticket-code">SP-2026-00141</div></td>
+            <td><div class="kh-name">PLHCM</div><div class="kh-phone">B2B – Passion Link HCM</div></td>
+            <td>
+              <div class="subject-text">Hoàn tiền lô trà đào 10kg giao thiếu 2kg</div>
+              <span class="category-tag cat-refund">Hoàn tiền</span>
+            </td>
+            <td><span class="channel-icon" title="Email">📧</span></td>
+            <td><span class="priority p-high">🟠 High</span></td>
+            <td><span class="status s-open">📬 Mở mới</span></td>
+            <td><span class="sla-badge sla-yellow">⏰ Còn 1g 45p</span></td>
+            <td><span class="unassigned">— Chưa gán —</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm nay 06:30</td>
+          </tr>
+
+          <!-- Normal -->
+          <tr>
+            <td><div class="ticket-code">SP-2026-00140</div></td>
+            <td><div class="kh-name">Trần Thị Mai</div><div class="kh-phone">0934 567 890</div></td>
+            <td>
+              <div class="subject-text">Tư vấn khoá học pha chế tháng 6 có chỗ không?</div>
+              <span class="category-tag cat-consult">Tư vấn</span>
+            </td>
+            <td><span class="channel-icon" title="Zalo">💬</span></td>
+            <td><span class="priority p-normal">⚪ Normal</span></td>
+            <td><span class="status s-resolved">✅ Đã giải quyết</span></td>
+            <td><span class="sla-badge sla-ok">✅ Đúng hạn</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">L</div>
+                <span class="agent-name">Linh</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm qua 14:22</td>
+          </tr>
+
+          <tr>
+            <td><div class="ticket-code">SP-2026-00139</div></td>
+            <td><div class="kh-name">Khách Walk-in CT</div><div class="kh-phone">Chi nhánh Cần Thơ</div></td>
+            <td>
+              <div class="subject-text">Hộp trà chanh sả mua tại quầy bị hỏng nắp</div>
+              <span class="category-tag cat-complaint">Khiếu nại SP</span>
+            </td>
+            <td><span class="channel-icon" title="Walk-in">👥</span></td>
+            <td><span class="priority p-high">🟠 High</span></td>
+            <td><span class="status s-pending">⏸ Chờ KH</span></td>
+            <td><span class="sla-badge sla-green">⏰ Còn 4g 10p</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">H</div>
+                <span class="agent-name">Hằng</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm qua 11:05</td>
+          </tr>
+
+          <!-- Quá SLA — row đỏ -->
+          <tr class="row-red">
+            <td><div class="ticket-code">SP-2026-00138</div></td>
+            <td><div class="kh-name">Lê Minh Khoa</div><div class="kh-phone">0912 345 678</div></td>
+            <td>
+              <div class="subject-text">Đơn #POS-5045 đặt 3 ngày vẫn chưa giao hàng</div>
+              <span class="category-tag cat-order">Lỗi đơn</span>
+            </td>
+            <td><span class="channel-icon" title="Facebook">📘</span></td>
+            <td><span class="priority p-urgent">🔴 Urgent</span></td>
+            <td><span class="status s-assigned">🔔 Đã gán</span></td>
+            <td><span class="sla-badge sla-red">⏰ QUÁ 2g 15p</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">T</div>
+                <span class="agent-name">Trang</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm qua 09:50</td>
+          </tr>
+
+          <tr>
+            <td><div class="ticket-code">SP-2026-00137</div></td>
+            <td><div class="kh-name">Phạm Thu Hà</div><div class="kh-phone">0987 654 321</div></td>
+            <td>
+              <div class="subject-text">Khoá học đã đặt cọc, xin hoàn lại vì bận việc</div>
+              <span class="category-tag cat-refund">Hoàn tiền</span>
+            </td>
+            <td><span class="channel-icon" title="Zalo">💬</span></td>
+            <td><span class="priority p-normal">⚪ Normal</span></td>
+            <td><span class="status s-inprog">🔄 Đang xử lý</span></td>
+            <td><span class="sla-badge sla-green">⏰ Còn 6g 20p</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">L</div>
+                <span class="agent-name">Linh</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm qua 16:40</td>
+          </tr>
+
+          <tr>
+            <td><div class="ticket-code">SP-2026-00136</div></td>
+            <td><div class="kh-name">Nguyễn Bảo Châu</div><div class="kh-phone">0908 765 432</div></td>
+            <td>
+              <div class="subject-text">Trà đào lon mua online hơi nhạt, ít vị hơn lần trước</div>
+              <span class="category-tag cat-complaint">Khiếu nại SP</span>
+            </td>
+            <td><span class="channel-icon" title="Email">📧</span></td>
+            <td><span class="priority p-normal">⚪ Normal</span></td>
+            <td><span class="status s-open">📬 Mở mới</span></td>
+            <td><span class="sla-badge sla-green">⏰ Còn 3g 45p</span></td>
+            <td><span class="unassigned">— Chưa gán —</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">Hôm nay 07:00</td>
+          </tr>
+
+          <tr>
+            <td><div class="ticket-code">SP-2026-00135</div></td>
+            <td><div class="kh-name">Võ Thanh Tùng</div><div class="kh-phone">0978 123 456</div></td>
+            <td>
+              <div class="subject-text">NV Linh tư vấn nhiệt tình, phục vụ rất tốt!</div>
+              <span class="category-tag cat-praise">Khen</span>
+            </td>
+            <td><span class="channel-icon" title="Facebook">📘</span></td>
+            <td><span class="priority p-low">🔵 Low</span></td>
+            <td><span class="status s-resolved">✅ Đã giải quyết</span></td>
+            <td><span class="sla-badge sla-ok">✅ Đúng hạn</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">L</div>
+                <span class="agent-name">Linh</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">02/05 09:15</td>
+          </tr>
+
+          <!-- Quá SLA -->
+          <tr class="row-red">
+            <td><div class="ticket-code">SP-2026-00134</div></td>
+            <td><div class="kh-name">PLDN</div><div class="kh-phone">B2B – Passion Link Đà Nẵng</div></td>
+            <td>
+              <div class="subject-text">Lô bột matcha 5kg nhận về bị ẩm, không dùng được</div>
+              <span class="category-tag cat-complaint">Khiếu nại SP</span>
+            </td>
+            <td><span class="channel-icon" title="Email">📧</span></td>
+            <td><span class="priority p-urgent">🔴 Urgent</span></td>
+            <td><span class="status s-inprog">🔄 Đang xử lý</span></td>
+            <td><span class="sla-badge sla-red">⏰ QUÁ 5g 02p</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">H</div>
+                <span class="agent-name">Hằng</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">01/05 15:20</td>
+          </tr>
+
+          <tr>
+            <td><div class="ticket-code">SP-2026-00133</div></td>
+            <td><div class="kh-name">Đinh Thị Lan Anh</div><div class="kh-phone">0945 678 901</div></td>
+            <td>
+              <div class="subject-text">Hỏi giá sỉ trà sữa bột cho quán nhỏ mới mở</div>
+              <span class="category-tag cat-consult">Tư vấn</span>
+            </td>
+            <td><span class="channel-icon" title="Zalo">💬</span></td>
+            <td><span class="priority p-normal">⚪ Normal</span></td>
+            <td><span class="status s-assigned">🔔 Đã gán</span></td>
+            <td><span class="sla-badge sla-green">⏰ Còn 14g</span></td>
+            <td>
+              <div class="agent-chip">
+                <div class="agent-avatar">T</div>
+                <span class="agent-name">Trang</span>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">01/05 13:00</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination">
+        <span>Hiển thị 1–10 / 142 ticket</span>
+        <div class="page-btns">
+          <div class="page-btn">‹</div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <div class="page-btn">…</div>
+          <div class="page-btn">15</div>
+          <div class="page-btn">›</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

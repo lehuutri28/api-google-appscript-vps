@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOCKUP — Profile OAuth Self-Service</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: #E8F5E9;
+    --brown: #8B5E3C;
+    --tea-gold: #D4A373;
+    --sidebar-bg: #1a2e1a;
+    --google-red: #EA4335;
+    --fb-blue: #1877F2;
+    --zalo-teal: #0068FF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: #f0f4f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mockup-banner {
+    background: linear-gradient(90deg, #4CAF50, #8B5E3C);
+    color: #fff;
+    text-align: center;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  .app-layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .sidebar {
+    width: 220px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .sidebar-brand {
+    padding: 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .sidebar-brand-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--matcha), var(--brown));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .sidebar-brand-name {
+    font-family: 'Lexend', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .sidebar-nav { flex: 1; padding: 12px 8px; }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 8px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: rgba(76,175,80,0.25); color: #fff; }
+  .nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  /* User info in sidebar bottom */
+  .sidebar-user {
+    padding: 14px 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4CAF50, #8B5E3C);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .sidebar-user-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .breadcrumb-current { color: #1a1a1a; font-weight: 600; }
+
+  .content { flex: 1; padding: 24px; overflow-y: auto; }
+
+  /* Profile layout: 2 column */
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Left: profile summary card */
+  .profile-summary {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .profile-cover {
+    height: 70px;
+    background: linear-gradient(135deg, #2d5a27, #4CAF50, #D4A373);
+  }
+
+  .profile-avatar-area {
+    padding: 0 20px 20px;
+    margin-top: -28px;
+  }
+
+  .profile-avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4CAF50, #8B5E3C);
+    border: 3px solid #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+
+  .profile-name { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+  .profile-email { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .profile-role {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 10px;
+    background: var(--matcha-light);
+    color: var(--matcha-dark);
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .profile-divider { height: 1px; background: #f3f4f6; margin: 16px 0; }
+
+  .profile-stat-row {
+    display: flex;
+    justify-content: space-around;
+    padding: 0 20px 16px;
+    text-align: center;
+  }
+
+  .profile-stat-val { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+  .profile-stat-lbl { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+
+  /* Profile tabs nav */
+  .profile-nav {
+    padding: 8px 12px;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  .profile-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .profile-nav-item:hover { background: #f9fafb; color: #1a1a1a; }
+  .profile-nav-item.active { background: var(--matcha-light); color: var(--matcha-dark); font-weight: 600; }
+
+  /* Right: main panel */
+  .profile-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .panel-subtitle { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+  /* OAuth provider cards */
+  .provider-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+  .provider-card {
+    border: 2px solid;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .provider-card.linked {
+    border-color: var(--matcha);
+    background: linear-gradient(135deg, #f0fff0, #fff);
+  }
+
+  .provider-card.unlinked {
+    border-color: #e5e7eb;
+    background: #fafafa;
+  }
+
+  .provider-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+  .provider-card-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .provider-card-info { flex: 1; min-width: 0; }
+  .provider-card-name { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .provider-card-detail { font-size: 12px; color: #6b7280; margin-top: 3px; }
+  .provider-card-linked-at { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+
+  .linked-badge {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: var(--matcha-light);
+    color: var(--matcha-dark);
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-connect {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1.5px solid;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-connect.google { border-color: #EA4335; color: #EA4335; background: #fff; }
+  .btn-connect.google:hover { background: #FFF5F5; }
+  .btn-connect.facebook { border-color: #1877F2; color: #1877F2; background: #fff; }
+  .btn-connect.facebook:hover { background: #EFF6FF; }
+  .btn-connect.zalo { border-color: #0068FF; color: #0068FF; background: #fff; }
+  .btn-connect.zalo:hover { background: #EFF6FF; }
+
+  .btn-disconnect {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1.5px solid #EF4444;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    color: #EF4444;
+    background: #fff;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-disconnect:hover { background: #FEE2E2; }
+  .btn-disconnect:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    border-color: #e5e7eb;
+    color: #9ca3af;
+  }
+
+  /* Warning banner */
+  .warning-banner {
+    background: #FEF3C7;
+    border: 1.5px solid #F59E0B;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: #92400E;
+    margin: 0 20px 16px;
+  }
+
+  .warning-icon { font-size: 18px; flex-shrink: 0; margin-top: -1px; }
+
+  /* Password section */
+  .password-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  .password-info { }
+  .password-label { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+  .password-status { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .password-set { color: var(--matcha-dark) !important; }
+
+  .btn-change-password {
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1.5px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    color: #374151;
+    background: #fff;
+    transition: all 0.15s;
+  }
+
+  .btn-change-password:hover { border-color: #9ca3af; }
+
+  /* Security summary */
+  .security-summary {
+    padding: 16px 20px;
+  }
+
+  .security-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f9fafb;
+    font-size: 13px;
+  }
+
+  .security-item:last-child { border-bottom: none; }
+
+  .security-icon-ok { color: var(--matcha); font-size: 16px; }
+  .security-icon-warn { color: #F59E0B; font-size: 16px; }
+  .security-item-label { flex: 1; color: #374151; }
+  .security-item-value { color: #6b7280; font-size: 12px; }
+
+  /* Confirm modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px;
+    width: 400px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+
+  .modal-icon { font-size: 40px; text-align: center; margin-bottom: 14px; }
+  .modal-title { font-size: 16px; font-weight: 700; color: #1a1a1a; text-align: center; margin-bottom: 8px; }
+  .modal-desc { font-size: 13px; color: #6b7280; text-align: center; line-height: 1.6; margin-bottom: 20px; }
+
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .btn-cancel {
+    padding: 9px 24px;
+    border-radius: 8px;
+    border: 1.5px solid #e5e7eb;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: #fff;
+    color: #374151;
+    transition: all 0.15s;
+  }
+
+  .btn-cancel:hover { border-color: #9ca3af; }
+
+  .btn-danger {
+    padding: 9px 24px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: #EF4444;
+    color: #fff;
+    transition: all 0.15s;
+  }
+
+  .btn-danger:hover { background: #DC2626; }
+
+  /* Demo switcher */
+  .demo-switcher {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 50px;
+    padding: 8px 14px;
+    z-index: 200;
+    align-items: center;
+  }
+
+  .demo-btn {
+    padding: 6px 14px;
+    border-radius: 50px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+  }
+
+  .demo-btn.active { background: var(--matcha); color: #fff; }
+  .demo-btn:not(.active) { background: rgba(255,255,255,0.15); color: #ccc; }
+  .demo-btn:not(.active):hover { background: rgba(255,255,255,0.25); }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">MOCKUP — Profile: Tự link/unlink OAuth (Self-Service) | File 4/4</div>
+
+<div class="app-layout">
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">🍵</div>
+      <div class="sidebar-brand-name">Wecha ERP</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Menu chính</div>
+      <div class="nav-item"><span class="nav-icon">🏠</span> Dashboard</div>
+      <div class="nav-item"><span class="nav-icon">📦</span> Kho hàng</div>
+      <div class="nav-item"><span class="nav-icon">💰</span> Doanh thu</div>
+      <div class="nav-section-label">Tài khoản</div>
+      <div class="nav-item active"><span class="nav-icon">👤</span> Hồ sơ của tôi</div>
+      <div class="nav-item"><span class="nav-icon">🔔</span> Thông báo</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">L</div>
+      <div>
+        <div class="sidebar-user-name">Letri</div>
+        <div class="sidebar-user-role">Super Admin</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span>Tài khoản</span>
+        <span style="color:#d1d5db;margin:0 4px;">›</span>
+        <span class="breadcrumb-current">Hồ sơ của tôi</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="profile-layout">
+
+        <!-- Left: Profile summary -->
+        <div class="profile-summary">
+          <div class="profile-cover"></div>
+          <div class="profile-avatar-area">
+            <div class="profile-avatar">L</div>
+            <div class="profile-name" id="profileName">Letri</div>
+            <div class="profile-email" id="profileEmail">letri@wecha.vn</div>
+            <div class="profile-role">Super Admin</div>
+          </div>
+          <div class="profile-divider"></div>
+          <div class="profile-stat-row">
+            <div>
+              <div class="profile-stat-val" id="linkedCount">2</div>
+              <div class="profile-stat-lbl">OAuth links</div>
+            </div>
+            <div>
+              <div class="profile-stat-val">3</div>
+              <div class="profile-stat-lbl">Đăng nhập/tháng</div>
+            </div>
+          </div>
+          <div class="profile-nav">
+            <div class="profile-nav-item"><span>👤</span> Thông tin cá nhân</div>
+            <div class="profile-nav-item active"><span>🔗</span> Tài khoản liên kết</div>
+            <div class="profile-nav-item"><span>🔐</span> Bảo mật</div>
+            <div class="profile-nav-item"><span>🔔</span> Thông báo</div>
+          </div>
+        </div>
+
+        <!-- Right: OAuth panel -->
+        <div class="profile-panel">
+
+          <!-- Provider cards -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Tài khoản liên kết (OAuth SSO)</div>
+                <div class="panel-subtitle">Đăng nhập nhanh qua mạng xã hội — không cần nhớ mật khẩu</div>
+              </div>
+            </div>
+
+            <!-- Warning: must keep 1 login method -->
+            <div class="warning-banner" id="warningBanner" style="display:none;">
+              <span class="warning-icon">⚠</span>
+              <span>Bạn phải giữ ít nhất <strong>1 cách đăng nhập</strong> (password hoặc OAuth). Không thể huỷ liên kết khi chưa còn cách nào khác.</span>
+            </div>
+
+            <div class="provider-list">
+
+              <!-- Google — linked -->
+              <div class="provider-card linked" id="googleCard">
+                <div class="provider-card-icon" style="background:#FFF5F5;">
+                  <svg width="26" height="26" viewBox="0 0 24 24">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
+                </div>
+                <div class="provider-card-info">
+                  <div class="provider-card-name">Google</div>
+                  <div class="provider-card-detail" id="googleDetail">letri@gmail.com</div>
+                  <div class="provider-card-linked-at">Liên kết từ 05/05/2026 bởi admin</div>
+                </div>
+                <div class="linked-badge">✓ Đã liên kết</div>
+                <button class="btn-disconnect" id="googleUnlinkBtn" onclick="openUnlink('google')">Huỷ liên kết</button>
+              </div>
+
+              <!-- Facebook — not linked -->
+              <div class="provider-card unlinked" id="facebookCard">
+                <div class="provider-card-icon" style="background:#EFF6FF;">
+                  <span style="font-size:26px;font-weight:900;color:#1877F2;line-height:1;">f</span>
+                </div>
+                <div class="provider-card-info">
+                  <div class="provider-card-name">Facebook</div>
+                  <div class="provider-card-detail" style="color:#9ca3af;">Chưa liên kết</div>
+                  <div class="provider-card-linked-at" style="color:#d1d5db;">—</div>
+                </div>
+                <button class="btn-connect facebook" onclick="connectProvider('facebook')">
+                  <span>+</span> Liên kết
+                </button>
+              </div>
+
+              <!-- Zalo — linked -->
+              <div class="provider-card linked" id="zaloCard">
+                <div class="provider-card-icon" style="background:#EFF6FF; font-size:12px; font-weight:700; color:#0068FF; letter-spacing:-0.5px;">
+                  Zalo
+                </div>
+                <div class="provider-card-info">
+                  <div class="provider-card-name">Zalo</div>
+                  <div class="provider-card-detail" id="zaloDetail">Zalo ID #391234 · Letri Wecha</div>
+                  <div class="provider-card-linked-at">Tự liên kết ngày 06/05/2026</div>
+                </div>
+                <div class="linked-badge">✓ Đã liên kết</div>
+                <button class="btn-disconnect" id="zaloUnlinkBtn" onclick="openUnlink('zalo')">Huỷ liên kết</button>
+              </div>
+
+            </div>
+
+            <!-- Password row -->
+            <div class="password-row">
+              <div class="password-info">
+                <div class="password-label">Mật khẩu ERP</div>
+                <div class="password-status password-set" id="passwordStatus">✓ Đã đặt mật khẩu — an toàn nhất</div>
+              </div>
+              <button class="btn-change-password">Đổi mật khẩu</button>
+            </div>
+          </div>
+
+          <!-- Security summary -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Tóm tắt bảo mật</div>
+              </div>
+            </div>
+            <div class="security-summary">
+              <div class="security-item">
+                <span class="security-icon-ok">✓</span>
+                <span class="security-item-label">Mật khẩu ERP đã đặt</span>
+                <span class="security-item-value">Cập nhật 01/04/2026</span>
+              </div>
+              <div class="security-item">
+                <span class="security-icon-ok">✓</span>
+                <span class="security-item-label">Google OAuth liên kết</span>
+                <span class="security-item-value">letri@gmail.com</span>
+              </div>
+              <div class="security-item">
+                <span class="security-icon-ok">✓</span>
+                <span class="security-item-label">Zalo OAuth liên kết</span>
+                <span class="security-item-value">ID #391234</span>
+              </div>
+              <div class="security-item">
+                <span class="security-icon-warn">⚠</span>
+                <span class="security-item-label">Facebook chưa liên kết</span>
+                <span class="security-item-value" style="color:#F59E0B;">Tuỳ chọn</span>
+              </div>
+              <div class="security-item">
+                <span class="security-icon-ok">✓</span>
+                <span class="security-item-label">Phiên đăng nhập an toàn (HTTPS)</span>
+                <span class="security-item-value">JWT 24h</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Demo switcher -->
+<div class="demo-switcher">
+  <span style="color:#9ca3af;font-size:11px;">Demo user:</span>
+  <button class="demo-btn active" onclick="setUser('letri')">Letri (G+Z linked)</button>
+  <button class="demo-btn" onclick="setUser('nhi')">Nhi KTT (G only)</button>
+  <button class="demo-btn" onclick="setUser('trang')">Trang (0 linked)</button>
+  <button class="demo-btn" onclick="setUser('hung')">Hùng (FB only)</button>
+</div>
+
+<!-- Unlink confirm modal -->
+<div class="modal-overlay" id="modalUnlink">
+  <div class="modal">
+    <div class="modal-icon">🔓</div>
+    <div class="modal-title" id="unlinkTitle">Huỷ liên kết Google?</div>
+    <div class="modal-desc" id="unlinkDesc">
+      Sau khi huỷ, bạn sẽ không thể đăng nhập bằng Google nữa.<br>
+      Bạn vẫn còn mật khẩu ERP và Zalo để đăng nhập.
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeUnlink()">Giữ lại</button>
+      <button class="btn-danger" onclick="doUnlink()">Xác nhận huỷ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Connect loading modal -->
+<div class="modal-overlay" id="modalConnect">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:36px;margin-bottom:12px;">🔗</div>
+    <div class="modal-title" id="connectTitle">Liên kết Facebook</div>
+    <div class="modal-desc">Đang chuyển đến Facebook để xác thực...<br>Cửa sổ sẽ đóng sau khi hoàn thành.</div>
+    <div style="margin:16px 0;">
+      <div style="height:4px;background:#e5e7eb;border-radius:2px;overflow:hidden;">
+        <div style="height:100%;width:60%;background:linear-gradient(90deg,#4CAF50,#D4A373);border-radius:2px;animation:progress 2s ease-out forwards;"></div>
+      </div>
+    </div>
+    <button class="btn-cancel" onclick="closeConnect()">Huỷ</button>
+  </div>
+</div>
+
+<style>
+  @keyframes progress { from{width:10%} to{width:80%} }
+</style>
+
+<script>
+  let pendingUnlinkProvider = null;
+
+  const users = {
+    letri: {
+      name: 'Letri', email: 'letri@wecha.vn', role: 'Super Admin',
+      google: 'letri@gmail.com', facebook: null, zalo: 'Zalo ID #391234 · Letri Wecha',
+      hasPassword: true
+    },
+    nhi: {
+      name: 'Nhi KTT', email: 'nhi.ktt@wecha.vn', role: 'Kế toán',
+      google: 'nhi.ktt@gmail.com', facebook: null, zalo: null,
+      hasPassword: true
+    },
+    trang: {
+      name: 'Trang CSKH', email: 'trang.cskh@wecha.vn', role: 'CSKH',
+      google: null, facebook: null, zalo: null,
+      hasPassword: true
+    },
+    hung: {
+      name: 'Hùng manager NMVAT', email: 'hung.nmvat@wecha.vn', role: 'Manager',
+      google: null, facebook: 'hung.nmvat@fb', zalo: null,
+      hasPassword: false
+    }
+  };
+
+  function setUser(key) {
+    const u = users[key];
+    document.getElementById('profileName').textContent = u.name;
+    document.getElementById('profileEmail').textContent = u.email;
+
+    // Google card
+    updateProvider('google', u.google, 'googleCard', 'googleDetail', 'googleUnlinkBtn');
+    // Facebook card
+    updateProvider('facebook', u.facebook, 'facebookCard', null, null);
+    // Zalo card
+    updateProvider('zalo', u.zalo, 'zaloCard', 'zaloDetail', 'zaloUnlinkBtn');
+
+    // Password status
+    const pwStatus = document.getElementById('passwordStatus');
+    if (u.hasPassword) {
+      pwStatus.textContent = '✓ Đã đặt mật khẩu — an toàn nhất';
+      pwStatus.className = 'password-status password-set';
+    } else {
+      pwStatus.textContent = '⚠ Chưa đặt mật khẩu — chỉ dùng OAuth';
+      pwStatus.className = 'password-status';
+      pwStatus.style.color = '#F59E0B';
+    }
+
+    // Count linked
+    const count = [u.google, u.facebook, u.zalo].filter(Boolean).length;
+    document.getElementById('linkedCount').textContent = count;
+
+    // Warning: if only 1 login method total
+    const totalLoginMethods = count + (u.hasPassword ? 1 : 0);
+    document.getElementById('warningBanner').style.display = totalLoginMethods <= 1 ? 'flex' : 'none';
+
+    // Demo btn active state
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+
+  function updateProvider(provider, value, cardId, detailId, btnId) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+
+    if (value) {
+      card.className = 'provider-card linked';
+      if (detailId) document.getElementById(detailId).textContent = value;
+      // Remove + button if exists, ensure unlink btn visible
+      const existingConnect = card.querySelector('.btn-connect');
+      if (existingConnect) existingConnect.remove();
+
+      // Ensure linked badge
+      if (!card.querySelector('.linked-badge')) {
+        const badge = document.createElement('div');
+        badge.className = 'linked-badge';
+        badge.textContent = '✓ Đã liên kết';
+        card.appendChild(badge);
+      }
+
+      if (btnId) {
+        const btn = document.getElementById(btnId);
+        if (btn) btn.style.display = 'inline-block';
+      }
+    } else {
+      card.className = 'provider-card unlinked';
+      const badge = card.querySelector('.linked-badge');
+      if (badge) badge.remove();
+      if (detailId) {
+        document.getElementById(detailId).textContent = 'Chưa liên kết';
+        document.getElementById(detailId).style.color = '#9ca3af';
+      }
+      if (btnId) {
+        const btn = document.getElementById(btnId);
+        if (btn) btn.style.display = 'none';
+      }
+
+      // Add connect button if missing
+      if (!card.querySelector('.btn-connect')) {
+        const connectBtn = document.createElement('button');
+        connectBtn.className = `btn-connect ${provider}`;
+        connectBtn.innerHTML = `<span>+</span> Liên kết`;
+        connectBtn.onclick = () => connectProvider(provider);
+        card.appendChild(connectBtn);
+      }
+    }
+  }
+
+  function openUnlink(provider) {
+    pendingUnlinkProvider = provider;
+    const labels = { google: 'Google', facebook: 'Facebook', zalo: 'Zalo' };
+    document.getElementById('unlinkTitle').textContent = `Huỷ liên kết ${labels[provider]}?`;
+    document.getElementById('modalUnlink').classList.add('open');
+  }
+
+  function closeUnlink() {
+    document.getElementById('modalUnlink').classList.remove('open');
+    pendingUnlinkProvider = null;
+  }
+
+  function doUnlink() {
+    closeUnlink();
+    alert(`✓ Đã huỷ liên kết ${pendingUnlinkProvider || 'OAuth'}.\nHành động đã ghi vào audit_log.`);
+  }
+
+  function connectProvider(provider) {
+    const labels = { google: 'Google', facebook: 'Facebook', zalo: 'Zalo' };
+    document.getElementById('connectTitle').textContent = `Liên kết ${labels[provider]}`;
+    document.getElementById('modalConnect').classList.add('open');
+    setTimeout(() => {
+      document.getElementById('modalConnect').classList.remove('open');
+      alert(`→ Redirect đến /auth/oauth/${provider}/login\n(link intent = 'link', user_id đính kèm state)`);
+    }, 2500);
+  }
+
+  function closeConnect() {
+    document.getElementById('modalConnect').classList.remove('open');
+  }
+
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.classList.remove('open');
+    });
+  });
+</script>
+</body>
+</html>

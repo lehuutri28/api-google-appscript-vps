@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Critical Realtime — Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: rgba(76,175,80,0.15);
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --gold-light: rgba(212,163,115,0.15);
+    --bg-dark: rgba(20,30,25,0.97);
+    --bg-card: rgba(28,42,32,0.92);
+    --border: rgba(76,175,80,0.18);
+    --border-gold: rgba(212,163,115,0.25);
+    --text-main: #e8f5e9;
+    --text-sub: #a5c8a8;
+    --text-dim: #6e9471;
+    --red: #ef5350;
+    --red-dark: #c62828;
+    --red-light: rgba(239,83,80,0.12);
+    --orange: #FF9800;
+    --info: #29b6f6;
+    --radius: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.45);
+  }
+
+  body {
+    font-family: 'Be Vietnam Pro', 'Lexend', system-ui, sans-serif;
+    background: var(--bg-dark);
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(76,175,80,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(239,83,80,0.04) 0%, transparent 60%),
+      url('https://phache.com.vn/wp-content/uploads/2023/04/banner-2-1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    background: rgba(20,30,25,0.96);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .brand-mini {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--matcha); display: flex; align-items: center;
+    justify-content: center; font-size: 14px; font-weight: 700; color: #fff;
+  }
+  .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .bc-link { color: var(--text-dim); text-decoration: none; }
+  .bc-link:hover { color: var(--matcha); }
+  .bc-sep { color: var(--text-dim); }
+  .bc-current { color: var(--red); font-weight: 600; }
+
+  .live-indicator {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 20px;
+    background: rgba(239,83,80,0.1); border: 1px solid rgba(239,83,80,0.3);
+    font-size: 11px; font-weight: 700; color: var(--red);
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--red);
+    animation: live-pulse 1s ease-in-out infinite;
+  }
+  @keyframes live-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239,83,80,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(239,83,80,0); }
+  }
+
+  /* Big red header */
+  .alert-header {
+    background: linear-gradient(135deg, rgba(198,40,40,0.18) 0%, rgba(239,83,80,0.08) 100%);
+    border-bottom: 2px solid rgba(239,83,80,0.3);
+    padding: 28px 28px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .alert-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 20px,
+      rgba(239,83,80,0.015) 20px,
+      rgba(239,83,80,0.015) 40px
+    );
+  }
+  .alert-emoji {
+    font-size: 48px; line-height: 1;
+    margin-bottom: 10px;
+    animation: alarm-shake 3s ease-in-out infinite;
+    display: inline-block;
+  }
+  @keyframes alarm-shake {
+    0%, 90%, 100% { transform: rotate(0); }
+    92% { transform: rotate(-8deg); }
+    94% { transform: rotate(8deg); }
+    96% { transform: rotate(-6deg); }
+    98% { transform: rotate(4deg); }
+  }
+  .alert-title {
+    font-size: 28px; font-weight: 800;
+    color: var(--red); font-family: 'Lexend', sans-serif;
+    text-shadow: 0 0 30px rgba(239,83,80,0.4);
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+  .alert-sub {
+    font-size: 14px; color: #ef9a9a; margin-bottom: 16px;
+  }
+  .alert-counts { display: flex; justify-content: center; gap: 24px; }
+  .alert-count-item { text-align: center; }
+  .alert-count-num {
+    font-size: 36px; font-weight: 800; font-family: 'Lexend', sans-serif;
+    line-height: 1;
+  }
+  .alert-count-item:nth-child(1) .alert-count-num { color: var(--red); }
+  .alert-count-item:nth-child(2) .alert-count-num { color: var(--orange); }
+  .alert-count-item:nth-child(3) .alert-count-num { color: var(--gold); }
+  .alert-count-label { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .alert-divider { width: 1px; background: rgba(239,83,80,0.2); }
+
+  /* Main */
+  .main { max-width: 1100px; margin: 0 auto; padding: 28px 28px; }
+
+  /* Filter bar */
+  .filter-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .filter-select {
+    background: rgba(20,30,25,0.8); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text-main); font-family: inherit;
+    font-size: 13px; padding: 7px 12px; outline: none; min-width: 140px;
+    transition: border-color 0.15s;
+  }
+  .filter-select:focus { border-color: var(--red); }
+  .filter-select option { background: #1a2a1e; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 16px; border-radius: 7px; font-family: inherit;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.15s;
+  }
+  .btn-danger-solid { background: var(--red); color: #fff; }
+  .btn-danger-solid:hover { background: var(--red-dark); }
+  .btn-outline-gold { background: transparent; color: var(--gold); border: 1px solid var(--border-gold); }
+  .btn-outline-gold:hover { background: var(--gold-light); }
+  .btn-ghost { background: transparent; color: var(--text-sub); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--matcha-light); color: var(--matcha); }
+  .btn-success { background: var(--matcha); color: #fff; }
+  .btn-success:hover { background: var(--matcha-dark); }
+
+  /* Section header */
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text-sub);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-count {
+    padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700;
+    background: rgba(239,83,80,0.15); color: var(--red);
+    border: 1px solid rgba(239,83,80,0.3);
+  }
+
+  /* Critical event card */
+  .event-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(239,83,80,0.25);
+    border-radius: var(--radius);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(239,83,80,0.08), var(--shadow);
+    margin-bottom: 14px;
+    transition: all 0.2s;
+    animation: card-in 0.3s ease-out;
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .event-card:hover { border-color: rgba(239,83,80,0.45); box-shadow: 0 6px 28px rgba(239,83,80,0.15); }
+  .event-card.acknowledged {
+    border-color: rgba(76,175,80,0.25);
+    box-shadow: none;
+    opacity: 0.7;
+  }
+  .event-card.acknowledged .event-severity-bar { background: var(--matcha); }
+
+  .event-severity-bar {
+    height: 3px;
+    background: linear-gradient(90deg, var(--red), rgba(239,83,80,0.4));
+    animation: bar-pulse 2s ease-in-out infinite;
+  }
+  @keyframes bar-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  .event-card.acknowledged .event-severity-bar { animation: none; }
+
+  .event-body { padding: 16px 18px; }
+  .event-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .event-left { display: flex; align-items: flex-start; gap: 14px; flex: 1; }
+
+  .event-icon-wrap {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+    background: rgba(239,83,80,0.12); border: 1px solid rgba(239,83,80,0.2);
+    animation: icon-pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes icon-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,83,80,0); }
+    50% { box-shadow: 0 0 0 6px rgba(239,83,80,0.08); }
+  }
+  .event-card.acknowledged .event-icon-wrap {
+    background: rgba(76,175,80,0.1); border-color: rgba(76,175,80,0.2);
+    animation: none;
+  }
+
+  .event-title { font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; line-height: 1.3; }
+  .event-desc { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+
+  .event-meta-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .event-meta-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+  .event-meta-icon { font-size: 13px; }
+  .event-meta-val { color: var(--text-sub); }
+  .event-meta-val.danger { color: #ef9a9a; }
+  .event-meta-val.ip-foreign { color: var(--red); }
+
+  .event-actions { display: flex; gap: 8px; align-items: flex-start; flex-shrink: 0; }
+
+  .badge-new {
+    padding: 3px 9px; border-radius: 20px; font-size: 10px; font-weight: 700;
+    background: rgba(239,83,80,0.2); color: var(--red);
+    border: 1px solid rgba(239,83,80,0.4);
+    animation: badge-blink 1.5s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  @keyframes badge-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .badge-ack {
+    padding: 3px 9px; border-radius: 20px; font-size: 10px; font-weight: 700;
+    background: rgba(76,175,80,0.15); color: var(--matcha);
+    border: 1px solid rgba(76,175,80,0.3);
+    white-space: nowrap;
+  }
+
+  /* Risk level */
+  .risk-bar { margin-top: 10px; }
+  .risk-label { font-size: 10px; color: var(--text-dim); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .risk-track {
+    height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.06);
+    overflow: hidden;
+  }
+  .risk-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+  .risk-fill.high { background: linear-gradient(90deg, var(--red), #ff7043); }
+  .risk-fill.medium { background: linear-gradient(90deg, var(--orange), #ffd54f); }
+  .risk-fill.low { background: linear-gradient(90deg, var(--matcha), #81c784); }
+
+  /* Bottom info bar */
+  .bottom-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-top: 24px;
+    backdrop-filter: blur(10px);
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+  }
+  .bottom-section { display: flex; flex-direction: column; gap: 8px; }
+  .bottom-title {
+    font-size: 10px; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    margin-bottom: 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .contact-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 7px;
+    background: rgba(20,30,25,0.5); border: 1px solid var(--border);
+    text-decoration: none; transition: all 0.15s;
+  }
+  .contact-item:hover { background: var(--matcha-light); border-color: var(--matcha); }
+  .contact-icon { font-size: 20px; }
+  .contact-name { font-size: 12px; font-weight: 600; color: var(--text-main); }
+  .contact-sub { font-size: 10px; color: var(--text-dim); }
+
+  .log-email-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-sub); }
+  .log-email-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--matcha); }
+
+  .archive-note {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 10px 14px; border-radius: 7px;
+    background: rgba(212,163,115,0.06); border: 1px solid var(--border-gold);
+    font-size: 11px; color: var(--gold); line-height: 1.5;
+  }
+
+  /* Toast demo */
+  .toast {
+    position: fixed; top: 80px; right: 24px; z-index: 999;
+    background: rgba(239,83,80,0.95); color: #fff;
+    border-radius: 10px; padding: 14px 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(239,83,80,0.4);
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13px; font-weight: 600; max-width: 340px;
+    animation: toast-in 0.3s ease-out, toast-out 0.3s ease-in 4.7s forwards;
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes toast-out {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(20px); }
+  }
+  .toast-icon { font-size: 20px; }
+  .toast-close { margin-left: auto; cursor: pointer; opacity: 0.7; }
+  .toast-close:hover { opacity: 1; }
+
+  /* SSE badge */
+  .sse-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    background: rgba(76,175,80,0.12); color: var(--matcha);
+    border: 1px solid rgba(76,175,80,0.2);
+  }
+  .sse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--matcha); animation: live-pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<!-- Toast demo (new critical event) -->
+<div class="toast" id="toast">
+  <span class="toast-icon">🚨</span>
+  <div>
+    <div>Sự kiện critical mới!</div>
+    <div style="font-size:11px; opacity:0.85; font-weight:400">IP lạ đăng nhập thất bại — 188.214.60.21</div>
+  </div>
+  <span class="toast-close" onclick="document.getElementById('toast').remove()">✕</span>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="brand-mini">W</div>
+    <nav class="breadcrumb">
+      <a class="bc-link" href="MOCKUP-audit-log-list.html">Nhật Ký</a>
+      <span class="bc-sep">›</span>
+      <span class="bc-current">🚨 Critical Realtime</span>
+    </nav>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span class="sse-badge"><span class="sse-dot"></span> SSE Live</span>
+    <div class="live-indicator">
+      <span class="live-dot"></span>
+      ĐANG THEO DÕI
+    </div>
+  </div>
+</div>
+
+<!-- Big red header -->
+<div class="alert-header">
+  <div class="alert-emoji">🚨</div>
+  <div class="alert-title">CẢNH BÁO BẢO MẬT</div>
+  <div class="alert-sub">Phát hiện sự kiện bất thường — cần xử lý ngay</div>
+  <div class="alert-counts">
+    <div class="alert-count-item">
+      <div class="alert-count-num">5</div>
+      <div class="alert-count-label">Critical 24h</div>
+    </div>
+    <div class="alert-divider"></div>
+    <div class="alert-count-item">
+      <div class="alert-count-num">2</div>
+      <div class="alert-count-label">Chưa xử lý</div>
+    </div>
+    <div class="alert-divider"></div>
+    <div class="alert-count-item">
+      <div class="alert-count-num">3</div>
+      <div class="alert-count-label">Đã xác nhận</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Filter row -->
+  <div class="filter-row">
+    <select class="filter-select">
+      <option>Tất cả loại</option>
+      <option>Đăng nhập nghi vấn</option>
+      <option>Xem BOM bất thường</option>
+      <option>Xoá hàng loạt</option>
+      <option>Export nhạy cảm</option>
+    </select>
+    <select class="filter-select">
+      <option>24h qua</option>
+      <option>7 ngày qua</option>
+      <option>30 ngày qua</option>
+    </select>
+    <select class="filter-select">
+      <option>Tất cả trạng thái</option>
+      <option>Chưa xử lý</option>
+      <option>Đã xác nhận</option>
+      <option>Actor bị block</option>
+    </select>
+    <div style="margin-left:auto; display:flex; gap:8px;">
+      <button class="btn btn-outline-gold" onclick="alert('Export báo cáo critical PDF')">📄 Export báo cáo</button>
+      <button class="btn btn-danger-solid" onclick="alert('Gửi alert thủ công lên Telegram + Email')">📢 Alert thủ công</button>
+    </div>
+  </div>
+
+  <!-- Section header -->
+  <div class="section-header">
+    <div class="section-title">
+      Sự kiện Critical
+      <span class="section-count">5 sự kiện</span>
+    </div>
+    <div style="font-size:11px; color:var(--text-dim);">Tự động refresh qua SSE · Mỗi critical mới → toast + âm thanh</div>
+  </div>
+
+  <!-- Event 1: Unacked — Login từ IP lạ -->
+  <div class="event-card" id="event1">
+    <div class="event-severity-bar"></div>
+    <div class="event-body">
+      <div class="event-top">
+        <div class="event-left">
+          <div class="event-icon-wrap">🌍</div>
+          <div>
+            <div class="event-title">Đăng nhập thất bại liên tục từ IP nước ngoài</div>
+            <div class="event-desc">7 lần đăng nhập thất bại vào tài khoản <strong>letri@wecha.vn</strong> từ IP 188.214.60.21 (Đức) trong vòng 5 phút. Có thể là tấn công brute-force.</div>
+          </div>
+        </div>
+        <div class="event-actions">
+          <span class="badge-new">CHƯA XỬ LÝ</span>
+        </div>
+      </div>
+      <div class="event-meta-row" style="margin-bottom:10px;">
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🕐</span>
+          <span class="event-meta-val">Hôm nay 13:07:44</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">👤</span>
+          <span class="event-meta-val danger">Nguồn lạ — chưa xác định</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🌐</span>
+          <span class="event-meta-val ip-foreign">🇩🇪 188.214.60.21 — Frankfurt, Đức</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🔁</span>
+          <span class="event-meta-val danger">7 lần / 5 phút</span>
+        </div>
+      </div>
+      <div class="risk-bar">
+        <div class="risk-label"><span>Mức rủi ro</span><span style="color:var(--red)">Rất cao — 92/100</span></div>
+        <div class="risk-track"><div class="risk-fill high" style="width:92%"></div></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn btn-success" onclick="acknowledge('event1', this)">✅ Xác nhận đã xử lý</button>
+        <button class="btn btn-danger-solid" onclick="blockActor('Nguồn lạ 188.214.60.21')">🚫 Block IP</button>
+        <button class="btn btn-ghost" onclick="window.location='MOCKUP-audit-log-detail.html'">🔍 Xem chi tiết</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event 2: Unacked — Xem BOM 50 lần -->
+  <div class="event-card" id="event2">
+    <div class="event-severity-bar"></div>
+    <div class="event-body">
+      <div class="event-top">
+        <div class="event-left">
+          <div class="event-icon-wrap">📋</div>
+          <div>
+            <div class="event-title">Xem công thức BOM bí mật 50 lần trong 1 giờ</div>
+            <div class="event-desc"><strong>Nguyễn Thị Mai</strong> truy cập BOM của toàn bộ sản phẩm 50 lần chỉ trong 1 giờ sáng nay. Hành vi bất thường — trung bình là 2 lần/ngày. Nghi vấn copy công thức.</div>
+          </div>
+        </div>
+        <div class="event-actions">
+          <span class="badge-new">CHƯA XỬ LÝ</span>
+        </div>
+      </div>
+      <div class="event-meta-row" style="margin-bottom:10px;">
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🕐</span>
+          <span class="event-meta-val">Hôm qua 09:12 — 10:10</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">👤</span>
+          <span class="event-meta-val">Nguyễn Thị Mai · Manager</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🌐</span>
+          <span class="event-meta-val">🇻🇳 171.243.48.21 — TP.HCM</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">📊</span>
+          <span class="event-meta-val danger">50 lần / 58 phút (avg: 2/ngày)</span>
+        </div>
+      </div>
+      <div class="risk-bar">
+        <div class="risk-label"><span>Mức rủi ro</span><span style="color:var(--orange)">Cao — 78/100</span></div>
+        <div class="risk-track"><div class="risk-fill high" style="width:78%"></div></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn btn-success" onclick="acknowledge('event2', this)">✅ Xác nhận đã xử lý</button>
+        <button class="btn btn-danger-solid" onclick="blockActor('Nguyễn Thị Mai')">🚫 Block tài khoản</button>
+        <button class="btn btn-ghost" onclick="window.location='MOCKUP-audit-log-detail.html'">🔍 Xem chi tiết</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event 3: Acknowledged — Xoá hàng loạt KH -->
+  <div class="event-card acknowledged" id="event3">
+    <div class="event-severity-bar"></div>
+    <div class="event-body">
+      <div class="event-top">
+        <div class="event-left">
+          <div class="event-icon-wrap" style="background:rgba(76,175,80,0.1); border-color:rgba(76,175,80,0.2);">🗑</div>
+          <div>
+            <div class="event-title" style="opacity:0.7;">Xoá hàng loạt 120 khách hàng</div>
+            <div class="event-desc" style="opacity:0.6;"><strong>Trần Văn Bình</strong> xoá 120 bản ghi khách hàng chỉ trong 3 phút. Lê Hữu Trí đã xác nhận: thao tác dọn dữ liệu test có chủ ý. Không phải tấn công.</div>
+          </div>
+        </div>
+        <div class="event-actions">
+          <span class="badge-ack">✅ ĐÃ XỬ LÝ</span>
+        </div>
+      </div>
+      <div class="event-meta-row" style="margin-bottom:10px; opacity:0.6;">
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🕐</span>
+          <span class="event-meta-val">02/05/2026 16:22:15</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">👤</span>
+          <span class="event-meta-val">Trần Văn Bình · Staff</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🌐</span>
+          <span class="event-meta-val">🇻🇳 42.116.7.204 — TP.HCM</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🗑</span>
+          <span class="event-meta-val">120 bản ghi / 3 phút</span>
+        </div>
+      </div>
+      <div style="padding:8px 12px; border-radius:6px; background:rgba(76,175,80,0.07); border:1px solid rgba(76,175,80,0.15); font-size:11px; color:var(--text-sub); margin-bottom:10px;">
+        ✅ <strong>Lê Hữu Trí</strong> xác nhận 02/05/2026 16:45 · Ghi chú: "Xoá data test staging, OK"
+        · Log xác nhận: <span style="font-family:monospace; color:var(--gold)">AUD-2026-00498</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost" onclick="window.location='MOCKUP-audit-log-detail.html'" style="opacity:0.7;">🔍 Xem chi tiết</button>
+        <button class="btn btn-ghost" onclick="alert('Xem log xác nhận AUD-2026-00498')" style="opacity:0.7;">📋 Xem log acknowledge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event 4: Acknowledged — Cập nhật giá vốn -->
+  <div class="event-card acknowledged" id="event4">
+    <div class="event-severity-bar"></div>
+    <div class="event-body">
+      <div class="event-top">
+        <div class="event-left">
+          <div class="event-icon-wrap" style="background:rgba(76,175,80,0.1); border-color:rgba(76,175,80,0.2);">💰</div>
+          <div>
+            <div class="event-title" style="opacity:0.7;">Cập nhật giá vốn Trà Đào 500gr</div>
+            <div class="event-desc" style="opacity:0.6;"><strong>Lê Hữu Trí</strong> thay đổi giá vốn từ 80,000đ xuống 75,000đ. Đây là trang chi tiết mẫu bên file detail. Đã xác nhận là thao tác có chủ ý.</div>
+          </div>
+        </div>
+        <div class="event-actions">
+          <span class="badge-ack">✅ ĐÃ XỬ LÝ</span>
+        </div>
+      </div>
+      <div class="event-meta-row" style="margin-bottom:10px; opacity:0.6;">
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🕐</span>
+          <span class="event-meta-val">Hôm nay 14:23:07</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">👤</span>
+          <span class="event-meta-val">Lê Hữu Trí · Admin</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🌐</span>
+          <span class="event-meta-val">🇻🇳 103.75.24.88 — TP.HCM</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost" onclick="window.location='MOCKUP-audit-log-detail.html'" style="opacity:0.7;">🔍 Xem chi tiết đầy đủ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event 5: Acknowledged — Export P&L -->
+  <div class="event-card acknowledged" id="event5">
+    <div class="event-severity-bar"></div>
+    <div class="event-body">
+      <div class="event-top">
+        <div class="event-left">
+          <div class="event-icon-wrap" style="background:rgba(76,175,80,0.1); border-color:rgba(76,175,80,0.2);">📊</div>
+          <div>
+            <div class="event-title" style="opacity:0.7;">Export báo cáo P&L Tháng 4/2026</div>
+            <div class="event-desc" style="opacity:0.6;"><strong>Phạm Thị Hoa</strong> export P&L. Đây là hoạt động định kỳ cuối tháng. Đã xác nhận bình thường.</div>
+          </div>
+        </div>
+        <div class="event-actions">
+          <span class="badge-ack">✅ ĐÃ XỬ LÝ</span>
+        </div>
+      </div>
+      <div class="event-meta-row" style="opacity:0.6;">
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🕐</span>
+          <span class="event-meta-val">01/05/2026 09:00:12</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">👤</span>
+          <span class="event-meta-val">Phạm Thị Hoa · Kế toán</span>
+        </div>
+        <div class="event-meta-item">
+          <span class="event-meta-icon">🌐</span>
+          <span class="event-meta-val">🇻🇳 171.243.48.90 — TP.HCM</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom info bar -->
+  <div class="bottom-bar">
+
+    <!-- Telegram -->
+    <div class="bottom-section">
+      <div class="bottom-title">📱 Kênh Telegram nhận alert</div>
+      <a class="contact-item" href="#" onclick="alert('Mở Telegram group @wecha_critical')">
+        <span class="contact-icon">✈️</span>
+        <div>
+          <div class="contact-name">@wecha_critical_alert</div>
+          <div class="contact-sub">Bot tự động gửi mỗi khi có critical</div>
+        </div>
+      </a>
+      <a class="contact-item" href="#" onclick="alert('Mở Telegram group ban lãnh đạo')">
+        <span class="contact-icon">👥</span>
+        <div>
+          <div class="contact-name">Nhóm ban lãnh đạo Wecha</div>
+          <div class="contact-sub">CEO + Manager nhận ngay trong 1 phút</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Email log -->
+    <div class="bottom-section">
+      <div class="bottom-title">📧 Email nhận log</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div class="log-email-row">
+          <span class="log-email-dot"></span>
+          <div>
+            <div style="font-size:12px; color:var(--text-main);">letri@wecha.vn</div>
+            <div style="font-size:10px; color:var(--text-dim);">Admin — nhận mọi critical</div>
+          </div>
+        </div>
+        <div class="log-email-row">
+          <span class="log-email-dot" style="background:var(--gold)"></span>
+          <div>
+            <div style="font-size:12px; color:var(--text-main);">passionlinkvn@gmail.com</div>
+            <div style="font-size:10px; color:var(--text-dim);">CEO — digest ngày 1 lần 08:00</div>
+          </div>
+        </div>
+        <div class="log-email-row">
+          <span class="log-email-dot" style="background:var(--info)"></span>
+          <div>
+            <div style="font-size:12px; color:var(--text-main);">security@wecha.vn</div>
+            <div style="font-size:10px; color:var(--text-dim);">Phòng IT — nhận warn + critical</div>
+          </div>
+        </div>
+        <div style="font-size:10px; color:var(--text-dim); padding:6px 10px; border-radius:5px; background:rgba(20,30,25,0.5); border:1px solid var(--border);">
+          ⚠️ SMS KHÔNG dùng (tốn 800đ/SMS). Chỉ Telegram + Email.
+        </div>
+      </div>
+    </div>
+
+    <!-- Archive note -->
+    <div class="bottom-section">
+      <div class="bottom-title">🗄️ Lưu trữ 3 tầng</div>
+      <div class="archive-note">
+        📦 <div>
+          Nhật ký critical lưu <strong>vĩnh viễn</strong>:<br>
+          <strong>Tầng 1:</strong> VPS Wecha (1–2 năm online)<br>
+          <strong>Tầng 2:</strong> NAS công ty (2–5 năm cold)<br>
+          <strong>Tầng 3:</strong> Wasabi S3 Object Lock WORM (&gt;5 năm)<br>
+          SHA-256 checksum mỗi batch · Không thể xoá/sửa
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+function acknowledge(id, btn) {
+  const card = document.getElementById(id);
+  card.classList.add('acknowledged');
+
+  // Update badge
+  const badge = card.querySelector('.badge-new');
+  if (badge) {
+    badge.className = 'badge-ack';
+    badge.textContent = '✅ ĐÃ XỬ LÝ';
+  }
+
+  // Update icon
+  const iconWrap = card.querySelector('.event-icon-wrap');
+  iconWrap.style.background = 'rgba(76,175,80,0.1)';
+  iconWrap.style.borderColor = 'rgba(76,175,80,0.2)';
+  iconWrap.style.animation = 'none';
+
+  // Add ack note
+  const actionsDiv = card.querySelector('[style*="display:flex; gap:8px; margin-top"]');
+  if (actionsDiv) {
+    const note = document.createElement('div');
+    note.style.cssText = 'padding:8px 12px; border-radius:6px; background:rgba(76,175,80,0.07); border:1px solid rgba(76,175,80,0.15); font-size:11px; color:var(--text-sub); margin-bottom:10px;';
+    note.innerHTML = '✅ <strong>Bạn</strong> vừa xác nhận ' + new Date().toLocaleTimeString('vi-VN') + ' · Hệ thống đã ghi log <span style="font-family:monospace;color:var(--gold)">audit_acknowledge</span> mới (KHÔNG sửa log gốc)';
+    actionsDiv.parentNode.insertBefore(note, actionsDiv);
+  }
+
+  // Update counts
+  const unacked = document.querySelectorAll('.badge-new').length;
+  document.querySelector('.alert-count-item:nth-child(2) .alert-count-num').textContent = unacked;
+  document.querySelector('.alert-count-item:nth-child(3) .alert-count-num').textContent = 5 - unacked;
+}
+
+function blockActor(name) {
+  if (confirm('Block tài khoản / IP: ' + name + '?\n\nThao tác này sẽ:\n- Vô hiệu hoá đăng nhập ngay lập tức\n- Ghi log action=block_actor vào audit_logs\n- Gửi thông báo Telegram + Email\n\nTiếp tục?')) {
+    alert('Đã block: ' + name + '\nLog audit_acknowledge đã được tạo.\nTelegram + Email đã gửi.');
+  }
+}
+
+// Auto-remove toast after 5s
+setTimeout(() => {
+  const t = document.getElementById('toast');
+  if (t) t.remove();
+}, 5000);
+</script>
+</body>
+</html>

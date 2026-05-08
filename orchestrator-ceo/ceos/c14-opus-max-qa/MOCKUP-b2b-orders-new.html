@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo đơn hàng | B2B NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a2e1a 0%,#2d4a2d 60%,#3d5c3d 100%);color:#fff}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.1);sticky:top 0;backdrop-filter:blur(12px)}
+.brand-mini{display:flex;align-items:center;gap:10px}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,#4CAF50,#8B5E3C);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand-name{font-size:15px;font-weight:700;color:#D4A373}
+.nav a{padding:7px 14px;border-radius:8px;color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;text-decoration:none;margin-right:2px}
+.nav a.active{background:rgba(76,175,80,0.2);color:#fff}
+.user-badge{display:flex;align-items:center;gap:8px;font-size:13px}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,#4CAF50,#D4A373);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.main{padding:28px 32px;max-width:960px;margin:0 auto}
+/* Stepper */
+.stepper{display:flex;align-items:center;margin-bottom:32px}
+.step-item{display:flex;align-items:center;gap:10px;flex:1}
+.step-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.step-num.done{background:#4CAF50;color:#fff}
+.step-num.active{background:#D4A373;color:#1a2e1a}
+.step-num.pending{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.4)}
+.step-label{font-size:13px;font-weight:500}
+.step-label.active{color:#fff}
+.step-label.pending{color:rgba(255,255,255,0.35)}
+.step-connector{flex:1;height:2px;background:rgba(255,255,255,0.1);margin:0 8px;border-radius:1px}
+.step-connector.done{background:#4CAF50}
+/* Banner overdue warning */
+.banner-warn{background:rgba(211,47,47,0.18);border:1px solid rgba(211,47,47,0.4);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:12px}
+.banner-credit-ok{background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.3);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+/* Items table */
+.card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;margin-bottom:20px}
+.card-header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+table{width:100%;border-collapse:collapse}
+th{padding:11px 16px;font-size:11px;color:rgba(255,255,255,0.4);text-align:left;text-transform:uppercase;letter-spacing:.5px;font-weight:600;background:rgba(0,0,0,0.15)}
+td{padding:13px 16px;font-size:13px;border-top:1px solid rgba(255,255,255,0.05);vertical-align:middle}
+.qty-input{width:70px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:7px;padding:7px 10px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;text-align:center;outline:none}
+.qty-input:focus{border-color:#4CAF50}
+.btn-remove{background:rgba(239,83,80,0.15);border:1px solid rgba(239,83,80,0.3);border-radius:6px;color:#EF5350;padding:5px 10px;cursor:pointer;font-size:12px}
+.btn-add-item{background:rgba(76,175,80,0.12);border:1px solid rgba(76,175,80,0.3);border-radius:7px;padding:8px 16px;color:#81C784;font-size:13px;cursor:pointer;font-family:'Be Vietnam Pro',sans-serif}
+/* Delivery form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px}
+label{display:block;font-size:12px;font-weight:600;color:rgba(255,255,255,0.55);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+input[type=date],input[type=text],select,textarea{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:9px;padding:10px 14px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#4CAF50}
+select option{background:#2d4a2d}
+textarea{resize:vertical;min-height:72px}
+/* Summary */
+.summary-card{background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:24px;margin-bottom:20px}
+.summary-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;color:rgba(255,255,255,0.7)}
+.summary-row.total{font-size:16px;font-weight:700;color:#fff;border-top:1px solid rgba(255,255,255,0.1);margin-top:8px;padding-top:14px}
+.credit-check-row{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.1)}
+.credit-ok{color:#81C784;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.credit-exceeded{color:#EF5350;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.btn-primary{padding:14px 32px;background:linear-gradient(135deg,#4CAF50,#388E3C);border:none;border-radius:10px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:15px;font-weight:600;cursor:pointer}
+.btn-secondary{padding:14px 24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;color:rgba(255,255,255,0.7);font-family:'Be Vietnam Pro',sans-serif;font-size:14px;cursor:pointer}
+.action-row{display:flex;gap:12px;align-items:center;justify-content:flex-end}
+/* Toggle: show exceeded state */
+.state-toggle{display:flex;gap:10px;margin-bottom:20px}
+.toggle-btn{padding:7px 16px;border-radius:8px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.6);font-family:'Be Vietnam Pro',sans-serif}
+.toggle-btn.active{background:rgba(76,175,80,0.2);border-color:#4CAF50;color:#fff}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-mini">
+    <div class="brand-icon">🍵</div>
+    <div class="brand-name">NMVAT B2B</div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Catalog</a>
+    <a href="#" class="active">Đơn hàng</a>
+    <a href="#">Hoá đơn</a>
+    <a href="#">Hạn mức</a>
+    <a href="#">Chứng nhận</a>
+  </nav>
+  <div class="user-badge">
+    <div class="avatar">PL</div>
+    <div style="font-size:13px">
+      <div style="font-weight:600;color:#fff">Passion Link HCM</div>
+      <div style="color:rgba(255,255,255,0.5)">B2B-001</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+    <span style="color:rgba(255,255,255,0.5);font-size:14px;cursor:pointer">← Đơn hàng</span>
+    <span style="color:rgba(255,255,255,0.2)">/</span>
+    <span style="font-size:20px;font-weight:700">Tạo đơn mới</span>
+  </div>
+
+  <!-- Stepper -->
+  <div class="stepper">
+    <div class="step-item">
+      <div class="step-num done">✓</div>
+      <span class="step-label">Giỏ hàng</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step-item">
+      <div class="step-num done">✓</div>
+      <span class="step-label">Giao hàng</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step-item">
+      <div class="step-num active">3</div>
+      <span class="step-label active">Xác nhận & VAT</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item">
+      <div class="step-num pending">4</div>
+      <span class="step-label pending">Hoàn tất</span>
+    </div>
+  </div>
+
+  <!-- Demo toggle -->
+  <div style="margin-bottom:16px">
+    <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Demo state:</div>
+    <div class="state-toggle">
+      <button class="toggle-btn active" onclick="showOk(this)">Credit OK</button>
+      <button class="toggle-btn" onclick="showExceeded(this)">Vượt hạn mức</button>
+    </div>
+  </div>
+
+  <!-- Items table -->
+  <div class="card">
+    <div class="card-header">
+      <span>Danh sách sản phẩm</span>
+      <button class="btn-add-item">+ Thêm SP</button>
+    </div>
+    <table>
+      <thead><tr><th>SKU</th><th>Tên sản phẩm</th><th>Đơn giá B2B</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.5)">893100001</td>
+          <td>Trà đào hương tự nhiên 1kg</td>
+          <td style="color:#D4A373">185.000đ/kg</td>
+          <td><input class="qty-input" type="number" value="50" onchange="calcTotal()"></td>
+          <td id="row1" style="font-weight:600">9.250.000đ</td>
+          <td><button class="btn-remove">Xoá</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.5)">893200001</td>
+          <td>Syrup vải thiều 750ml</td>
+          <td style="color:#D4A373">68.000đ/chai</td>
+          <td><input class="qty-input" type="number" value="20"></td>
+          <td style="font-weight:600">1.360.000đ</td>
+          <td><button class="btn-remove">Xoá</button></td>
+        </tr>
+        <tr>
+          <td style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.5)">893300001</td>
+          <td>Bột matcha Nhật loại A 500g</td>
+          <td style="color:#D4A373">420.000đ/hộp</td>
+          <td><input class="qty-input" type="number" value="6"></td>
+          <td style="font-weight:600">2.520.000đ</td>
+          <td><button class="btn-remove">Xoá</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Delivery info -->
+  <div class="card">
+    <div class="card-header">Thông tin giao hàng</div>
+    <div class="form-grid">
+      <div>
+        <label>Ngày giao dự kiến</label>
+        <input type="date" value="2026-05-14">
+      </div>
+      <div>
+        <label>Kho nhận hàng</label>
+        <select><option selected>PLHCM-K01 — Kho chính HCM</option><option>PLHCM-K02 — Kho phụ Q7</option></select>
+      </div>
+      <div style="grid-column:1/-1">
+        <label>Ghi chú đơn hàng</label>
+        <textarea placeholder="VD: Giao buổi sáng, liên hệ anh Tuấn 090xxx">Giao trước 10:00, liên hệ kho trước 30 phút</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary + credit check -->
+  <div class="summary-card">
+    <div style="font-size:14px;font-weight:600;margin-bottom:16px">Tóm tắt đơn hàng</div>
+    <div class="summary-row"><span>Tổng trước thuế</span><span>11.818.182đ</span></div>
+    <div class="summary-row"><span>VAT 10%</span><span>1.181.818đ</span></div>
+    <div class="summary-row total"><span>Tổng thanh toán</span><span style="color:#D4A373">13.000.000đ</span></div>
+
+    <!-- Credit OK state -->
+    <div id="creditOk" class="credit-check-row">
+      <div class="credit-ok">✓ Credit check OK — Còn khả dụng 4.900.000đ sau đơn này</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.4)">Hạn mức 50tr · Đang dùng 32.1tr · Đơn này 13tr</div>
+    </div>
+
+    <!-- Credit EXCEEDED state (hidden by default) -->
+    <div id="creditExceeded" style="display:none" class="credit-check-row">
+      <div style="width:100%">
+        <div class="credit-exceeded">⛔ Vượt hạn mức tín dụng — Không thể đặt đơn</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:8px;background:rgba(211,47,47,0.12);border:1px solid rgba(211,47,47,0.3);border-radius:8px;padding:12px">
+          Đơn này <strong style="color:#EF5350">13.000.000đ</strong> · Hạn mức còn <strong style="color:#EF5350">4.900.000đ</strong> · Vượt quá <strong style="color:#EF5350">8.100.000đ</strong><br>
+          <span style="font-size:12px">Vui lòng thanh toán công nợ trước hoặc liên hệ Wecha để nâng hạn mức.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn-secondary">Lưu nháp</button>
+    <button class="btn-secondary">← Quay lại</button>
+    <button id="btnOrder" class="btn-primary">Xác nhận đặt đơn →</button>
+  </div>
+</div>
+
+<script>
+function showOk(el){
+  document.getElementById('creditOk').style.display='flex';
+  document.getElementById('creditExceeded').style.display='none';
+  document.getElementById('btnOrder').disabled=false;
+  document.getElementById('btnOrder').style.opacity='1';
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function showExceeded(el){
+  document.getElementById('creditOk').style.display='none';
+  document.getElementById('creditExceeded').style.display='block';
+  document.getElementById('btnOrder').disabled=true;
+  document.getElementById('btnOrder').style.opacity='.4';
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

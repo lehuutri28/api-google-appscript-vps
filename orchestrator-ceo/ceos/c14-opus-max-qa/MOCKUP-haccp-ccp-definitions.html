@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCP Definitions — HACCP NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#E8F5E9;
+    --brown:#8B5E3C;--gold:#D4A373;--gold-light:#FFF8F0;
+    --bg:#F5F0EB;--white:#fff;--gray50:#FAFAFA;--gray100:#F5F5F5;
+    --gray200:#EEEEEE;--gray400:#BDBDBD;--gray600:#757575;--gray800:#424242;
+    --red:#E53935;--orange:#FB8C00;--blue:#1976D2;
+    --shadow:0 2px 12px rgba(139,94,60,.12);--radius:12px;--radius-sm:8px;
+  }
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--gray800);min-height:100vh}
+  .topbar{background:rgba(255,255,255,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(212,163,115,.25);
+    padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .brand{font-family:'Lexend',sans-serif;font-weight:600;font-size:16px;color:var(--brown);display:flex;align-items:center;gap:8px}
+  .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .breadcrumb{font-size:13px;color:var(--gray600)}.breadcrumb span{color:var(--green);font-weight:500}
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:220px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-right:1px solid rgba(212,163,115,.2);padding:16px 0;flex-shrink:0}
+  .sidebar-section{padding:8px 16px 4px;font-size:11px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.8px}
+  .sidebar-item{display:flex;align-items:center;gap:8px;padding:9px 20px;font-size:13.5px;color:var(--gray800);cursor:pointer;transition:.15s;border-left:3px solid transparent}
+  .sidebar-item:hover{background:var(--green-light);color:var(--green-dark)}
+  .sidebar-item.active{background:var(--green-light);color:var(--green-dark);border-left-color:var(--green);font-weight:600}
+  .main{flex:1;padding:24px;max-width:1200px}
+  .page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+  .page-title{font-family:'Lexend',sans-serif;font-size:22px;font-weight:600;color:var(--brown)}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);font-family:'Be Vietnam Pro',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:.15s}
+  .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
+  .btn-outline{background:#fff;color:var(--gray800);border:1.5px solid var(--gray200)}.btn-outline:hover{border-color:var(--green);color:var(--green)}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+
+  /* PLAN BANNER */
+  .plan-banner{background:linear-gradient(135deg,var(--green-light),var(--gold-light));border:1px solid rgba(212,163,115,.3);
+    border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+  .plan-info{display:flex;gap:24px;align-items:center}
+  .plan-code{font-family:'Lexend',sans-serif;font-size:18px;font-weight:600;color:var(--green-dark)}
+  .plan-meta span{font-size:12.5px;color:var(--gray600);margin-right:16px}
+  .plan-meta strong{color:var(--brown)}
+  .badge-active{background:#E8F5E9;color:#2E7D32;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+
+  /* FLOW DOC */
+  .doc-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+  .doc-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--gray200);border-radius:20px;
+    padding:5px 14px;font-size:13px;cursor:pointer;transition:.15s}
+  .doc-chip:hover{border-color:var(--green);color:var(--green)}
+  .team-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .team-chip{background:var(--gold-light);border:1px solid rgba(212,163,115,.4);border-radius:20px;padding:4px 12px;font-size:12.5px;color:var(--brown)}
+
+  /* CCP TABLE */
+  .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead{background:linear-gradient(135deg,var(--green-light),var(--gold-light))}
+  thead th{padding:11px 14px;text-align:left;font-size:12.5px;font-weight:600;color:var(--brown);white-space:nowrap}
+  tbody tr{border-bottom:1px solid var(--gray100);transition:.12s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:var(--gray50)}
+  td{padding:13px 14px;font-size:13.5px;vertical-align:middle}
+
+  .ccp-code{font-family:'Lexend',sans-serif;font-weight:700;font-size:14px;color:var(--green-dark)}
+  .limit-range{font-family:'Lexend',sans-serif;font-weight:600;color:var(--brown)}
+  .limit-note{font-size:11.5px;color:var(--gray600);margin-top:2px}
+
+  /* PARAM BADGES */
+  .param-temp{background:#FFF3E0;color:#E65100;border:1px solid #FFCC80;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+  .param-ph{background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+  .param-pressure{background:#E3F2FD;color:#1565C0;border:1px solid #90CAF9;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+  .param-time{background:#F3E5F5;color:#6A1B9A;border:1px solid #CE93D8;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+
+  .freq-chip{background:var(--gray100);color:var(--gray800);border-radius:6px;padding:2px 8px;font-size:12px}
+  .sensor-iot{color:var(--green-dark);font-size:12.5px}.sensor-manual{color:var(--blue);font-size:12.5px}
+
+  /* HAZARD ANALYSIS */
+  .hazard-section{margin-top:16px}
+  .section-title{font-family:'Lexend',sans-serif;font-size:15px;font-weight:600;color:var(--brown);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .hazard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .hazard-card{background:#fff;border-radius:var(--radius-sm);box-shadow:var(--shadow);padding:14px 16px;border-left:4px solid var(--gray200)}
+  .hazard-card.bio{border-color:#E53935}.hazard-card.chem{border-color:var(--orange)}.hazard-card.phys{border-color:var(--blue)}
+  .hazard-type{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+  .hazard-card.bio .hazard-type{color:#E53935}.hazard-card.chem .hazard-type{color:var(--orange)}.hazard-card.phys .hazard-type{color:var(--blue)}
+  .hazard-name{font-size:13px;font-weight:500;color:var(--gray800);margin-bottom:8px}
+  .hazard-meta{display:flex;gap:8px;flex-wrap:wrap}
+  .severity-high{background:#FFEBEE;color:#C62828;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600}
+  .severity-med{background:#FFF8E1;color:#E65100;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600}
+  .severity-low{background:#E8F5E9;color:#2E7D32;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600}
+  .control-chip{background:var(--gold-light);color:var(--brown);border-radius:4px;padding:2px 7px;font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="brand"><div class="brand-dot"></div>Wecha ERP</div>
+    <div class="breadcrumb">HACCP Plans › <span>Định nghĩa CCP</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--gray600)">
+    <span>NMVAT Bà Điểm</span>
+    <div style="width:30px;height:30px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center">👤</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Sản xuất</div>
+    <div class="sidebar-item">🏭 Lệnh sản xuất</div>
+    <div class="sidebar-item">📦 Kho NVL</div>
+    <div class="sidebar-section">HACCP</div>
+    <div class="sidebar-item">📋 HACCP Plans</div>
+    <div class="sidebar-item active">🎯 Định nghĩa CCP</div>
+    <div class="sidebar-item">📡 Monitoring realtime</div>
+    <div class="sidebar-item">⚠️ Sự cố / Deviation</div>
+    <div class="sidebar-item">✅ Verification</div>
+    <div class="sidebar-item">📄 Báo cáo Bộ Y Tế</div>
+  </div>
+
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Định nghĩa CCP — Critical Control Points</div>
+        <div style="font-size:13px;color:var(--gray600);margin-top:2px">Cấu hình giới hạn tới hạn, sensor và tần suất kiểm soát</div>
+      </div>
+      <button class="btn btn-primary">+ Thêm CCP</button>
+    </div>
+
+    <!-- Plan selector banner -->
+    <div class="plan-banner">
+      <div class="plan-info">
+        <div>
+          <div class="plan-code">HACCP-2026-001</div>
+          <div style="font-size:13px;color:var(--gray600);margin-top:2px">Atiso Đỏ Nghiền 1L · SKU 8936112340021</div>
+        </div>
+        <div class="plan-meta">
+          <span><strong>Phiên bản:</strong> v3</span>
+          <span><strong>Hiệu lực:</strong> 01/03/2026</span>
+          <span><strong>Review:</strong> 05/03/2027</span>
+        </div>
+        <span class="badge-active">● Active</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm">← Đổi Plan</button>
+        <button class="btn btn-outline btn-sm">📎 Flow diagram</button>
+      </div>
+    </div>
+
+    <!-- Team & docs -->
+    <div class="doc-row">
+      <span style="font-size:13px;color:var(--gray600);flex-shrink:0">Sơ đồ quy trình:</span>
+      <div class="doc-chip">📎 flow-HACCP-2026-001-v3.pdf</div>
+      <span style="font-size:13px;color:var(--gray600);margin-left:8px;flex-shrink:0">Team:</span>
+      <div class="team-chips">
+        <span class="team-chip">NV.QA1 — Minh Trang (Lead)</span>
+        <span class="team-chip">NV.SX2 — Văn Hải</span>
+        <span class="team-chip">Letri (Giám đốc CL)</span>
+      </div>
+    </div>
+
+    <!-- CCP table -->
+    <div class="card" style="margin-bottom:16px">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã CCP</th>
+            <th>Bước sản xuất</th>
+            <th>Mối nguy kiểm soát</th>
+            <th>Thông số</th>
+            <th>Giới hạn tới hạn</th>
+            <th>Tần suất</th>
+            <th>Sensor / Thiết bị</th>
+            <th>Người chịu trách nhiệm</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ccp-code">CCP-1</span></td>
+            <td>
+              <div style="font-weight:500">Lò hấp tiệt trùng</div>
+              <div style="font-size:12px;color:var(--gray600)">Pasteurization 121°C</div>
+            </td>
+            <td><span style="font-size:12.5px">Vi sinh vật gây bệnh<br><span style="color:var(--red);font-size:11.5px">Salmonella, Listeria</span></span></td>
+            <td><span class="param-temp">🌡 Nhiệt độ</span></td>
+            <td>
+              <div class="limit-range">118 – 125 °C</div>
+              <div class="limit-note">Duy trì ≥ 15 phút/mẻ</div>
+            </td>
+            <td><span class="freq-chip">⚡ Liên tục</span></td>
+            <td>
+              <div class="sensor-iot">📡 DS18B20-A01</div>
+              <div style="font-size:11px;color:var(--gray600)">IoT · 30s/lần</div>
+            </td>
+            <td><span style="font-size:12.5px">NV.SX2 — Văn Hải</span></td>
+            <td><button class="btn btn-outline btn-sm">✏️</button></td>
+          </tr>
+          <tr>
+            <td><span class="ccp-code">CCP-2</span></td>
+            <td>
+              <div style="font-weight:500">Làm nguội nhanh</div>
+              <div style="font-size:12px;color:var(--gray600)">Blast chilling sau tiệt trùng</div>
+            </td>
+            <td><span style="font-size:12.5px">Tái nhiễm vi sinh<br><span style="color:var(--orange);font-size:11.5px">E. coli, nấm mốc</span></span></td>
+            <td><span class="param-temp">🌡 Nhiệt độ</span></td>
+            <td>
+              <div class="limit-range">≤ 4°C trong 30 phút</div>
+              <div class="limit-note">Từ &gt;60°C xuống &lt;4°C</div>
+            </td>
+            <td><span class="freq-chip">⚡ Liên tục</span></td>
+            <td>
+              <div class="sensor-iot">📡 DS18B20-A02</div>
+              <div style="font-size:11px;color:var(--gray600)">IoT · 30s/lần</div>
+            </td>
+            <td><span style="font-size:12.5px">NV.SX2 — Văn Hải</span></td>
+            <td><button class="btn btn-outline btn-sm">✏️</button></td>
+          </tr>
+          <tr>
+            <td><span class="ccp-code">CCP-3</span></td>
+            <td>
+              <div style="font-weight:500">Điều chỉnh pH</div>
+              <div style="font-size:12px;color:var(--gray600)">Bổ sung acid hữu cơ</div>
+            </td>
+            <td><span style="font-size:12.5px">Hoạt động vi sinh ở pH cao<br><span style="color:var(--orange);font-size:11.5px">Botulinum (pH &gt; 4.6)</span></span></td>
+            <td><span class="param-ph">⚗ pH</span></td>
+            <td>
+              <div class="limit-range">3.8 – 4.2</div>
+              <div class="limit-note">Đo cuối mẻ trước đóng gói</div>
+            </td>
+            <td><span class="freq-chip">📋 Mỗi mẻ</span></td>
+            <td>
+              <div class="sensor-manual">🔬 Manual probe</div>
+              <div style="font-size:11px;color:var(--gray600)">Hanna HI99161 · thủ công</div>
+            </td>
+            <td><span style="font-size:12.5px">NV.QA1 — Minh Trang</span></td>
+            <td><button class="btn btn-outline btn-sm">✏️</button></td>
+          </tr>
+          <tr>
+            <td><span class="ccp-code">CCP-4</span></td>
+            <td>
+              <div style="font-weight:500">Đóng gói kín</div>
+              <div style="font-size:12px;color:var(--gray600)">Seal chai / hộp áp suất</div>
+            </td>
+            <td><span style="font-size:12.5px">Xâm nhập oxy, tái nhiễm<br><span style="color:var(--blue);font-size:11.5px">Nấm, yeast</span></span></td>
+            <td><span class="param-pressure">💨 Áp suất</span></td>
+            <td>
+              <div class="limit-range">≥ 0.8 bar</div>
+              <div class="limit-note">Kiểm tra ngẫu nhiên 10%/mẻ</div>
+            </td>
+            <td><span class="freq-chip">📋 Mỗi mẻ</span></td>
+            <td>
+              <div class="sensor-manual">🔧 Manual gauge</div>
+              <div style="font-size:11px;color:var(--gray600)">Đồng hồ đo áp · thủ công</div>
+            </td>
+            <td><span style="font-size:12.5px">NV.SX3 — Thu Hiền</span></td>
+            <td><button class="btn btn-outline btn-sm">✏️</button></td>
+          </tr>
+          <tr>
+            <td><span class="ccp-code">CCP-5</span></td>
+            <td>
+              <div style="font-weight:500">Kho lạnh trà — Bảo quản TP</div>
+              <div style="font-size:12px;color:var(--gray600)">Cold storage thành phẩm</div>
+            </td>
+            <td><span style="font-size:12.5px">Tăng sinh vi sinh trong bảo quản<br><span style="color:var(--red);font-size:11.5px">Nhiệt độ vượt ngưỡng an toàn</span></span></td>
+            <td><span class="param-temp">🌡 Nhiệt độ</span></td>
+            <td>
+              <div class="limit-range">4 – 8 °C</div>
+              <div class="limit-note">Cảnh báo khi &gt; 8°C liên tục 10 phút</div>
+            </td>
+            <td><span class="freq-chip">⏱ Mỗi giờ</span></td>
+            <td>
+              <div class="sensor-iot">📡 LoRa-LHT65-01</div>
+              <div style="font-size:11px;color:var(--gray600)">LoRaWAN · pin 5 năm · offline buffer</div>
+            </td>
+            <td><span style="font-size:12.5px">NV.KHO1 — Bảo Châu</span></td>
+            <td><button class="btn btn-outline btn-sm">✏️</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Hazard analysis summary -->
+    <div class="hazard-section">
+      <div class="section-title">🔬 Phân tích mối nguy (Hazard Analysis) — HACCP-2026-001</div>
+      <div class="hazard-grid">
+        <div class="hazard-card bio">
+          <div class="hazard-type">Sinh học (Biological)</div>
+          <div class="hazard-name">Salmonella spp. trong atiso</div>
+          <div class="hazard-meta">
+            <span class="severity-high">Mức độ: CAO</span>
+            <span class="control-chip">Kiểm soát: CCP-1 Tiệt trùng</span>
+          </div>
+        </div>
+        <div class="hazard-card bio">
+          <div class="hazard-type">Sinh học (Biological)</div>
+          <div class="hazard-name">Clostridium botulinum (pH)</div>
+          <div class="hazard-meta">
+            <span class="severity-high">Mức độ: CAO</span>
+            <span class="control-chip">Kiểm soát: CCP-3 pH ≤ 4.2</span>
+          </div>
+        </div>
+        <div class="hazard-card chem">
+          <div class="hazard-type">Hoá học (Chemical)</div>
+          <div class="hazard-name">Dư lượng thuốc trừ sâu NVL nhập</div>
+          <div class="hazard-meta">
+            <span class="severity-med">Mức độ: TRUNG</span>
+            <span class="control-chip">Kiểm soát: Cert COA nhà cung cấp</span>
+          </div>
+        </div>
+        <div class="hazard-card chem">
+          <div class="hazard-type">Hoá học (Chemical)</div>
+          <div class="hazard-name">Hoá chất vệ sinh thiết bị còn sót</div>
+          <div class="hazard-meta">
+            <span class="severity-med">Mức độ: TRUNG</span>
+            <span class="control-chip">Kiểm soát: Quy trình CIP + test pH</span>
+          </div>
+        </div>
+        <div class="hazard-card phys">
+          <div class="hazard-type">Vật lý (Physical)</div>
+          <div class="hazard-name">Mảnh kim loại từ thiết bị nghiền</div>
+          <div class="hazard-meta">
+            <span class="severity-med">Mức độ: TRUNG</span>
+            <span class="control-chip">Kiểm soát: Máy dò kim loại inline</span>
+          </div>
+        </div>
+        <div class="hazard-card phys">
+          <div class="hazard-type">Vật lý (Physical)</div>
+          <div class="hazard-name">Mảnh thuỷ tinh nắp chai hỏng</div>
+          <div class="hazard-meta">
+            <span class="severity-low">Mức độ: THẤP</span>
+            <span class="control-chip">Kiểm soát: Kiểm tra nắp 100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;background:rgba(76,175,80,.1);border:1px solid rgba(76,175,80,.3);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:var(--green-dark)">
+      ✅ 5 CCP đã được Team Leader NV.QA1 phê duyệt · Phiên bản v3 · Tài liệu tham chiếu: CODEX HACCP 2020, TCVN 5603:2008
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

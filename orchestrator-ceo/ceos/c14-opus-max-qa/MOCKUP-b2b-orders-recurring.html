@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đơn định kỳ | B2B NMVAT</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a2e1a 0%,#2d4a2d 60%,#3d5c3d 100%);color:#fff}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(12px)}
+.brand-mini{display:flex;align-items:center;gap:10px}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,#4CAF50,#8B5E3C);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.brand-name{font-size:15px;font-weight:700;color:#D4A373}
+.nav a{padding:7px 14px;border-radius:8px;color:rgba(255,255,255,0.65);font-size:13px;font-weight:500;text-decoration:none;margin-right:2px}
+.nav a.active{background:rgba(76,175,80,0.2);color:#fff}
+.user-badge{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,#4CAF50,#D4A373);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.main{padding:28px 32px;max-width:1100px;margin:0 auto}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-title{font-size:22px;font-weight:700}
+.btn-primary{padding:11px 24px;background:linear-gradient(135deg,#4CAF50,#388E3C);border:none;border-radius:10px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:14px;font-weight:600;cursor:pointer}
+.info-box{background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.25);border-radius:12px;padding:14px 20px;margin-bottom:24px;font-size:13px;color:rgba(255,255,255,0.7);display:flex;align-items:center;gap:10px}
+.rec-grid{display:grid;gap:16px}
+.rec-card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden}
+.rec-card-header{padding:16px 20px;background:rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:space-between}
+.rec-title{font-size:15px;font-weight:600}
+.rec-meta{font-size:12px;color:rgba(255,255,255,0.45);margin-top:3px}
+.rec-actions{display:flex;gap:8px;align-items:center}
+.badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(76,175,80,0.2);color:#81C784}
+.badge-yellow{background:rgba(255,193,7,0.2);color:#FFD54F}
+.badge-gray{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.5)}
+.badge-red{background:rgba(239,83,80,0.18);color:#EF9A9A}
+.btn-sm{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'Be Vietnam Pro',sans-serif}
+.btn-pause{background:rgba(255,152,0,0.15);color:#FFB74D;border:1px solid rgba(255,152,0,0.3)}
+.btn-resume{background:rgba(76,175,80,0.15);color:#81C784;border:1px solid rgba(76,175,80,0.3)}
+.btn-edit{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.15)}
+.btn-delete{background:rgba(239,83,80,0.1);color:#EF5350;border:1px solid rgba(239,83,80,0.25)}
+.rec-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.rec-section{padding:16px 20px;border-right:1px solid rgba(255,255,255,0.06)}
+.rec-section:last-child{border-right:none}
+.rec-section-title{font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;font-weight:600}
+.cron-visual{display:flex;gap:6px;flex-wrap:wrap}
+.day-chip{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:rgba(255,255,255,0.07)}
+.day-chip.active{background:linear-gradient(135deg,#4CAF50,#388E3C);color:#fff}
+.items-mini{display:flex;flex-direction:column;gap:6px}
+.item-mini-row{display:flex;justify-content:space-between;font-size:13px}
+.item-mini-row span:last-child{color:#D4A373}
+.next-run{font-size:22px;font-weight:700;color:#D4A373}
+.next-run-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-top:4px}
+.last-run{font-size:13px;color:rgba(255,255,255,0.6);margin-top:12px}
+.auto-approve-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)}
+.toggle{width:42px;height:24px;background:#4CAF50;border-radius:12px;position:relative;cursor:pointer}
+.toggle::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;right:3px;top:3px}
+.toggle.off{background:rgba(255,255,255,0.15)}
+.toggle.off::after{right:auto;left:3px}
+/* Blocked credit card */
+.rec-card.blocked{border-color:rgba(239,83,80,0.3)}
+.rec-card.blocked .rec-card-header{background:rgba(211,47,47,0.12)}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:linear-gradient(135deg,#1e3a1e,#2a4a2a);border:1px solid rgba(255,255,255,0.15);border-radius:18px;width:520px;max-width:95vw;padding:28px}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:20px}
+.form-group{margin-bottom:16px}
+label{display:block;font-size:12px;font-weight:600;color:rgba(255,255,255,0.55);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+select,input{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:9px;padding:10px 14px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none}
+select option{background:#2d4a2d}
+input:focus,select:focus{border-color:#4CAF50}
+.days-picker{display:flex;gap:8px;flex-wrap:wrap}
+.day-pick{width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.6);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.day-pick.sel{background:linear-gradient(135deg,#4CAF50,#388E3C);border-color:#4CAF50;color:#fff}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn-cancel{padding:10px 20px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:9px;color:rgba(255,255,255,0.7);font-family:'Be Vietnam Pro',sans-serif;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-mini">
+    <div class="brand-icon">🍵</div>
+    <div class="brand-name">NMVAT B2B</div>
+  </div>
+  <nav class="nav">
+    <a href="#">Dashboard</a>
+    <a href="#">Catalog</a>
+    <a href="#" class="active">Đơn hàng</a>
+    <a href="#">Hoá đơn</a>
+    <a href="#">Hạn mức</a>
+    <a href="#">Chứng nhận</a>
+  </nav>
+  <div class="user-badge">
+    <div class="avatar">PL</div>
+    <div style="font-size:13px"><div style="font-weight:600;color:#fff">Passion Link HCM</div><div style="color:rgba(255,255,255,0.5)">B2B-001</div></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Đơn hàng định kỳ</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:4px">Tự động tạo đơn theo lịch đã cấu hình</div>
+    </div>
+    <button class="btn-primary" onclick="document.getElementById('modal').style.display='flex'">+ Thêm lịch mới</button>
+  </div>
+
+  <div class="info-box">
+    <span style="font-size:18px">ℹ️</span>
+    <span>Đơn định kỳ yêu cầu duyệt thủ công cho <strong>3 lần đầu</strong>. Sau khi pattern ổn định, auto-approve sẽ được kích hoạt bởi Wecha.</span>
+  </div>
+
+  <div class="rec-grid">
+    <!-- Recurring #1 — Active -->
+    <div class="rec-card">
+      <div class="rec-card-header">
+        <div>
+          <div class="rec-title">Lịch #REC-001 — Trà + Syrup hàng tuần</div>
+          <div class="rec-meta">Tạo 15/3/2026 · Đã chạy 7 lần · Tổng 12 SP / lần</div>
+        </div>
+        <div class="rec-actions">
+          <span class="badge badge-green">ACTIVE</span>
+          <button class="btn-sm btn-pause">⏸ Tạm dừng</button>
+          <button class="btn-sm btn-edit">Sửa</button>
+        </div>
+      </div>
+      <div class="rec-body">
+        <div class="rec-section">
+          <div class="rec-section-title">Lịch chạy</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:10px">Mỗi thứ Ba hàng tuần</div>
+          <div class="cron-visual">
+            <div class="day-chip">T2</div>
+            <div class="day-chip active">T3</div>
+            <div class="day-chip">T4</div>
+            <div class="day-chip">T5</div>
+            <div class="day-chip">T6</div>
+            <div class="day-chip">T7</div>
+            <div class="day-chip">CN</div>
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:8px">Cron: 0 8 * * 2</div>
+        </div>
+        <div class="rec-section">
+          <div class="rec-section-title">Sản phẩm (6 SP)</div>
+          <div class="items-mini">
+            <div class="item-mini-row"><span>Trà đào 1kg</span><span>50 kg</span></div>
+            <div class="item-mini-row"><span>Syrup vải 750ml</span><span>20 chai</span></div>
+            <div class="item-mini-row"><span>Trà sữa matcha</span><span>30 kg</span></div>
+            <div class="item-mini-row"><span>Syrup dâu 750ml</span><span>12 chai</span></div>
+            <div class="item-mini-row"><span style="color:rgba(255,255,255,0.4)">+ 2 SP khác…</span><span></span></div>
+          </div>
+        </div>
+        <div class="rec-section">
+          <div class="rec-section-title">Lần kế tiếp</div>
+          <div class="next-run">12/5/2026</div>
+          <div class="next-run-sub">Thứ Ba · 08:00 sáng</div>
+          <div class="last-run">Lần trước: 5/5/2026 ✓ Đã duyệt</div>
+          <div class="auto-approve-row">
+            <span style="font-size:13px;color:rgba(255,255,255,0.6)">Auto-approve</span>
+            <div class="toggle off" title="Chưa đủ 3 lần manual"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recurring #2 — Active, auto-approve ON -->
+    <div class="rec-card">
+      <div class="rec-card-header">
+        <div>
+          <div class="rec-title">Lịch #REC-002 — Trà đen Ceylon tháng</div>
+          <div class="rec-meta">Tạo 10/1/2026 · Đã chạy 4 lần · 1 SP / lần</div>
+        </div>
+        <div class="rec-actions">
+          <span class="badge badge-green">ACTIVE</span>
+          <button class="btn-sm btn-pause">⏸ Tạm dừng</button>
+          <button class="btn-sm btn-edit">Sửa</button>
+        </div>
+      </div>
+      <div class="rec-body">
+        <div class="rec-section">
+          <div class="rec-section-title">Lịch chạy</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.7);margin-bottom:10px">Ngày 1 hàng tháng</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.4)">Cron: 0 8 1 * *</div>
+          <div style="margin-top:10px;font-size:12px;background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.25);border-radius:6px;padding:7px 10px;color:#81C784">✓ Pattern ổn định &gt; 3 lần</div>
+        </div>
+        <div class="rec-section">
+          <div class="rec-section-title">Sản phẩm</div>
+          <div class="items-mini">
+            <div class="item-mini-row"><span>Trà đen Ceylon 1kg</span><span>40 kg</span></div>
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:8px">Tổng dự kiến: 6.200.000đ/lần</div>
+        </div>
+        <div class="rec-section">
+          <div class="rec-section-title">Lần kế tiếp</div>
+          <div class="next-run">1/6/2026</div>
+          <div class="next-run-sub">Thứ Hai · 08:00 sáng</div>
+          <div class="last-run">Lần trước: 1/5/2026 ✓ Auto-approved</div>
+          <div class="auto-approve-row">
+            <span style="font-size:13px;color:rgba(255,255,255,0.6)">Auto-approve</span>
+            <div class="toggle" title="Bật auto-approve"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recurring #3 — BLOCKED CREDIT -->
+    <div class="rec-card blocked">
+      <div class="rec-card-header">
+        <div>
+          <div class="rec-title">Lịch #REC-003 — Bột matcha + Syrup caramel</div>
+          <div class="rec-meta">Tạo 20/4/2026 · Đã chạy 1 lần · 2 SP / lần</div>
+        </div>
+        <div class="rec-actions">
+          <span class="badge badge-red">BLOCKED_CREDIT</span>
+          <button class="btn-sm btn-edit">Xem chi tiết</button>
+          <button class="btn-sm btn-delete">Xoá</button>
+        </div>
+      </div>
+      <div style="padding:16px 20px;background:rgba(211,47,47,0.08);border-top:1px solid rgba(239,83,80,0.2)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:18px">⚠️</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#EF5350">Đơn định kỳ bị khoá do vượt hạn mức</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.55);margin-top:4px">Lần chạy 7/5/2026 — Tổng đơn 8.400.000đ · Hạn mức chỉ còn 4.900.000đ. Đơn được giữ trạng thái BLOCKED_CREDIT, chưa bị huỷ. Thông báo đã gửi qua Zalo OA.</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button class="btn-sm" style="background:rgba(76,175,80,0.15);color:#81C784;border:1px solid rgba(76,175,80,0.3)">Thanh toán công nợ → mở khoá</button>
+          <button class="btn-sm btn-edit">Liên hệ Wecha nâng hạn</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recurring #4 — Paused -->
+    <div class="rec-card">
+      <div class="rec-card-header">
+        <div>
+          <div class="rec-title">Lịch #REC-004 — Ô long + Bột matcha Q2</div>
+          <div class="rec-meta">Tạo 5/4/2026 · Đã chạy 2 lần · Đã tạm dừng</div>
+        </div>
+        <div class="rec-actions">
+          <span class="badge badge-gray">PAUSED</span>
+          <button class="btn-sm btn-resume">▶ Tiếp tục</button>
+          <button class="btn-sm btn-edit">Sửa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal thêm lịch mới -->
+<div id="modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-title">+ Thêm đơn định kỳ mới</div>
+    <div class="form-group">
+      <label>Tên lịch</label>
+      <input type="text" placeholder="VD: Trà đào tuần">
+    </div>
+    <div class="form-group">
+      <label>Tần suất</label>
+      <select><option>Hàng tuần</option><option>Hàng tháng</option><option>2 tuần/lần</option></select>
+    </div>
+    <div class="form-group">
+      <label>Ngày trong tuần</label>
+      <div class="days-picker">
+        <div class="day-pick">T2</div>
+        <div class="day-pick sel">T3</div>
+        <div class="day-pick">T4</div>
+        <div class="day-pick">T5</div>
+        <div class="day-pick">T6</div>
+        <div class="day-pick">T7</div>
+        <div class="day-pick">CN</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Sản phẩm</label>
+      <select><option>+ Chọn từ catalog…</option></select>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.05);padding:12px 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.1)">
+      <div>
+        <div style="font-size:13px;font-weight:600">Auto-approve</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.45);margin-top:2px">Tự động duyệt sau 3 lần manual thành công</div>
+      </div>
+      <div class="toggle off" onclick="this.classList.toggle('off')"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="document.getElementById('modal').style.display='none'">Huỷ</button>
+      <button class="btn-primary">Lưu lịch</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

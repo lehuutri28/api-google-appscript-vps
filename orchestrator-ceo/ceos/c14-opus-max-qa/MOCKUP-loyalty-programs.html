@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chương trình tích điểm — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4CAF50;
+    --green-dark: #388E3C;
+    --green-light: #C8E6C9;
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --silver-color: #9E9E9E;
+    --gold-color: #FFD700;
+    --diamond-color: #64B5F6;
+    --bg: #F1F8E9;
+    --surface: rgba(255,255,255,0.72);
+    --surface-hover: rgba(255,255,255,0.88);
+    --border: rgba(76,175,80,0.18);
+    --text: #2E3A2F;
+    --text-muted: #6B8C6D;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(76,175,80,0.10), 0 1px 4px rgba(0,0,0,0.06);
+    --shadow-card: 0 8px 32px rgba(76,175,80,0.13), 0 2px 8px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' opacity='0.04'%3E%3Ccircle cx='200' cy='200' r='180' fill='%234CAF50'/%3E%3C/svg%3E");
+    background-size: 600px;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px; min-height: 100vh;
+    background: linear-gradient(180deg, #2E7D32 0%, #1B5E20 100%);
+    padding: 20px 0;
+    flex-shrink: 0;
+    box-shadow: 2px 0 12px rgba(0,0,0,0.10);
+  }
+  .sidebar-logo { padding: 0 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+  .sidebar-logo .brand { color: #fff; font-weight: 700; font-size: 18px; }
+  .sidebar-logo .sub { color: rgba(255,255,255,0.6); font-size: 12px; }
+  .sidebar-nav { padding: 16px 0; }
+  .nav-group-label { color: rgba(255,255,255,0.45); font-size: 10px; font-weight: 600; letter-spacing: 1px; padding: 10px 20px 4px; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; color: rgba(255,255,255,0.78); font-size: 13.5px; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+  .nav-item:hover { background: rgba(255,255,255,0.10); color: #fff; }
+  .nav-item.active { background: rgba(255,255,255,0.18); color: #fff; font-weight: 600; border-left: 3px solid var(--gold); }
+  .nav-icon { width: 18px; text-align: center; font-size: 14px; }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: var(--surface); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .breadcrumb { font-size: 13px; color: var(--text-muted); }
+  .breadcrumb span { color: var(--text); font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+  .content { flex: 1; padding: 28px; overflow-y: auto; }
+
+  /* Cards */
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+  .page-title small { font-size: 13px; color: var(--text-muted); font-weight: 400; margin-left: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; font-family: inherit; }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--surface-hover); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--green); margin-top: 4px; }
+
+  /* Table card */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 600; }
+  .search-bar { display: flex; gap: 8px; align-items: center; }
+  .input { border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-family: inherit; background: rgba(255,255,255,0.7); color: var(--text); outline: none; }
+  .input:focus { border-color: var(--green); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: rgba(76,175,80,0.06); }
+  th { padding: 11px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid rgba(76,175,80,0.07); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(76,175,80,0.04); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-active { background: #E8F5E9; color: #2E7D32; }
+  .badge-inactive { background: #FFF3E0; color: #E65100; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+  /* Tier section */
+  .section-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .tier-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .tier-card {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .tier-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
+  .tier-card.silver { border-top: 4px solid #9E9E9E; }
+  .tier-card.gold { border-top: 4px solid #FFD700; }
+  .tier-card.diamond { border-top: 4px solid #64B5F6; }
+  .tier-icon { font-size: 28px; margin-bottom: 8px; }
+  .tier-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .tier-name.silver { color: #757575; }
+  .tier-name.gold { color: #F9A825; }
+  .tier-name.diamond { color: #1565C0; }
+  .tier-threshold { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
+  .tier-perks { list-style: none; font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 5px; }
+  .tier-perks li::before { content: "✓ "; color: var(--green); font-weight: 700; }
+  .tier-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .tier-arrow { position: absolute; top: 50%; right: -20px; transform: translateY(-50%); color: var(--text-muted); font-size: 18px; z-index: 1; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 10px 20px; font-size: 13.5px; cursor: pointer; color: var(--text-muted); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); font-weight: 600; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Transaction list preview */
+  .tx-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(76,175,80,0.07); }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .tx-icon.earn { background: #E8F5E9; }
+  .tx-icon.redeem { background: #FFF8E1; }
+  .tx-icon.birthday { background: #FCE4EC; }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: 13.5px; font-weight: 500; }
+  .tx-sub { font-size: 12px; color: var(--text-muted); }
+  .tx-pts { font-weight: 700; font-size: 14px; }
+  .tx-pts.earn { color: var(--green); }
+  .tx-pts.redeem { color: #F57C00; }
+  .tx-pts.birthday { color: #E91E63; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .tag-green { background: var(--green-light); color: var(--green-dark); }
+  .tag-orange { background: #FFF3E0; color: #E65100; }
+  .tag-blue { background: #E3F2FD; color: #1565C0; }
+  .tag-red { background: #FFEBEE; color: #C62828; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">🍵 Wecha ERP</div>
+      <div class="sub">Quản lý hệ thống</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-group-label">Tổng quan</div>
+      <a class="nav-item" href="#"><span class="nav-icon">📊</span> Dashboard</a>
+      <div class="nav-group-label">Bán hàng</div>
+      <a class="nav-item" href="#"><span class="nav-icon">🛒</span> Đơn hàng</a>
+      <a class="nav-item" href="#"><span class="nav-icon">🎫</span> Voucher</a>
+      <a class="nav-item" href="#"><span class="nav-icon">🎁</span> Thẻ quà tặng</a>
+      <div class="nav-group-label">Khách hàng</div>
+      <a class="nav-item" href="#"><span class="nav-icon">👥</span> Danh sách KH</a>
+      <a class="nav-item active" href="#"><span class="nav-icon">⭐</span> Chương trình tích điểm</a>
+      <div class="nav-group-label">Hàng hoá</div>
+      <a class="nav-item" href="#"><span class="nav-icon">📦</span> Sản phẩm</a>
+      <a class="nav-item" href="#"><span class="nav-icon">🏭</span> Kho hàng</a>
+      <div class="nav-group-label">Báo cáo</div>
+      <a class="nav-item" href="#"><span class="nav-icon">📈</span> Doanh thu</a>
+      <a class="nav-item" href="#"><span class="nav-icon">⚙️</span> Cài đặt</a>
+    </div>
+  </nav>
+
+  <div class="main">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="breadcrumb">KH &amp; Loyalty &nbsp;›&nbsp; <span>Chương trình tích điểm</span></div>
+      <div class="topbar-right">
+        <button class="btn btn-outline btn-sm">📤 Xuất Excel</button>
+        <div class="avatar">LT</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- Page header -->
+      <div class="page-header">
+        <div>
+          <div class="page-title">Chương trình tích điểm <small>2 chương trình</small></div>
+        </div>
+        <button class="btn btn-primary">+ Tạo chương trình</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Tổng khách tích điểm</div>
+          <div class="stat-value">1,284</div>
+          <div class="stat-sub">↑ 48 tuần này</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng điểm đang lưu hành</div>
+          <div class="stat-value">248,750</div>
+          <div class="stat-sub">≈ 2,487,500đ giá trị</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Điểm đổi tháng này</div>
+          <div class="stat-value">18,200</div>
+          <div class="stat-sub">≈ 182,000đ giảm giá</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">KH Diamond hiện tại</div>
+          <div class="stat-value">23</div>
+          <div class="stat-sub">Doanh thu VIP &gt; 460tr/năm</div>
+        </div>
+      </div>
+
+      <!-- Programs table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Danh sách chương trình</div>
+          <div class="search-bar">
+            <input class="input" placeholder="🔍 Tìm kiếm..." style="width:200px">
+            <button class="btn btn-outline btn-sm">Lọc ▼</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên chương trình</th>
+              <th>Tỷ lệ tích</th>
+              <th>Tỷ lệ đổi</th>
+              <th>Điểm tích tối thiểu</th>
+              <th>Phạm vi</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>WECHA_DEFAULT</code></td>
+              <td><strong>Wecha Tích Điểm</strong><br><small style="color:var(--text-muted)">Chương trình mặc định cho tất cả KH</small></td>
+              <td>1,000đ = 1 điểm</td>
+              <td>1,000 điểm = 10,000đ</td>
+              <td>1,000 điểm</td>
+              <td><span class="tag tag-green">Tất cả</span></td>
+              <td><span class="badge badge-active"><span class="dot"></span> Đang chạy</span></td>
+              <td><button class="btn btn-outline btn-sm">Sửa</button></td>
+            </tr>
+            <tr>
+              <td><code>LMS_VIP</code></td>
+              <td><strong>Học viên Passion VIP</strong><br><small style="color:var(--text-muted)">Dành riêng học viên Passion Link</small></td>
+              <td>10,000đ = 1 điểm</td>
+              <td>500 điểm = 20,000đ</td>
+              <td>500 điểm</td>
+              <td><span class="tag tag-blue">Khoá học</span></td>
+              <td><span class="badge badge-inactive"><span class="dot"></span> Tạm dừng</span></td>
+              <td><button class="btn btn-outline btn-sm">Sửa</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tier config -->
+      <div class="section-title">⚙️ Cấu hình hạng thành viên — Chương trình: <strong>Wecha Tích Điểm</strong></div>
+
+      <div class="tabs">
+        <div class="tab active">Hạng thành viên</div>
+        <div class="tab">Lịch sử giao dịch</div>
+        <div class="tab">Cài đặt nâng cao</div>
+      </div>
+
+      <div class="tier-cards" style="position:relative">
+        <!-- Silver -->
+        <div class="tier-card silver">
+          <div class="tier-icon">🥈</div>
+          <div class="tier-name silver">BẠC — Silver</div>
+          <div class="tier-threshold">Chi tiêu &lt; 5,000,000đ/năm</div>
+          <ul class="tier-perks">
+            <li>Tích điểm 1k=1đ</li>
+            <li>Đổi điểm 1000pt=10k</li>
+            <li>Voucher sinh nhật 50k</li>
+          </ul>
+          <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">Giảm thêm trên đơn: <strong>0%</strong></div>
+          <div class="tier-actions">
+            <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+            <button class="btn btn-outline btn-sm" style="color:var(--text-muted)">Vô hiệu</button>
+          </div>
+          <div class="tier-arrow">→</div>
+        </div>
+        <!-- Gold -->
+        <div class="tier-card gold">
+          <div class="tier-icon">🥇</div>
+          <div class="tier-name gold">VÀNG — Gold</div>
+          <div class="tier-threshold">Chi tiêu 5–20 triệu đ/năm</div>
+          <ul class="tier-perks">
+            <li>Tích điểm 1k=1đ</li>
+            <li>Giảm thêm 3% mọi đơn</li>
+            <li>Voucher sinh nhật 50k khoá học</li>
+            <li>Ưu tiên đặt lịch khoá</li>
+          </ul>
+          <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">Giảm thêm trên đơn: <strong style="color:#F9A825">3%</strong></div>
+          <div class="tier-actions">
+            <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+          </div>
+          <div class="tier-arrow">→</div>
+        </div>
+        <!-- Diamond -->
+        <div class="tier-card diamond">
+          <div class="tier-icon">💎</div>
+          <div class="tier-name diamond">KIM CƯƠNG — Diamond</div>
+          <div class="tier-threshold">Chi tiêu &gt; 20 triệu đ/năm</div>
+          <ul class="tier-perks">
+            <li>Tích điểm 1k=1đ</li>
+            <li>Giảm thêm 5% mọi đơn</li>
+            <li>Voucher sinh nhật 100k khoá học</li>
+            <li>Miễn phí vận chuyển</li>
+            <li>Ưu tiên hỗ trợ 24/7</li>
+          </ul>
+          <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">Giảm thêm trên đơn: <strong style="color:#1565C0">5%</strong></div>
+          <div class="tier-actions">
+            <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Policy note -->
+      <div class="card" style="margin-bottom:0">
+        <div class="card-header">
+          <div class="card-title">📋 Chính sách reset hạng & điểm</div>
+        </div>
+        <div style="padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:13.5px">
+          <div>
+            <strong>Reset hàng năm:</strong> 31/12 lúc 23:59 — Chi tiêu tích luỹ = 0, tính lại hạng từ 1/1 năm sau<br><br>
+            <strong>Ân hạn:</strong> KH giữ tier cũ đến 31/3 năm sau (3 tháng) để có thời gian duy trì hạng<br><br>
+            <strong>Không tích điểm:</strong> Đơn có dùng Voucher hoặc Gift Card (chống farming)
+          </div>
+          <div>
+            <strong>Điểm âm:</strong> BLOCK hoàn toàn — hệ thống không cho phép balance &lt; 0<br><br>
+            <strong>Điểm hết hạn:</strong> Điểm không có giao dịch trong 24 tháng sẽ expire tự động<br><br>
+            <strong>KH chưa có tài khoản:</strong> Tích điểm theo SĐT (phone_anchor), merge khi đăng ký app
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent transactions preview -->
+      <div class="card" style="margin-top:24px">
+        <div class="card-header">
+          <div class="card-title">Giao dịch điểm gần đây</div>
+          <div class="search-bar">
+            <button class="btn btn-outline btn-sm">Xem tất cả →</button>
+          </div>
+        </div>
+        <div style="padding:4px 20px 8px">
+          <div class="tx-row">
+            <div class="tx-icon earn">📈</div>
+            <div class="tx-info">
+              <div class="tx-name">Chị Lan Nguyễn — Silver</div>
+              <div class="tx-sub">Đơn #POS-1024 · CN HCM · 05/05/2026 14:23</div>
+            </div>
+            <div>
+              <span class="tag tag-green">EARN</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:6px">250,000đ</span>
+            </div>
+            <div class="tx-pts earn">+250 điểm</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon redeem">💸</div>
+            <div class="tx-info">
+              <div class="tx-name">Anh Tú Trần — Gold</div>
+              <div class="tx-sub">Đổi điểm · Đơn #POS-1025 · CN HCM · 05/05/2026 14:25</div>
+            </div>
+            <div>
+              <span class="tag tag-orange">REDEEM</span>
+              <span style="font-size:12px;color:var(--text-muted);margin-left:6px">10,000đ giảm</span>
+            </div>
+            <div class="tx-pts redeem">-1,000 điểm</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon birthday">🎂</div>
+            <div class="tx-info">
+              <div class="tx-name">Cô Hoa Lê — Diamond</div>
+              <div class="tx-sub">Bonus sinh nhật · Tự động · 05/05/2026 00:00</div>
+            </div>
+            <div>
+              <span class="tag" style="background:#FCE4EC;color:#880E4F">BIRTHDAY</span>
+            </div>
+            <div class="tx-pts birthday">+1,000 điểm</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon earn">📈</div>
+            <div class="tx-info">
+              <div class="tx-name">Chị Lan Nguyễn — Silver</div>
+              <div class="tx-sub">Đơn #POS-1018 · CN HCM · 03/05/2026 10:11</div>
+            </div>
+            <div>
+              <span class="tag tag-green">EARN</span>
+            </div>
+            <div class="tx-pts earn">+380 điểm</div>
+          </div>
+          <div class="tx-row">
+            <div class="tx-icon" style="background:#F3E5F5">🔧</div>
+            <div class="tx-info">
+              <div class="tx-name">Cô Hoa Lê — Diamond</div>
+              <div class="tx-sub">Điều chỉnh thủ công · Lý do: hoàn đơn lỗi · Admin: LT · 02/05/2026</div>
+            </div>
+            <div>
+              <span class="tag" style="background:#EDE7F6;color:#4A148C">ADJUST</span>
+            </div>
+            <div class="tx-pts" style="color:#7B1FA2">+500 điểm</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

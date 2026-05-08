@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOCKUP — Admin OAuth Link Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: #E8F5E9;
+    --brown: #8B5E3C;
+    --tea-gold: #D4A373;
+    --sidebar-bg: #1a2e1a;
+    --sidebar-text: rgba(255,255,255,0.75);
+    --sidebar-active: rgba(76,175,80,0.25);
+    --google-red: #EA4335;
+    --fb-blue: #1877F2;
+    --zalo-teal: #0068FF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: #f0f4f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mockup-banner {
+    background: linear-gradient(90deg, #4CAF50, #8B5E3C);
+    color: #fff;
+    text-align: center;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  .app-layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .sidebar-brand {
+    padding: 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .sidebar-brand-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--matcha), var(--brown));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .sidebar-brand-name {
+    font-family: 'Lexend', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .sidebar-nav { flex: 1; padding: 12px 8px; }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 8px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--sidebar-text);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: var(--sidebar-active); color: #fff; }
+  .nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .breadcrumb-sep { color: #d1d5db; }
+  .breadcrumb-current { color: #1a1a1a; font-weight: 600; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+  .content { flex: 1; padding: 24px; overflow-y: auto; }
+
+  /* Page header */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+
+  .page-title-group h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+
+  .page-title-group p {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  /* Search + filter bar */
+  .filter-bar {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f9fafb;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+
+  .search-box input {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    outline: none;
+    width: 100%;
+    color: #1a1a1a;
+  }
+
+  .filter-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1.5px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    background: #fff;
+    color: #374151;
+  }
+
+  .filter-chip:hover { border-color: var(--matcha); color: var(--matcha-dark); }
+  .filter-chip.active { border-color: var(--matcha); background: var(--matcha-light); color: var(--matcha-dark); }
+
+  /* Summary stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .stat-value { font-size: 22px; font-weight: 700; color: #1a1a1a; line-height: 1; }
+  .stat-label { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+  /* Table */
+  .table-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fafafa;
+  }
+
+  .table-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  .table-count {
+    font-size: 12px;
+    color: #6b7280;
+    background: #f3f4f6;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    padding: 10px 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-align: left;
+    background: #fafafa;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f9fafb;
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover { background: #f9fafb; }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 14px 20px;
+    font-size: 13px;
+    color: #374151;
+    vertical-align: middle;
+  }
+
+  /* User cell */
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .user-name { font-weight: 600; color: #1a1a1a; font-size: 13px; }
+  .user-email { font-size: 11px; color: #9ca3af; margin-top: 1px; }
+  .user-role { font-size: 11px; color: var(--matcha-dark); background: var(--matcha-light); padding: 1px 7px; border-radius: 10px; display: inline-block; margin-top: 2px; }
+
+  /* Provider badges in table */
+  .provider-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .provider-tag {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1.5px solid;
+  }
+
+  .provider-tag.google { border-color: #EA4335; color: #EA4335; background: #FFF5F5; }
+  .provider-tag.facebook { border-color: #1877F2; color: #1877F2; background: #EFF6FF; }
+  .provider-tag.zalo { border-color: #0068FF; color: #0068FF; background: #EFF6FF; }
+  .provider-tag.none { border-color: #e5e7eb; color: #9ca3af; background: #f9fafb; }
+
+  .provider-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+  }
+
+  .linked-email { font-size: 11px; color: #6b7280; margin-top: 1px; }
+
+  /* Actions */
+  .action-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1.5px solid;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    transition: all 0.15s;
+    display: inline-block;
+    margin: 1px;
+  }
+
+  .btn-unlink { border-color: #EF4444; color: #EF4444; background: #FFF; }
+  .btn-unlink:hover { background: #FEE2E2; }
+  .btn-link-manual { border-color: var(--matcha); color: var(--matcha-dark); background: #fff; }
+  .btn-link-manual:hover { background: var(--matcha-light); }
+  .btn-view-log { border-color: #e5e7eb; color: #6b7280; background: #fff; }
+  .btn-view-log:hover { border-color: #9ca3af; }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+  .modal-close { cursor: pointer; color: #9ca3af; font-size: 20px; line-height: 1; border: none; background: none; }
+  .modal-close:hover { color: #374151; }
+
+  .modal-field { margin-bottom: 14px; }
+  .modal-label { font-size: 12px; font-weight: 600; color: #6b7280; margin-bottom: 5px; }
+  .modal-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    outline: none;
+    color: #1a1a1a;
+  }
+  .modal-input:focus { border-color: var(--matcha); }
+
+  .modal-select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    outline: none;
+    color: #1a1a1a;
+    background: #fff;
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  .btn-cancel {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: 1.5px solid #e5e7eb;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    cursor: pointer;
+    background: #fff;
+    color: #374151;
+  }
+
+  .btn-confirm {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--matcha), var(--matcha-dark));
+    color: #fff;
+  }
+
+  /* Audit log panel */
+  .audit-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 12px;
+  }
+
+  .audit-row:last-child { border-bottom: none; }
+  .audit-time { color: #9ca3af; white-space: nowrap; min-width: 80px; }
+  .audit-event { color: #374151; flex: 1; }
+  .audit-actor { color: var(--matcha-dark); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">MOCKUP — Admin: Quản lý OAuth Link (User × Provider) | File 3/4</div>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">🍵</div>
+      <div class="sidebar-brand-name">Wecha ERP</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Quản trị</div>
+      <div class="nav-item"><span class="nav-icon">👥</span> Người dùng</div>
+      <div class="nav-item active"><span class="nav-icon">🔗</span> OAuth / SSO</div>
+      <div class="nav-item"><span class="nav-icon">🔐</span> Phân quyền</div>
+      <div class="nav-item"><span class="nav-icon">📋</span> Audit Log</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span>Quản trị</span>
+        <span class="breadcrumb-sep">›</span>
+        <span class="breadcrumb-current">OAuth / SSO</span>
+      </div>
+      <div class="topbar-actions">
+        <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#4CAF50,#8B5E3C);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">L</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="page-header">
+        <div class="page-title-group">
+          <h1>Quản lý OAuth / SSO</h1>
+          <p>Xem và quản lý tài khoản mạng xã hội liên kết với từng nhân viên</p>
+        </div>
+        <button class="btn-confirm" onclick="openModal('link')">+ Link tay</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FFF5F5;">
+            <svg width="20" height="20" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          </div>
+          <div>
+            <div class="stat-value">2</div>
+            <div class="stat-label">Link Google</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#EFF6FF;">
+            <span style="font-size:20px;font-weight:900;color:#1877F2;">f</span>
+          </div>
+          <div>
+            <div class="stat-value">1</div>
+            <div class="stat-label">Link Facebook</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#EFF6FF;">
+            <span style="font-size:11px;font-weight:700;color:#0068FF;">Zalo</span>
+          </div>
+          <div>
+            <div class="stat-value">1</div>
+            <div class="stat-label">Link Zalo</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#F9FAFB;">
+            <span style="font-size:20px;">🔓</span>
+          </div>
+          <div>
+            <div class="stat-value">1</div>
+            <div class="stat-label">Chưa link</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="filter-bar">
+        <div class="search-box">
+          <span style="color:#9ca3af;">🔍</span>
+          <input placeholder="Tìm theo tên, email..." value="">
+        </div>
+        <div class="filter-chip active" onclick="toggleChip(this)">Tất cả</div>
+        <div class="filter-chip" onclick="toggleChip(this)">
+          <div class="provider-dot" style="background:#EA4335;"></div> Google
+        </div>
+        <div class="filter-chip" onclick="toggleChip(this)">
+          <div class="provider-dot" style="background:#1877F2;"></div> Facebook
+        </div>
+        <div class="filter-chip" onclick="toggleChip(this)">
+          <div class="provider-dot" style="background:#0068FF;"></div> Zalo
+        </div>
+        <div class="filter-chip" onclick="toggleChip(this)">🔓 Chưa link</div>
+      </div>
+
+      <!-- Main table -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">Danh sách liên kết OAuth</span>
+          <span class="table-count">5 người dùng</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:240px;">Người dùng</th>
+              <th>Google</th>
+              <th>Facebook</th>
+              <th>Zalo</th>
+              <th>Lần cuối đăng nhập</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Letri -->
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" style="background:linear-gradient(135deg,#4CAF50,#8B5E3C);">L</div>
+                  <div>
+                    <div class="user-name">Letri</div>
+                    <div class="user-email">letri@wecha.vn</div>
+                    <div class="user-role">Super Admin</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag google">
+                  <div class="provider-dot" style="background:#EA4335;"></div> letri@gmail.com
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td>
+                <div class="provider-tag zalo">
+                  <div class="provider-dot" style="background:#0068FF;"></div> Zalo #391234
+                </div>
+              </td>
+              <td style="color:#6b7280; font-size:12px;">07/05/2026 08:30</td>
+              <td>
+                <button class="action-btn btn-unlink" onclick="confirmUnlink('Letri','Google')">Unlink G</button>
+                <button class="action-btn btn-unlink" onclick="confirmUnlink('Letri','Zalo')">Unlink Z</button>
+                <button class="action-btn btn-view-log" onclick="openModal('log')">Log</button>
+              </td>
+            </tr>
+
+            <!-- Nhi KTT -->
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706);">N</div>
+                  <div>
+                    <div class="user-name">Nhi KTT</div>
+                    <div class="user-email">nhi.ktt@wecha.vn</div>
+                    <div class="user-role">Kế toán</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag google">
+                  <div class="provider-dot" style="background:#EA4335;"></div> nhi.ktt@gmail.com
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td style="color:#6b7280; font-size:12px;">06/05/2026 17:15</td>
+              <td>
+                <button class="action-btn btn-unlink" onclick="confirmUnlink('Nhi KTT','Google')">Unlink G</button>
+                <button class="action-btn btn-link-manual" onclick="openModal('link')">+ Link FB</button>
+                <button class="action-btn btn-view-log" onclick="openModal('log')">Log</button>
+              </td>
+            </tr>
+
+            <!-- Trang CSKH -->
+            <tr style="background:#FFFBEB;">
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" style="background:linear-gradient(135deg,#EC4899,#9333EA);">T</div>
+                  <div>
+                    <div class="user-name">Trang CSKH</div>
+                    <div class="user-email">trang.cskh@wecha.vn</div>
+                    <div class="user-role">CSKH</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td style="color:#9ca3af; font-size:12px;">Chưa từng dùng OAuth</td>
+              <td>
+                <button class="action-btn btn-link-manual" onclick="openModal('link')">+ Link tay</button>
+                <button class="action-btn btn-view-log" onclick="openModal('log')">Log</button>
+              </td>
+            </tr>
+
+            <!-- Hùng manager NMVAT -->
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8);">H</div>
+                  <div>
+                    <div class="user-name">Hùng manager NMVAT</div>
+                    <div class="user-email">hung.nmvat@wecha.vn</div>
+                    <div class="user-role">Manager</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td>
+                <div class="provider-tag facebook">
+                  <div class="provider-dot" style="background:#1877F2;"></div> hung.nmvat@fb
+                </div>
+              </td>
+              <td>
+                <div class="provider-tag none">— chưa link</div>
+              </td>
+              <td style="color:#6b7280; font-size:12px;">05/05/2026 09:00</td>
+              <td>
+                <button class="action-btn btn-unlink" onclick="confirmUnlink('Hùng','Facebook')">Unlink FB</button>
+                <button class="action-btn btn-view-log" onclick="openModal('log')">Log</button>
+              </td>
+            </tr>
+
+            <!-- Test user -->
+            <tr style="opacity:0.6;">
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" style="background:#9ca3af;">?</div>
+                  <div>
+                    <div class="user-name">Test User</div>
+                    <div class="user-email">test@wecha.vn</div>
+                    <div class="user-role" style="background:#FEE2E2;color:#991B1B;">Disabled</div>
+                  </div>
+                </div>
+              </td>
+              <td><div class="provider-tag none">— chưa link</div></td>
+              <td><div class="provider-tag none">— chưa link</div></td>
+              <td><div class="provider-tag none">— chưa link</div></td>
+              <td style="color:#9ca3af; font-size:12px;">—</td>
+              <td style="color:#9ca3af; font-size:12px;">Tài khoản disabled</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Link tay -->
+<div class="modal-overlay" id="modalLink">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔗 Link OAuth thủ công</div>
+      <button class="modal-close" onclick="closeModal('link')">✕</button>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">NGƯỜI DÙNG ERP</div>
+      <select class="modal-select">
+        <option>Letri (letri@wecha.vn)</option>
+        <option>Nhi KTT (nhi.ktt@wecha.vn)</option>
+        <option selected>Trang CSKH (trang.cskh@wecha.vn)</option>
+        <option>Hùng manager NMVAT</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">PROVIDER</div>
+      <select class="modal-select">
+        <option>Google</option>
+        <option>Facebook</option>
+        <option>Zalo</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">PROVIDER USER ID</div>
+      <input class="modal-input" placeholder="VD: 108234567890 (Google UID)" value="">
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">EMAIL PROVIDER (tuỳ chọn)</div>
+      <input class="modal-input" placeholder="VD: trang@gmail.com" value="">
+    </div>
+    <div style="background:#FEF3C7; border:1px solid #F59E0B; border-radius:8px; padding:10px 12px; font-size:12px; color:#92400E; margin-top:4px;">
+      ⚠ Hành động này ghi vào audit_log với actor = letri@wecha.vn (admin), linked_by = 'admin'
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('link')">Huỷ</button>
+      <button class="btn-confirm">Xác nhận link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Audit log -->
+<div class="modal-overlay" id="modalLog">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 Audit Log — Letri</div>
+      <button class="modal-close" onclick="closeModal('log')">✕</button>
+    </div>
+    <div>
+      <div class="audit-row">
+        <div class="audit-time">07/05 08:30</div>
+        <div class="audit-event"><span class="audit-actor">letri@gmail.com</span> đăng nhập qua Google OAuth</div>
+      </div>
+      <div class="audit-row">
+        <div class="audit-time">06/05 14:20</div>
+        <div class="audit-event"><span class="audit-actor">letri@wecha.vn</span> tự link Zalo #391234 (self-service)</div>
+      </div>
+      <div class="audit-row">
+        <div class="audit-time">05/05 09:15</div>
+        <div class="audit-event"><span class="audit-actor">admin@wecha.vn</span> link Google → letri@gmail.com (admin)</div>
+      </div>
+      <div class="audit-row">
+        <div class="audit-time">04/05 16:00</div>
+        <div class="audit-event">Thử đăng nhập Google — state token hết hạn, bị reject</div>
+      </div>
+      <div class="audit-row">
+        <div class="audit-time">03/05 11:30</div>
+        <div class="audit-event"><span class="audit-actor">letri@wecha.vn</span> đăng nhập password thông thường</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('log')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openModal(type) {
+    document.getElementById(type === 'link' ? 'modalLink' : 'modalLog').classList.add('open');
+  }
+  function closeModal(type) {
+    document.getElementById(type === 'link' ? 'modalLink' : 'modalLog').classList.remove('open');
+  }
+  function confirmUnlink(user, provider) {
+    if (confirm(`Xác nhận UNLINK ${provider} của ${user}?\n\nHành động này ghi audit log.`)) {
+      alert(`✓ Đã unlink ${provider} của ${user}`);
+    }
+  }
+  function toggleChip(el) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+  });
+</script>
+</body>
+</html>

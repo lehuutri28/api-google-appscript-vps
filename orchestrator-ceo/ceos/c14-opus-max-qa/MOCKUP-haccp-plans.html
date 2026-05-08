@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HACCP Plans — NMVAT Bà Điểm</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#E8F5E9;
+    --brown:#8B5E3C;--gold:#D4A373;--gold-light:#FFF8F0;
+    --bg:#F5F0EB;--white:#FFFFFF;--gray50:#FAFAFA;--gray100:#F5F5F5;
+    --gray200:#EEEEEE;--gray400:#BDBDBD;--gray600:#757575;--gray800:#424242;
+    --red:#E53935;--orange:#FB8C00;--shadow:0 2px 12px rgba(139,94,60,.12);
+    --radius:12px;--radius-sm:8px;
+  }
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--gray800);min-height:100vh}
+  /* HEADER */
+  .topbar{background:rgba(255,255,255,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(212,163,115,.25);
+    padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .brand{display:flex;align-items:center;gap:10px;font-family:'Lexend',sans-serif;font-weight:600;font-size:16px;color:var(--brown)}
+  .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .breadcrumb{font-size:13px;color:var(--gray600)}.breadcrumb span{color:var(--green);font-weight:500}
+  /* SIDEBAR */
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:220px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-right:1px solid rgba(212,163,115,.2);
+    padding:16px 0;flex-shrink:0}
+  .sidebar-section{padding:8px 16px 4px;font-size:11px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.8px}
+  .sidebar-item{display:flex;align-items:center;gap:8px;padding:9px 20px;font-size:13.5px;color:var(--gray800);cursor:pointer;
+    transition:.15s;border-left:3px solid transparent}
+  .sidebar-item:hover{background:var(--green-light);color:var(--green-dark)}
+  .sidebar-item.active{background:var(--green-light);color:var(--green-dark);border-left-color:var(--green);font-weight:600}
+  .sidebar-icon{font-size:15px;width:18px;text-align:center}
+  /* MAIN */
+  .main{flex:1;padding:24px;max-width:1100px}
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .page-title{font-family:'Lexend',sans-serif;font-size:22px;font-weight:600;color:var(--brown)}
+  .page-subtitle{font-size:13px;color:var(--gray600);margin-top:2px}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);
+    font-family:'Be Vietnam Pro',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:.15s}
+  .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
+  .btn-outline{background:#fff;color:var(--gray800);border:1.5px solid var(--gray200)}.btn-outline:hover{border-color:var(--green);color:var(--green)}
+  /* FILTER ROW */
+  .filter-row{display:flex;gap:10px;align-items:center;background:#fff;padding:14px 18px;border-radius:var(--radius);
+    box-shadow:var(--shadow);margin-bottom:16px;flex-wrap:wrap}
+  .filter-row input,.filter-row select{border:1.5px solid var(--gray200);border-radius:var(--radius-sm);padding:7px 11px;
+    font-family:'Be Vietnam Pro',sans-serif;font-size:13px;outline:none;transition:.15s}
+  .filter-row input:focus,.filter-row select:focus{border-color:var(--green)}
+  .filter-row input{min-width:220px}
+  /* STATS ROW */
+  .stats-row{display:flex;gap:12px;margin-bottom:16px}
+  .stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 20px;flex:1;
+    border-left:4px solid transparent}
+  .stat-card.green{border-color:var(--green)}.stat-card.orange{border-color:var(--orange)}.stat-card.gold{border-color:var(--gold)}
+  .stat-num{font-size:26px;font-weight:700;color:var(--brown)}.stat-label{font-size:12px;color:var(--gray600);margin-top:2px}
+  /* TABLE */
+  .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead{background:linear-gradient(135deg,var(--green-light),var(--gold-light))}
+  thead th{padding:11px 16px;text-align:left;font-size:12.5px;font-weight:600;color:var(--brown);white-space:nowrap}
+  tbody tr{border-bottom:1px solid var(--gray100);transition:.12s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:var(--gray50)}
+  td{padding:13px 16px;font-size:13.5px;vertical-align:middle}
+  /* BADGES */
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+  .badge-active{background:#E8F5E9;color:#2E7D32}.badge-draft{background:#FFF8E1;color:#E65100}
+  .badge-archived{background:var(--gray100);color:var(--gray600)}.badge-revised{background:#E3F2FD;color:#1565C0}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .dot-green{background:var(--green)}.dot-orange{background:var(--orange)}.dot-gray{background:var(--gray400)}
+  /* WARN */
+  .warn{color:var(--orange);font-size:14px;cursor:help}
+  /* ACTION BTNS */
+  .action-group{display:flex;gap:6px}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+  /* PAGINATION */
+  .pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:14px 18px;border-top:1px solid var(--gray100)}
+  .pg-btn{width:30px;height:30px;border-radius:6px;border:1.5px solid var(--gray200);background:#fff;cursor:pointer;
+    font-size:13px;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .pg-btn:hover{border-color:var(--green);color:var(--green)}
+  .pg-current{font-size:13px;color:var(--gray600)}
+  /* TOOLTIP */
+  .tooltip-wrap{position:relative;display:inline-flex}
+  .tooltip-wrap .tip{position:absolute;bottom:125%;left:50%;transform:translateX(-50%);white-space:nowrap;
+    background:var(--gray800);color:#fff;font-size:11px;padding:5px 10px;border-radius:6px;opacity:0;pointer-events:none;transition:.15s;z-index:10}
+  .tooltip-wrap:hover .tip{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="brand"><div class="brand-dot"></div>Wecha ERP</div>
+    <div class="breadcrumb">Sản xuất › <span>HACCP Plans</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--gray600)">
+    <span>NMVAT Bà Điểm</span>
+    <div style="width:30px;height:30px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:14px">👤</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Sản xuất</div>
+    <div class="sidebar-item"><span class="sidebar-icon">🏭</span>Lệnh sản xuất</div>
+    <div class="sidebar-item"><span class="sidebar-icon">📦</span>Kho NVL</div>
+    <div class="sidebar-item"><span class="sidebar-icon">🔬</span>Kiểm soát chất lượng</div>
+    <div class="sidebar-section">HACCP</div>
+    <div class="sidebar-item active"><span class="sidebar-icon">📋</span>HACCP Plans</div>
+    <div class="sidebar-item"><span class="sidebar-icon">🎯</span>Định nghĩa CCP</div>
+    <div class="sidebar-item"><span class="sidebar-icon">📡</span>Monitoring realtime</div>
+    <div class="sidebar-item"><span class="sidebar-icon">⚠️</span>Sự cố / Deviation</div>
+    <div class="sidebar-item"><span class="sidebar-icon">✅</span>Verification</div>
+    <div class="sidebar-item"><span class="sidebar-icon">📄</span>Báo cáo Bộ Y Tế</div>
+  </div>
+
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">HACCP Plans</div>
+        <div class="page-subtitle">Kế hoạch phân tích mối nguy kiểm soát điểm tới hạn — NĐ 15/2018 · ISO 22000</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline">🔽 Lọc</button>
+        <button class="btn btn-primary">+ Tạo Plan mới</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card green">
+        <div class="stat-num">8</div>
+        <div class="stat-label">Plan đang hiệu lực</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-num">2</div>
+        <div class="stat-label">Sắp hết hạn review (30 ngày)</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Bản nháp chờ duyệt</div>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <input type="text" placeholder="🔍 Tìm mã plan, tên sản phẩm..." value="">
+      <select><option>Tất cả sản phẩm</option><option>Atiso Đỏ Nghiền</option><option>Trà Sữa Olong</option><option>Hương Vani</option></select>
+      <select><option>Trạng thái: Active</option><option>Tất cả trạng thái</option><option>Draft</option><option>Archived</option></select>
+      <button class="btn btn-outline">Đặt lại</button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã</th>
+            <th>Sản phẩm</th>
+            <th>Phiên bản</th>
+            <th>Hiệu lực từ</th>
+            <th>Hạn review</th>
+            <th>HACCP Lead</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-family:'Lexend',sans-serif;font-weight:600;color:var(--green-dark)">HACCP-2026-001</td>
+            <td>
+              <div style="font-weight:500">Atiso Đỏ Nghiền 1L</div>
+              <div style="font-size:12px;color:var(--gray600)">SKU: 8936112340021</div>
+            </td>
+            <td><span class="badge badge-active"><span class="dot dot-green"></span>v3 · Active</span></td>
+            <td>01/03/2026</td>
+            <td>05/03/2027</td>
+            <td><span style="font-size:13px">NV.QA1 — Minh Trang</span></td>
+            <td class="action-group">
+              <button class="btn btn-outline btn-sm">👁 Xem</button>
+              <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-family:'Lexend',sans-serif;font-weight:600;color:var(--green-dark)">HACCP-2026-002</td>
+            <td>
+              <div style="font-weight:500">Trà Sữa Olong Bột 500g</div>
+              <div style="font-size:12px;color:var(--gray600)">SKU: 8936112340038</div>
+            </td>
+            <td><span class="badge badge-active"><span class="dot dot-green"></span>v1 · Active</span></td>
+            <td>15/02/2026</td>
+            <td>
+              <div class="tooltip-wrap">
+                <span style="color:var(--orange);font-weight:600">14/02/2027</span>
+                <span class="warn" style="margin-left:4px">⚠️</span>
+                <div class="tip">Review quá hạn 30 ngày — buộc revise trước khi xuất hàng</div>
+              </div>
+            </td>
+            <td><span style="font-size:13px">NV.QA2 — Hoàng Nam</span></td>
+            <td class="action-group">
+              <button class="btn btn-outline btn-sm">👁 Xem</button>
+              <button class="btn btn-primary btn-sm" style="background:var(--orange)">↺ Revise</button>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-family:'Lexend',sans-serif;font-weight:600;color:var(--brown)">HACCP-2026-003</td>
+            <td>
+              <div style="font-weight:500">Hương Vani Cô Đặc 100ml</div>
+              <div style="font-size:12px;color:var(--gray600)">SKU: 8936112340045</div>
+            </td>
+            <td><span class="badge badge-draft"><span class="dot dot-orange"></span>v2 · Draft</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td><span style="font-size:13px">NV.QA1 — Minh Trang</span></td>
+            <td class="action-group">
+              <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+              <button class="btn btn-primary btn-sm">✓ Duyệt</button>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-family:'Lexend',sans-serif;font-weight:600;color:var(--green-dark)">HACCP-2026-004</td>
+            <td>
+              <div style="font-weight:500">Chiết Xuất Gừng Tươi 250ml</div>
+              <div style="font-size:12px;color:var(--gray600)">SKU: 8936112340052</div>
+            </td>
+            <td><span class="badge badge-active"><span class="dot dot-green"></span>v2 · Active</span></td>
+            <td>10/01/2026</td>
+            <td>09/01/2027</td>
+            <td><span style="font-size:13px">Letri</span></td>
+            <td class="action-group">
+              <button class="btn btn-outline btn-sm">👁 Xem</button>
+              <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-family:'Lexend',sans-serif;font-weight:600;color:var(--green-dark)">HACCP-2026-005</td>
+            <td>
+              <div style="font-weight:500">Chế Phẩm Matcha Premium 200g</div>
+              <div style="font-size:12px;color:var(--gray600)">SKU: 8936112340069</div>
+            </td>
+            <td><span class="badge badge-revised"><span class="dot" style="background:#1565C0"></span>v4 · Revised</span></td>
+            <td>20/04/2026</td>
+            <td>19/04/2027</td>
+            <td><span style="font-size:13px">NV.QA2 — Hoàng Nam</span></td>
+            <td class="action-group">
+              <button class="btn btn-outline btn-sm">👁 Xem</button>
+              <button class="btn btn-outline btn-sm">✏️ Sửa</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination">
+        <button class="pg-btn">‹‹</button>
+        <button class="pg-btn">‹</button>
+        <span class="pg-current">Trang 1 / 4 · 17 kết quả</span>
+        <button class="pg-btn">›</button>
+        <button class="pg-btn">››</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;font-size:12px;color:var(--gray600);padding:0 4px">
+      💡 Plan được review định kỳ 12 tháng theo CODEX HACCP · Phiên bản nháp cần Team Leader duyệt trước khi export hồ sơ Bộ Y Tế
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

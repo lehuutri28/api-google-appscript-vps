@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voucher Codes — Wecha ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#4CAF50;--green-dark:#388E3C;--green-light:#C8E6C9;
+    --brown:#8B5E3C;--gold:#D4A373;
+    --bg:#F1F8E9;--surface:rgba(255,255,255,0.72);--surface-hover:rgba(255,255,255,0.88);
+    --border:rgba(76,175,80,0.18);--text:#2E3A2F;--text-muted:#6B8C6D;
+    --radius:14px;
+    --shadow:0 4px 24px rgba(76,175,80,0.10),0 1px 4px rgba(0,0,0,0.06);
+    --shadow-card:0 8px 32px rgba(76,175,80,0.13),0 2px 8px rgba(0,0,0,0.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+  .sidebar{width:220px;min-height:100vh;background:linear-gradient(180deg,#2E7D32,#1B5E20);padding:20px 0;flex-shrink:0;}
+  .sidebar-logo{padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,0.10);}
+  .sidebar-logo .brand{color:#fff;font-weight:700;font-size:18px;}
+  .sidebar-logo .sub{color:rgba(255,255,255,0.6);font-size:12px;}
+  .sidebar-nav{padding:16px 0;}
+  .nav-group-label{color:rgba(255,255,255,0.45);font-size:10px;font-weight:600;letter-spacing:1px;padding:10px 20px 4px;text-transform:uppercase;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:rgba(255,255,255,0.78);font-size:13.5px;cursor:pointer;text-decoration:none;}
+  .nav-item:hover{background:rgba(255,255,255,0.10);color:#fff;}
+  .nav-item.active{background:rgba(255,255,255,0.18);color:#fff;font-weight:600;border-left:3px solid var(--gold);}
+  .nav-icon{width:18px;text-align:center;font-size:14px;}
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--surface);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;}
+  .breadcrumb{font-size:13px;color:var(--text-muted);}
+  .breadcrumb span{color:var(--text);font-weight:500;}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;}
+  .content{flex:1;padding:28px;overflow-y:auto;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;font-family:inherit;}
+  .btn-primary{background:var(--green);color:#fff;}
+  .btn-primary:hover{background:var(--green-dark);}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .btn-outline:hover{background:var(--surface-hover);}
+  .btn-sm{padding:5px 12px;font-size:12px;}
+  .card{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden;margin-bottom:20px;}
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+  .input{border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:inherit;background:rgba(255,255,255,0.7);color:var(--text);outline:none;}
+  .input:focus{border-color:var(--green);}
+  table{width:100%;border-collapse:collapse;}
+  thead{background:rgba(76,175,80,0.06);}
+  th{padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);}
+  td{padding:12px 16px;font-size:13.5px;border-bottom:1px solid rgba(76,175,80,0.07);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(76,175,80,0.04);}
+  .code-mono{font-family:monospace;font-size:13px;background:#F1F8E9;padding:3px 8px;border-radius:4px;color:var(--green-dark);letter-spacing:1px;}
+
+  /* Stats strip */
+  .stats-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+  .stat-mini{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow);}
+  .stat-mini-label{font-size:11px;color:var(--text-muted);font-weight:500;margin-bottom:4px;}
+  .stat-mini-value{font-size:20px;font-weight:700;}
+
+  /* Filter bar */
+  .filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px;}
+  .filter-chip{padding:5px 14px;border-radius:20px;border:1.5px solid var(--border);font-size:12.5px;font-weight:500;cursor:pointer;background:var(--surface);transition:all 0.15s;}
+  .filter-chip:hover{border-color:var(--green);}
+  .filter-chip.active{background:var(--green);color:#fff;border-color:var(--green);}
+
+  /* Generate modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:#fff;border-radius:16px;width:480px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,0.18);}
+  .modal-header{background:linear-gradient(135deg,#2E7D32,#4CAF50);padding:18px 22px;border-radius:16px 16px 0 0;color:#fff;}
+  .modal-title{font-size:17px;font-weight:700;}
+  .modal-body{padding:22px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .form-label{font-size:13px;font-weight:600;}
+  .form-hint{font-size:11px;color:var(--text-muted);}
+  .modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+
+  /* Detail panel */
+  .detail-panel{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+  .detail-item-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;margin-bottom:4px;}
+  .detail-item-value{font-size:14px;font-weight:600;}
+
+  .checkbox-all{accent-color:var(--green);}
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">🍵 Wecha ERP</div>
+    <div class="sub">Quản lý hệ thống</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group-label">Bán hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">🛒</span> Đơn hàng</a>
+    <a class="nav-item active" href="#"><span class="nav-icon">🎫</span> Voucher</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🎁</span> Thẻ quà tặng</a>
+    <div class="nav-group-label">Khách hàng</div>
+    <a class="nav-item" href="#"><span class="nav-icon">👥</span> Danh sách KH</a>
+    <a class="nav-item" href="#"><span class="nav-icon">⭐</span> Tích điểm</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb">Bán hàng &nbsp;›&nbsp; Voucher &nbsp;›&nbsp; <a href="#" style="color:var(--green)">Chiến dịch</a> &nbsp;›&nbsp; <span>Mã voucher</span></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn btn-outline btn-sm">📤 Xuất CSV</button>
+      <button class="btn btn-outline btn-sm">🖨 Xuất PDF</button>
+      <button class="btn btn-primary" onclick="document.getElementById('genModal').classList.add('open')">+ Sinh thêm mã</button>
+      <div class="avatar">LT</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Campaign detail strip -->
+    <div class="detail-panel">
+      <div>
+        <div class="detail-item-label">Chiến dịch hiện tại</div>
+        <div class="detail-item-value">🎂 Sinh nhật KH 2026</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Mã chiến dịch</div>
+        <div class="detail-item-value"><span class="code-mono">BIRTHDAY_2026</span></div>
+      </div>
+      <div>
+        <div class="detail-item-label">Loại giảm</div>
+        <div class="detail-item-value">Cố định 50,000đ</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Phạm vi</div>
+        <div class="detail-item-value">Khoá học</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Đơn tối thiểu</div>
+        <div class="detail-item-value">200,000đ</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Hạn sử dụng</div>
+        <div class="detail-item-value">30 ngày từ phát hành</div>
+      </div>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="stats-strip">
+      <div class="stat-mini">
+        <div class="stat-mini-label">Tổng mã</div>
+        <div class="stat-mini-value">124</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">Active</div>
+        <div class="stat-mini-value" style="color:var(--green)">68</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">Đã dùng</div>
+        <div class="stat-mini-value" style="color:#1565C0">38</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">Hết hạn</div>
+        <div class="stat-mini-value" style="color:#9E9E9E">18</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">Tổng đã giảm</div>
+        <div class="stat-mini-value" style="color:var(--brown)">1.9tr</div>
+      </div>
+    </div>
+
+    <!-- Filter + search -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div class="filter-bar" style="margin-bottom:0">
+        <div class="filter-chip active">Tất cả (124)</div>
+        <div class="filter-chip">Active (68)</div>
+        <div class="filter-chip">Đã dùng (38)</div>
+        <div class="filter-chip">Hết hạn (18)</div>
+        <div class="filter-chip">Đã thu hồi (0)</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input class="input" placeholder="🔍 Tìm mã..." style="width:200px">
+        <input class="input" placeholder="Tên / SĐT KH..." style="width:180px">
+      </div>
+    </div>
+
+    <!-- Campaign selector -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <span style="font-size:13px;color:var(--text-muted)">Chiến dịch:</span>
+      <select class="btn btn-outline btn-sm" style="cursor:pointer;padding:6px 12px">
+        <option>🎂 Sinh nhật KH 2026 (BIRTHDAY_2026)</option>
+        <option>🏪 Khai trương CN HCM (KTTQ_HCM_2026)</option>
+        <option>☀️ Hè 2026 (SUMMER_2026)</option>
+        <option>🖤 Black Friday 2026 (BF_2026)</option>
+        <option>📚 Khoá học giảm 20% (COURSE_20_2026)</option>
+      </select>
+    </div>
+
+    <!-- Codes table -->
+    <div class="card" style="margin-bottom:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="checkbox" class="checkbox-all" id="checkAll">
+          <label for="checkAll" style="font-size:13px;color:var(--text-muted);cursor:pointer">Chọn tất cả</label>
+          <span id="bulkActions" style="display:none;gap:6px">
+            <button class="btn btn-outline btn-sm">📤 Gửi email</button>
+            <button class="btn btn-outline btn-sm" style="color:#C62828;border-color:#FFCDD2">Thu hồi đã chọn</button>
+          </span>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted)">Hiển thị 1–15 / 124</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px"></th>
+            <th>Mã voucher</th>
+            <th>Khách hàng</th>
+            <th>Ngày phát</th>
+            <th>Hết hạn</th>
+            <th>Trạng thái</th>
+            <th>Số lần dùng</th>
+            <th>Đơn hàng</th>
+            <th>Giảm</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-SINHNHAT-2026-XYZ123</span></td>
+            <td>Chị Lan Nguyễn<br><small style="color:var(--text-muted)">0901-234-567</small></td>
+            <td>05/05/2026</td>
+            <td>04/06/2026</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-A1B2C3D4</span></td>
+            <td>Anh Tú Trần<br><small style="color:var(--text-muted)">0912-345-678</small></td>
+            <td>20/04/2026</td>
+            <td>20/05/2026</td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">✓ Đã dùng</span></td>
+            <td>1 / 1</td>
+            <td><a href="#" style="color:var(--green)">#POS-1001</a></td>
+            <td>50,000đ</td>
+            <td><button class="btn btn-outline btn-sm" disabled style="opacity:0.5;cursor:default">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-X7Y9Z2</span></td>
+            <td>Cô Hoa Lê<br><small style="color:var(--text-muted)">0938-456-789</small></td>
+            <td>01/04/2026</td>
+            <td>01/05/2026</td>
+            <td><span class="tag" style="background:#FFEBEE;color:#C62828">✗ Hết hạn</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm" disabled style="opacity:0.5;cursor:default">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-M4N5P6</span></td>
+            <td>— <small style="color:var(--text-muted)">(Bearer)</small></td>
+            <td>05/05/2026</td>
+            <td>04/06/2026</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-Q8R9S0</span></td>
+            <td>— <small style="color:var(--text-muted)">(Bearer)</small></td>
+            <td>05/05/2026</td>
+            <td>04/06/2026</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-T1U2V3</span></td>
+            <td>— <small style="color:var(--text-muted)">(Bearer)</small></td>
+            <td>04/05/2026</td>
+            <td>03/06/2026</td>
+            <td><span class="tag" style="background:#E8F5E9;color:#2E7D32">● Active</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm">Thu hồi</button></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-W4X5Y6</span></td>
+            <td>Nguyễn Văn Bình<br><small style="color:var(--text-muted)">0987-654-321</small></td>
+            <td>01/05/2026</td>
+            <td>31/05/2026</td>
+            <td><span class="tag" style="background:#E3F2FD;color:#1565C0">✓ Đã dùng</span></td>
+            <td>1 / 1</td>
+            <td><a href="#" style="color:var(--green)">#POS-1010</a></td>
+            <td>50,000đ</td>
+            <td><button class="btn btn-outline btn-sm" disabled style="opacity:0.5;cursor:default">Thu hồi</button></td>
+          </tr>
+          <tr style="background:rgba(255,235,238,0.3)">
+            <td><input type="checkbox"></td>
+            <td><span class="code-mono">WECHA-BD-Z9A0B1</span></td>
+            <td>Trần Thị Thu<br><small style="color:var(--text-muted)">0901-111-222</small></td>
+            <td>02/04/2026</td>
+            <td>02/05/2026</td>
+            <td><span class="tag" style="background:#FFEBEE;color:#C62828">✗ Hết hạn</span></td>
+            <td>0 / 1</td>
+            <td>—</td>
+            <td>—</td>
+            <td><button class="btn btn-outline btn-sm" disabled style="opacity:0.5;cursor:default">Thu hồi</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <!-- Pagination -->
+      <div style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)">
+        <div style="font-size:13px;color:var(--text-muted)">Hiển thị 8 / 124 mã &nbsp;·&nbsp; Trang 1 / 16</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" disabled>← Trước</button>
+          <button class="btn btn-primary btn-sm">1</button>
+          <button class="btn btn-outline btn-sm">2</button>
+          <button class="btn btn-outline btn-sm">3</button>
+          <span style="line-height:30px;font-size:13px;color:var(--text-muted)">...</span>
+          <button class="btn btn-outline btn-sm">16</button>
+          <button class="btn btn-outline btn-sm">Sau →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generate codes modal -->
+<div class="modal-overlay" id="genModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">+ Sinh thêm mã voucher</div>
+      <div style="font-size:13px;opacity:0.85;margin-top:4px">Chiến dịch: Sinh nhật KH 2026</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Số lượng mã cần tạo</label>
+        <input class="input" value="50" placeholder="Ví dụ: 100">
+        <div class="form-hint">Tối đa 10,000 mã / lần</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Prefix mã (tuỳ chọn)</label>
+        <input class="input" value="WECHA-SINHNHAT-2026" placeholder="Ví dụ: WECHA-TET">
+        <div class="form-hint">Mã sẽ có dạng: WECHA-SINHNHAT-2026-XXXXXXXX</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gán cho khách hàng (tuỳ chọn)</label>
+        <input class="input" placeholder="Tìm KH theo tên / SĐT...">
+        <div class="form-hint">Để trống = bearer (ai cũng dùng được)</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hết hạn sau (ngày)</label>
+        <input class="input" value="30" placeholder="30">
+        <div class="form-hint">Tính từ ngày phát hành từng mã</div>
+      </div>
+      <div style="background:#E8F5E9;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#2E7D32;margin-top:4px">
+        ✓ Sẽ tạo <strong>50 mã</strong> · Prefix <code>WECHA-SINHNHAT-2026</code> · Hạn 30 ngày · Không gán KH cụ thể
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('genModal').classList.remove('open')">Huỷ</button>
+      <button class="btn btn-primary">✓ Tạo 50 mã</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('checkAll').addEventListener('change', function() {
+    document.querySelectorAll('tbody input[type=checkbox]').forEach(cb => cb.checked = this.checked);
+    document.getElementById('bulkActions').style.display = this.checked ? 'flex' : 'none';
+  });
+</script>
+</body>
+</html>

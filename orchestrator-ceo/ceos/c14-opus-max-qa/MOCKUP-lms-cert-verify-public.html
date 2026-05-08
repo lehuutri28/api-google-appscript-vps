@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xác thực Chứng chỉ — Passion Link Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha:#4CAF50; --matcha-dark:#388E3C;
+    --brown:#8B5E3C; --gold:#D4A373; --gold-dark:#C88B4A;
+    --bg:#F9F6F1; --text:#2D1F0F; --text-muted:#7A6652;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:'Be Vietnam Pro',sans-serif;
+    background:var(--bg);
+    background-image:url('https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1920&q=30&auto=format&fit=crop');
+    background-size:cover; background-attachment:fixed; background-position:center;
+    color:var(--text); min-height:100vh;
+    display:flex; flex-direction:column;
+  }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.90); z-index:0; }
+
+  /* Public top bar */
+  .topbar {
+    position:relative; z-index:10;
+    background:rgba(255,255,255,0.85); backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(212,163,115,0.25);
+    padding:14px 32px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .topbar-brand { display:flex; align-items:center; gap:12px; }
+  .brand-logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .brand-name { font-weight:700; font-size:16px; color:var(--brown); }
+  .brand-sub { font-size:11px; color:var(--text-muted); }
+  .topbar-link { font-size:12px; color:var(--text-muted); text-decoration:none; }
+  .topbar-link:hover { color:var(--brown); }
+
+  /* Page content */
+  .page { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; align-items:center; padding:48px 16px 64px; }
+
+  /* URL bar mockup */
+  .url-bar {
+    background:rgba(255,255,255,0.7); backdrop-filter:blur(12px);
+    border:1px solid rgba(212,163,115,0.25); border-radius:10px;
+    padding:8px 16px; font-size:12px; color:var(--text-muted);
+    margin-bottom:32px; display:flex; align-items:center; gap:8px;
+    max-width:500px; width:100%;
+  }
+  .url-lock { color:var(--matcha); }
+
+  /* Verify status banner */
+  .verify-banner {
+    width:100%; max-width:560px;
+    border-radius:16px; padding:20px 24px;
+    display:flex; align-items:center; gap:16px;
+    margin-bottom:28px;
+    box-shadow:0 8px 32px rgba(76,175,80,0.15);
+  }
+  .verify-banner.valid { background:linear-gradient(135deg,#E8F5E9,#F1F8E9); border:2px solid #A5D6A7; }
+  .verify-banner.revoked { background:linear-gradient(135deg,#FFEBEE,#FFF3E0); border:2px solid #FFCDD2; }
+  .verify-icon { font-size:40px; flex-shrink:0; }
+  .verify-title { font-size:20px; font-weight:800; }
+  .verify-banner.valid .verify-title { color:var(--matcha-dark); }
+  .verify-banner.revoked .verify-title { color:#C62828; }
+  .verify-sub { font-size:13px; color:var(--text-muted); margin-top:3px; }
+
+  /* Certificate card */
+  .cert-card {
+    width:100%; max-width:680px;
+    background:rgba(255,255,255,0.92); backdrop-filter:blur(24px);
+    border-radius:20px;
+    box-shadow:0 16px 64px rgba(139,94,60,0.18);
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* Gold border top */
+  .cert-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:5px;
+    background:linear-gradient(90deg, var(--matcha), var(--gold), var(--matcha-dark));
+  }
+
+  .cert-inner { padding:40px 48px; }
+
+  /* Cert header */
+  .cert-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; }
+  .cert-logos { display:flex; align-items:center; gap:16px; }
+  .cert-logo-wecha { width:56px; height:56px; border-radius:14px; background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 4px 12px rgba(76,175,80,0.3); }
+  .cert-logo-divider { width:1px; height:40px; background:rgba(212,163,115,0.3); }
+  .cert-logo-pl { width:56px; height:56px; border-radius:14px; background:linear-gradient(135deg,var(--brown),#6D4A2E); display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 4px 12px rgba(139,94,60,0.3); }
+  .cert-org { text-align:right; }
+  .cert-org-name { font-size:14px; font-weight:700; color:var(--brown); }
+  .cert-org-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+  /* Cert body */
+  .cert-body { text-align:center; position:relative; }
+  .cert-body::before {
+    content:'PASSION LINK ACADEMY';
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-25deg);
+    font-size:24px; font-weight:900; color:rgba(212,163,115,0.06);
+    white-space:nowrap; pointer-events:none; letter-spacing:6px;
+    width:200%;
+  }
+  .cert-presents { font-size:11px; text-transform:uppercase; letter-spacing:3px; color:var(--text-muted); margin-bottom:6px; }
+  .cert-type { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--gold-dark); margin-bottom:16px; }
+  .cert-recipient-label { font-size:12px; color:var(--text-muted); margin-bottom:6px; }
+  .cert-recipient { font-family:'Lexend',sans-serif; font-size:36px; font-weight:600; color:var(--brown); margin-bottom:6px; letter-spacing:-0.5px; }
+  .cert-course-label { font-size:12px; color:var(--text-muted); margin-bottom:4px; }
+  .cert-course { font-size:18px; font-weight:700; color:var(--text); margin-bottom:24px; }
+
+  /* Gold divider */
+  .cert-divider {
+    display:flex; align-items:center; gap:12px; margin:20px 0;
+  }
+  .cert-divider-line { flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+  .cert-divider-icon { font-size:18px; }
+
+  /* Meta grid */
+  .cert-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+  .cert-meta-item { text-align:center; padding:12px; background:rgba(249,246,241,0.8); border-radius:10px; border:1px solid rgba(212,163,115,0.2); }
+  .cert-meta-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); font-weight:600; margin-bottom:4px; }
+  .cert-meta-value { font-size:14px; font-weight:700; color:var(--text); }
+  .cert-meta-value.score { color:var(--matcha-dark); font-size:18px; font-family:'Lexend',sans-serif; }
+  .cert-meta-value.code { font-family:'Lexend',sans-serif; font-size:13px; color:var(--brown); letter-spacing:1px; }
+
+  /* Footer */
+  .cert-footer { display:flex; justify-content:space-between; align-items:flex-end; padding-top:20px; border-top:1px solid rgba(212,163,115,0.2); }
+  .cert-signature { text-align:center; }
+  .cert-sig-line { width:120px; height:1px; background:var(--text-muted); margin:0 auto 6px; }
+  .cert-sig-name { font-size:12px; font-weight:700; color:var(--text); }
+  .cert-sig-title { font-size:10px; color:var(--text-muted); }
+  .cert-qr { text-align:center; }
+  .cert-qr-box {
+    width:72px; height:72px;
+    background:#fff; border:2px solid var(--gold);
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:10px; color:var(--text-muted); margin:0 auto 6px;
+    /* QR code placeholder pattern */
+    background-image:
+      repeating-linear-gradient(0deg,rgba(0,0,0,0.07) 0px,rgba(0,0,0,0.07) 2px,transparent 2px,transparent 8px),
+      repeating-linear-gradient(90deg,rgba(0,0,0,0.07) 0px,rgba(0,0,0,0.07) 2px,transparent 2px,transparent 8px);
+    position:relative; overflow:hidden;
+  }
+  .cert-qr-box::after { content:'QR'; font-size:14px; font-weight:700; color:rgba(0,0,0,0.3); position:absolute; }
+  .cert-qr-label { font-size:10px; color:var(--text-muted); }
+
+  /* Bottom seal */
+  .cert-seal-row { display:flex; justify-content:center; margin-top:16px; }
+  .cert-seal {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 20px; border-radius:20px;
+    background:linear-gradient(135deg,rgba(76,175,80,0.1),rgba(212,163,115,0.1));
+    border:1px solid rgba(76,175,80,0.3);
+    font-size:12px; font-weight:700; color:var(--matcha-dark);
+  }
+
+  /* Toggle revoked demo */
+  .demo-toggle { display:flex; gap:12px; margin-bottom:20px; }
+  .demo-btn { padding:8px 20px; border-radius:10px; border:none; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .demo-btn.active-valid { background:var(--matcha); color:#fff; }
+  .demo-btn.active-revoked { background:#E53935; color:#fff; }
+  .demo-btn:not(.active-valid):not(.active-revoked) { background:rgba(255,255,255,0.7); color:var(--text-muted); border:1px solid rgba(212,163,115,0.3); }
+
+  .revoked-overlay {
+    display:none;
+    background:#FFEBEE; border-radius:12px; padding:16px 20px; margin-top:16px;
+    border:1px solid #FFCDD2;
+  }
+  .revoked-overlay.show { display:block; }
+  .revoked-title { font-size:14px; font-weight:700; color:#C62828; margin-bottom:6px; }
+  .revoked-reason { font-size:13px; color:#E57373; }
+
+  /* Footer */
+  .page-footer { position:relative; z-index:1; text-align:center; padding:20px; font-size:12px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-logo">🍵</div>
+      <div>
+        <div class="brand-name">Wecha · Passion Link Academy</div>
+        <div class="brand-sub">Xác thực chứng chỉ học viên</div>
+      </div>
+    </div>
+    <a href="#" class="topbar-link">Trang chủ Passion Link →</a>
+  </div>
+
+  <div class="page">
+    <!-- URL bar -->
+    <div class="url-bar">
+      <span class="url-lock">🔒</span>
+      <span>erp.wecha.vn/cert/verify/<strong>PL-2026-00001</strong></span>
+    </div>
+
+    <!-- Demo toggle -->
+    <div class="demo-toggle">
+      <button class="demo-btn active-valid" onclick="showValid()">✅ Demo: Hợp lệ</button>
+      <button class="demo-btn" onclick="showRevoked()">❌ Demo: Đã thu hồi</button>
+    </div>
+
+    <!-- Valid banner -->
+    <div class="verify-banner valid" id="banner-valid">
+      <div class="verify-icon">✅</div>
+      <div>
+        <div class="verify-title">CHỨNG CHỈ HỢP LỆ</div>
+        <div class="verify-sub">Chứng chỉ này được cấp bởi Passion Link Academy và đang có hiệu lực.</div>
+      </div>
+    </div>
+
+    <!-- Revoked banner -->
+    <div class="verify-banner revoked" id="banner-revoked" style="display:none">
+      <div class="verify-icon">❌</div>
+      <div>
+        <div class="verify-title">CHỨNG CHỈ ĐÃ BỊ THU HỒI</div>
+        <div class="verify-sub">Chứng chỉ này không còn hiệu lực. Lý do: Vi phạm quy định đào tạo.</div>
+      </div>
+    </div>
+
+    <!-- Certificate Card -->
+    <div class="cert-card">
+      <div class="cert-inner">
+        <!-- Header -->
+        <div class="cert-header">
+          <div class="cert-logos">
+            <div class="cert-logo-wecha">🍵</div>
+            <div class="cert-logo-divider"></div>
+            <div class="cert-logo-pl">🎓</div>
+          </div>
+          <div class="cert-org">
+            <div class="cert-org-name">Passion Link Academy</div>
+            <div class="cert-org-sub">Hệ thống đào tạo pha chế chuyên nghiệp</div>
+            <div class="cert-org-sub">passionlink.edu.vn</div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="cert-body">
+          <div class="cert-presents">Trân trọng chứng nhận</div>
+          <div class="cert-type">Chứng chỉ hoàn thành khoá học</div>
+
+          <div class="cert-divider">
+            <div class="cert-divider-line"></div>
+            <div class="cert-divider-icon">🏅</div>
+            <div class="cert-divider-line"></div>
+          </div>
+
+          <div class="cert-recipient-label">Cấp cho học viên</div>
+          <div class="cert-recipient">Lê Văn Trí</div>
+          <div class="cert-course-label">đã hoàn thành xuất sắc khoá học</div>
+          <div class="cert-course">Pha Chế Cơ Bản · 30 buổi</div>
+
+          <div class="cert-divider">
+            <div class="cert-divider-line"></div>
+            <div class="cert-divider-icon">🍃</div>
+            <div class="cert-divider-line"></div>
+          </div>
+
+          <!-- Meta -->
+          <div class="cert-meta">
+            <div class="cert-meta-item">
+              <div class="cert-meta-label">Ngày cấp</div>
+              <div class="cert-meta-value">28/04/2026</div>
+            </div>
+            <div class="cert-meta-item">
+              <div class="cert-meta-label">Điểm đạt được</div>
+              <div class="cert-meta-value score">85/100</div>
+            </div>
+            <div class="cert-meta-item">
+              <div class="cert-meta-label">Mã chứng chỉ</div>
+              <div class="cert-meta-value code">PL-2026-00001</div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="cert-footer">
+            <div class="cert-signature">
+              <div style="font-size:22px;font-family:'Lexend',sans-serif;color:var(--brown);font-style:italic;margin-bottom:4px">Nguyễn Hà Linh</div>
+              <div class="cert-sig-line"></div>
+              <div class="cert-sig-name">Nguyễn Hà Linh</div>
+              <div class="cert-sig-title">Giám đốc Đào tạo · Passion Link</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:32px;margin-bottom:4px">🔰</div>
+              <div style="font-size:11px;font-weight:700;color:var(--brown)">PASSION LINK</div>
+              <div style="font-size:9px;color:var(--text-muted)">ACADEMY</div>
+            </div>
+            <div class="cert-qr">
+              <div class="cert-qr-box"></div>
+              <div class="cert-qr-label">Quét để xác thực</div>
+            </div>
+          </div>
+
+          <!-- Seal -->
+          <div class="cert-seal-row">
+            <div class="cert-seal">✅ Đã xác thực · erp.wecha.vn · 04/05/2026 08:42</div>
+          </div>
+
+          <!-- Revoked overlay -->
+          <div class="revoked-overlay" id="revoked-overlay">
+            <div class="revoked-title">⚠️ Chứng chỉ này đã bị thu hồi</div>
+            <div class="revoked-reason">Lý do: Vi phạm quy định đào tạo của Passion Link Academy.<br>Ngày thu hồi: 01/05/2026. Vui lòng liên hệ academy@passionlink.vn để biết thêm.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div style="max-width:680px;width:100%;margin-top:20px;padding:16px 20px;background:rgba(255,255,255,0.7);backdrop-filter:blur(12px);border-radius:12px;border:1px solid rgba(212,163,115,0.2);font-size:12px;color:var(--text-muted);line-height:1.6">
+      <strong style="color:var(--brown)">Hướng dẫn xác thực:</strong> Trang này xác thực trực tiếp với cơ sở dữ liệu của Passion Link Academy.
+      Nếu chứng chỉ hiển thị <strong style="color:var(--matcha-dark)">HỢP LỆ</strong>, thông tin là chính xác tại thời điểm xem.
+      Mọi thắc mắc, liên hệ: <strong>academy@passionlink.vn</strong> hoặc <strong>028 xxxx xxxx</strong>.
+    </div>
+  </div>
+
+  <div class="page-footer">
+    © 2026 Passion Link Academy · Wecha · erp.wecha.vn<br>
+    Trang xác thực chứng chỉ — không yêu cầu đăng nhập
+  </div>
+
+<script>
+function showValid() {
+  document.getElementById('banner-valid').style.display='flex';
+  document.getElementById('banner-revoked').style.display='none';
+  document.getElementById('revoked-overlay').classList.remove('show');
+  document.querySelector('.cert-card').style.opacity='1';
+  const btns = document.querySelectorAll('.demo-btn');
+  btns[0].className='demo-btn active-valid';
+  btns[1].className='demo-btn';
+}
+function showRevoked() {
+  document.getElementById('banner-valid').style.display='none';
+  document.getElementById('banner-revoked').style.display='flex';
+  document.getElementById('revoked-overlay').classList.add('show');
+  document.querySelector('.cert-card').style.opacity='0.6';
+  const btns = document.querySelectorAll('.demo-btn');
+  btns[0].className='demo-btn';
+  btns[1].className='demo-btn active-revoked';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý Quiz — LMS Passion Link</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha:#4CAF50; --matcha-dark:#388E3C; --matcha-light:#C8E6C9;
+    --brown:#8B5E3C; --gold:#D4A373; --gold-light:#F5E6D3;
+    --bg:#F9F6F1; --glass:rgba(255,255,255,0.72);
+    --glass-border:rgba(212,163,115,0.25); --text:#2D1F0F;
+    --text-muted:#7A6652; --shadow:0 8px 32px rgba(139,94,60,0.12);
+    --radius:16px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Be Vietnam Pro',sans-serif; background:var(--bg); background-image:url('https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1920&q=30&auto=format&fit=crop'); background-size:cover; background-attachment:fixed; background-position:center; color:var(--text); min-height:100vh; }
+  body::before { content:''; position:fixed; inset:0; background:rgba(249,246,241,0.88); z-index:0; }
+  .layout { display:flex; min-height:100vh; position:relative; z-index:1; }
+  .sidebar { width:240px; flex-shrink:0; background:var(--glass); backdrop-filter:blur(20px); border-right:1px solid var(--glass-border); padding:24px 0; display:flex; flex-direction:column; }
+  .sidebar-logo { padding:0 20px 24px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--glass-border); }
+  .logo-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo-text { font-weight:700; font-size:13px; color:var(--brown); line-height:1.2; }
+  .logo-sub { font-size:10px; color:var(--text-muted); font-weight:400; }
+  .nav { padding:16px 12px; flex:1; }
+  .nav-section { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); padding:8px 8px 4px; font-weight:600; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; font-size:13.5px; color:var(--text-muted); cursor:pointer; margin-bottom:2px; transition:all 0.2s; text-decoration:none; }
+  .nav-item:hover { background:var(--gold-light); color:var(--brown); }
+  .nav-item.active { background:linear-gradient(135deg,var(--matcha),var(--matcha-dark)); color:#fff; font-weight:600; }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .main { flex:1; padding:28px 32px; overflow-y:auto; display:flex; gap:20px; }
+  .btn { padding:8px 16px; border-radius:10px; border:none; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+  .btn-primary { background:var(--matcha); color:#fff; }
+  .btn-primary:hover { background:var(--matcha-dark); }
+  .btn-ghost { background:var(--glass); border:1px solid var(--glass-border); color:var(--text-muted); }
+  .btn-ghost:hover { background:var(--gold-light); }
+  .btn-danger { background:#FFEBEE; color:#C62828; border:1px solid #FFCDD2; }
+  .btn-sm { padding:5px 10px; font-size:12px; border-radius:8px; }
+  .card { background:var(--glass); backdrop-filter:blur(20px); border:1px solid var(--glass-border); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .card-title { font-size:14px; font-weight:700; color:var(--brown); margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+
+  /* Left panel — quiz list */
+  .panel-left { width:340px; flex-shrink:0; display:flex; flex-direction:column; gap:16px; }
+  .panel-right { flex:1; display:flex; flex-direction:column; gap:16px; }
+
+  /* Filter */
+  select, input, textarea { padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); background:rgba(255,255,255,0.85); font-family:inherit; font-size:13px; color:var(--text); outline:none; transition:border-color 0.2s; }
+  select:focus, input:focus, textarea:focus { border-color:var(--matcha); box-shadow:0 0 0 3px rgba(76,175,80,0.1); }
+
+  /* Quiz list */
+  .quiz-list { display:flex; flex-direction:column; gap:8px; }
+  .quiz-item {
+    padding:14px 16px; border-radius:12px;
+    border:1.5px solid transparent;
+    background:rgba(255,255,255,0.85);
+    cursor:pointer; transition:all 0.2s;
+    position:relative;
+  }
+  .quiz-item:hover { border-color:var(--gold); background:var(--gold-light); }
+  .quiz-item.active { border-color:var(--matcha); background:rgba(76,175,80,0.06); box-shadow:0 2px 12px rgba(76,175,80,0.15); }
+  .quiz-item-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+  .quiz-name { font-size:13px; font-weight:700; color:var(--text); }
+  .quiz-pos { padding:3px 8px; border-radius:20px; font-size:10px; font-weight:700; }
+  .pos-mid { background:#E3F2FD; color:#1565C0; }
+  .pos-final { background:#F3E5F5; color:#6A1B9A; }
+  .quiz-meta { font-size:11px; color:var(--text-muted); display:flex; gap:10px; }
+  .quiz-meta span { display:flex; align-items:center; gap:3px; }
+
+  /* Badge */
+  .badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; }
+  .badge-green { background:#E8F5E9; color:var(--matcha-dark); }
+  .badge-blue { background:#E3F2FD; color:#1565C0; }
+  .badge-purple { background:#F3E5F5; color:#6A1B9A; }
+  .badge-red { background:#FFEBEE; color:#C62828; }
+
+  /* Question bank */
+  .question-list { display:flex; flex-direction:column; gap:10px; }
+  .q-item { background:rgba(255,255,255,0.9); border:1px solid var(--glass-border); border-radius:12px; padding:16px; transition:all 0.2s; }
+  .q-item:hover { border-color:var(--gold); }
+  .q-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+  .q-num { font-size:11px; font-weight:700; color:var(--text-muted); background:#EDE9E3; padding:2px 8px; border-radius:20px; }
+  .q-point { font-size:11px; font-weight:700; color:var(--gold-dark); }
+  .q-text { font-size:14px; font-weight:600; color:var(--text); margin-bottom:10px; line-height:1.5; }
+  .q-options { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  .q-option { padding:7px 12px; border-radius:8px; font-size:12px; border:1px solid var(--glass-border); background:rgba(249,246,241,0.9); }
+  .q-option.correct { background:#E8F5E9; border-color:#A5D6A7; font-weight:700; color:var(--matcha-dark); }
+  .q-option.correct::before { content:'✓ '; }
+  .q-actions { display:flex; gap:6px; justify-content:flex-end; }
+
+  /* Form panel */
+  .form-section { margin-bottom:16px; }
+  .form-section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:10px; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .form-group { display:flex; flex-direction:column; gap:5px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+
+  /* Stats row */
+  .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+  .stat-chip { background:rgba(255,255,255,0.9); border:1px solid var(--glass-border); border-radius:10px; padding:10px 14px; text-align:center; }
+  .stat-chip .v { font-size:20px; font-weight:700; font-family:'Lexend',sans-serif; }
+  .stat-chip .l { font-size:10px; color:var(--text-muted); margin-top:2px; }
+
+  /* Add question form */
+  .add-q-form { background:rgba(76,175,80,0.04); border:1.5px dashed rgba(76,175,80,0.3); border-radius:12px; padding:16px; }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .option-row { display:flex; align-items:center; gap:8px; }
+  .option-letter { width:24px; height:24px; border-radius:6px; background:var(--matcha-light); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--matcha-dark); flex-shrink:0; }
+  .option-row.correct-opt .option-letter { background:var(--matcha); color:#fff; }
+  .option-row input { flex:1; }
+
+  /* Empty state */
+  .empty-state { text-align:center; padding:40px 20px; color:var(--text-muted); }
+  .empty-icon { font-size:40px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🍵</div>
+      <div class="logo-text">Passion Link<br><span class="logo-sub">Academy — LMS</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Tổng quan</div>
+      <a class="nav-item" href="MOCKUP-lms-dashboard.html"><span class="icon">📊</span> Dashboard</a>
+      <div class="nav-section">Quản lý</div>
+      <a class="nav-item" href="MOCKUP-lms-learners-list.html"><span class="icon">👥</span> Học viên</a>
+      <a class="nav-item" href="MOCKUP-lms-workflow-config.html"><span class="icon">⚙️</span> Workflow</a>
+      <a class="nav-item active" href="#"><span class="icon">📝</span> Quiz</a>
+      <a class="nav-item" href="#"><span class="icon">🎓</span> Chứng chỉ</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <!-- Left: Quiz list -->
+    <div class="panel-left">
+      <div class="card" style="padding:16px">
+        <div class="card-title">
+          <span>📝 Danh sách Quiz</span>
+          <button class="btn btn-primary btn-sm" onclick="showCreateForm()">+ Tạo mới</button>
+        </div>
+        <div style="margin-bottom:12px">
+          <input type="text" placeholder="Tìm quiz..." style="width:100%">
+        </div>
+        <div style="margin-bottom:12px">
+          <select style="width:100%">
+            <option>Tất cả khoá</option>
+            <option>Pha Chế Cơ Bản</option>
+            <option>Trà Sữa Nâng Cao</option>
+            <option>Cà Phê Chuyên Sâu</option>
+          </select>
+        </div>
+        <div class="quiz-list">
+          <div class="quiz-item active" onclick="selectQuiz(this,'q1')">
+            <div class="quiz-item-header">
+              <div class="quiz-name">Lý Thuyết Cơ Bản Mid</div>
+              <span class="quiz-pos pos-mid">Giữa khoá</span>
+            </div>
+            <div class="quiz-meta">
+              <span>📚 Pha Chế Cơ Bản</span>
+              <span>❓ 10 câu</span>
+              <span>🎯 Pass 70%</span>
+            </div>
+          </div>
+          <div class="quiz-item" onclick="selectQuiz(this,'q2')">
+            <div class="quiz-item-header">
+              <div class="quiz-name">Thực Hành Final</div>
+              <span class="quiz-pos pos-final">Cuối khoá</span>
+            </div>
+            <div class="quiz-meta">
+              <span>📚 Pha Chế Cơ Bản</span>
+              <span>❓ 15 câu</span>
+              <span>🎯 Pass 70%</span>
+            </div>
+          </div>
+          <div class="quiz-item" onclick="selectQuiz(this,'q3')">
+            <div class="quiz-item-header">
+              <div class="quiz-name">Trà Sữa Mid Quiz</div>
+              <span class="quiz-pos pos-mid">Giữa khoá</span>
+            </div>
+            <div class="quiz-meta">
+              <span>📚 Trà Sữa Nâng Cao</span>
+              <span>❓ 8 câu</span>
+              <span>🎯 Pass 70%</span>
+            </div>
+          </div>
+          <div class="quiz-item" onclick="selectQuiz(this,'q4')">
+            <div class="quiz-item-header">
+              <div class="quiz-name">Cà Phê Final</div>
+              <span class="quiz-pos pos-final">Cuối khoá</span>
+            </div>
+            <div class="quiz-meta">
+              <span>📚 Cà Phê Chuyên Sâu</span>
+              <span>❓ 12 câu</span>
+              <span>🎯 Pass 75%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Question bank + detail -->
+    <div class="panel-right">
+
+      <!-- Quiz detail header -->
+      <div class="card" style="padding:16px" id="quiz-detail-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:var(--brown)">Lý Thuyết Cơ Bản Mid</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">📚 Pha Chế Cơ Bản · <span class="badge badge-blue">Giữa khoá</span></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm">✏️ Sửa cấu hình</button>
+            <button class="btn btn-danger btn-sm">🗑 Xoá quiz</button>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-chip"><div class="v" style="color:var(--matcha-dark)">10</div><div class="l">Câu hỏi</div></div>
+          <div class="stat-chip"><div class="v" style="color:var(--gold-dark)">70%</div><div class="l">Pass score</div></div>
+          <div class="stat-chip"><div class="v" style="color:var(--brown)">2</div><div class="l">Max retry</div></div>
+          <div class="stat-chip"><div class="v" style="color:#7E57C2">43</div><div class="l">HV đã thi</div></div>
+        </div>
+      </div>
+
+      <!-- Create form (hidden by default) -->
+      <div class="card" style="padding:20px;display:none" id="create-form">
+        <div class="card-title">
+          <span>✨ Tạo Quiz mới</span>
+          <button class="btn btn-ghost btn-sm" onclick="hideCreateForm()">✕ Đóng</button>
+        </div>
+        <div class="form-section">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Tên Quiz</label>
+              <input type="text" placeholder="VD: Lý Thuyết Trà Xanh Mid">
+            </div>
+            <div class="form-group">
+              <label>Khoá học</label>
+              <select><option>Pha Chế Cơ Bản</option><option>Trà Sữa Nâng Cao</option><option>Cà Phê Chuyên Sâu</option></select>
+            </div>
+            <div class="form-group">
+              <label>Vị trí</label>
+              <select><option>Giữa khoá (mid)</option><option>Cuối khoá (final)</option></select>
+            </div>
+            <div class="form-group">
+              <label>Pass score (%)</label>
+              <input type="number" value="70" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>Retry tối đa</label>
+              <input type="number" value="2" min="1" max="5">
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn btn-ghost" onclick="hideCreateForm()">Huỷ</button>
+          <button class="btn btn-primary">Tạo Quiz</button>
+        </div>
+      </div>
+
+      <!-- Question bank -->
+      <div class="card" style="padding:20px">
+        <div class="card-title">
+          <span>❓ Ngân hàng câu hỏi (10 câu)</span>
+          <button class="btn btn-primary btn-sm" onclick="toggleAddQ()">+ Thêm câu hỏi</button>
+        </div>
+
+        <!-- Add question form (hidden) -->
+        <div class="add-q-form" id="add-q-form" style="display:none;margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;color:var(--matcha-dark);margin-bottom:12px">Thêm câu hỏi mới</div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>Nội dung câu hỏi</label>
+            <textarea placeholder="Nhập câu hỏi..." style="min-height:60px;width:100%"></textarea>
+          </div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px">Các lựa chọn (chọn đáp án đúng)</div>
+          <div class="options-grid" style="margin-bottom:10px">
+            <div class="option-row correct-opt">
+              <div class="option-letter">A</div>
+              <input type="text" placeholder="Đáp án A" value="80°C">
+            </div>
+            <div class="option-row">
+              <div class="option-letter">B</div>
+              <input type="text" placeholder="Đáp án B" value="60°C">
+            </div>
+            <div class="option-row">
+              <div class="option-letter">C</div>
+              <input type="text" placeholder="Đáp án C" value="95°C">
+            </div>
+            <div class="option-row">
+              <div class="option-letter">D</div>
+              <input type="text" placeholder="Đáp án D" value="70°C">
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:8px">
+              <label style="font-size:12px;color:var(--text-muted)">Đáp án đúng:</label>
+              <select style="padding:5px 10px;font-size:12px"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+              <label style="font-size:12px;color:var(--text-muted)">Điểm:</label>
+              <input type="number" value="10" style="width:60px;padding:5px 8px;font-size:12px">
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-ghost btn-sm" onclick="toggleAddQ()">Huỷ</button>
+              <button class="btn btn-primary btn-sm">Lưu câu hỏi</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Questions -->
+        <div class="question-list">
+          <div class="q-item">
+            <div class="q-header">
+              <span class="q-num">Câu 1</span>
+              <span class="q-point">10 điểm</span>
+            </div>
+            <div class="q-text">Nhiệt độ pha trà xanh đúng chuẩn để giữ hương vị là bao nhiêu?</div>
+            <div class="q-options">
+              <div class="q-option">A. 60°C</div>
+              <div class="q-option correct">B. 80°C</div>
+              <div class="q-option">C. 95°C</div>
+              <div class="q-option">D. 100°C</div>
+            </div>
+            <div class="q-actions">
+              <button class="btn btn-ghost btn-sm">✏️ Sửa</button>
+              <button class="btn btn-danger btn-sm">🗑</button>
+            </div>
+          </div>
+
+          <div class="q-item">
+            <div class="q-header">
+              <span class="q-num">Câu 2</span>
+              <span class="q-point">10 điểm</span>
+            </div>
+            <div class="q-text">Tỷ lệ trà và nước chuẩn khi pha trà oolong truyền thống (g/ml) là?</div>
+            <div class="q-options">
+              <div class="q-option">A. 1g / 50ml</div>
+              <div class="q-option">B. 3g / 100ml</div>
+              <div class="q-option correct">C. 5g / 150ml</div>
+              <div class="q-option">D. 8g / 200ml</div>
+            </div>
+            <div class="q-actions">
+              <button class="btn btn-ghost btn-sm">✏️ Sửa</button>
+              <button class="btn btn-danger btn-sm">🗑</button>
+            </div>
+          </div>
+
+          <div class="q-item">
+            <div class="q-header">
+              <span class="q-num">Câu 3</span>
+              <span class="q-point">10 điểm</span>
+            </div>
+            <div class="q-text">Thành phần nào trong trà quyết định vị đắng chủ yếu?</div>
+            <div class="q-options">
+              <div class="q-option">A. L-Theanine</div>
+              <div class="q-option">B. Polyphenol</div>
+              <div class="q-option correct">C. Caffeine + Catechin</div>
+              <div class="q-option">D. Flavonoid</div>
+            </div>
+            <div class="q-actions">
+              <button class="btn btn-ghost btn-sm">✏️ Sửa</button>
+              <button class="btn btn-danger btn-sm">🗑</button>
+            </div>
+          </div>
+
+          <div class="q-item">
+            <div class="q-header">
+              <span class="q-num">Câu 4</span>
+              <span class="q-point">10 điểm</span>
+            </div>
+            <div class="q-text">Khi pha trà sữa, bước nào nên thực hiện TRƯỚC để đảm bảo hương vị?</div>
+            <div class="q-options">
+              <div class="q-option correct">A. Pha trà đặc trước, để nguội, rồi cho sữa</div>
+              <div class="q-option">B. Cho sữa vào nước sôi trước</div>
+              <div class="q-option">C. Pha đồng thời trà và sữa</div>
+              <div class="q-option">D. Cho đá trước, rồi mới pha trà</div>
+            </div>
+            <div class="q-actions">
+              <button class="btn btn-ghost btn-sm">✏️ Sửa</button>
+              <button class="btn btn-danger btn-sm">🗑</button>
+            </div>
+          </div>
+
+          <div class="q-item" style="opacity:0.6;pointer-events:none">
+            <div class="q-header">
+              <span class="q-num">Câu 5–10</span>
+              <span style="font-size:12px;color:var(--text-muted)">6 câu khác...</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);text-align:center;padding:8px">Cuộn xuống để xem thêm</div>
+          </div>
+        </div>
+
+        <!-- Stats footer -->
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--glass-border);display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:12px;color:var(--text-muted)">Tổng: 10 câu · 100 điểm · Pass ≥ 70 điểm</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm">👁 Preview quiz</button>
+            <button class="btn btn-ghost btn-sm">⬇ Export JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attempt statistics -->
+      <div class="card" style="padding:20px">
+        <div class="card-title">📊 Thống kê lần thi</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+          <div style="text-align:center;padding:12px;background:rgba(76,175,80,0.06);border-radius:10px;border:1px solid rgba(76,175,80,0.15)">
+            <div style="font-size:22px;font-weight:700;color:var(--matcha-dark);font-family:'Lexend',sans-serif">43</div>
+            <div style="font-size:11px;color:var(--text-muted)">Lượt thi</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:rgba(212,163,115,0.06);border-radius:10px;border:1px solid rgba(212,163,115,0.2)">
+            <div style="font-size:22px;font-weight:700;color:var(--gold-dark);font-family:'Lexend',sans-serif">74%</div>
+            <div style="font-size:11px;color:var(--text-muted)">Tỷ lệ pass</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:rgba(139,94,60,0.06);border-radius:10px;border:1px solid rgba(139,94,60,0.15)">
+            <div style="font-size:22px;font-weight:700;color:var(--brown);font-family:'Lexend',sans-serif">76.3</div>
+            <div style="font-size:11px;color:var(--text-muted)">Điểm TB</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:rgba(229,57,53,0.06);border-radius:10px;border:1px solid rgba(229,57,53,0.15)">
+            <div style="font-size:22px;font-weight:700;color:#C62828;font-family:'Lexend',sans-serif">5</div>
+            <div style="font-size:11px;color:var(--text-muted)">Đang blocked</div>
+          </div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">5 học viên gần nhất</div>
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr>
+              <th style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);font-weight:600;padding:6px 10px;text-align:left;border-bottom:1px solid var(--glass-border)">Học viên</th>
+              <th style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600;padding:6px 10px;text-align:left;border-bottom:1px solid var(--glass-border)">Lần thi</th>
+              <th style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600;padding:6px 10px;text-align:left;border-bottom:1px solid var(--glass-border)">Điểm</th>
+              <th style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600;padding:6px 10px;text-align:left;border-bottom:1px solid var(--glass-border)">Kết quả</th>
+              <th style="font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600;padding:6px 10px;text-align:left;border-bottom:1px solid var(--glass-border)">Ngày</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1)">Nguyễn Văn Nam</td>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--text-muted)">1</td>
+              <td style="padding:9px 10px;font-size:13px;font-weight:700;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--matcha-dark)">82</td>
+              <td style="padding:9px 10px;border-bottom:1px solid rgba(212,163,115,0.1)"><span class="badge badge-green">✅ Pass</span></td>
+              <td style="padding:9px 10px;font-size:12px;color:var(--text-muted);border-bottom:1px solid rgba(212,163,115,0.1)">03/05/2026</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1)">Trần Thị Mai</td>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--text-muted)">2</td>
+              <td style="padding:9px 10px;font-size:13px;font-weight:700;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--matcha-dark)">75</td>
+              <td style="padding:9px 10px;border-bottom:1px solid rgba(212,163,115,0.1)"><span class="badge badge-green">✅ Pass</span></td>
+              <td style="padding:9px 10px;font-size:12px;color:var(--text-muted);border-bottom:1px solid rgba(212,163,115,0.1)">02/05/2026</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1)">Hoàng Minh Tú</td>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--text-muted)">2/2</td>
+              <td style="padding:9px 10px;font-size:13px;font-weight:700;border-bottom:1px solid rgba(212,163,115,0.1);color:#C62828">55</td>
+              <td style="padding:9px 10px;border-bottom:1px solid rgba(212,163,115,0.1)"><span class="badge badge-red">🚫 Blocked</span></td>
+              <td style="padding:9px 10px;font-size:12px;color:var(--text-muted);border-bottom:1px solid rgba(212,163,115,0.1)">01/05/2026</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1)">Phạm Thị Dung</td>
+              <td style="padding:9px 10px;font-size:13px;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--text-muted)">1</td>
+              <td style="padding:9px 10px;font-size:13px;font-weight:700;border-bottom:1px solid rgba(212,163,115,0.1);color:var(--matcha-dark)">91</td>
+              <td style="padding:9px 10px;border-bottom:1px solid rgba(212,163,115,0.1)"><span class="badge badge-green">✅ Pass</span></td>
+              <td style="padding:9px 10px;font-size:12px;color:var(--text-muted);border-bottom:1px solid rgba(212,163,115,0.1)">30/04/2026</td>
+            </tr>
+            <tr>
+              <td style="padding:9px 10px;font-size:13px">Lê Hoàng Phúc</td>
+              <td style="padding:9px 10px;font-size:13px;color:var(--text-muted)">1/2</td>
+              <td style="padding:9px 10px;font-size:13px;font-weight:700;color:#E65100">62</td>
+              <td style="padding:9px 10px"><span class="badge" style="background:#FFF3E0;color:#E65100">⚠️ Retry</span></td>
+              <td style="padding:9px 10px;font-size:12px;color:var(--text-muted)">29/04/2026</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+function selectQuiz(el, id) {
+  document.querySelectorAll('.quiz-item').forEach(q => q.classList.remove('active'));
+  el.classList.add('active');
+}
+function showCreateForm() {
+  document.getElementById('create-form').style.display = 'block';
+}
+function hideCreateForm() {
+  document.getElementById('create-form').style.display = 'none';
+}
+function toggleAddQ() {
+  const f = document.getElementById('add-q-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

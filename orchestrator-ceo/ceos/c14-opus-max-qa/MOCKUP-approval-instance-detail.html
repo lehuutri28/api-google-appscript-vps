@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi tiết phiếu duyệt — RF-0231</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: #C8E6C9;
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --gold-light: #F5E6D3;
+    --bg: #F8F5F0;
+    --surface: rgba(255,255,255,0.9);
+    --border: rgba(139,94,60,0.15);
+    --text: #2D1B0E;
+    --text-muted: #7A6152;
+    --shadow: 0 4px 24px rgba(139,94,60,0.10);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    background-image: url('https://phache.com.vn/wp-content/uploads/2023/01/background-hero.jpg');
+    background-size: cover; background-attachment: fixed;
+    color: var(--text); min-height: 100vh;
+  }
+  .overlay { background: rgba(248,245,240,0.92); min-height: 100vh; }
+  .topbar {
+    background: rgba(255,255,255,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--matcha), var(--matcha-dark)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .brand-name { font-family: 'Lexend', sans-serif; font-weight: 600; font-size: 15px; color: var(--brown); }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--brown); }
+  .breadcrumb span { color: var(--text-muted); }
+  .breadcrumb strong { color: var(--brown); }
+
+  .main { max-width: 960px; margin: 0 auto; padding: 28px 24px; }
+  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+
+  /* Card */
+  .card { background: var(--surface); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px; }
+  .card-header { padding: 18px 22px; border-bottom: 1px solid var(--border); background: linear-gradient(to right, rgba(76,175,80,0.05), transparent); }
+  .card-title { font-family: 'Lexend', sans-serif; font-size: 15px; font-weight: 600; color: var(--brown); }
+  .card-body { padding: 20px 22px; }
+
+  /* Doc header */
+  .doc-header { background: var(--surface); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 24px; margin-bottom: 16px; }
+  .doc-id { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .doc-title { font-family: 'Lexend', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .doc-amount { font-size: 28px; font-weight: 800; color: var(--matcha-dark); font-family: 'Lexend', sans-serif; margin-bottom: 12px; }
+  .doc-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .doc-meta-item .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; }
+  .doc-meta-item .value { font-size: 13px; font-weight: 500; color: var(--text); margin-top: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-pending { background: #FFF8E1; color: #F57F17; }
+  .badge-approved { background: #E8F5E9; color: #2E7D32; }
+  .badge-rejected { background: #FFEBEE; color: #C62828; }
+  .badge-refund { background: #E3F2FD; color: #1565C0; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: flex-start; justify-content: center; gap: 0; padding: 8px 0; }
+  .step-node { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; z-index: 1; flex: 1; max-width: 140px; }
+  .step-circle {
+    width: 48px; height: 48px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700;
+    border: 3px solid transparent;
+    transition: all 0.3s; position: relative;
+  }
+  .step-circle.done { background: var(--matcha); border-color: var(--matcha); color: white; box-shadow: 0 0 0 4px rgba(76,175,80,0.15); }
+  .step-circle.current { background: var(--gold); border-color: var(--gold); color: var(--brown); box-shadow: 0 0 0 4px rgba(212,163,115,0.25); animation: pulse 2s infinite; }
+  .step-circle.waiting { background: #F5F5F5; border-color: #E0E0E0; color: #9E9E9E; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(212,163,115,0.25); } 50% { box-shadow: 0 0 0 8px rgba(212,163,115,0.1); } }
+  .step-label { font-size: 13px; font-weight: 600; color: var(--text); text-align: center; }
+  .step-role { font-size: 11px; color: var(--text-muted); text-align: center; }
+  .step-who { font-size: 12px; font-weight: 500; text-align: center; margin-top: 2px; }
+  .step-who.done-who { color: var(--matcha-dark); }
+  .step-who.current-who { color: var(--brown); font-weight: 600; }
+  .step-who.wait-who { color: #BDBDBD; }
+  .step-date { font-size: 11px; color: var(--text-muted); text-align: center; }
+  .step-connector { flex: 1; height: 3px; margin-top: 22px; border-radius: 2px; max-width: 80px; min-width: 20px; }
+  .step-connector.done { background: var(--matcha); }
+  .step-connector.waiting { background: #E0E0E0; }
+
+  /* SLA badge on step */
+  .step-sla {
+    position: absolute; top: -8px; right: -8px;
+    font-size: 9px; font-weight: 700; padding: 2px 5px;
+    border-radius: 6px; white-space: nowrap;
+  }
+  .sla-ok { background: #E8F5E9; color: #2E7D32; }
+  .sla-warn { background: #FFF8E1; color: #F57F17; }
+  .sla-over { background: #FFEBEE; color: #C62828; }
+
+  /* History timeline */
+  .timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+  .timeline::before { content: ''; position: absolute; left: 19px; top: 8px; bottom: 8px; width: 2px; background: var(--matcha-light); z-index: 0; }
+  .tl-item { display: flex; gap: 14px; padding: 10px 0; position: relative; z-index: 1; }
+  .tl-icon {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; border: 3px solid white;
+  }
+  .tl-icon.initiated { background: #E3F2FD; }
+  .tl-icon.approved { background: var(--matcha); color: white; }
+  .tl-icon.pending-icon { background: var(--gold-light); }
+  .tl-icon.rejected-icon { background: #FFEBEE; }
+  .tl-icon.bypassed { background: #EDE7F6; }
+  .tl-icon.commented { background: #F3E5F5; }
+  .tl-content { flex: 1; padding-top: 2px; }
+  .tl-actor { font-weight: 600; font-size: 14px; }
+  .tl-action { font-size: 13px; color: var(--text-muted); }
+  .tl-action strong { color: var(--text); }
+  .tl-comment {
+    margin-top: 6px; padding: 8px 12px;
+    background: rgba(76,175,80,0.05);
+    border-left: 3px solid var(--matcha-light);
+    border-radius: 0 6px 6px 0;
+    font-size: 13px; color: var(--text); font-style: italic;
+  }
+  .tl-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; font-family: 'Be Vietnam Pro', sans-serif; }
+  .btn-approve { background: linear-gradient(135deg, var(--matcha), var(--matcha-dark)); color: white; box-shadow: 0 2px 8px rgba(76,175,80,0.35); width: 100%; justify-content: center; margin-bottom: 8px; }
+  .btn-approve:hover { transform: translateY(-1px); }
+  .btn-reject { background: transparent; color: #E53935; border: 1.5px solid #FFCDD2; width: 100%; justify-content: center; margin-bottom: 8px; }
+  .btn-reject:hover { background: #FFEBEE; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--gold-light); color: var(--brown); }
+  .btn-reassign { background: transparent; color: var(--brown); border: 1px solid var(--gold); width: 100%; justify-content: center; font-size: 13px; padding: 8px; }
+  .btn-reassign:hover { background: var(--gold-light); }
+  .btn-bypass {
+    background: linear-gradient(135deg, #7B1FA2, #6A1B9A);
+    color: white; width: 100%; justify-content: center;
+    box-shadow: 0 2px 8px rgba(123,31,162,0.35);
+    margin-bottom: 8px; font-size: 15px; padding: 12px;
+  }
+  .btn-bypass:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(123,31,162,0.45); }
+  .btn-comment { background: white; color: var(--brown); border: 1.5px solid var(--gold); width: 100%; justify-content: center; font-size: 13px; padding: 8px; margin-bottom: 8px; }
+
+  /* Doc detail table */
+  .detail-table { width: 100%; font-size: 13px; }
+  .detail-table tr { border-bottom: 1px solid rgba(139,94,60,0.08); }
+  .detail-table tr:last-child { border-bottom: none; }
+  .detail-table td { padding: 8px 0; vertical-align: top; }
+  .detail-table td:first-child { color: var(--text-muted); font-weight: 500; width: 42%; padding-right: 12px; }
+  .detail-table td:last-child { font-weight: 500; color: var(--text); }
+
+  /* Comment box */
+  .comment-box { margin-top: 12px; }
+  .comment-textarea {
+    width: 100%; padding: 10px 12px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: 'Be Vietnam Pro', sans-serif;
+    resize: vertical; min-height: 72px; outline: none;
+  }
+  .comment-textarea:focus { border-color: var(--matcha); }
+
+  /* Bypass banner */
+  .bypass-banner {
+    background: linear-gradient(135deg, rgba(123,31,162,0.08), rgba(74,20,140,0.04));
+    border: 1.5px solid #CE93D8;
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .bypass-title { font-weight: 700; color: #6A1B9A; font-size: 14px; margin-bottom: 4px; }
+  .bypass-sub { font-size: 12px; color: #7B1FA2; }
+
+  /* Metadata chips */
+  .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .meta-chip { font-size: 12px; padding: 3px 10px; border-radius: 6px; background: rgba(139,94,60,0.07); color: var(--brown); font-weight: 500; }
+  .meta-chip.green { background: rgba(76,175,80,0.1); color: var(--matcha-dark); }
+  .meta-chip.red { background: #FFEBEE; color: #C62828; }
+
+  /* Modal */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; }
+  .modal-backdrop.show { display: flex; }
+  .modal { background: white; border-radius: 16px; width: 460px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-weight: 700; font-size: 16px; color: var(--brown); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+  .modal-body { padding: 20px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+  textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'Be Vietnam Pro', sans-serif; resize: vertical; min-height: 80px; outline: none; }
+  textarea:focus { border-color: var(--matcha); }
+
+  /* Snackbar */
+  .snackbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #2E7D32; color: white; padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 20px rgba(0,0,0,0.2); transition: transform 0.3s ease; z-index: 300; }
+  .snackbar.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="overlay">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🍵</div>
+      <span class="brand-name">Wecha ERP</span>
+    </div>
+    <div class="breadcrumb">
+      <a href="MOCKUP-approval-inbox.html">Phê duyệt</a>
+      <span>›</span>
+      <a href="MOCKUP-approval-inbox.html">Inbox</a>
+      <span>›</span>
+      <strong>RF-0231</strong>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;color:#6A1B9A;font-weight:600">⚡ Chế độ: Lê Hữu Trí (Bypass ON)</span>
+      <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7B1FA2,#4CAF50);display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700">L</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Doc header -->
+    <div class="doc-header">
+      <div class="doc-id">
+        <span class="badge badge-refund">Hoàn tiền</span>
+        <span>RF-0231</span>
+        <span class="badge badge-pending">⏳ Đang chờ duyệt</span>
+        <span style="font-size:12px;color:#E65100;font-weight:600;background:#FFF3E0;padding:2px 8px;border-radius:6px">⚠ SLA còn 2h</span>
+      </div>
+      <div class="doc-title">Hoàn tiền cọc khoá Barista Chuyên Nghiệp</div>
+      <div class="doc-amount">1.200.000 đ</div>
+      <div class="doc-meta-grid">
+        <div class="doc-meta-item"><div class="label">Người tạo</div><div class="value">Nguyễn Thị Lan (NV)</div></div>
+        <div class="doc-meta-item"><div class="label">Ngày tạo</div><div class="value">04/05/2026 08:15</div></div>
+        <div class="doc-meta-item"><div class="label">Deadline SLA</div><div class="value" style="color:#E65100;font-weight:700">04/05/2026 12:15 (còn 2h)</div></div>
+        <div class="doc-meta-item"><div class="label">Workflow</div><div class="value">refund_approval v2</div></div>
+        <div class="doc-meta-item"><div class="label">Bước hiện tại</div><div class="value">Step 1/3 — KTT duyệt</div></div>
+        <div class="doc-meta-item"><div class="label">Instance ID</div><div class="value" style="font-family:monospace;font-size:11px">8f3a2c1d-...</div></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- Left column -->
+      <div>
+        <!-- Stepper -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Tiến độ phê duyệt</div>
+          </div>
+          <div class="card-body">
+            <div class="stepper">
+              <!-- Step 1 DONE -->
+              <div class="step-node">
+                <div class="step-circle done">
+                  ✓
+                  <span class="step-sla sla-ok">12h</span>
+                </div>
+                <div class="step-label">Step 1</div>
+                <div class="step-role">KTT duyệt</div>
+                <div class="step-who done-who">Nhi (KTT)</div>
+                <div class="step-date">04/05 09:22</div>
+              </div>
+              <div class="step-connector done"></div>
+
+              <!-- Step 2 CURRENT -->
+              <div class="step-node">
+                <div class="step-circle current">
+                  2
+                  <span class="step-sla sla-warn">⏳</span>
+                </div>
+                <div class="step-label">Step 2</div>
+                <div class="step-role">PGĐ duyệt</div>
+                <div class="step-who current-who">Anh (PGĐ)</div>
+                <div class="step-date" style="color:#F57F17">Đang chờ</div>
+              </div>
+              <div class="step-connector waiting"></div>
+
+              <!-- Step 3 WAITING -->
+              <div class="step-node">
+                <div class="step-circle waiting">3</div>
+                <div class="step-label">Step 3</div>
+                <div class="step-role">Thủ quỹ</div>
+                <div class="step-who wait-who">Thuý (TQ)</div>
+                <div class="step-date" style="color:#BDBDBD">—</div>
+              </div>
+              <div class="step-connector waiting"></div>
+
+              <!-- Done -->
+              <div class="step-node">
+                <div class="step-circle waiting" style="font-size:13px">🏁</div>
+                <div class="step-label" style="color:#BDBDBD">Hoàn tất</div>
+                <div class="step-role">Tự động</div>
+                <div class="step-who wait-who">—</div>
+                <div class="step-date" style="color:#BDBDBD">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="card">
+          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+            <div class="card-title">Lịch sử phê duyệt</div>
+            <span style="font-size:12px;color:var(--text-muted)">Immutable audit log</span>
+          </div>
+          <div class="card-body">
+            <div class="timeline">
+              <!-- Event 1: Initiated -->
+              <div class="tl-item">
+                <div class="tl-icon initiated">📋</div>
+                <div class="tl-content">
+                  <div class="tl-actor">Nguyễn Thị Lan (NV)</div>
+                  <div class="tl-action">Khởi tạo phiếu hoàn tiền</div>
+                  <div class="tl-comment">"KH Nguyễn Văn Đức huỷ khoá Barista sau khi đóng cọc, xin hoàn lại 1.200.000đ"</div>
+                  <div class="tl-time">04/05/2026 08:15 &nbsp;•&nbsp; 192.168.1.45</div>
+                </div>
+              </div>
+
+              <!-- Event 2: Nhi approved step 1 -->
+              <div class="tl-item">
+                <div class="tl-icon approved">✓</div>
+                <div class="tl-content">
+                  <div class="tl-actor" style="color:var(--matcha-dark)">Nhi (KTT) — Step 1</div>
+                  <div class="tl-action"><strong style="color:var(--matcha-dark)">✓ Đã duyệt</strong> — Bước 1/3</div>
+                  <div class="tl-comment">"Đã kiểm tra chứng từ đóng cọc RF-0231, hợp lệ. Chuyển PGĐ phê duyệt."</div>
+                  <div class="tl-time">04/05/2026 09:22 &nbsp;•&nbsp; 10.0.0.12 &nbsp;•&nbsp; SLA: 12h / 24h ✓</div>
+                </div>
+              </div>
+
+              <!-- Event 3: System notify -->
+              <div class="tl-item">
+                <div class="tl-icon" style="background:#E8EAF6">🔔</div>
+                <div class="tl-content">
+                  <div class="tl-actor" style="color:#5C6BC0">Hệ thống</div>
+                  <div class="tl-action">Gửi thông báo cho <strong>Anh (PGĐ)</strong> — email + in-app</div>
+                  <div class="tl-time">04/05/2026 09:22 (auto)</div>
+                </div>
+              </div>
+
+              <!-- Event 4: Current pending -->
+              <div class="tl-item">
+                <div class="tl-icon pending-icon">⏳</div>
+                <div class="tl-content">
+                  <div class="tl-actor" style="color:#F57F17">Anh (PGĐ) — Step 2</div>
+                  <div class="tl-action"><strong style="color:#F57F17">⏳ Đang chờ</strong> — SLA 48h, còn ~2h</div>
+                  <div class="meta-chips">
+                    <span class="meta-chip">Nhận thông báo: 09:22</span>
+                    <span class="meta-chip red">⚠ SLA deadline: 04/05 12:15</span>
+                  </div>
+                  <div class="tl-time">Chưa hành động</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Doc details -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Thông tin phiếu hoàn tiền</div></div>
+          <div class="card-body">
+            <table class="detail-table">
+              <tr><td>Mã phiếu</td><td style="font-family:monospace">RF-0231</td></tr>
+              <tr><td>Khách hàng</td><td>Nguyễn Văn Đức (KH Passion Link)</td></tr>
+              <tr><td>Khoá học</td><td>Barista Chuyên Nghiệp — PL-BARISTA-PRO</td></tr>
+              <tr><td>Ngày đăng ký</td><td>01/04/2026</td></tr>
+              <tr><td>Lý do huỷ</td><td>KH bận việc cá nhân, không học được</td></tr>
+              <tr><td>Số tiền cọc</td><td style="color:var(--matcha-dark);font-weight:700">1.200.000đ</td></tr>
+              <tr><td>Hình thức hoàn</td><td>Chuyển khoản (STK: 0987xxxx — VCB)</td></tr>
+              <tr><td>Chứng từ đính kèm</td><td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <span style="background:#E3F2FD;color:#1565C0;padding:3px 9px;border-radius:6px;font-size:12px;cursor:pointer">📎 Phiếu cọc gốc.pdf</span>
+                  <span style="background:#E3F2FD;color:#1565C0;padding:3px 9px;border-radius:6px;font-size:12px;cursor:pointer">📎 CCCD KH.jpg</span>
+                </div>
+              </td></tr>
+              <tr><td>Ghi chú NV</td><td style="font-style:italic;color:var(--text-muted)">KH đã xác nhận qua Zalo, đồng ý hoàn tiền trong 3 ngày làm việc</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: Action panel -->
+      <div>
+        <!-- Bypass banner (Letri only) -->
+        <div class="bypass-banner">
+          <div class="bypass-title">⚡ Bạn có quyền Bypass</div>
+          <div class="bypass-sub">Lê Hữu Trí — scope=all có thể duyệt thay TẤT CẢ bước còn lại ngay lập tức. Hành động sẽ được audit log với <code>action='bypassed'</code>.</div>
+        </div>
+
+        <!-- Action card -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Hành động của bạn</div></div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;padding:10px;background:rgba(212,163,115,0.1);border-radius:8px">
+              Bước hiện tại: <strong>Step 2/3 — Anh (PGĐ)</strong> đang xử lý.<br>
+              Bạn đang xem với tư cách <strong style="color:#6A1B9A">Chủ tịch (Bypass)</strong>.
+            </div>
+
+            <button class="btn btn-bypass" onclick="openBypassModal()">
+              ⚡ Duyệt thay tất cả các bước
+            </button>
+
+            <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:10px">— hoặc duyệt từng bước bình thường —</div>
+
+            <button class="btn btn-approve" onclick="openApproveModal()">✓ Duyệt bước này (Step 2)</button>
+            <button class="btn btn-reject" onclick="openRejectModal()">✕ Từ chối</button>
+            <button class="btn btn-reassign" onclick="openReassignModal()">↻ Chuyển người duyệt</button>
+
+            <div class="comment-box">
+              <div style="font-size:13px;font-weight:600;color:var(--brown);margin-bottom:6px;margin-top:12px">💬 Comment (không quyết định)</div>
+              <textarea class="comment-textarea" placeholder="Ghi chú, hỏi thêm thông tin..."></textarea>
+              <button class="btn btn-comment" style="margin-top:6px" onclick="submitComment()">Gửi comment</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pending instances same workflow -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Phiếu hoàn tiền khác đang chờ</div></div>
+          <div class="card-body" style="padding:12px">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(76,175,80,0.04)'" onmouseout="this.style.background='white'">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-weight:600;font-size:13px">RF-0232</span>
+                  <span style="color:var(--matcha-dark);font-weight:700;font-size:13px">800.000đ</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Hoàn cọc khoá Pha chế cơ bản • Còn 18h</div>
+              </div>
+              <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(76,175,80,0.04)'" onmouseout="this.style.background='white'">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-weight:600;font-size:13px">RF-0233</span>
+                  <span style="color:var(--matcha-dark);font-weight:700;font-size:13px">3.500.000đ</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Hoàn cọc khoá FNB Manager Pro • Còn 24h</div>
+              </div>
+              <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(76,175,80,0.04)'" onmouseout="this.style.background='white'">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-weight:600;font-size:13px">RF-0234</span>
+                  <span style="color:var(--matcha-dark);font-weight:700;font-size:13px">1.500.000đ</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Hoàn cọc khoá Matcha Art • Còn 36h</div>
+              </div>
+              <a href="MOCKUP-approval-inbox.html" style="text-align:center;font-size:13px;color:var(--matcha-dark);text-decoration:none;font-weight:600;display:block;margin-top:4px">Xem tất cả trong inbox →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit metadata -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Audit metadata</div></div>
+          <div class="card-body" style="padding:12px 16px">
+            <table class="detail-table">
+              <tr><td>Instance ID</td><td style="font-family:monospace;font-size:11px">8f3a2c1d-b4e7-...</td></tr>
+              <tr><td>Workflow ver</td><td style="font-family:monospace">refund_approval v2</td></tr>
+              <tr><td>Target type</td><td style="font-family:monospace">refund</td></tr>
+              <tr><td>Target ID</td><td style="font-family:monospace;font-size:11px">a1b2c3d4-...</td></tr>
+              <tr><td>Tạo lúc</td><td>04/05/2026 08:15:32 UTC+7</td></tr>
+              <tr><td>Logs count</td><td>4 entries</td></tr>
+              <tr><td>Immutable</td><td style="color:var(--matcha-dark);font-weight:700">✓ Trigger bảo vệ</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bypass Modal -->
+<div class="modal-backdrop" id="bypassModal">
+  <div class="modal">
+    <div class="modal-header" style="background:linear-gradient(to right,rgba(123,31,162,0.08),transparent)">
+      <div class="modal-title" style="color:#6A1B9A">⚡ Bypass — Duyệt thay toàn bộ</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#EDE7F6;border:1px solid #CE93D8;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;color:#4A148C">
+        Thao tác này sẽ <strong>bỏ qua Step 2 (PGĐ) và Step 3 (Thủ quỹ)</strong>, phê duyệt phiếu <strong>RF-0231</strong> ngay lập tức.<br><br>
+        Audit log sẽ ghi nhận: <code>action = 'bypassed'</code> với user_id Lê Hữu Trí.
+      </div>
+      <label style="font-size:13px;font-weight:600;color:#6A1B9A;display:block;margin-bottom:6px">Ghi chú bypass <span style="color:#E53935">*</span></label>
+      <textarea id="bypassComment" placeholder="Lý do bypass vd: Khách hàng VIP cần xử lý trong ngày, chủ tịch phê duyệt thay..." style="border-color:#CE93D8"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="border:1px solid var(--border);color:var(--text-muted);background:white" onclick="closeModals()">Huỷ</button>
+      <button class="btn" style="background:linear-gradient(135deg,#7B1FA2,#6A1B9A);color:white" onclick="confirmBypass()">⚡ Xác nhận bypass</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal-backdrop" id="approveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✓ Duyệt Step 2 — PGĐ</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:rgba(76,175,80,0.06);border:1px solid var(--matcha-light);border-radius:8px;padding:12px;margin-bottom:14px">
+        <div style="font-weight:600;font-size:14px">RF-0231 — Hoàn cọc khoá Barista</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px">Số tiền: <strong style="color:var(--matcha-dark)">1.200.000đ</strong></div>
+      </div>
+      <label style="font-size:13px;font-weight:600;color:var(--brown);display:block;margin-bottom:6px">Ghi chú (tuỳ chọn)</label>
+      <textarea placeholder="vd: Đã xem xét, hợp lý, cho phép hoàn tiền..."></textarea>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Sau khi duyệt, phiếu sẽ chuyển sang <strong>Step 3 — Thủ quỹ chi tiền</strong>.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="border:1px solid var(--border);color:var(--text-muted);background:white" onclick="closeModals()">Huỷ</button>
+      <button class="btn" style="background:linear-gradient(135deg,var(--matcha),var(--matcha-dark));color:white" onclick="confirmApprove()">✓ Xác nhận duyệt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-backdrop" id="rejectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#C62828">✕ Từ chối phiếu RF-0231</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#FFF5F5;border:1px solid #FFCDD2;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;color:#C62828">
+        ⚠ Workflow này có <strong>on_reject = go_back</strong>. Từ chối sẽ quay lại <strong>Step 1 (KTT)</strong>.
+      </div>
+      <label style="font-size:13px;font-weight:600;color:#C62828;display:block;margin-bottom:6px">Lý do từ chối <span style="color:#E53935">*</span></label>
+      <textarea id="rejectReason" placeholder="Bắt buộc nhập lý do..." style="border-color:#FFCDD2"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="border:1px solid var(--border);color:var(--text-muted);background:white" onclick="closeModals()">Huỷ</button>
+      <button class="btn" style="background:#E53935;color:white" onclick="confirmReject()">✕ Xác nhận từ chối</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reassign Modal -->
+<div class="modal-backdrop" id="reassignModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">↻ Chuyển người duyệt Step 2</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:14px">
+        <label style="font-size:13px;font-weight:600;color:var(--brown);display:block;margin-bottom:6px">Chuyển cho</label>
+        <select style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:'Be Vietnam Pro',sans-serif;background:white;outline:none">
+          <option>Lê Hữu Trí (Chủ tịch)</option>
+          <option>Nhi (KTT) — accountant_chief</option>
+          <option>Thuý (Thủ quỹ) — cashier</option>
+        </select>
+      </div>
+      <label style="font-size:13px;font-weight:600;color:var(--brown);display:block;margin-bottom:6px">Lý do <span style="color:#E53935">*</span></label>
+      <textarea placeholder="Lý do chuyển giao vd: PGĐ đang công tác, chuyển cho Chủ tịch..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="border:1px solid var(--border);color:var(--text-muted);background:white" onclick="closeModals()">Huỷ</button>
+      <button class="btn" style="background:var(--brown);color:white" onclick="confirmReassign()">↻ Xác nhận chuyển</button>
+    </div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar"></div>
+
+<script>
+function openBypassModal() { document.getElementById('bypassModal').classList.add('show'); }
+function openApproveModal() { document.getElementById('approveModal').classList.add('show'); }
+function openRejectModal() { document.getElementById('rejectModal').classList.add('show'); }
+function openReassignModal() { document.getElementById('reassignModal').classList.add('show'); }
+function closeModals() {
+  ['bypassModal','approveModal','rejectModal','reassignModal'].forEach(id => document.getElementById(id).classList.remove('show'));
+}
+
+function showSnack(msg, color) {
+  const s = document.getElementById('snackbar');
+  s.textContent = msg; s.style.background = color || '#2E7D32';
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 3500);
+}
+
+function confirmBypass() {
+  const c = document.getElementById('bypassComment').value;
+  if (!c.trim()) { alert('Vui lòng nhập lý do bypass'); return; }
+  closeModals();
+  // Update UI to show approved
+  document.querySelector('.badge-pending').textContent = '✓ Đã phê duyệt (bypass)';
+  document.querySelector('.badge-pending').className = 'badge badge-approved';
+  document.querySelector('.doc-amount').style.color = '#2E7D32';
+  showSnack('⚡ Bypass thành công! RF-0231 đã được phê duyệt. audit: action=bypassed', '#6A1B9A');
+}
+function confirmApprove() {
+  closeModals();
+  showSnack('✓ Đã duyệt Step 2. Phiếu chuyển sang Step 3 — Thủ quỹ.', '#2E7D32');
+}
+function confirmReject() {
+  const r = document.getElementById('rejectReason').value;
+  if (!r.trim()) { alert('Vui lòng nhập lý do'); return; }
+  closeModals();
+  showSnack('✕ Đã từ chối. Phiếu quay lại Step 1 (KTT). Người tạo đã được thông báo.', '#C62828');
+}
+function confirmReassign() {
+  closeModals();
+  showSnack('↻ Đã chuyển giao thành công.', '#1565C0');
+}
+function submitComment() {
+  showSnack('💬 Comment đã được lưu vào audit log.', '#5C6BC0');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tạo Workflow — Wizard 3 Bước</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --matcha: #4CAF50;
+    --matcha-dark: #388E3C;
+    --matcha-light: #C8E6C9;
+    --brown: #8B5E3C;
+    --gold: #D4A373;
+    --gold-light: #F5E6D3;
+    --bg: #F8F5F0;
+    --surface: rgba(255,255,255,0.9);
+    --border: rgba(139,94,60,0.15);
+    --text: #2D1B0E;
+    --text-muted: #7A6152;
+    --shadow: 0 4px 24px rgba(139,94,60,0.10);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--bg);
+    background-image: url('https://phache.com.vn/wp-content/uploads/2023/01/background-hero.jpg');
+    background-size: cover;
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .overlay { background: rgba(248,245,240,0.93); min-height: 100vh; }
+  .topbar {
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--matcha), var(--matcha-dark)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .brand-name { font-family: 'Lexend', sans-serif; font-weight: 600; font-size: 15px; color: var(--brown); }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--brown); }
+  .breadcrumb span { color: var(--text-muted); }
+  .breadcrumb strong { color: var(--brown); }
+  .main { max-width: 860px; margin: 0 auto; padding: 32px 24px; }
+
+  /* Stepper */
+  .wizard-stepper {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 32px; gap: 0;
+  }
+  .wstep {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    position: relative; z-index: 1;
+  }
+  .wstep-circle {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px;
+    border: 2px solid var(--border);
+    background: white; color: var(--text-muted);
+    transition: all 0.3s;
+  }
+  .wstep.done .wstep-circle { background: var(--matcha); border-color: var(--matcha); color: white; }
+  .wstep.active .wstep-circle { background: var(--brown); border-color: var(--brown); color: white; box-shadow: 0 0 0 4px rgba(139,94,60,0.15); }
+  .wstep-label { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+  .wstep.active .wstep-label { color: var(--brown); font-weight: 700; }
+  .wstep.done .wstep-label { color: var(--matcha-dark); }
+  .wline {
+    flex: 1; height: 2px; background: var(--border);
+    margin: 0 -1px; margin-bottom: 18px;
+    max-width: 120px; min-width: 60px;
+    transition: background 0.3s;
+  }
+  .wline.done { background: var(--matcha); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(to right, rgba(76,175,80,0.05), transparent);
+  }
+  .card-title { font-family: 'Lexend', sans-serif; font-size: 17px; font-weight: 600; color: var(--brown); }
+  .card-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+  .card-body { padding: 24px; }
+  .card-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(248,245,240,0.5);
+  }
+
+  /* Form elements */
+  .form-group { margin-bottom: 20px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--brown); margin-bottom: 6px; display: block; }
+  .form-label span { color: #E53935; }
+  .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 14px;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: white; color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus {
+    border-color: var(--matcha);
+    box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .radio-group { display: flex; gap: 12px; margin-top: 4px; }
+  .radio-opt {
+    flex: 1; padding: 12px 16px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; gap: 10px;
+    font-size: 14px; transition: all 0.2s;
+    background: white;
+  }
+  .radio-opt.selected { border-color: var(--matcha); background: rgba(76,175,80,0.06); }
+  .radio-opt input[type=radio] { accent-color: var(--matcha); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.2s; font-family: 'Be Vietnam Pro', sans-serif;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--matcha), var(--matcha-dark)); color: white; box-shadow: 0 2px 8px rgba(76,175,80,0.35); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(76,175,80,0.45); }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--gold-light); color: var(--brown); }
+  .btn-brown { background: linear-gradient(135deg, var(--brown), #6D4A2E); color: white; }
+
+  /* Step builder */
+  .steps-builder { display: flex; flex-direction: column; gap: 12px; }
+  .step-card {
+    border: 1.5px solid var(--border); border-radius: 10px;
+    background: white; overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .step-card:hover { box-shadow: 0 2px 12px rgba(139,94,60,0.1); }
+  .step-card.dragging { opacity: 0.5; border-style: dashed; }
+  .step-card-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(to right, rgba(76,175,80,0.06), transparent);
+    cursor: grab;
+  }
+  .drag-handle { font-size: 18px; color: var(--text-muted); cursor: grab; user-select: none; line-height: 1; }
+  .step-badge {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--matcha); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .step-title-inline { font-weight: 600; font-size: 14px; flex: 1; }
+  .step-actions { display: flex; gap: 6px; }
+  .step-body { padding: 12px 16px 16px; border-top: 1px solid rgba(139,94,60,0.08); }
+  .step-fields { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr; gap: 10px; align-items: end; }
+  .field-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .field-input, .field-select {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 7px;
+    font-size: 13px; font-family: 'Be Vietnam Pro', sans-serif;
+    background: white; color: var(--text); outline: none;
+  }
+  .field-input:focus, .field-select:focus { border-color: var(--matcha); }
+  .btn-icon {
+    width: 30px; height: 30px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); background: white;
+    cursor: pointer; font-size: 14px; transition: all 0.15s;
+  }
+  .btn-icon:hover { background: #FFEBEE; border-color: #FFCDD2; }
+  .add-step-btn {
+    border: 2px dashed var(--gold);
+    border-radius: 10px; padding: 14px;
+    text-align: center; cursor: pointer;
+    color: var(--brown); font-weight: 600; font-size: 14px;
+    background: transparent; width: 100%;
+    transition: all 0.2s; font-family: 'Be Vietnam Pro', sans-serif;
+  }
+  .add-step-btn:hover { background: rgba(212,163,115,0.08); border-color: var(--brown); }
+
+  /* Review panel */
+  .review-section { margin-bottom: 20px; }
+  .review-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 10px; }
+  .review-value { font-size: 14px; color: var(--text); font-weight: 500; }
+  .review-steps { display: flex; flex-direction: column; gap: 0; position: relative; }
+  .review-steps::before {
+    content: ''; position: absolute;
+    left: 19px; top: 24px; bottom: 24px;
+    width: 2px; background: var(--matcha-light); z-index: 0;
+  }
+  .review-step {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 10px 0; position: relative; z-index: 1;
+  }
+  .review-step-circle {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--matcha); color: white; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; border: 3px solid white;
+    box-shadow: 0 0 0 2px var(--matcha-light);
+  }
+  .review-step-info { padding-top: 4px; }
+  .review-step-name { font-weight: 600; font-size: 14px; }
+  .review-step-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .sla-summary {
+    background: linear-gradient(135deg, rgba(76,175,80,0.08), rgba(212,163,115,0.08));
+    border: 1px solid var(--matcha-light);
+    border-radius: 10px; padding: 16px 20px;
+    display: flex; gap: 24px; margin-bottom: 20px;
+  }
+  .sla-item { }
+  .sla-item-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; }
+  .sla-item-val { font-size: 22px; font-weight: 700; color: var(--matcha-dark); font-family: 'Lexend', sans-serif; }
+  .warn-box {
+    background: #FFF8E1; border: 1px solid #FFE082;
+    border-radius: 8px; padding: 12px 16px;
+    font-size: 13px; color: #856404; margin-bottom: 16px;
+  }
+
+  /* Steps visibility */
+  .wizard-step { display: none; }
+  .wizard-step.active { display: block; }
+
+  /* Progress bar at top */
+  .progress-bar-wrap { height: 3px; background: var(--border); position: relative; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(to right, var(--matcha), var(--gold)); transition: width 0.4s ease; }
+</style>
+</head>
+<body>
+<div class="overlay">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🍵</div>
+      <span class="brand-name">Wecha ERP</span>
+    </div>
+    <div class="breadcrumb">
+      <a href="MOCKUP-approval-workflows-list.html">BPM &amp; Duyệt</a>
+      <span>›</span>
+      <a href="MOCKUP-approval-workflows-list.html">Workflow</a>
+      <span>›</span>
+      <strong id="pageMode">Tạo mới</strong>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;color:var(--text-muted)">Lê Hữu Trí</span>
+      <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4CAF50,#8B5E3C);display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700">T</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBar" style="width:33%"></div>
+  </div>
+
+  <div class="main">
+    <!-- Wizard stepper -->
+    <div class="wizard-stepper">
+      <div class="wstep done" id="ws1">
+        <div class="wstep-circle" id="wc1">1</div>
+        <div class="wstep-label">Thông tin chung</div>
+      </div>
+      <div class="wline done" id="wl1"></div>
+      <div class="wstep active" id="ws2">
+        <div class="wstep-circle" id="wc2">2</div>
+        <div class="wstep-label">Cấu hình bước duyệt</div>
+      </div>
+      <div class="wline" id="wl2"></div>
+      <div class="wstep" id="ws3">
+        <div class="wstep-circle" id="wc3">3</div>
+        <div class="wstep-label">Xem lại &amp; Kích hoạt</div>
+      </div>
+    </div>
+
+    <!-- Step 1: Thông tin chung -->
+    <div class="wizard-step" id="step1">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Thông tin chung</div>
+          <div class="card-sub">Đặt tên và chọn module áp dụng</div>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tên kỹ thuật (slug) <span>*</span></label>
+              <input class="form-input" type="text" id="f_slug" value="refund_approval" placeholder="vd: refund_approval">
+              <div class="form-hint">Chỉ dùng chữ thường, dấu gạch dưới. Không đổi sau khi active.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tên hiển thị <span>*</span></label>
+              <input class="form-input" type="text" id="f_name" value="Duyệt hoàn tiền cọc khoá" placeholder="vd: Duyệt hoàn tiền">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Module áp dụng <span>*</span></label>
+              <select class="form-select" id="f_module">
+                <option value="refund" selected>Hoàn tiền (Refund)</option>
+                <option value="payment_request">Đề nghị chi (Payment Request)</option>
+                <option value="stock_transfer">Chuyển kho (Stock Transfer)</option>
+                <option value="purchase_order">Đặt hàng NCC</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Trigger</label>
+              <select class="form-select" id="f_trigger">
+                <option value="on_create" selected>Tự động khi tạo mới</option>
+                <option value="manual">Thủ công (kích hoạt tay)</option>
+                <option value="on_amount_threshold">Khi vượt ngưỡng tiền</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mô tả (tuỳ chọn)</label>
+            <input class="form-input" type="text" id="f_desc" value="Phiếu hoàn cọc khoá học Passion Link cần KTT → PGĐ → Thủ quỹ xác nhận" placeholder="Mô tả ngắn về workflow này...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bypass quyền Chủ tịch (Letri)</label>
+            <div class="radio-group">
+              <label class="radio-opt selected" id="bypassOn">
+                <input type="radio" name="bypass" value="on" checked onchange="setBypass('on')">
+                <div>
+                  <div style="font-weight:600;color:var(--matcha-dark)">⚡ Bật — scope=all</div>
+                  <div style="font-size:12px;color:var(--text-muted)">Lê Hữu Trí duyệt thay tất cả các bước</div>
+                </div>
+              </label>
+              <label class="radio-opt" id="bypassOff">
+                <input type="radio" name="bypass" value="off" onchange="setBypass('off')">
+                <div>
+                  <div style="font-weight:600">Tắt</div>
+                  <div style="font-size:12px;color:var(--text-muted)">Theo đúng luồng bình thường</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-ghost" onclick="window.location.href='MOCKUP-approval-workflows-list.html'">← Huỷ</button>
+          <button class="btn btn-primary" onclick="goStep(2)">Tiếp theo → Bước 2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Step builder -->
+    <div class="wizard-step active" id="step2">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div class="card-title">Cấu hình các bước duyệt</div>
+              <div class="card-sub">Kéo thả để sắp xếp thứ tự • Tối đa 8 bước</div>
+            </div>
+            <button class="add-step-btn" style="width:auto;padding:8px 16px;font-size:13px" onclick="addStep()">+ Thêm bước</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="steps-builder" id="stepsBuilder">
+            <!-- Step 1 -->
+            <div class="step-card" id="sc1" draggable="true">
+              <div class="step-card-header">
+                <span class="drag-handle">⠿</span>
+                <div class="step-badge">1</div>
+                <div class="step-title-inline">KTT duyệt</div>
+                <div style="font-size:12px;padding:3px 8px;border-radius:6px;background:#E8F5E9;color:#2E7D32;font-weight:600">24h SLA</div>
+                <div class="step-actions">
+                  <button class="btn-icon" title="Xoá bước" onclick="removeStep('sc1')">🗑</button>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-fields">
+                  <div>
+                    <div class="field-label">Người duyệt</div>
+                    <select class="field-select">
+                      <option value="role" selected>Theo Role</option>
+                      <option value="user">Người cụ thể</option>
+                      <option value="manager_of">Quản lý trực tiếp</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">Role / Người</div>
+                    <select class="field-select">
+                      <option value="accountant_chief" selected>accountant_chief (KTT)</option>
+                      <option value="deputy_director">deputy_director (PGĐ)</option>
+                      <option value="cashier">cashier (Thủ quỹ)</option>
+                      <option value="warehouse_manager_nmvat">warehouse_manager_nmvat</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">SLA (giờ)</div>
+                    <input class="field-input" type="number" value="24" min="1" max="168">
+                  </div>
+                  <div>
+                    <div class="field-label">Khi từ chối</div>
+                    <select class="field-select">
+                      <option value="stop" selected>Stop</option>
+                      <option value="go_back">Quay lại</option>
+                      <option value="skip">Bỏ qua</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:12px;align-items:center">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                    <input type="checkbox" style="accent-color:var(--matcha)"> Bước tuỳ chọn (optional)
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                    <input type="checkbox" style="accent-color:var(--matcha)"> Yêu cầu comment khi duyệt
+                  </label>
+                </div>
+              </div>
+            </div>
+            <!-- Step 2 -->
+            <div class="step-card" id="sc2" draggable="true">
+              <div class="step-card-header">
+                <span class="drag-handle">⠿</span>
+                <div class="step-badge">2</div>
+                <div class="step-title-inline">PGĐ phê duyệt</div>
+                <div style="font-size:12px;padding:3px 8px;border-radius:6px;background:#FFF8E1;color:#F57F17;font-weight:600">48h SLA</div>
+                <div class="step-actions">
+                  <button class="btn-icon" title="Xoá bước" onclick="removeStep('sc2')">🗑</button>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-fields">
+                  <div>
+                    <div class="field-label">Người duyệt</div>
+                    <select class="field-select">
+                      <option value="role" selected>Theo Role</option>
+                      <option value="user">Người cụ thể</option>
+                      <option value="manager_of">Quản lý trực tiếp</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">Role / Người</div>
+                    <select class="field-select">
+                      <option value="accountant_chief">accountant_chief (KTT)</option>
+                      <option value="deputy_director" selected>deputy_director (PGĐ)</option>
+                      <option value="cashier">cashier (Thủ quỹ)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">SLA (giờ)</div>
+                    <input class="field-input" type="number" value="48" min="1">
+                  </div>
+                  <div>
+                    <div class="field-label">Khi từ chối</div>
+                    <select class="field-select">
+                      <option value="stop">Stop</option>
+                      <option value="go_back" selected>Quay lại Step 1</option>
+                      <option value="skip">Bỏ qua</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:12px;align-items:center">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                    <input type="checkbox" style="accent-color:var(--matcha)"> Bước tuỳ chọn
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                    <input type="checkbox" checked style="accent-color:var(--matcha)"> Yêu cầu comment khi từ chối
+                  </label>
+                </div>
+              </div>
+            </div>
+            <!-- Step 3 -->
+            <div class="step-card" id="sc3" draggable="true">
+              <div class="step-card-header">
+                <span class="drag-handle">⠿</span>
+                <div class="step-badge">3</div>
+                <div class="step-title-inline">Thủ quỹ chi tiền</div>
+                <div style="font-size:12px;padding:3px 8px;border-radius:6px;background:#E8F5E9;color:#2E7D32;font-weight:600">24h SLA</div>
+                <div class="step-actions">
+                  <button class="btn-icon" title="Xoá bước" onclick="removeStep('sc3')">🗑</button>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-fields">
+                  <div>
+                    <div class="field-label">Người duyệt</div>
+                    <select class="field-select">
+                      <option value="role" selected>Theo Role</option>
+                      <option value="user">Người cụ thể</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">Role / Người</div>
+                    <select class="field-select">
+                      <option value="accountant_chief">accountant_chief (KTT)</option>
+                      <option value="deputy_director">deputy_director (PGĐ)</option>
+                      <option value="cashier" selected>cashier (Thủ quỹ)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">SLA (giờ)</div>
+                    <input class="field-input" type="number" value="24" min="1">
+                  </div>
+                  <div>
+                    <div class="field-label">Khi từ chối</div>
+                    <select class="field-select">
+                      <option value="stop" selected>Stop</option>
+                      <option value="go_back">Quay lại</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="add-step-btn" onclick="addStep()">+ Thêm bước duyệt</button>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-ghost" onclick="goStep(1)">← Quay lại Bước 1</button>
+          <button class="btn btn-primary" onclick="goStep(3)">Tiếp theo → Xem lại</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Review -->
+    <div class="wizard-step" id="step3">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Xem lại trước khi kích hoạt</div>
+          <div class="card-sub">Kiểm tra kỹ trước khi lưu — sau khi active sẽ tạo phiên bản mới</div>
+        </div>
+        <div class="card-body">
+          <div class="sla-summary">
+            <div class="sla-item">
+              <div class="sla-item-label">Tổng SLA tối đa</div>
+              <div class="sla-item-val">96h</div>
+            </div>
+            <div class="sla-item" style="border-left:1px solid var(--matcha-light);padding-left:24px">
+              <div class="sla-item-label">Số bước duyệt</div>
+              <div class="sla-item-val">3</div>
+            </div>
+            <div class="sla-item" style="border-left:1px solid var(--matcha-light);padding-left:24px">
+              <div class="sla-item-label">Phiên bản mới</div>
+              <div class="sla-item-val">v2</div>
+            </div>
+            <div class="sla-item" style="border-left:1px solid var(--matcha-light);padding-left:24px">
+              <div class="sla-item-label">Bypass Letri</div>
+              <div class="sla-item-val" style="color:var(--matcha-dark)">BẬT ⚡</div>
+            </div>
+          </div>
+
+          <div class="warn-box">
+            ⚠️ <strong>Lưu ý:</strong> Kích hoạt sẽ tự động tắt phiên bản v1 hiện tại. Các phiếu đang chờ duyệt (pending) vẫn chạy theo v1 đến khi hoàn tất.
+          </div>
+
+          <div class="review-section">
+            <div class="review-label">Thông tin workflow</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px;background:rgba(139,94,60,0.04);border-radius:8px">
+              <div><div class="field-label">Slug</div><div style="font-family:monospace;font-size:13px;color:var(--brown);margin-top:3px">refund_approval</div></div>
+              <div><div class="field-label">Tên</div><div style="font-size:13px;margin-top:3px;font-weight:500">Duyệt hoàn tiền cọc khoá</div></div>
+              <div><div class="field-label">Module</div><div style="font-size:13px;margin-top:3px;font-weight:500">Hoàn tiền</div></div>
+              <div><div class="field-label">Trigger</div><div style="font-size:13px;margin-top:3px;font-weight:500">Tự động khi tạo mới</div></div>
+              <div><div class="field-label">Mô tả</div><div style="font-size:13px;margin-top:3px;color:var(--text-muted)">Phiếu hoàn cọc khoá học Passion Link</div></div>
+            </div>
+          </div>
+
+          <div class="review-section">
+            <div class="review-label">Luồng duyệt</div>
+            <div class="review-steps">
+              <div class="review-step">
+                <div class="review-step-circle">1</div>
+                <div class="review-step-info">
+                  <div class="review-step-name">KTT duyệt</div>
+                  <div class="review-step-meta">Role: accountant_chief &nbsp;•&nbsp; SLA: 24h &nbsp;•&nbsp; On reject: Stop</div>
+                  <div class="review-step-meta" style="color:var(--matcha-dark)">Người duyệt: <strong>Nhi (KTT)</strong></div>
+                </div>
+              </div>
+              <div class="review-step">
+                <div class="review-step-circle" style="background:var(--gold);box-shadow:0 0 0 2px #FFF8E1">2</div>
+                <div class="review-step-info">
+                  <div class="review-step-name">PGĐ phê duyệt</div>
+                  <div class="review-step-meta">Role: deputy_director &nbsp;•&nbsp; SLA: 48h &nbsp;•&nbsp; On reject: Go back Step 1</div>
+                  <div class="review-step-meta" style="color:var(--matcha-dark)">Người duyệt: <strong>Anh (PGĐ)</strong></div>
+                </div>
+              </div>
+              <div class="review-step">
+                <div class="review-step-circle" style="background:var(--brown);box-shadow:0 0 0 2px rgba(139,94,60,0.2)">3</div>
+                <div class="review-step-info">
+                  <div class="review-step-name">Thủ quỹ chi tiền</div>
+                  <div class="review-step-meta">Role: cashier &nbsp;•&nbsp; SLA: 24h &nbsp;•&nbsp; On reject: Stop</div>
+                  <div class="review-step-meta" style="color:var(--matcha-dark)">Người duyệt: <strong>Thuý (Thủ quỹ)</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-ghost" onclick="goStep(2)">← Quay lại chỉnh sửa</button>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-ghost" style="color:var(--brown);border-color:var(--gold)" onclick="saveDraft()">💾 Lưu nháp</button>
+            <button class="btn btn-primary" onclick="activateWorkflow()">⚡ Tạo phiên bản v2 &amp; Kích hoạt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStep = 2;
+
+function goStep(n) {
+  document.getElementById('step' + currentStep).classList.remove('active');
+  document.getElementById('step' + n).classList.add('active');
+
+  // Update stepper
+  for (let i = 1; i <= 3; i++) {
+    const ws = document.getElementById('ws' + i);
+    ws.classList.remove('done','active');
+    if (i < n) ws.classList.add('done');
+    if (i === n) ws.classList.add('active');
+    if (i < 3) {
+      const wl = document.getElementById('wl' + i);
+      wl.classList.toggle('done', i < n);
+    }
+  }
+
+  document.getElementById('progressBar').style.width = (n / 3 * 100) + '%';
+  currentStep = n;
+  window.scrollTo(0,0);
+}
+
+function setBypass(v) {
+  document.getElementById('bypassOn').classList.toggle('selected', v==='on');
+  document.getElementById('bypassOff').classList.toggle('selected', v==='off');
+}
+
+let stepCount = 3;
+function addStep() {
+  stepCount++;
+  const builder = document.getElementById('stepsBuilder');
+  const div = document.createElement('div');
+  div.className = 'step-card';
+  div.id = 'sc' + stepCount;
+  div.draggable = true;
+  div.innerHTML = `
+    <div class="step-card-header">
+      <span class="drag-handle">⠿</span>
+      <div class="step-badge">${stepCount}</div>
+      <div class="step-title-inline">Bước ${stepCount} — (chưa đặt tên)</div>
+      <div class="step-actions">
+        <button class="btn-icon" onclick="removeStep('sc${stepCount}')">🗑</button>
+      </div>
+    </div>
+    <div class="step-body">
+      <div class="step-fields">
+        <div>
+          <div class="field-label">Người duyệt</div>
+          <select class="field-select"><option>Theo Role</option><option>Người cụ thể</option></select>
+        </div>
+        <div>
+          <div class="field-label">Role / Người</div>
+          <select class="field-select">
+            <option>accountant_chief (KTT)</option>
+            <option>deputy_director (PGĐ)</option>
+            <option>cashier (Thủ quỹ)</option>
+          </select>
+        </div>
+        <div>
+          <div class="field-label">SLA (giờ)</div>
+          <input class="field-input" type="number" value="24" min="1">
+        </div>
+        <div>
+          <div class="field-label">Khi từ chối</div>
+          <select class="field-select"><option>Stop</option><option>Quay lại</option></select>
+        </div>
+      </div>
+    </div>
+  `;
+  builder.appendChild(div);
+}
+
+function removeStep(id) {
+  const el = document.getElementById(id);
+  if (el) { el.style.opacity='0'; el.style.transform='scale(0.95)'; el.style.transition='all 0.2s'; setTimeout(()=>el.remove(), 200); }
+}
+
+function saveDraft() {
+  alert('✅ Đã lưu nháp workflow "Duyệt hoàn tiền v2"\nCó thể tiếp tục chỉnh sửa sau.');
+}
+
+function activateWorkflow() {
+  if (confirm('Kích hoạt sẽ tắt phiên bản v1 hiện tại.\nCác phiếu đang pending vẫn chạy theo v1.\n\nXác nhận tạo phiên bản v2?')) {
+    alert('🎉 Đã kích hoạt workflow "Duyệt hoàn tiền" v2!\nPhiên bản v1 đã được đưa về Inactive.');
+    window.location.href = 'MOCKUP-approval-workflows-list.html';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{
+  "name": "Phache Enrollment → Telegram Sales",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "phache-enroll",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Webhook nhận đăng ký",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "phache-enroll"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format payload từ landing v8\nconst data = $input.first().json.body || $input.first().json;\n\nconst pkgMap = {\n  'cao': '🟢 Tổng Hợp Cao Cấp (6tr)',\n  'chuy': '⭐ Tổng Hợp Chuyên Nghiệp (8.88tr)',\n  'thư': '👑 Tổng Hợp Thương Hiệu (25tr)',\n  'pre': '👑 Tổng Hợp Thương Hiệu (25tr)'\n};\n\nlet pkg = (data.package || data.course || 'Chưa rõ').toString();\nlet pkgIcon = pkg;\nfor(const k in pkgMap){\n  if(pkg.toLowerCase().includes(k)){ pkgIcon = pkgMap[k]; break; }\n}\n\nconst now = new Date();\nconst vnTime = new Intl.DateTimeFormat('vi-VN', {\n  timeZone: 'Asia/Ho_Chi_Minh',\n  year: 'numeric', month: '2-digit', day: '2-digit',\n  hour: '2-digit', minute: '2-digit'\n}).format(now);\n\nconst msg = `🔔 *KHÁCH MỚI ĐĂNG KÝ COC 500K*\n\n👤 Họ tên: *${data.name || '(trống)'}*\n📞 SĐT: \\`${data.phone || '(trống)'}\\`\n📧 Email: ${data.email || '—'}\n🎓 Khoá: ${pkgIcon}\n📍 Chi nhánh: ${data.location || data.branch || '—'}\n📅 Tháng học: ${data.preferred_month || data.batch || '—'}\n🕐 Khung giờ: ${data.preferred_time || '—'}\n💬 Ghi chú: ${data.note || '—'}\n\n🌐 Nguồn: ${data.source || 'phache.com.vn'}\n⏰ Lúc: ${vnTime}\n\n⚠️ *NHÂN VIÊN GỌI TRONG 5 PHÚT*\n📲 [Gọi ngay](tel:${data.phone || ''})\n💬 [Zalo](https://zalo.me/${(data.phone || '').replace(/^0/, '84').replace(/[^0-9]/g, '')})`;\n\nreturn [{json: { telegram_text: msg, raw: data, formatted_phone: (data.phone || '').replace(/[^0-9+]/g, '') }}];"
+      },
+      "id": "format-1",
+      "name": "Format message Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_SALES_CHAT_ID }}",
+        "text": "={{ $json.telegram_text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "telegram-1",
+      "name": "Gửi Telegram nhóm sales",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [680, 300],
+      "credentials": {
+        "telegramApi": { "id": "telegram-bot-passion", "name": "Telegram Bot Passion Link" }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": "={{ $env.SHEET_ENROLLMENTS_BACKUP_ID }}",
+        "sheetName": "ENROLLMENTS_2026",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "created_at": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "name": "={{ $('Format message Telegram').item.json.raw.name }}",
+            "phone": "={{ $('Format message Telegram').item.json.raw.phone }}",
+            "email": "={{ $('Format message Telegram').item.json.raw.email }}",
+            "package": "={{ $('Format message Telegram').item.json.raw.package }}",
+            "branch": "={{ $('Format message Telegram').item.json.raw.location || $('Format message Telegram').item.json.raw.branch }}",
+            "preferred_month": "={{ $('Format message Telegram').item.json.raw.preferred_month || $('Format message Telegram').item.json.raw.batch }}",
+            "preferred_time": "={{ $('Format message Telegram').item.json.raw.preferred_time }}",
+            "note": "={{ $('Format message Telegram').item.json.raw.note }}",
+            "source": "={{ $('Format message Telegram').item.json.raw.source }}",
+            "status": "NEW",
+            "raw_json": "={{ JSON.stringify($('Format message Telegram').item.json.raw) }}"
+          }
+        }
+      },
+      "id": "sheets-1",
+      "name": "Backup Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [680, 480],
+      "credentials": {
+        "googleSheetsOAuth2Api": { "id": "google-sheets-letri", "name": "Google Sheets Letri" }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true, \"message\": \"Đã nhận đăng ký, nhân viên sẽ gọi trong 5 phút\" }",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              { "name": "Access-Control-Allow-Origin", "value": "*" },
+              { "name": "Access-Control-Allow-Methods", "value": "POST, OPTIONS" }
+            ]
+          }
+        }
+      },
+      "id": "respond-1",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Webhook nhận đăng ký": {
+      "main": [[{ "node": "Format message Telegram", "type": "main", "index": 0 }]]
+    },
+    "Format message Telegram": {
+      "main": [[
+        { "node": "Gửi Telegram nhóm sales", "type": "main", "index": 0 },
+        { "node": "Backup Google Sheets", "type": "main", "index": 0 }
+      ]]
+    },
+    "Gửi Telegram nhóm sales": {
+      "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [
+    { "name": "phache.com.vn" },
+    { "name": "enrollment" },
+    { "name": "telegram-sales" }
+  ]
+}
