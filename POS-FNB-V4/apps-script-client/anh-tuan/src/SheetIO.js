@@ -1,0 +1,488 @@
+/**
+ * SheetIO.gs — Đọc/ghi Sheet TRỰC TIẾP cho các module
+ *
+ * Letri 9/5/2026 chốt: "Sheet khách = source of truth, Backend Wecha CHỈ
+ * giữ license + tracking + logic ẨN VPS". Vì vậy data đơn giản (KH, KM,
+ * ThuChi, Kho) đọc thẳng Sheet — không cần backend round-trip.
+ *
+ * Logic phức tạp (cost engine, tax, recipe, promotion apply) vẫn gọi VPS.
+ */
+
+// =====================================================================
+// KHÁCH HÀNG VIP
+// =====================================================================
+
+/**
+ * Lấy list khách + thống kê (tổng / mới tháng / tổng điểm / DT).
+ * @param {Object} params - { tier?: 'dong'|'bac'|'vang'|'bachkim', limit? }
+ * @returns {Object} { items: [], total, new_this_month, total_points_issued, total_vip_revenue }
+ */
+function sheet_getCustomers(params) {
+  try {
+    params = params || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, items: [] };
+    var sh = r.ss.getSheetByName('KhachHang');
+    if (!sh) return { items: [], total: 0, new_this_month: 0, total_points_issued: 0, total_vip_revenue: 0 };
+
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [], total: 0, new_this_month: 0, total_points_issued: 0, total_vip_revenue: 0 };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iTen   = _col_(col, ['Tên', 'name'], 1);
+    var iSdt   = _col_(col, ['Số điện thoại', 'phone', 'SĐT'], 2);
+    var iEmail = _col_(col, ['Email', 'email'], 3);
+    var iDiem  = _col_(col, ['Điểm tích luỹ', 'Điểm', 'points'], 4);
+    var iSpent = _col_(col, ['Tổng chi tiêu (đ)', 'Tổng chi tiêu', 'total_spent'], 5);
+    var iHang  = _col_(col, ['Hạng VIP', 'hang'], 6);
+    var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 8);
+    var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 9);
+    var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 7);
+
+    // Map hạng → tier slug
+    function _tier(hang) {
+      var h = String(hang || '').toLowerCase();
+      if (h.indexOf('kim') >= 0 || h.indexOf('bach') >= 0 || h === 'bachkim' || h === 'diamond') return 'bachkim';
+      if (h.indexOf('vàng') >= 0 || h.indexOf('vang') >= 0 || h === 'gold') return 'vang';
+      if (h.indexOf('bạc') >= 0 || h.indexOf('bac') >= 0 || h === 'silver') return 'bac';
+      return 'dong';
+    }
+
+    var items = [];
+    var totalPoints = 0, totalRevenue = 0, newThisMonth = 0;
+    var nowMonth = new Date();
+    var firstOfMonth = new Date(nowMonth.getFullYear(), nowMonth.getMonth(), 1).toISOString();
+
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      var tier = _tier(row[iHang]);
+      if (params.tier && tier !== params.tier) continue;
+
+      var diem = Number(row[iDiem]) || 0;
+      var spent = Number(row[iSpent]) || 0;
+      totalPoints += diem;
+      totalRevenue += spent;
+
+      var creIso = row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || '');
+      if (creIso >= firstOfMonth) newThisMonth++;
+
+      items.push({
+        id:        String(row[iId]),
+        ten:       String(row[iTen] || ''),
+        sdt:       String(row[iSdt] || ''),
+        email:     String(row[iEmail] || ''),
+        diem:      diem,
+        tong_chi_tieu: spent,
+        hang_vip:  tier,
+        hang:      String(row[iHang] || 'Thường'),
+        ghi_chu:   String(row[iNote] || ''),
+        branch_id: String(row[iBranch] || ''),
+        created_at: creIso,
+        ngay_sinh: '',
+        lan_cuoi_mua: ''
+      });
+    }
+    if (params.limit) items = items.slice(0, params.limit);
+    return {
+      items: items,
+      total: items.length,
+      new_this_month: newThisMonth,
+      total_points_issued: totalPoints,
+      total_vip_revenue: totalRevenue
+    };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+/**
+ * Detail 1 khách + lịch sử điểm (đọc Sheet LogDiem).
+ * @param {string} customerId
+ */
+function sheet_getCustomerDetail(customerId) {
+  try {
+    if (!customerId) return { error: 'Thiếu customerId' };
+    var list = sheet_getCustomers({});
+    if (list.error) return list;
+    var kh = (list.items || []).filter(function(x) { return x.id === customerId; })[0];
+    if (!kh) return { error: 'Không tìm thấy khách ' + customerId };
+
+    // Đếm số đơn của KH từ Sheet DonHang
+    var orders = _readDonHang_(null, null, null) || [];
+    var soDon = orders.filter(function(o) { return o.customer_id === customerId; }).length;
+
+    // LogDiem
+    var r = _openSheetForReading_();
+    var pointHistory = [];
+    if (!r.error) {
+      var ldSh = r.ss.getSheetByName('LogDiem');
+      if (ldSh) {
+        var data = ldSh.getDataRange().getValues();
+        if (data.length >= 2) {
+          var col = _buildColMap_(data[0]);
+          var iCust = _col_(col, ['Mã khách', 'customer_id'], 1);
+          var iLoai = _col_(col, ['Loại', 'loai'], 2);
+          var iDiem = _col_(col, ['Điểm', 'diem'], 3);
+          var iLyDo = _col_(col, ['Lý do', 'ly_do'], 4);
+          var iNgay = _col_(col, ['Ngày', 'ngay'], 6);
+          for (var i = 1; i < data.length; i++) {
+            var row = data[i];
+            if (String(row[iCust]) !== String(customerId)) continue;
+            var diem = Number(row[iDiem]) || 0;
+            var loai = String(row[iLoai] || '').toLowerCase();
+            pointHistory.push({
+              loai:  loai,
+              delta: loai === 'tru' || loai === 'minus' ? -diem : diem,
+              mo_ta: String(row[iLyDo] || ''),
+              ngay:  row[iNgay] || ''
+            });
+          }
+          pointHistory.sort(function(a, b) { return a.ngay > b.ngay ? -1 : 1; });
+        }
+      }
+    }
+
+    kh.so_don = soDon;
+    kh.point_history = pointHistory;
+    return kh;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Tạo khách mới — ghi Sheet KhachHang.
+ * @param {Object} data - { ten, sdt, email?, ngay_sinh? }
+ */
+function sheet_createCustomer(data) {
+  try {
+    data = data || {};
+    if (!data.ten || !data.sdt) return { error: 'Thiếu tên hoặc SĐT.' };
+    var sdtClean = String(data.sdt).replace(/[^0-9]/g, '');
+    if (sdtClean.length < 10 || sdtClean.length > 11) return { error: 'SĐT phải 10-11 số.' };
+
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('KhachHang');
+    if (!sh) return { error: 'Sheet "KhachHang" chưa có. Khởi tạo lại sheet trước.' };
+
+    // Check trùng SĐT
+    var data0 = sh.getDataRange().getValues();
+    var col = _buildColMap_(data0[0]);
+    var iSdt = _col_(col, ['Số điện thoại', 'phone'], 2);
+    for (var i = 1; i < data0.length; i++) {
+      if (String(data0[i][iSdt]).replace(/[^0-9]/g, '') === sdtClean) {
+        return { error: 'SĐT ' + sdtClean + ' đã có khách: ' + data0[i][1] };
+      }
+    }
+
+    var newId = 'KH' + Date.now().toString().slice(-8);
+    sh.appendRow([
+      newId, data.ten, sdtClean, data.email || '',
+      0, 0, 'Thường', '',
+      new Date().toISOString(), data.ngay_sinh || ''
+    ]);
+    return { success: true, id: newId, ten: data.ten };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// =====================================================================
+// KHUYẾN MÃI
+// =====================================================================
+
+function sheet_getPromotions(params) {
+  try {
+    params = params || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, data: [] };
+    var sh = r.ss.getSheetByName('KhuyenMai');
+    if (!sh) return { data: [], total: 0 };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { data: [], total: 0 };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iTen   = _col_(col, ['Tên khuyến mãi', 'ten_km'], 1);
+    var iLoai  = _col_(col, ['Loại', 'loai'], 2);
+    var iGT    = _col_(col, ['Giá trị', 'gia_tri'], 3);
+    var iMinO  = _col_(col, ['Đơn tối thiểu (đ)', 'min_order'], 4);
+    var iMaxD  = _col_(col, ['Giảm tối đa (đ)', 'max_discount'], 5);
+    var iAct   = _col_(col, ['Hoạt động', 'is_active'], 6);
+    var iStart = _col_(col, ['Ngày bắt đầu', 'ngay_bat_dau'], 7);
+    var iEnd   = _col_(col, ['Ngày kết thúc', 'ngay_ket_thuc'], 8);
+    var iDesc  = _col_(col, ['Mô tả', 'description'], 9);
+    var iMax   = _col_(col, ['Lượt tối đa', 'so_lan_toi_da'], 10);
+    var iUsed  = _col_(col, ['Đã dùng', 'da_su_dung'], 11);
+    var iStatus= _col_(col, ['Trạng thái', 'trang_thai'], 12);
+
+    var arr = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      if (params.activeOnly && _isFalsy_(row[iAct])) continue;
+      arr.push({
+        id:           String(row[iId]),
+        ten_km:       String(row[iTen] || ''),
+        loai:         String(row[iLoai] || ''),
+        gia_tri:      Number(row[iGT]) || 0,
+        valuePct:     Number(row[iGT]) || 0,
+        valueAmount:  Number(row[iGT]) || 0,
+        min_order:    Number(row[iMinO]) || 0,
+        max_discount: Number(row[iMaxD]) || 0,
+        is_active:    !_isFalsy_(row[iAct]),
+        ngay_bat_dau: row[iStart] || '',
+        ngay_ket_thuc:row[iEnd] || '',
+        description:  String(row[iDesc] || ''),
+        so_lan_toi_da:Number(row[iMax]) || 0,
+        da_su_dung:   Number(row[iUsed]) || 0,
+        trang_thai:   String(row[iStatus] || 'active')
+      });
+    }
+    return { data: arr, total: arr.length };
+  } catch (e) {
+    return { error: e.message, data: [] };
+  }
+}
+
+function sheet_createPromotion(data) {
+  try {
+    data = data || {};
+    if (!data.ten_km) return { error: 'Thiếu tên KM.' };
+    if (!data.loai) return { error: 'Thiếu loại KM.' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('KhuyenMai');
+    if (!sh) return { error: 'Sheet "KhuyenMai" chưa có.' };
+    var newId = 'KM' + Date.now().toString().slice(-8);
+    sh.appendRow([
+      newId, data.ten_km, data.loai,
+      Number(data.gia_tri) || 0,
+      Number(data.min_order) || 0,
+      Number(data.max_discount) || 0,
+      true,
+      data.ngay_bat_dau || '',
+      data.ngay_ket_thuc || '',
+      data.description || data.mo_ta || '',
+      Number(data.so_lan_toi_da) || 0,
+      0,
+      'active',
+      data.branch_id || '',
+      data.kenh_ap_dung || 'all',
+      typeof data.dieu_kien === 'object' ? JSON.stringify(data.dieu_kien) : (data.dieu_kien || '')
+    ]);
+    return { success: true, id: newId, ten_km: data.ten_km };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// =====================================================================
+// THU CHI
+// =====================================================================
+
+function sheet_getThuChi(params) {
+  try {
+    params = params || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, data: [] };
+    var sh = r.ss.getSheetByName('ThuChi');
+    if (!sh) return { data: [], tong_thu: 0, tong_chi: 0, so_du: 0 };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { data: [], tong_thu: 0, tong_chi: 0, so_du: 0 };
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã', 'id'], 0);
+    var iNgay = _col_(col, ['Ngày', 'ngay'], 1);
+    var iLoai = _col_(col, ['Loại', 'loai'], 2);
+    var iCat  = _col_(col, ['Danh mục', 'danh_muc'], 3);
+    var iMota = _col_(col, ['Mô tả', 'mo_ta'], 4);
+    var iAmt  = _col_(col, ['Số tiền (đ)', 'so_tien'], 5);
+    var iPM   = _col_(col, ['Hình thức', 'phuong_thuc'], 6);
+    var iCre  = _col_(col, ['Ngày tạo', 'created_at'], 9);
+
+    var fromIso = params.from ? params.from + 'T00:00:00' : null;
+    var toIso   = params.to   ? params.to   + 'T23:59:59' : null;
+    var arr = [];
+    var tongThu = 0, tongChi = 0;
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      var ngay = row[iNgay] instanceof Date ? row[iNgay].toISOString() : String(row[iNgay] || '');
+      if (fromIso && ngay < fromIso) continue;
+      if (toIso   && ngay > toIso)   continue;
+      var loai = String(row[iLoai] || '').toLowerCase();
+      var amt  = Number(row[iAmt]) || 0;
+      if (loai === 'thu' || loai === 'income') tongThu += amt;
+      else if (loai === 'chi' || loai === 'expense') tongChi += amt;
+      arr.push({
+        id:          String(row[iId]),
+        ngay:        ngay,
+        loai:        loai,
+        danh_muc:    String(row[iCat] || ''),
+        mo_ta:       String(row[iMota] || ''),
+        so_tien:     amt,
+        phuong_thuc: String(row[iPM] || '')
+      });
+    }
+    arr.sort(function(a, b) { return a.ngay > b.ngay ? -1 : 1; });
+    return { data: arr, tong_thu: tongThu, tong_chi: tongChi, so_du: tongThu - tongChi };
+  } catch (e) {
+    return { error: e.message, data: [] };
+  }
+}
+
+function sheet_createThuChi(data) {
+  try {
+    data = data || {};
+    if (!data.loai || !data.so_tien) return { error: 'Thiếu loại hoặc số tiền.' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('ThuChi');
+    if (!sh) return { error: 'Sheet "ThuChi" chưa có.' };
+    var newId = 'TC' + Date.now().toString().slice(-8);
+    var now = new Date();
+    sh.appendRow([
+      newId,
+      data.ngay || now.toISOString().slice(0, 10),
+      data.loai,
+      data.danh_muc || '',
+      data.mo_ta || '',
+      Number(data.so_tien) || 0,
+      data.phuong_thuc || 'tien_mat',
+      data.branch_id || '',
+      data.created_by || '',
+      now.toISOString()
+    ]);
+    return { success: true, id: newId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// =====================================================================
+// KHO NGUYÊN LIỆU + BTP
+// =====================================================================
+
+function sheet_getInventory(branchId) {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, nl: [], btp: [] };
+    var nl = _readInvSheet_(r.ss, 'KhoNguyenLieu', branchId);
+    var btp = _readInvSheet_(r.ss, 'KhoBTP', branchId);
+    var totalValue = 0, lowCount = 0, outCount = 0;
+    nl.concat(btp).forEach(function(it) {
+      totalValue += (it.ton_kho || 0) * (it.don_gia_tb || it.gia_thanh || 0);
+      if ((it.ton_kho || 0) <= 0) outCount++;
+      else if ((it.ton_kho || 0) <= (it.ton_toi_thieu || 0)) lowCount++;
+    });
+    return {
+      nl: nl,
+      btp: btp,
+      total: nl.length + btp.length,
+      total_value: totalValue,
+      low_stock_count: lowCount,
+      out_of_stock_count: outCount
+    };
+  } catch (e) {
+    return { error: e.message, nl: [], btp: [] };
+  }
+}
+
+function _readInvSheet_(ss, sheetName, branchId) {
+  var sh = ss.getSheetByName(sheetName);
+  if (!sh) return [];
+  var data = sh.getDataRange().getValues();
+  if (data.length < 2) return [];
+  var col = _buildColMap_(data[0]);
+  var iId    = _col_(col, ['Mã', 'id'], 0);
+  var iTen   = _col_(col, ['Tên', 'name', 'ten'], 1);
+  var iDvt   = _col_(col, ['Đơn vị', 'don_vi', 'unit'], 2);
+  var iTon   = _col_(col, ['Tồn hiện tại', 'Tồn', 'ton_kho'], 3);
+  var iGia   = _col_(col, ['Giá nhập TB (đ)', 'Giá thành (đ)', 'don_gia_tb', 'gia_thanh'], 4);
+  var iNguong= _col_(col, ['Ngưỡng cảnh báo', 'ton_toi_thieu', 'nguong_canh_bao'], 5);
+  var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 6);
+  var arr = [];
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (!row[iId]) continue;
+    if (branchId && branchId !== 'ALL' && String(row[iBranch]) !== String(branchId)) continue;
+    arr.push({
+      id:        String(row[iId]),
+      ten:       String(row[iTen] || ''),
+      name:      String(row[iTen] || ''),
+      don_vi:    String(row[iDvt] || ''),
+      unit:      String(row[iDvt] || ''),
+      ton_kho:   Number(row[iTon]) || 0,
+      tonKho:    Number(row[iTon]) || 0,
+      don_gia_tb: Number(row[iGia]) || 0,
+      donGiaTb:  Number(row[iGia]) || 0,
+      gia_thanh: Number(row[iGia]) || 0,
+      ton_toi_thieu: Number(row[iNguong]) || 0,
+      tonToiThieu:   Number(row[iNguong]) || 0,
+      branch_id: String(row[iBranch] || '')
+    });
+  }
+  return arr;
+}
+
+function sheet_alertLowStock(branchId) {
+  var inv = sheet_getInventory(branchId);
+  if (inv.error) return { error: inv.error };
+  function _filter(arr) {
+    return arr.filter(function(it) {
+      return (it.ton_kho || 0) <= (it.ton_toi_thieu || 0);
+    });
+  }
+  return {
+    nguyenLieu: _filter(inv.nl || []),
+    btp:        _filter(inv.btp || [])
+  };
+}
+
+// =====================================================================
+// ĐƠN HÀNG
+// =====================================================================
+
+function sheet_getOrders(params) {
+  try {
+    params = params || {};
+    var fromIso = params.from ? (params.from.length === 10 ? params.from + 'T00:00:00' : params.from) : null;
+    var toIso   = params.to   ? (params.to.length   === 10 ? params.to   + 'T23:59:59' : params.to)   : null;
+    var orders = _readDonHang_(fromIso, toIso, params.branch_id || params.branchId);
+    if (orders.error) return { error: orders.error, orders: [] };
+    if (params.status) orders = orders.filter(function(o) { return o.status === params.status; });
+
+    // Enrich with customer name
+    var customers = _readKhachHang_();
+    var lines = _readChiTietDon_(orders.map(function(o) { return o.id; }));
+    var lineCount = {};
+    lines.forEach(function(l) { lineCount[l.order_id] = (lineCount[l.order_id] || 0) + l.quantity; });
+
+    orders = orders.map(function(o) {
+      var c = customers[o.customer_id] || null;
+      return {
+        id:          o.id,
+        ma_don:      o.id,
+        order_id:    o.id,
+        branch_id:   o.branch_id,
+        customer_id: o.customer_id,
+        khach_hang:  c ? c.ten : (o.customer_id ? 'KH ' + o.customer_id.slice(-4) : ''),
+        customer_name: c ? c.ten : '',
+        so_mon:      lineCount[o.id] || 0,
+        item_count:  lineCount[o.id] || 0,
+        subtotal:    o.subtotal,
+        discount:    o.discount,
+        tong_tien:   o.total,
+        total:       o.total,
+        trang_thai:  o.status,
+        status:      o.status,
+        created_at:  o.created_at
+      };
+    });
+    var tongTien = orders.reduce(function(s, o) { return s + o.total; }, 0);
+    return { orders: orders, total: orders.length, tong_tien: tongTien };
+  } catch (e) {
+    return { error: e.message, orders: [] };
+  }
+}

@@ -209,7 +209,7 @@ function loadKhachList() {
       document.getElementById('kh-stat-revenue').textContent = fmtVND(data.total_vip_revenue || 0);
     })
     .withFailureHandler(function(e) { el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>'; })
-    .apiGet('/v1/pos/customers', {
+    .sheet_getCustomers({
       tier: document.getElementById('kh-tier-filter').value || null,
       limit: 50
     });
@@ -277,7 +277,7 @@ function openKhDetail(khId) {
     .withFailureHandler(function(e) {
       body.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>';
     })
-    .apiGet('/v1/pos/customers/' + khId, {});
+    .sheet_getCustomerDetail(khId);
 }
 
 function openAddKhModal() {
@@ -302,7 +302,7 @@ function saveKhach() {
       showBanner('success', 'Đã thêm khách hàng: ' + ten);
     })
     .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message); })
-    .apiPost('/v1/pos/customers', {
+    .sheet_createCustomer({
       ten: ten, sdt: sdt,
       ngay_sinh: document.getElementById('add-kh-birthday').value || null
     });

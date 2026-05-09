@@ -14,7 +14,9 @@
  */
 function km_list() {
   try {
-    return apiGet('/v1/pos/promotions', {});
+    // Đọc Sheet trực tiếp (Letri 9/5: Sheet = source of truth).
+    // Backend /v1/pos/promotions chưa wire cho per-customer scope → đọc Sheet KhuyenMai.
+    return sheet_getPromotions({});
   } catch (e) {
     return { error: e.message };
   }
@@ -37,7 +39,9 @@ function km_create(kmData) {
       return { error: 'Loại khuyến mãi không được để trống.' };
     }
 
-    var result = apiPost('/v1/pos/promotions', kmData);
+    // Ghi Sheet KhuyenMai trực tiếp (Sheet = source of truth)
+    var result = sheet_createPromotion(kmData);
+    if (result && result.error) return result;
 
     // Sync vào sheet KhuyenMai
     if (result && result.id) {

@@ -430,19 +430,13 @@ function pos_cancelOrder(orderId, lyDo) {
  * @returns {Object} { orders: [], total, tong_tien }
  */
 function pos_getOrders(params) {
-  try {
-    params = params || {};
-    params.branch_id = params.branch_id || getActiveBranch();
-    // Mặc định lấy đơn hôm nay
-    if (!params.from) {
-      var today = new Date();
-      today.setHours(0, 0, 0, 0);
-      params.from = today.toISOString();
-    }
-    return apiGet('/v1/pos/orders', params);
-  } catch (e) {
-    return { error: e.message };
+  // Đọc Sheet DonHang trực tiếp (Sheet = source of truth)
+  params = params || {};
+  if (!params.from) {
+    var today = new Date();
+    params.from = today.toISOString().slice(0, 10);
   }
+  return sheet_getOrders(params);
 }
 
 // === KHÁCH HÀNG VIP ===

@@ -100,17 +100,18 @@ function thuChi_getWallets() {
  */
 function thuChi_create(phieu) {
   try {
-    if (!phieu.so_tien || phieu.so_tien <= 0) {
-      return { error: 'Số tiền phải lớn hơn 0.' };
-    }
-    if (!phieu.category_id) {
-      return { error: 'Vui lòng chọn danh mục thu/chi.' };
-    }
-    if (!phieu.wallet_id) {
-      return { error: 'Vui lòng chọn hình thức thanh toán (ví).' };
-    }
-    phieu.branch_id = phieu.branch_id || getActiveBranch();
-    return apiPost('/v1/finance/thuchi', phieu);
+    if (!phieu.so_tien || phieu.so_tien <= 0) return { error: 'Số tiền phải lớn hơn 0.' };
+    // Map frontend payload sang Sheet schema
+    var data = {
+      ngay:        phieu.ngay || new Date().toISOString().slice(0, 10),
+      loai:        phieu.loai || (phieu.category_id && String(phieu.category_id).indexOf('thu') >= 0 ? 'thu' : 'chi'),
+      danh_muc:    phieu.danh_muc || phieu.category_name || phieu.category_id || '',
+      mo_ta:       phieu.mo_ta || phieu.ghi_chu || '',
+      so_tien:     phieu.so_tien,
+      phuong_thuc: phieu.phuong_thuc || phieu.wallet_id || 'tien_mat',
+      branch_id:   phieu.branch_id || ''
+    };
+    return sheet_createThuChi(data);
   } catch (e) {
     return { error: e.message };
   }
@@ -122,13 +123,17 @@ function thuChi_create(phieu) {
  * @returns {Object} { items: [], total, tong_thu, tong_chi }
  */
 function thuChi_getList(params) {
-  try {
-    params = params || {};
-    params.branch_id = params.branch_id || getActiveBranch();
-    return apiGet('/v1/finance/thuchi', params);
-  } catch (e) {
-    return { error: e.message };
-  }
+  // Đọc Sheet ThuChi trực tiếp (Sheet = source of truth)
+  var res = sheet_getThuChi(params || {});
+  if (res.error) return res;
+  // Frontend expect { items: [], total, tong_thu, tong_chi }
+  return {
+    items:    res.data || [],
+    total:    (res.data || []).length,
+    tong_thu: res.tong_thu || 0,
+    tong_chi: res.tong_chi || 0,
+    so_du:    res.so_du || 0
+  };
 }
 
 /**

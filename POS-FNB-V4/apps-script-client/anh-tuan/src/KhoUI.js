@@ -14,33 +14,8 @@
  * @returns {Object} { nl: [], btp: [], total, low_stock_count, out_of_stock_count, total_value }
  */
 function kho_list(branchId) {
-  try {
-    // Backend không có root /v1/pos/inventory — tự gộp NL + BTP
-    var params = {};
-    if (branchId) params.branchId = branchId;
-    var nl = [];
-    var btp = [];
-    try { nl = apiGet('/v1/pos/inventory/nguyen-lieu', params) || []; } catch (e1) {}
-    try { btp = apiGet('/v1/pos/inventory/btp', params) || []; } catch (e2) {}
-    var totalValue = 0, lowCount = 0, outCount = 0;
-    nl.concat(btp).forEach(function(it) {
-      var ton = Number(it.ton_kho || it.tonKho || 0);
-      var nguong = Number(it.ton_toi_thieu || it.tonToiThieu || 0);
-      totalValue += ton * Number(it.don_gia_tb || it.donGiaTb || it.gia_thanh || 0);
-      if (ton <= 0) outCount++;
-      else if (ton <= nguong) lowCount++;
-    });
-    return {
-      nl: nl,
-      btp: btp,
-      total: nl.length + btp.length,
-      total_value: totalValue,
-      low_stock_count: lowCount,
-      out_of_stock_count: outCount
-    };
-  } catch (e) {
-    return { error: e.message };
-  }
+  // Đọc Sheet trực tiếp (Sheet = source of truth)
+  return sheet_getInventory(branchId);
 }
 
 /**
@@ -224,19 +199,7 @@ function kho_xuat(exportData) {
  * @returns {Object} { nguyenLieu: [], btp: [] }
  */
 function kho_alertLowStock(branchId) {
-  try {
-    var params = {};
-    if (branchId) params.branchId = branchId;
-    // Backend route: GET /v1/pos/inventory/alerts (không phải /alerts/low-stock)
-    var alerts = apiGet('/v1/pos/inventory/alerts', params) || {};
-    // Normalize shape về { nguyenLieu: [], btp: [] } cho frontend
-    return {
-      nguyenLieu: alerts.nguyenLieu || alerts.nl || [],
-      btp:        alerts.btp || []
-    };
-  } catch (e) {
-    return { error: e.message };
-  }
+  return sheet_alertLowStock(branchId);
 }
 
 // === LOG KHO ===
