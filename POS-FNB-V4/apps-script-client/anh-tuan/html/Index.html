@@ -34,6 +34,60 @@
   text-shadow: 0 2px 20px rgba(0,0,0,0.5);
 }
 #splash p { color: var(--text-secondary); font-size: 14px; }
+
+/* ===== Drawer Navigation (Crystal Glass) ===== */
+#nav-toggle {
+  position: fixed; top: 14px; left: 14px; z-index: 50;
+  display: none;
+  width: 42px; height: 42px;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: #fff; font-size: 18px; cursor: pointer;
+  border-radius: 12px;
+  align-items: center; justify-content: center;
+  transition: var(--transition);
+}
+#nav-toggle:hover { background: rgba(76,175,80,0.25); border-color: rgba(76,175,80,0.4); }
+#nav-toggle.show { display: flex; }
+
+#drawer-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 99;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+  opacity: 0; transition: opacity 0.25s ease;
+}
+#drawer-backdrop.show { opacity: 1; }
+
+#drawer {
+  position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+  width: var(--sidebar-width, 260px);
+  transform: translateX(-100%);
+  transition: transform 0.28s cubic-bezier(0.32,0.72,0,1);
+  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+#drawer.show { transform: translateX(0); }
+
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 4px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 8px;
+}
+.drawer-header .brand-mini { display: flex; align-items: center; gap: 8px; }
+.drawer-header .leaf-logo { width: 28px; height: 28px; border-radius: 8px; }
+.drawer-header span { color: #fff; font-weight: 700; font-size: 14px; }
+.drawer-close {
+  background: none; border: none; color: rgba(255,255,255,0.7);
+  font-size: 20px; cursor: pointer; padding: 4px 10px;
+  border-radius: 8px; transition: var(--transition);
+}
+.drawer-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+.drawer-group {
+  font-size: 10px; color: rgba(255,255,255,0.45);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  font-weight: 600; padding: 10px 12px 4px;
+}
 </style>
 </head>
 <body>
@@ -44,6 +98,56 @@
   <div class="spinner"></div>
   <p>Đang khởi động...</p>
 </div>
+
+<!-- Hamburger menu button (chỉ hiện sau khi đã login) -->
+<button id="nav-toggle" onclick="openDrawer()" title="Menu" aria-label="Mở menu">☰</button>
+
+<!-- Backdrop click outside để đóng -->
+<div id="drawer-backdrop" onclick="closeDrawer()"></div>
+
+<!-- Drawer navigation 16 mục theo POS-FNB cũ (6 nhóm) -->
+<aside id="drawer" class="app-sidebar">
+  <div class="drawer-header">
+    <div class="brand-mini">
+      <img class="leaf-logo" id="drawer-logo" src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" alt="Logo">
+      <span id="drawer-shop-name">Wecha POS</span>
+    </div>
+    <button class="drawer-close" onclick="closeDrawer()" aria-label="Đóng">✕</button>
+  </div>
+
+  <div class="drawer-group">Bán Hàng</div>
+  <a class="sidebar-item" data-route="pos" onclick="navigateAndClose('pos')"><span class="icon">🛒</span><span>Bán hàng (POS)</span></a>
+  <a class="sidebar-item" data-route="donhang" onclick="navigateAndClose('donhang')"><span class="icon">📃</span><span>Đơn hàng</span></a>
+
+  <div class="sidebar-sep"></div>
+  <div class="drawer-group">Kho Hàng</div>
+  <a class="sidebar-item" data-route="menu" onclick="navigateAndClose('menu')"><span class="icon">🍔</span><span>Thực đơn</span></a>
+  <a class="sidebar-item" data-route="congthuc" onclick="navigateAndClose('congthuc')"><span class="icon">📖</span><span>Công thức</span></a>
+  <a class="sidebar-item" data-route="kho" onclick="navigateAndClose('kho')"><span class="icon">📦</span><span>Kho hàng</span></a>
+
+  <div class="sidebar-sep"></div>
+  <div class="drawer-group">Vận Hành</div>
+  <a class="sidebar-item" data-route="khachhang" onclick="navigateAndClose('khachhang')"><span class="icon">👥</span><span>Khách hàng</span></a>
+  <a class="sidebar-item" data-route="khuyenmai" onclick="navigateAndClose('khuyenmai')"><span class="icon">🎁</span><span>Khuyến mãi</span></a>
+
+  <div class="sidebar-sep"></div>
+  <div class="drawer-group">Tài Chính</div>
+  <a class="sidebar-item" data-route="thuchi" onclick="navigateAndClose('thuchi')"><span class="icon">💰</span><span>Thu chi</span></a>
+  <a class="sidebar-item" data-route="thue" onclick="navigateAndClose('thue')"><span class="icon">📋</span><span>Thuế</span></a>
+
+  <div class="sidebar-sep"></div>
+  <div class="drawer-group">Báo Cáo</div>
+  <a class="sidebar-item" data-route="baocao" onclick="navigateAndClose('baocao')"><span class="icon">📊</span><span>Báo cáo doanh thu</span></a>
+  <a class="sidebar-item" data-route="baocaoton" onclick="navigateAndClose('baocaoton')"><span class="icon">📦</span><span>Báo cáo tồn kho</span></a>
+  <a class="sidebar-item" data-route="chuoi" onclick="navigateAndClose('chuoi')"><span class="icon">🏪</span><span>Chuỗi cửa hàng</span></a>
+
+  <div class="sidebar-sep"></div>
+  <div class="drawer-group">Quản Trị</div>
+  <a class="sidebar-item" data-route="nguoidung" onclick="navigateAndClose('nguoidung')"><span class="icon">👤</span><span>Người dùng</span></a>
+  <a class="sidebar-item" data-route="chinhanh" onclick="navigateAndClose('chinhanh')"><span class="icon">🏢</span><span>Chi nhánh</span></a>
+  <a class="sidebar-item" data-route="phanquyen" onclick="navigateAndClose('phanquyen')"><span class="icon">🔑</span><span>Phân quyền</span></a>
+  <a class="sidebar-item" data-route="caidat" onclick="navigateAndClose('caidat')"><span class="icon">🔧</span><span>Cài đặt</span></a>
+</aside>
 
 <div id="app" style="position:relative;z-index:1;">
 
@@ -97,6 +201,41 @@
     <?!= include('html/10-CaiDat') ?>
   </div>
 
+  <!-- Trang 11: Đơn hàng -->
+  <div data-page="donhang">
+    <?!= include('html/11-DonHang') ?>
+  </div>
+
+  <!-- Trang 12: Công thức -->
+  <div data-page="congthuc">
+    <?!= include('html/12-CongThuc') ?>
+  </div>
+
+  <!-- Trang 13: Báo cáo Tồn kho -->
+  <div data-page="baocaoton">
+    <?!= include('html/13-BaoCaoTon') ?>
+  </div>
+
+  <!-- Trang 14: Chuỗi cửa hàng -->
+  <div data-page="chuoi">
+    <?!= include('html/14-Chuoi') ?>
+  </div>
+
+  <!-- Trang 15: Người dùng -->
+  <div data-page="nguoidung">
+    <?!= include('html/15-NguoiDung') ?>
+  </div>
+
+  <!-- Trang 16: Chi nhánh -->
+  <div data-page="chinhanh">
+    <?!= include('html/16-ChiNhanh') ?>
+  </div>
+
+  <!-- Trang 17: Phân quyền -->
+  <div data-page="phanquyen">
+    <?!= include('html/17-PhanQuyen') ?>
+  </div>
+
 </div>
 
 <!-- ApiClientJs: JS bridge gọi google.script.run -->
@@ -119,7 +258,14 @@ var ROUTES = {
   'kho'       : 'kho',
   'menu'      : 'menu',
   'khachhang' : 'khachhang',
-  'caidat'    : 'caidat'
+  'caidat'    : 'caidat',
+  'donhang'   : 'donhang',
+  'congthuc'  : 'congthuc',
+  'baocaoton' : 'baocaoton',
+  'chuoi'     : 'chuoi',
+  'nguoidung' : 'nguoidung',
+  'chinhanh'  : 'chinhanh',
+  'phanquyen' : 'phanquyen'
 };
 
 var currentPage = null;
@@ -141,12 +287,60 @@ function navigateTo(pageName) {
     currentPage = pageName;
     // Update hash (không trigger hashchange lại)
     history.replaceState(null, '', '#' + pageName);
+    // Hiện/ẩn nút hamburger (login → ẩn, sau login → hiện)
+    var navToggle = document.getElementById('nav-toggle');
+    if (navToggle) navToggle.classList.toggle('show', pageName !== 'login');
+    // Update active item trong drawer
+    document.querySelectorAll('#drawer .sidebar-item').forEach(function(el) {
+      el.classList.toggle('active', el.dataset.route === pageName);
+    });
     // Gọi onPageMount nếu page có
     if (window['onMount_' + pageName]) {
       window['onMount_' + pageName]();
     }
   }
 }
+
+// ===================================================
+// Drawer Navigation
+// ===================================================
+function openDrawer() {
+  var d = document.getElementById('drawer');
+  var b = document.getElementById('drawer-backdrop');
+  if (!d || !b) return;
+  d.style.display = 'flex';
+  b.style.display = 'block';
+  requestAnimationFrame(function() {
+    d.classList.add('show');
+    b.classList.add('show');
+  });
+  // Cập nhật active item trước khi hiện
+  document.querySelectorAll('#drawer .sidebar-item').forEach(function(el) {
+    el.classList.toggle('active', el.dataset.route === currentPage);
+  });
+}
+
+function closeDrawer() {
+  var d = document.getElementById('drawer');
+  var b = document.getElementById('drawer-backdrop');
+  if (!d || !b) return;
+  d.classList.remove('show');
+  b.classList.remove('show');
+  setTimeout(function() {
+    d.style.display = 'none';
+    b.style.display = 'none';
+  }, 280);
+}
+
+function navigateAndClose(page) {
+  navigateTo(page);
+  closeDrawer();
+}
+
+// ESC để đóng drawer
+window.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDrawer();
+});
 
 // Handle hash change (back/forward browser)
 window.addEventListener('hashchange', function() {
@@ -169,6 +363,12 @@ function applyShopConfig(cfg) {
   var sName = document.getElementById('splash-name');
   if (sLogo) sLogo.src = logoUrl;
   if (sName) sName.textContent = shopName;
+
+  // Drawer header (logo + tên quán)
+  var dLogo = document.getElementById('drawer-logo');
+  var dName = document.getElementById('drawer-shop-name');
+  if (dLogo) dLogo.src = logoUrl;
+  if (dName) dName.textContent = shopName;
 
   // Header brand-mini ở mọi page (POS, Báo cáo, Thuế, ...)
   document.querySelectorAll('.brand-mini').forEach(function(el) {

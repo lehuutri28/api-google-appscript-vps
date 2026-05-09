@@ -1,0 +1,131 @@
+<!--
+  15-NguoiDung.html — Quản lý người dùng (nhân viên + admin)
+  Backend: staff_list/create/update/delete (đã có trong NhanVienUI.js).
+-->
+<style>
+.nd-shell { padding: 56px 16px 24px; max-width: 1100px; margin: 0 auto; }
+.nd-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.nd-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.nd-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+.nd-modal.show { display: flex; }
+.nd-modal-card { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 24px; border-radius: 16px; width: 100%; max-width: 460px; }
+.nd-modal-card h3 { color: #fff; margin: 0 0 16px; }
+.nd-modal-card label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin-bottom: 4px; margin-top: 10px; }
+.nd-modal-card input, .nd-modal-card select { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; }
+.nd-modal-card .row { display: flex; gap: 8px; margin-top: 16px; }
+.role-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.role-admin { background: rgba(212,163,115,0.2); color: var(--accent); }
+.role-staff { background: rgba(76,175,80,0.2); color: var(--primary-light); }
+.role-cashier { background: rgba(33,150,243,0.2); color: #64B5F6; }
+</style>
+
+<div class="nd-shell">
+  <header class="nd-header">
+    <h2>👤 Người dùng</h2>
+    <button class="btn" onclick="nd_openModal()">➕ Thêm nhân viên</button>
+  </header>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tên</th><th>SĐT</th><th>Vai trò</th><th>Chi nhánh</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="nd-tbody"><tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="nd-modal" id="nd-modal">
+  <div class="nd-modal-card">
+    <h3 id="nd-modal-title">Thêm nhân viên</h3>
+    <input type="hidden" id="nd-form-id">
+    <label>Họ tên *</label>
+    <input id="nd-form-ten" type="text">
+    <label>Số điện thoại *</label>
+    <input id="nd-form-sdt" type="tel" placeholder="0xxx...">
+    <label>Vai trò</label>
+    <select id="nd-form-role">
+      <option value="staff">Nhân viên</option>
+      <option value="cashier">Thu ngân</option>
+      <option value="admin">Quản lý</option>
+    </select>
+    <label>Chi nhánh</label>
+    <select id="nd-form-branch"><option value="">— Tất cả —</option></select>
+    <div class="row">
+      <button class="btn btn-ghost flex-1" onclick="nd_closeModal()">Huỷ</button>
+      <button class="btn flex-1" onclick="nd_save()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_nguoidung = function() { nd_loadList(); nd_loadBranches(); };
+
+function nd_loadList() {
+  var tbody = document.getElementById('nd-tbody');
+  google.script.run
+    .withSuccessHandler(function(staff) {
+      if (staff && staff.error) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + staff.error + '</td></tr>'; return; }
+      var arr = Array.isArray(staff) ? staff : (staff && staff.data ? staff.data : []);
+      if (arr.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có nhân viên nào. Bấm "Thêm nhân viên".</td></tr>'; return; }
+      tbody.innerHTML = arr.map(function(s) {
+        var role = s.role || s.vai_tro || 'staff';
+        return '<tr>'
+          + '<td><b>' + (s.ten || s.name || '') + '</b></td>'
+          + '<td>' + (s.sdt || s.phone || '') + '</td>'
+          + '<td><span class="role-badge role-' + role + '">' + (role === 'admin' ? 'Quản lý' : role === 'cashier' ? 'Thu ngân' : 'Nhân viên') + '</span></td>'
+          + '<td>' + (s.chi_nhanh_ten || s.branch_name || 'Tất cả') + '</td>'
+          + '<td>' + (s.is_active === false ? '🔴 Tắt' : '🟢 Đang làm') + '</td>'
+          + '<td><button class="btn btn-sm btn-ghost" onclick="nd_edit(\'' + s.id + '\')">✏️</button></td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e && e.message || 'Backend chưa wire user CRUD') + '</td></tr>'; })
+    .staff_list();
+}
+
+function nd_loadBranches() {
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      if (!branches || branches.error) return;
+      var arr = Array.isArray(branches) ? branches : [];
+      var sel = document.getElementById('nd-form-branch');
+      sel.innerHTML = '<option value="">— Tất cả —</option>' + arr.map(function(b) {
+        return '<option value="' + b.id + '">' + b.ten + '</option>';
+      }).join('');
+    })
+    .pos_getBranches();
+}
+
+function nd_openModal(staff) {
+  document.getElementById('nd-modal-title').textContent = staff ? 'Sửa nhân viên' : 'Thêm nhân viên';
+  document.getElementById('nd-form-id').value = staff ? staff.id : '';
+  document.getElementById('nd-form-ten').value = staff ? (staff.ten || '') : '';
+  document.getElementById('nd-form-sdt').value = staff ? (staff.sdt || '') : '';
+  document.getElementById('nd-form-role').value = staff ? (staff.role || 'staff') : 'staff';
+  document.getElementById('nd-form-branch').value = staff ? (staff.chi_nhanh_id || '') : '';
+  document.getElementById('nd-modal').classList.add('show');
+}
+function nd_closeModal() { document.getElementById('nd-modal').classList.remove('show'); }
+function nd_edit(id) { showBanner('info', 'Edit ' + id + ' — fetch detail rồi mở modal (đang hoàn thiện).'); }
+
+function nd_save() {
+  var id = document.getElementById('nd-form-id').value;
+  var data = {
+    ten: document.getElementById('nd-form-ten').value.trim(),
+    sdt: document.getElementById('nd-form-sdt').value.trim(),
+    role: document.getElementById('nd-form-role').value,
+    chi_nhanh_id: document.getElementById('nd-form-branch').value || null
+  };
+  if (!data.ten || !data.sdt) { showBanner('warning', 'Nhập đủ tên + SĐT'); return; }
+  var fn = id ? 'staff_update' : 'staff_create';
+  var args = id ? [id, data] : [data];
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', id ? 'Đã cập nhật.' : 'Đã thêm: ' + data.ten);
+      nd_closeModal();
+      nd_loadList();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu nhân viên'); })
+    [fn].apply(null, args);
+}
+</script>

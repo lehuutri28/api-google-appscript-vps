@@ -1,0 +1,117 @@
+<!--
+  16-ChiNhanh.html — CRUD chi nhánh (Sheet "ChiNhanh" + sync backend nếu có)
+  Backend: cần thêm endpoint /v1/customers/me/branches (em sẽ build sau).
+  Hiện tại đọc/ghi sheet ChiNhanh trực tiếp qua Apps Script.
+-->
+<style>
+.cn-shell { padding: 56px 16px 24px; max-width: 1000px; margin: 0 auto; }
+.cn-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.cn-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.cn-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+.cn-modal.show { display: flex; }
+.cn-modal-card { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 24px; border-radius: 16px; width: 100%; max-width: 460px; }
+.cn-modal-card h3 { color: #fff; margin: 0 0 16px; }
+.cn-modal-card label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin-bottom: 4px; margin-top: 10px; }
+.cn-modal-card input { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; }
+.cn-modal-card .row { display: flex; gap: 8px; margin-top: 16px; }
+</style>
+
+<div class="cn-shell">
+  <header class="cn-header">
+    <h2>🏢 Chi nhánh</h2>
+    <button class="btn" onclick="cn_openModal()">➕ Thêm chi nhánh</button>
+  </header>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mã</th><th>Tên chi nhánh</th><th>Địa chỉ</th><th>SĐT</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="cn-tbody"><tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="cn-modal" id="cn-modal">
+  <div class="cn-modal-card">
+    <h3 id="cn-modal-title">Thêm chi nhánh</h3>
+    <input type="hidden" id="cn-form-id">
+    <label>Mã chi nhánh *</label>
+    <input id="cn-form-ma" type="text" placeholder="VD: BR002">
+    <label>Tên chi nhánh *</label>
+    <input id="cn-form-ten" type="text" placeholder="VD: Thiện Phúc Quán cơ sở 2">
+    <label>Địa chỉ</label>
+    <input id="cn-form-dia-chi" type="text">
+    <label>Số điện thoại</label>
+    <input id="cn-form-sdt" type="tel">
+    <div class="row">
+      <button class="btn btn-ghost flex-1" onclick="cn_closeModal()">Huỷ</button>
+      <button class="btn flex-1" onclick="cn_save()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_chinhanh = function() { cn_loadList(); };
+
+function cn_loadList() {
+  var tbody = document.getElementById('cn-tbody');
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      if (branches && branches.error) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + branches.error + '</td></tr>'; return; }
+      var arr = Array.isArray(branches) ? branches : [];
+      if (arr.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có chi nhánh nào.</td></tr>'; return; }
+      tbody.innerHTML = arr.map(function(b) {
+        return '<tr>'
+          + '<td><b>' + b.id + '</b></td>'
+          + '<td>' + (b.ten || b.name || '') + '</td>'
+          + '<td>' + (b.dia_chi || '') + '</td>'
+          + '<td>' + (b.sdt || '') + '</td>'
+          + '<td>' + (b.is_active !== false ? '🟢 Hoạt động' : '🔴 Tắt') + '</td>'
+          + '<td><button class="btn btn-sm btn-ghost" onclick="cn_edit(\'' + b.id + '\')">✏️</button></td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e && e.message || 'Lỗi') + '</td></tr>'; })
+    .pos_getBranches();
+}
+
+function cn_openModal(branch) {
+  document.getElementById('cn-modal-title').textContent = branch ? 'Sửa chi nhánh' : 'Thêm chi nhánh';
+  document.getElementById('cn-form-id').value = branch ? branch.id : '';
+  document.getElementById('cn-form-ma').value = branch ? branch.id : '';
+  document.getElementById('cn-form-ten').value = branch ? (branch.ten || '') : '';
+  document.getElementById('cn-form-dia-chi').value = branch ? (branch.dia_chi || '') : '';
+  document.getElementById('cn-form-sdt').value = branch ? (branch.sdt || '') : '';
+  document.getElementById('cn-form-ma').readOnly = !!branch;
+  document.getElementById('cn-modal').classList.add('show');
+}
+function cn_closeModal() { document.getElementById('cn-modal').classList.remove('show'); }
+function cn_edit(id) {
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      var b = (branches || []).filter(function(x) { return x.id === id; })[0];
+      if (b) cn_openModal(b); else showBanner('error', 'Không tìm thấy chi nhánh ' + id);
+    })
+    .pos_getBranches();
+}
+
+function cn_save() {
+  var id = document.getElementById('cn-form-id').value;
+  var data = {
+    id: document.getElementById('cn-form-ma').value.trim(),
+    ten: document.getElementById('cn-form-ten').value.trim(),
+    dia_chi: document.getElementById('cn-form-dia-chi').value.trim(),
+    sdt: document.getElementById('cn-form-sdt').value.trim()
+  };
+  if (!data.id || !data.ten) { showBanner('warning', 'Nhập đủ Mã + Tên chi nhánh'); return; }
+  var fn = id ? 'branch_update' : 'branch_create';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', id ? 'Đã cập nhật chi nhánh.' : 'Đã thêm: ' + data.ten);
+      cn_closeModal();
+      cn_loadList();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu chi nhánh — backend chưa có endpoint, đang ghi Sheet'); })
+    [fn](id || data.id, data);
+}
+</script>

@@ -1,0 +1,84 @@
+<!--
+  17-PhanQuyen.html — RBAC roles + permissions
+  Backend: cần endpoint /v1/admin/roles + /v1/admin/permissions (em sẽ build sau).
+  Hiện tại hiển thị 3 vai trò mặc định + permission matrix preview.
+-->
+<style>
+.pq-shell { padding: 56px 16px 24px; max-width: 1000px; margin: 0 auto; }
+.pq-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.pq-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.pq-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.pq-role-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; }
+.pq-role-card h3 { color: #fff; margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.pq-role-card .desc { color: rgba(255,255,255,0.6); font-size: 12px; margin-bottom: 12px; }
+.pq-role-card ul { list-style: none; padding: 0; margin: 0; }
+.pq-role-card li { padding: 4px 0; font-size: 13px; color: rgba(255,255,255,0.85); }
+.pq-role-card li.no { color: rgba(255,255,255,0.3); text-decoration: line-through; }
+</style>
+
+<div class="pq-shell">
+  <header class="pq-header">
+    <h2>🔑 Phân quyền</h2>
+    <button class="btn btn-sm" disabled style="opacity:0.5;cursor:not-allowed">➕ Tạo vai trò mới (đang phát triển)</button>
+  </header>
+
+  <div class="pq-roles">
+    <div class="pq-role-card">
+      <h3>🛡️ Quản lý (admin)</h3>
+      <div class="desc">Toàn quyền — chủ quán hoặc người được uỷ quyền</div>
+      <ul>
+        <li>✅ Bán hàng + huỷ đơn</li>
+        <li>✅ Quản lý menu + công thức</li>
+        <li>✅ Nhập/xuất kho</li>
+        <li>✅ Quản lý khuyến mãi</li>
+        <li>✅ Xem báo cáo doanh thu + thuế</li>
+        <li>✅ Thu chi + ví</li>
+        <li>✅ Quản lý nhân viên + chi nhánh</li>
+        <li>✅ Cài đặt hệ thống</li>
+      </ul>
+    </div>
+
+    <div class="pq-role-card">
+      <h3>💰 Thu ngân (cashier)</h3>
+      <div class="desc">Bán hàng + xem lịch sử đơn — không động đến menu/kho</div>
+      <ul>
+        <li>✅ Bán hàng</li>
+        <li>✅ Xem đơn hàng (chỉ đơn hôm nay)</li>
+        <li>✅ Áp khuyến mãi</li>
+        <li>✅ Tích điểm khách</li>
+        <li class="no">❌ Sửa menu / công thức</li>
+        <li class="no">❌ Nhập / xuất kho</li>
+        <li class="no">❌ Xem báo cáo doanh thu</li>
+        <li class="no">❌ Quản lý nhân viên</li>
+      </ul>
+    </div>
+
+    <div class="pq-role-card">
+      <h3>👤 Nhân viên (staff)</h3>
+      <div class="desc">Quyền hạn chế — phục vụ + xem menu</div>
+      <ul>
+        <li>✅ Bán hàng</li>
+        <li>✅ Xem menu</li>
+        <li>✅ Xem khách hàng</li>
+        <li class="no">❌ Huỷ đơn</li>
+        <li class="no">❌ Sửa menu</li>
+        <li class="no">❌ Quản lý kho</li>
+        <li class="no">❌ Xem báo cáo</li>
+        <li class="no">❌ Cài đặt</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="background:rgba(0,0,0,0.3);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);padding:16px;border-radius:12px">
+    <h3 style="color:#fff;margin:0 0 8px;font-size:14px">ℹ️ Lưu ý</h3>
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0;line-height:1.6">
+      • 3 vai trò trên đang là mặc định cứng. Tính năng <b>tạo vai trò tuỳ chỉnh</b> + <b>matrix permission</b> sẽ có trong bản kế tiếp.<br>
+      • Hiện tại assign vai trò khi tạo nhân viên ở mục <a onclick="navigateTo('nguoidung')" style="color:var(--primary-light);cursor:pointer;text-decoration:underline">👤 Người dùng</a>.<br>
+      • Backend đang xử lý quyền qua JWT + license HMAC — đối thủ KHÔNG đọc được logic phân quyền.
+    </p>
+  </div>
+</div>
+
+<script>
+window.onMount_phanquyen = function() {};
+</script>

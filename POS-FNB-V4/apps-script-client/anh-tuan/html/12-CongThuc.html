@@ -1,0 +1,96 @@
+<!--
+  12-CongThuc.html — Công thức món + tính giá vốn
+  Logic: backend NestJS pos/cost (cost.service.ts) — đã có endpoint.
+-->
+<style>
+.ct-shell { padding: 56px 16px 24px; max-width: 1100px; margin: 0 auto; }
+.ct-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.ct-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.ct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .ct-grid { grid-template-columns: 1fr; } }
+.ct-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; }
+.ct-card h3 { color: #fff; margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+.ct-recipe-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+.ct-cost-summary { background: rgba(76,175,80,0.1); border: 1px solid rgba(76,175,80,0.25); padding: 12px; border-radius: 8px; margin-top: 12px; }
+.ct-cost-summary .row { display: flex; justify-content: space-between; padding: 4px 0; color: #fff; }
+.ct-cost-summary .row.total { font-weight: 700; font-size: 15px; color: var(--primary-light); padding-top: 8px; border-top: 1px solid rgba(76,175,80,0.3); margin-top: 4px; }
+</style>
+
+<div class="ct-shell">
+  <header class="ct-header">
+    <h2>📖 Công thức món</h2>
+    <button class="btn" onclick="ct_addRecipe()">➕ Tạo công thức mới</button>
+  </header>
+
+  <div class="ct-grid">
+    <div class="ct-card">
+      <h3>📋 Danh sách món có công thức</h3>
+      <div id="ct-list">
+        <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+      </div>
+    </div>
+
+    <div class="ct-card">
+      <h3>🧮 Công thức đang chọn</h3>
+      <div id="ct-detail">
+        <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chọn 1 món để xem công thức + giá vốn</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_congthuc = function() { ct_loadList(); };
+
+function ct_loadList() {
+  var listEl = document.getElementById('ct-list');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { listEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + res.error + '</div>'; return; }
+      var items = (res && res.items) ? res.items : [];
+      if (items.length === 0) { listEl.innerHTML = '<div style="color:rgba(255,255,255,0.5)">Chưa có món nào. Vào Thực đơn tạo món trước.</div>'; return; }
+      listEl.innerHTML = items.map(function(it) {
+        return '<div class="ct-recipe-item" style="cursor:pointer" onclick="ct_loadDetail(\'' + it.id + '\')">'
+          + '<span>' + (it.ten || it.name) + '</span>'
+          + '<span style="color:rgba(255,255,255,0.6)">' + fmtVND(it.gia_ban || 0) + '</span>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { listEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải') + '</div>'; })
+    .pos_getMenu({});
+}
+
+function ct_loadDetail(menuItemId) {
+  var detailEl = document.getElementById('ct-detail');
+  detailEl.innerHTML = '<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>';
+  // Gọi backend cost engine để lấy công thức + giá vốn
+  google.script.run
+    .withSuccessHandler(function(cost) {
+      if (cost && cost.error) { detailEl.innerHTML = '<div style="color:rgba(255,255,255,0.5)">' + cost.error + ' (chưa có công thức cho món này)</div>'; return; }
+      var ingredients = (cost && cost.ingredients) || [];
+      var html = '<div><b style="color:#fff">' + (cost.menu_name || 'Món') + '</b></div>';
+      if (ingredients.length === 0) {
+        html += '<div style="color:rgba(255,255,255,0.5);padding:12px 0">Chưa có nguyên liệu công thức. Bấm "Sửa công thức" để thêm.</div>';
+      } else {
+        html += ingredients.map(function(ing) {
+          return '<div class="ct-recipe-item">'
+            + '<span>' + ing.ten + ' (' + ing.so_luong + ' ' + ing.don_vi + ')</span>'
+            + '<span>' + fmtVND(ing.thanh_tien || 0) + '</span>'
+            + '</div>';
+        }).join('');
+      }
+      html += '<div class="ct-cost-summary">'
+        + '<div class="row"><span>Giá vốn ước tính</span><span>' + fmtVND(cost.tong_gia_von || 0) + '</span></div>'
+        + '<div class="row"><span>Giá bán</span><span>' + fmtVND(cost.gia_ban || 0) + '</span></div>'
+        + '<div class="row total"><span>Lợi nhuận / món</span><span>' + fmtVND((cost.gia_ban || 0) - (cost.tong_gia_von || 0)) + '</span></div>'
+        + '</div>';
+      html += '<button class="btn btn-sm" style="margin-top:12px" onclick="ct_editRecipe(\'' + menuItemId + '\')">✏️ Sửa công thức</button>';
+      detailEl.innerHTML = html;
+    })
+    .withFailureHandler(function(e) { detailEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải công thức') + '</div>'; })
+    .pos_getRecipeCost(menuItemId);
+}
+
+function ct_addRecipe() { showBanner('info', 'Modal tạo công thức — đang hoàn thiện. Tạm thời tạo qua trang Thực đơn.'); }
+function ct_editRecipe(id) { showBanner('info', 'Editor công thức cho ' + id + ' — đang hoàn thiện.'); }
+</script>

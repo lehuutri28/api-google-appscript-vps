@@ -1,0 +1,110 @@
+<!--
+  11-DonHang.html — Lịch sử đơn hàng
+  Gọi pos_getOrders() → render table.
+  Backend: GET /v1/pos/orders (đã có endpoint).
+-->
+<style>
+.donhang-shell { padding: 56px 16px 24px; max-width: 1100px; margin: 0 auto; }
+.donhang-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.donhang-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.donhang-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.donhang-filter input, .donhang-filter select { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.donhang-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.donhang-stat { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 14px; border-radius: 12px; }
+.donhang-stat .label { font-size: 11px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.5px; }
+.donhang-stat .value { font-size: 20px; font-weight: 700; color: var(--primary-light); margin-top: 4px; }
+.donhang-row { cursor: pointer; }
+.donhang-row:hover { background: rgba(76,175,80,0.08); }
+.dh-status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.dh-status.hoan_thanh { background: rgba(76,175,80,0.2); color: var(--primary-light); }
+.dh-status.cho_thanh_toan { background: rgba(255,193,7,0.2); color: #FFD54F; }
+.dh-status.huy { background: rgba(244,67,54,0.2); color: #EF9A9A; }
+</style>
+
+<div class="donhang-shell">
+  <header class="donhang-header">
+    <h2>📃 Đơn hàng</h2>
+    <div class="donhang-filter">
+      <input type="date" id="dh-from" onchange="dh_reload()">
+      <input type="date" id="dh-to" onchange="dh_reload()">
+      <select id="dh-status" onchange="dh_reload()">
+        <option value="">Tất cả</option>
+        <option value="hoan_thanh">Hoàn thành</option>
+        <option value="cho_thanh_toan">Chờ thanh toán</option>
+        <option value="huy">Huỷ</option>
+      </select>
+      <button class="btn btn-sm" onclick="dh_reload()">🔄</button>
+    </div>
+  </header>
+
+  <div class="donhang-summary" id="dh-summary"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Mã đơn</th><th>Thời gian</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th><th>Khách</th></tr>
+      </thead>
+      <tbody id="dh-tbody">
+        <tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:8px">Đang tải...</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+window.onMount_donhang = function() {
+  // Default: hôm nay
+  var today = new Date().toISOString().slice(0, 10);
+  var fromInp = document.getElementById('dh-from');
+  var toInp = document.getElementById('dh-to');
+  if (!fromInp.value) fromInp.value = today;
+  if (!toInp.value) toInp.value = today;
+  dh_reload();
+};
+
+function dh_reload() {
+  var tbody = document.getElementById('dh-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+  var params = {
+    from: document.getElementById('dh-from').value,
+    to: document.getElementById('dh-to').value,
+    status: document.getElementById('dh-status').value || undefined
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + res.error + '</td></tr>'; return; }
+      var orders = (res && res.orders) || res || [];
+      dh_renderSummary(orders);
+      if (orders.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">Chưa có đơn nào trong khoảng thời gian này.</td></tr>'; return; }
+      tbody.innerHTML = orders.map(function(o) {
+        return '<tr class="donhang-row" onclick="dh_showDetail(\'' + (o.id || o.order_id) + '\')">'
+          + '<td>' + (o.ma_don || o.order_code || o.id || '') + '</td>'
+          + '<td>' + (o.created_at ? new Date(o.created_at).toLocaleString('vi-VN') : '') + '</td>'
+          + '<td>' + (o.so_mon || o.item_count || (o.items ? o.items.length : 0)) + '</td>'
+          + '<td><b>' + fmtVND(o.tong_tien || o.total || 0) + '</b></td>'
+          + '<td><span class="dh-status ' + (o.trang_thai || o.status || 'hoan_thanh') + '">' + (o.trang_thai || o.status || 'hoàn thành') + '</span></td>'
+          + '<td>' + (o.khach_hang || o.customer_name || '—') + '</td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + (e && e.message ? e.message : 'Lỗi tải đơn hàng') + '</td></tr>'; })
+    .pos_getOrders(params);
+}
+
+function dh_renderSummary(orders) {
+  var total = orders.reduce(function(s, o) { return s + Number(o.tong_tien || o.total || 0); }, 0);
+  var done = orders.filter(function(o) { return (o.trang_thai || o.status) === 'hoan_thanh'; }).length;
+  var pending = orders.filter(function(o) { return (o.trang_thai || o.status) === 'cho_thanh_toan'; }).length;
+  document.getElementById('dh-summary').innerHTML =
+    '<div class="donhang-stat"><div class="label">Tổng đơn</div><div class="value">' + orders.length + '</div></div>'
+    + '<div class="donhang-stat"><div class="label">Hoàn thành</div><div class="value">' + done + '</div></div>'
+    + '<div class="donhang-stat"><div class="label">Chờ TT</div><div class="value">' + pending + '</div></div>'
+    + '<div class="donhang-stat"><div class="label">Doanh thu</div><div class="value">' + fmtVND(total) + '</div></div>';
+}
+
+function dh_showDetail(orderId) {
+  if (!orderId) return;
+  // TODO: Modal chi tiết đơn — gọi pos_getOrderDetail(orderId)
+  showBanner('info', 'Chi tiết đơn ' + orderId + ' (đang hoàn thiện modal).');
+}
+</script>

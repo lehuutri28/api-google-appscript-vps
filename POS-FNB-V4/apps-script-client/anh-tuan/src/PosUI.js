@@ -236,6 +236,21 @@ function pos_getMenu(params) {
 }
 
 /**
+ * Lấy công thức + giá vốn 1 món (gọi backend cost engine — logic ẨN VPS).
+ * @param {string} menuItemId
+ * @returns {Object} { menu_name, gia_ban, ingredients: [{ten, so_luong, don_vi, thanh_tien}], tong_gia_von }
+ */
+function pos_getRecipeCost(menuItemId) {
+  try {
+    if (!menuItemId) return { error: 'Thiếu menuItemId' };
+    return apiGet('/v1/pos/cost/recipe/' + menuItemId);
+  } catch (e) {
+    if (e.code === 404) return { error: 'Chưa có công thức cho món này' };
+    return { error: e.message };
+  }
+}
+
+/**
  * Lấy options của 1 món (đường, đá, topping, size...)
  * @param {string} menuItemId
  * @returns {Array} [{ group_code, group_name, group_type, required, choices }]

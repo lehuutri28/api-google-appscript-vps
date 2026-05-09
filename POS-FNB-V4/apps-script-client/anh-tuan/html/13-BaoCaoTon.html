@@ -1,0 +1,119 @@
+<!--
+  13-BaoCaoTon.html — Báo cáo Tồn kho
+  Backend: GET /v1/pos/inventory + /v1/pos/inventory/alerts/low-stock
+-->
+<style>
+.bct-shell { padding: 56px 16px 24px; max-width: 1100px; margin: 0 auto; }
+.bct-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.bct-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.bct-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.bct-stat { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 14px; border-radius: 12px; }
+.bct-stat .label { font-size: 11px; color: rgba(255,255,255,0.6); text-transform: uppercase; }
+.bct-stat .value { font-size: 22px; font-weight: 700; color: var(--primary-light); margin-top: 4px; }
+.bct-stat.danger .value { color: #EF9A9A; }
+.bct-stat.warning .value { color: #FFD54F; }
+.bct-section { margin-top: 24px; }
+.bct-section h3 { color: #fff; font-size: 15px; margin-bottom: 12px; font-weight: 700; }
+.bct-row-low { background: rgba(244,67,54,0.08); }
+.bct-row-warn { background: rgba(255,193,7,0.06); }
+</style>
+
+<div class="bct-shell">
+  <header class="bct-header">
+    <h2>📦 Báo cáo Tồn kho</h2>
+    <button class="btn btn-sm" onclick="bct_reload()">🔄 Làm mới</button>
+  </header>
+
+  <div class="bct-stats" id="bct-stats">
+    <div class="bct-stat"><div class="label">Tổng NL</div><div class="value">—</div></div>
+    <div class="bct-stat"><div class="label">Tổng BTP</div><div class="value">—</div></div>
+    <div class="bct-stat warning"><div class="label">Cần nhập thêm</div><div class="value">—</div></div>
+    <div class="bct-stat danger"><div class="label">Hết hàng</div><div class="value">—</div></div>
+    <div class="bct-stat"><div class="label">Giá trị tồn kho</div><div class="value">—</div></div>
+  </div>
+
+  <div class="bct-section">
+    <h3>⚠️ Sắp hết / Hết hàng</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tên</th><th>Loại</th><th>Tồn</th><th>Ngưỡng</th><th>Trạng thái</th></tr></thead>
+        <tbody id="bct-low-tbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bct-section">
+    <h3>📋 Chi tiết toàn bộ tồn kho</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tên</th><th>ĐVT</th><th>Tồn</th><th>Đơn giá TB</th><th>Giá trị</th></tr></thead>
+        <tbody id="bct-full-tbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">—</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_baocaoton = function() { bct_reload(); };
+
+function bct_reload() {
+  // Stats + full inventory
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('bct-full-tbody').innerHTML = '<tr><td colspan="5" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + res.error + '</td></tr>'; return; }
+      var nl = (res && res.nl) ? res.nl : [];
+      var btp = (res && res.btp) ? res.btp : [];
+      var totalValue = res && res.total_value ? res.total_value : 0;
+      var lowCount = res && res.low_stock_count ? res.low_stock_count : 0;
+      var outCount = res && res.out_of_stock_count ? res.out_of_stock_count : 0;
+
+      document.getElementById('bct-stats').innerHTML =
+        '<div class="bct-stat"><div class="label">Tổng NL</div><div class="value">' + nl.length + '</div></div>'
+        + '<div class="bct-stat"><div class="label">Tổng BTP</div><div class="value">' + btp.length + '</div></div>'
+        + '<div class="bct-stat warning"><div class="label">Cần nhập thêm</div><div class="value">' + lowCount + '</div></div>'
+        + '<div class="bct-stat danger"><div class="label">Hết hàng</div><div class="value">' + outCount + '</div></div>'
+        + '<div class="bct-stat"><div class="label">Giá trị tồn</div><div class="value">' + fmtVND(totalValue) + '</div></div>';
+
+      var all = nl.concat(btp);
+      if (all.length === 0) { document.getElementById('bct-full-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có dữ liệu kho.</td></tr>'; return; }
+      document.getElementById('bct-full-tbody').innerHTML = all.map(function(it) {
+        var ton = Number(it.ton_kho || it.tonKho || 0);
+        var nguong = Number(it.ton_toi_thieu || it.tonToiThieu || 0);
+        var rowClass = ton <= 0 ? 'bct-row-low' : (ton <= nguong ? 'bct-row-warn' : '');
+        return '<tr class="' + rowClass + '">'
+          + '<td>' + (it.ten || it.name) + '</td>'
+          + '<td>' + (it.don_vi || it.donVi || '') + '</td>'
+          + '<td><b>' + ton + '</b></td>'
+          + '<td>' + fmtVND(it.don_gia_tb || it.donGiaTb || 0) + '</td>'
+          + '<td>' + fmtVND(ton * (it.don_gia_tb || it.donGiaTb || 0)) + '</td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { document.getElementById('bct-full-tbody').innerHTML = '<tr><td colspan="5" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e && e.message || 'Lỗi') + '</td></tr>'; })
+    .kho_list();
+
+  // Low stock alerts
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('bct-low-tbody').innerHTML = '<tr><td colspan="5" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + res.error + '</td></tr>'; return; }
+      var nlLow = (res && res.nguyenLieu) ? res.nguyenLieu : [];
+      var btpLow = (res && res.btp) ? res.btp : [];
+      var all = nlLow.map(function(x) { return Object.assign({_loai: 'NL'}, x); }).concat(btpLow.map(function(x) { return Object.assign({_loai: 'BTP'}, x); }));
+      if (all.length === 0) { document.getElementById('bct-low-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--primary-light)">✅ Không có hàng nào sắp hết</td></tr>'; return; }
+      document.getElementById('bct-low-tbody').innerHTML = all.map(function(it) {
+        var ton = Number(it.ton_kho || it.tonKho || 0);
+        var nguong = Number(it.ton_toi_thieu || it.tonToiThieu || 0);
+        var status = ton <= 0 ? '<span style="color:#EF9A9A;font-weight:600">❌ Hết</span>' : '<span style="color:#FFD54F;font-weight:600">⚠️ Sắp hết</span>';
+        return '<tr class="' + (ton <= 0 ? 'bct-row-low' : 'bct-row-warn') + '">'
+          + '<td>' + (it.ten || it.name) + '</td>'
+          + '<td>' + it._loai + '</td>'
+          + '<td><b>' + ton + '</b></td>'
+          + '<td>' + nguong + '</td>'
+          + '<td>' + status + '</td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function() { document.getElementById('bct-low-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">—</td></tr>'; })
+    .kho_alertLowStock();
+}
+</script>

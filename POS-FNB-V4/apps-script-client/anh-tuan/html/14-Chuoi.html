@@ -1,0 +1,81 @@
+<!--
+  14-Chuoi.html — Dashboard chuỗi cửa hàng (so sánh chi nhánh)
+  Backend: cần endpoint /v1/erp/chuoi/dashboard (em sẽ build sau).
+  Hiện tại load chi nhánh + báo cáo doanh thu mỗi chi nhánh.
+-->
+<style>
+.ch-shell { padding: 56px 16px 24px; max-width: 1200px; margin: 0 auto; }
+.ch-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.ch-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.ch-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; }
+.ch-card h3 { color: #fff; margin: 0 0 12px; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.ch-card .branch-icon { font-size: 18px; }
+.ch-stat-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+.ch-stat-row .label { color: rgba(255,255,255,0.6); }
+.ch-stat-row .value { color: #fff; font-weight: 600; }
+.ch-stat-row .value.up { color: var(--primary-light); }
+.ch-stat-row .value.down { color: #EF9A9A; }
+</style>
+
+<div class="ch-shell">
+  <header class="ch-header">
+    <h2>🏪 Dashboard Chuỗi cửa hàng</h2>
+    <select id="ch-period" onchange="ch_reload()">
+      <option value="today">Hôm nay</option>
+      <option value="week" selected>7 ngày qua</option>
+      <option value="month">Tháng này</option>
+    </select>
+  </header>
+
+  <div class="ch-grid" id="ch-grid">
+    <div class="ch-card" style="text-align:center;padding:40px">
+      <div class="spinner" style="margin:0 auto"></div>
+      <div style="margin-top:12px;color:rgba(255,255,255,0.6)">Đang tải dashboard chuỗi...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_chuoi = function() { ch_reload(); };
+
+function ch_reload() {
+  var grid = document.getElementById('ch-grid');
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      if (!branches || branches.length === 0) {
+        grid.innerHTML = '<div class="ch-card" style="text-align:center;padding:40px;grid-column:1/-1"><div class="icon" style="font-size:48px">🏪</div><h3 style="justify-content:center">Chưa có chi nhánh</h3><p style="color:rgba(255,255,255,0.5)">Tạo chi nhánh ở mục "Chi nhánh" trước.</p></div>';
+        return;
+      }
+      // Card mỗi chi nhánh, gọi report riêng
+      grid.innerHTML = branches.map(function(b, idx) {
+        var icons = ['🍵','☕','🥤','🍹','🌿','🍃'];
+        return '<div class="ch-card" id="ch-card-' + b.id + '">'
+          + '<h3><span class="branch-icon">' + icons[idx % icons.length] + '</span><span>' + b.ten + '</span></h3>'
+          + '<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px">' + (b.dia_chi || '') + '</div>'
+          + '<div id="ch-stats-' + b.id + '"><div class="spinner" style="margin:8px auto"></div></div>'
+          + '</div>';
+      }).join('');
+      branches.forEach(function(b) { ch_loadBranchStats(b.id); });
+    })
+    .withFailureHandler(function(e) { grid.innerHTML = '<div class="ch-card" style="grid-column:1/-1;color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải chi nhánh') + '</div>'; })
+    .pos_getBranches();
+}
+
+function ch_loadBranchStats(branchId) {
+  var period = document.getElementById('ch-period').value;
+  google.script.run
+    .withSuccessHandler(function(stats) {
+      var el = document.getElementById('ch-stats-' + branchId);
+      if (!el) return;
+      if (!stats || stats.error) { el.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:12px">— Chưa có dữ liệu —</div>'; return; }
+      el.innerHTML =
+        '<div class="ch-stat-row"><span class="label">Doanh thu</span><span class="value up">' + fmtVND(stats.doanh_thu || stats.tong_tien || 0) + '</span></div>'
+        + '<div class="ch-stat-row"><span class="label">Số đơn</span><span class="value">' + (stats.so_don || stats.so_don_hoan_thanh || 0) + '</span></div>'
+        + '<div class="ch-stat-row"><span class="label">Khách</span><span class="value">' + (stats.so_khach || 0) + '</span></div>'
+        + '<div class="ch-stat-row"><span class="label">TB/đơn</span><span class="value">' + fmtVND(stats.tb_don || 0) + '</span></div>';
+    })
+    .withFailureHandler(function() { var el = document.getElementById('ch-stats-' + branchId); if (el) el.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:12px">— Chưa có dữ liệu —</div>'; })
+    .bc_today(branchId);
+}
+</script>
