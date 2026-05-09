@@ -1,0 +1,436 @@
+<!--
+  07-Kho.html — Quản lý kho nguyên liệu / BTP
+  Port từ mockup/07-kho-nl-btp.html
+-->
+<style>
+.kho-layout { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.kho-main   { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+.kho-toolbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 16px; background:rgba(0,0,0,0.20);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.kho-item {
+  display:flex; align-items:center; gap:14px; padding:12px 16px;
+  background:var(--glass-bg);
+  backdrop-filter:var(--glass-effect); -webkit-backdrop-filter:var(--glass-effect);
+  border:var(--glass-border-light); border-radius:var(--radius-md);
+  transition:var(--transition);
+}
+.kho-item:hover { background:rgba(255,255,255,0.13); }
+.kho-item.low-stock { border-color:rgba(255,183,77,0.40); background:rgba(255,183,77,0.06); }
+.kho-item.out-of-stock { border-color:rgba(229,115,115,0.40); background:rgba(229,115,115,0.06); }
+.kho-icon { font-size:24px; min-width:32px; text-align:center; }
+.kho-info { flex:1; min-width:0; }
+.kho-name { font-size:13px; font-weight:600; color:white; margin-bottom:2px; }
+.kho-meta { font-size:11px; color:var(--text-muted); }
+.kho-stock {
+  text-align:right; white-space:nowrap;
+}
+.kho-stock-val {
+  font-family:var(--font-display); font-size:15px; font-weight:700;
+}
+.kho-stock-unit { font-size:11px; color:var(--text-muted); }
+.kho-alert {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:2px 8px; font-size:10px; font-weight:700;
+  border-radius:var(--radius-full);
+}
+.kho-alert.low  { background:rgba(255,183,77,0.20); color:var(--warning); }
+.kho-alert.out  { background:rgba(229,115,115,0.20); color:var(--danger); }
+.kho-alert.ok   { background:rgba(76,175,80,0.15); color:var(--primary-light); }
+</style>
+
+<div class="kho-layout" id="kho-page">
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <div class="header-tabs">
+      <button class="header-tab active" onclick="switchKhoTab('nl')">🧂 Nguyên liệu</button>
+      <button class="header-tab" onclick="switchKhoTab('btp')">🧋 Bán thành phẩm</button>
+      <button class="header-tab" onclick="switchKhoTab('nhap')">📥 Nhập kho</button>
+      <button class="header-tab" onclick="switchKhoTab('xuat')">📤 Xuất kho</button>
+      <button class="header-tab" onclick="switchKhoTab('alert')">⚠️ Cảnh báo</button>
+    </div>
+    <button class="btn btn-sm" onclick="openNhapKhoModal()">📥 Nhập</button>
+    <button class="btn btn-sm btn-ghost" onclick="openXuatKhoModal()">📤 Xuất</button>
+    <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
+  </div>
+
+  <div class="kho-toolbar">
+    <input type="text" class="pos-search-input" id="kho-search" placeholder="🔍 Tìm nguyên liệu..."
+      style="width:200px;padding:6px 12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-full);color:white;font-family:var(--font-main);font-size:12px;outline:none;"
+      oninput="filterKho(this.value)">
+    <select class="filter-select" id="kho-filter-status" onchange="loadKhoList()">
+      <option value="">Tất cả</option>
+      <option value="low">Sắp hết ⚠️</option>
+      <option value="out">Hết hàng 🔴</option>
+    </select>
+    <select class="filter-select" id="kho-branch-sel">
+      <option value="">Kho chính</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="loadKhoList()">🔄</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid" style="padding:0 16px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+    <div class="stat-card">
+      <div class="stat-label">Tổng mặt hàng</div>
+      <div class="stat-value" id="kho-stat-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Sắp hết hàng</div>
+      <div class="stat-value" id="kho-stat-low" style="color:var(--warning)">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Đã hết hàng</div>
+      <div class="stat-value" id="kho-stat-out" style="color:var(--danger)">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Giá trị kho</div>
+      <div class="stat-value" id="kho-stat-value">—</div>
+    </div>
+  </div>
+
+  <div class="kho-main" id="kho-main">
+    <!-- Tab NL -->
+    <div id="tab-kho-nl">
+      <div id="kho-nl-list">
+        <div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>
+      </div>
+    </div>
+    <!-- Tab BTP -->
+    <div id="tab-kho-btp" class="hidden">
+      <div id="kho-btp-list">
+        <div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>
+      </div>
+    </div>
+    <!-- Tab Nhập kho history -->
+    <div id="tab-kho-nhap" class="hidden">
+      <div class="glass-card-strong" style="padding:16px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">📥 Lịch sử nhập kho gần đây</h3>
+        <div id="kho-nhap-history">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Tab Xuất kho history -->
+    <div id="tab-kho-xuat" class="hidden">
+      <div class="glass-card-strong" style="padding:16px;border-radius:var(--radius-lg)">
+        <div class="flex justify-between items-center mb-16">
+          <h3>📤 Xuất kho thủ công</h3>
+          <button class="btn btn-sm" onclick="openXuatKhoModal()">+ Xuất kho</button>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted)">Dùng để ghi nhận hao hụt, hỏng, kiểm kho.</p>
+      </div>
+    </div>
+    <!-- Tab Cảnh báo tồn thấp -->
+    <div id="tab-kho-alert" class="hidden">
+      <div class="glass-card-strong" style="padding:16px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">⚠️ Cảnh báo tồn kho thấp</h3>
+        <div id="kho-alert-list">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal xuất kho -->
+<div class="modal-overlay hidden" id="modal-xuat-kho">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📤 Xuất kho thủ công</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-xuat-kho').classList.add('hidden')">✕</button>
+    </div>
+    <div class="field">
+      <label>Nguyên liệu / BTP</label>
+      <select id="xuat-item-sel" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option>Đang tải...</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Loại</label>
+      <select id="xuat-item-type" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option value="nguyen_lieu">Nguyên liệu</option>
+        <option value="btp">Bán thành phẩm</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Số lượng xuất</label>
+      <input type="number" id="xuat-qty" placeholder="0" min="0.01" step="0.01" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+    </div>
+    <div class="field">
+      <label>Lý do xuất</label>
+      <select id="xuat-ly-do" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option value="hao_hut">Hao hụt</option>
+        <option value="hong">Hỏng / Hết hạn</option>
+        <option value="kiem_kho">Kiểm kho</option>
+        <option value="transfer">Chuyển kho</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Ghi chú</label>
+      <input type="text" id="xuat-ghi-chu" placeholder="Ghi chú (tuỳ chọn)" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-ghost flex-1" onclick="document.getElementById('modal-xuat-kho').classList.add('hidden')">Huỷ</button>
+      <button class="btn flex-1" id="btn-save-xuat" onclick="saveXuatKho()" style="background:var(--danger)">📤 Xác nhận xuất</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nhập kho -->
+<div class="modal-overlay hidden" id="modal-nhap-kho">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📥 Nhập kho nguyên liệu</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-nhap-kho').classList.add('hidden')">✕</button>
+    </div>
+    <div class="field">
+      <label>Nguyên liệu / BTP</label>
+      <select id="nhap-item-sel" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <option>Đang tải...</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Số lượng nhập</label>
+        <input type="number" id="nhap-qty" placeholder="0" min="0.01" step="0.01" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+      </div>
+      <div class="field">
+        <label>Đơn giá nhập</label>
+        <input type="number" id="nhap-price" placeholder="0" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+      </div>
+    </div>
+    <div class="field">
+      <label>Nhà cung cấp (tuỳ chọn)</label>
+      <input type="text" id="nhap-ncc" placeholder="Tên NCC..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-ghost flex-1" onclick="document.getElementById('modal-nhap-kho').classList.add('hidden')">Huỷ</button>
+      <button class="btn flex-1" id="btn-save-nhap" onclick="saveNhapKho()">📥 Xác nhận nhập</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var khoData = { nl: [], btp: [] };
+var KHO_TABS = ['nl','btp','nhap','xuat','alert'];
+
+window.onMount_kho = function() { loadKhoList(); };
+
+function switchKhoTab(tab) {
+  KHO_TABS.forEach(function(t) {
+    document.getElementById('tab-kho-' + t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('#kho-page .header-tab').forEach(function(b, i) {
+    b.classList.toggle('active', KHO_TABS[i] === tab);
+  });
+  if (tab === 'nhap') loadNhapHistory();
+  if (tab === 'alert') loadLowStockAlerts();
+}
+
+function loadKhoList() {
+  var el = document.getElementById('kho-nl-list');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  GAS.khoList(null, function(data) {
+    if (data && data.error) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + data.error + '</p></div>';
+      return;
+    }
+    khoData.nl  = data.nl  || [];
+    khoData.btp = data.btp || [];
+    renderKhoItems('nl',  khoData.nl);
+    renderKhoItems('btp', khoData.btp);
+    updateKhoStats(data);
+  }, function(e) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>';
+  });
+}
+
+function loadKhoItems(type) {
+  // Giữ function này để backward compat với các nơi gọi trực tiếp
+  loadKhoList();
+}
+
+function updateKhoStats(data) {
+  document.getElementById('kho-stat-total').textContent = data.total || 0;
+  document.getElementById('kho-stat-low').textContent   = data.low_stock_count || 0;
+  document.getElementById('kho-stat-out').textContent   = data.out_of_stock_count || 0;
+  document.getElementById('kho-stat-value').textContent = fmtVND(data.total_value || 0);
+}
+
+function renderKhoItems(type, items) {
+  var el = document.getElementById('kho-' + type + '-list');
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📦</div><h3>Kho trống</h3><p>Thêm nguyên liệu và nhập kho để bắt đầu</p></div>';
+    return;
+  }
+  el.innerHTML = items.map(function(item) {
+    var stockClass = item.ton_kho <= 0 ? 'out-of-stock' : (item.ton_kho <= item.nguong_canh_bao ? 'low-stock' : '');
+    var alertTag = item.ton_kho <= 0
+      ? '<span class="kho-alert out">🔴 Hết hàng</span>'
+      : (item.ton_kho <= item.nguong_canh_bao ? '<span class="kho-alert low">⚠️ Sắp hết</span>' : '<span class="kho-alert ok">✅ Đủ hàng</span>');
+    return '<div class="kho-item ' + stockClass + '">' +
+      '<div class="kho-icon">' + (item.emoji || '📦') + '</div>' +
+      '<div class="kho-info">' +
+        '<div class="kho-name">' + item.ten + '</div>' +
+        '<div class="kho-meta">' + (item.ma_sku || '') + (item.ncc ? ' · NCC: ' + item.ncc : '') + '</div>' +
+        '<div style="margin-top:4px">' + alertTag + '</div>' +
+      '</div>' +
+      '<div class="kho-stock">' +
+        '<div class="kho-stock-val" style="color:' + (item.ton_kho <= 0 ? 'var(--danger)' : item.ton_kho <= item.nguong_canh_bao ? 'var(--warning)' : 'var(--primary-light)') + '">' + (item.ton_kho || 0) + '</div>' +
+        '<div class="kho-stock-unit">' + (item.don_vi || 'kg') + '</div>' +
+        '<button class="btn btn-sm btn-ghost" style="margin-top:6px;font-size:11px" onclick="quickNhap(\'' + item.id + '\',\'' + item.ten + '\')">📥 Nhập</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function filterKho(q) {
+  var tab = document.querySelector('#kho-page .header-tab.active');
+  var type = tab && tab.textContent.indexOf('BTP') !== -1 ? 'btp' : 'nl';
+  var filtered = q ? khoData[type].filter(function(i) {
+    return i.ten.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  }) : khoData[type];
+  renderKhoItems(type, filtered);
+}
+
+function openNhapKhoModal() {
+  // Populate item select
+  var allItems = khoData.nl.concat(khoData.btp);
+  var sel = document.getElementById('nhap-item-sel');
+  sel.innerHTML = allItems.map(function(i) {
+    return '<option value="' + i.id + '">' + i.ten + ' (còn ' + i.ton_kho + ' ' + (i.don_vi||'') + ')</option>';
+  }).join('');
+  document.getElementById('nhap-qty').value = '';
+  document.getElementById('nhap-price').value = '';
+  document.getElementById('nhap-ncc').value = '';
+  document.getElementById('modal-nhap-kho').classList.remove('hidden');
+}
+
+function quickNhap(itemId, itemName) {
+  openNhapKhoModal();
+  var sel = document.getElementById('nhap-item-sel');
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === itemId) { sel.selectedIndex = i; break; }
+  }
+}
+
+function saveNhapKho() {
+  var itemId = document.getElementById('nhap-item-sel').value;
+  var qty    = parseFloat(document.getElementById('nhap-qty').value || 0);
+  var price  = parseInt(document.getElementById('nhap-price').value || 0, 10);
+  var ncc    = document.getElementById('nhap-ncc').value.trim();
+  if (!itemId) { showBanner('warning', 'Chọn nguyên liệu.'); return; }
+  if (!qty)    { showBanner('warning', 'Nhập số lượng.'); return; }
+  if (!price)  { showBanner('warning', 'Nhập đơn giá nhập.'); return; }
+
+  var btn = document.getElementById('btn-save-nhap');
+  setBtnLoading(btn, true);
+  GAS.khoNhap({
+    nguyenLieuId: itemId,
+    soLuong:      qty,
+    donGia:       price,
+    nhaCungCap:   ncc || null
+  }, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.error) { showBanner('error', r.error); return; }
+    document.getElementById('modal-nhap-kho').classList.add('hidden');
+    loadKhoList();
+    showBanner('success', 'Nhập kho thành công!');
+  }, function(e) {
+    setBtnLoading(btn, false);
+    showBanner('error', e.message);
+  });
+}
+
+function openXuatKhoModal() {
+  var allItems = khoData.nl.map(function(i) {
+    return { id: i.id, ten: i.ten, type: 'nguyen_lieu', ton: i.tonKho, don_vi: i.don_vi };
+  }).concat(khoData.btp.map(function(i) {
+    return { id: i.id, ten: i.ten, type: 'btp', ton: i.tonKho, don_vi: i.don_vi };
+  }));
+  var sel = document.getElementById('xuat-item-sel');
+  sel.innerHTML = allItems.map(function(i) {
+    return '<option value="' + i.id + '" data-type="' + i.type + '">' +
+      i.ten + ' [' + i.type + '] (còn ' + (i.ton || 0) + ' ' + (i.don_vi || '') + ')' +
+      '</option>';
+  }).join('');
+  // Auto-set item type khi chọn item
+  sel.onchange = function() {
+    var opt = sel.options[sel.selectedIndex];
+    document.getElementById('xuat-item-type').value = opt.getAttribute('data-type') || 'nguyen_lieu';
+  };
+  document.getElementById('xuat-qty').value = '';
+  document.getElementById('xuat-ghi-chu').value = '';
+  document.getElementById('modal-xuat-kho').classList.remove('hidden');
+}
+
+function saveXuatKho() {
+  var itemId  = document.getElementById('xuat-item-sel').value;
+  var type    = document.getElementById('xuat-item-type').value;
+  var qty     = parseFloat(document.getElementById('xuat-qty').value || 0);
+  var lyDo    = document.getElementById('xuat-ly-do').value;
+  var ghiChu  = document.getElementById('xuat-ghi-chu').value.trim();
+
+  if (!itemId) { showBanner('warning', 'Chọn nguyên liệu/BTP.'); return; }
+  if (!qty)    { showBanner('warning', 'Nhập số lượng xuất.'); return; }
+
+  var btn = document.getElementById('btn-save-xuat');
+  setBtnLoading(btn, true);
+  GAS.khoXuat({
+    itemId:   itemId,
+    itemType: type,
+    soLuong:  qty,
+    lyDo:     lyDo,
+    ghiChu:   ghiChu || null
+  }, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.error) { showBanner('error', r.error); return; }
+    document.getElementById('modal-xuat-kho').classList.add('hidden');
+    loadKhoList();
+    showBanner('success', 'Xuất kho thành công!');
+  }, function(e) {
+    setBtnLoading(btn, false);
+    showBanner('error', e.message);
+  });
+}
+
+function loadNhapHistory() {
+  var el = document.getElementById('kho-nhap-history');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  // Hiển thị thông tin đơn giản từ dữ liệu khoData đã load
+  el.innerHTML = '<div class="empty-state"><p style="color:var(--text-muted);font-size:12px">Lịch sử nhập kho chi tiết xem trong sheet NhapKho.</p></div>';
+}
+
+function loadLowStockAlerts() {
+  var el = document.getElementById('kho-alert-list');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  GAS.khoAlertLowStock(null, function(data) {
+    if (data && data.error) {
+      el.innerHTML = '<div class="empty-state"><p>' + data.error + '</p></div>';
+      return;
+    }
+    var nlLow  = data.nguyenLieu || [];
+    var btpLow = data.btp || [];
+    if (!nlLow.length && !btpLow.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>Tất cả nguyên liệu đủ hàng!</p></div>';
+      return;
+    }
+    var rows = nlLow.concat(btpLow).map(function(i) {
+      return '<div class="kho-item low-stock">' +
+        '<div class="kho-icon">⚠️</div>' +
+        '<div class="kho-info">' +
+          '<div class="kho-name">' + i.ten + '</div>' +
+          '<div class="kho-meta">Tồn: ' + (i.tonKho || 0) + ' / Ngưỡng: ' + (i.tonToiThieu || 0) + ' ' + (i.don_vi || '') + '</div>' +
+        '</div>' +
+        '<button class="btn btn-sm" onclick="quickNhap(\'' + i.id + '\',\'' + i.ten + '\')">📥 Nhập ngay</button>' +
+      '</div>';
+    }).join('');
+    el.innerHTML = rows;
+  }, function(e) {
+    el.innerHTML = '<p style="color:var(--danger)">' + e.message + '</p>';
+  });
+}
+</script>

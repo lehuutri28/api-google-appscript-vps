@@ -1,0 +1,298 @@
+<!--
+  04-KhuyenMai.html — Quản lý khuyến mãi 6 loại
+  Port từ mockup/04-khuyenmai-nangcao.html
+-->
+<style>
+.km-layout { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.km-main   { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+
+.km-toolbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 16px; background:rgba(0,0,0,0.20);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.km-card {
+  background:var(--glass-bg);
+  backdrop-filter:var(--glass-effect); -webkit-backdrop-filter:var(--glass-effect);
+  border:var(--glass-border-light); border-radius:var(--radius-lg); padding:16px;
+  display:flex; align-items:flex-start; gap:14px; transition:var(--transition);
+}
+.km-card:hover { background:rgba(255,255,255,0.13); }
+.km-icon { font-size:28px; min-width:36px; text-align:center; }
+.km-info { flex:1; min-width:0; }
+.km-name { font-size:14px; font-weight:700; color:white; margin-bottom:4px; }
+.km-meta { font-size:12px; color:var(--text-muted); }
+.km-type-badge {
+  display:inline-block; padding:2px 9px; font-size:10px; font-weight:700;
+  text-transform:uppercase; border-radius:var(--radius-full); margin-bottom:6px;
+}
+.km-actions { display:flex; gap:6px; margin-top:10px; }
+.km-stats { text-align:right; white-space:nowrap; }
+.km-usage { font-size:12px; color:var(--text-muted); margin-bottom:4px; }
+.km-value { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--accent-light); }
+.status-dot {
+  display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px;
+}
+.status-dot.active  { background:var(--primary); box-shadow:0 0 6px var(--primary); }
+.status-dot.paused  { background:var(--warning); }
+.status-dot.expired { background:var(--danger); }
+</style>
+
+<div class="km-layout" id="khuyenmai-page">
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <span style="font-size:14px;font-weight:700">🎟️ Khuyến mãi</span>
+    <div style="flex:1"></div>
+    <button class="btn btn-sm" onclick="openKmModal(null)">+ Tạo KM mới</button>
+    <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
+  </div>
+
+  <div class="km-toolbar">
+    <select class="filter-select" id="km-filter-type" onchange="loadKmList()">
+      <option value="">Tất cả loại</option>
+      <option value="percent">% Giảm giá</option>
+      <option value="amount">Giảm tiền</option>
+      <option value="combo">Combo</option>
+      <option value="buy_x_get_y">Mua X Tặng Y</option>
+      <option value="gift_by_qty">Tặng quà theo SL</option>
+      <option value="gift_by_amount">Tặng quà theo tiền</option>
+    </select>
+    <select class="filter-select" id="km-filter-status" onchange="loadKmList()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="active">Đang chạy</option>
+      <option value="paused">Tạm dừng</option>
+      <option value="expired">Hết hạn</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="loadKmList()">🔄</button>
+  </div>
+
+  <div class="km-main" id="km-list">
+    <div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>
+  </div>
+</div>
+
+<!-- Modal tạo/sửa KM -->
+<div class="modal-overlay hidden" id="modal-km">
+  <div class="modal-box" style="max-width:640px">
+    <div class="modal-header">
+      <h3 id="km-modal-title">🎟️ Tạo khuyến mãi mới</h3>
+      <button class="modal-close" onclick="closeKmModal()">✕</button>
+    </div>
+    <div class="field">
+      <label>Tên khuyến mãi</label>
+      <input type="text" id="km-ten" placeholder="Ví dụ: Combo Đôi Lứa — 2 trà + 1 bánh = 90k">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Loại KM</label>
+        <select id="km-loai" onchange="onKmTypeChange(this.value)">
+          <option value="percent">% Giảm giá</option>
+          <option value="amount">Giảm số tiền</option>
+          <option value="combo">Combo</option>
+          <option value="buy_x_get_y">Mua X Tặng Y</option>
+          <option value="gift_by_qty">Tặng quà theo SL</option>
+          <option value="gift_by_amount">Tặng quà theo tiền</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Đơn tối thiểu</label>
+        <input type="number" id="km-min-order" placeholder="0 = không yêu cầu">
+      </div>
+    </div>
+
+    <!-- Dynamic fields theo loại -->
+    <div id="km-dynamic-fields">
+      <div class="field">
+        <label>Mức giảm (%)</label>
+        <input type="number" id="km-pct" placeholder="10" min="1" max="100">
+      </div>
+      <div class="field">
+        <label>Giảm tối đa</label>
+        <input type="number" id="km-max-discount" placeholder="Để trống = không giới hạn">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Ngày bắt đầu</label>
+        <input type="date" id="km-start">
+      </div>
+      <div class="field">
+        <label>Ngày kết thúc</label>
+        <input type="date" id="km-end">
+      </div>
+    </div>
+    <div class="field">
+      <label>Quota tổng (0 = không giới hạn)</label>
+      <input type="number" id="km-quota" placeholder="0" value="0">
+    </div>
+
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-ghost flex-1" onclick="closeKmModal()">Huỷ</button>
+      <button class="btn flex-1" id="btn-save-km" onclick="saveKm()">💾 Lưu khuyến mãi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var KM_TYPE_LABELS = {
+  percent:'% Giảm', amount:'Giảm tiền', combo:'Combo',
+  buy_x_get_y:'Mua X Tặng Y', gift_by_qty:'Quà theo SL', gift_by_amount:'Quà theo tiền'
+};
+var KM_TYPE_COLORS = {
+  percent:'var(--primary)', amount:'var(--secondary)', combo:'var(--accent)',
+  buy_x_get_y:'var(--info)', gift_by_qty:'var(--warning)', gift_by_amount:'var(--danger)'
+};
+var KM_ICONS = { percent:'🏷️', amount:'💸', combo:'🍱', buy_x_get_y:'🎁', gift_by_qty:'🛍️', gift_by_amount:'💝' };
+
+window.onMount_khuyenmai = function() { loadKmList(); };
+
+function loadKmList() {
+  var el = document.getElementById('km-list');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>';
+  // Gọi endpoint /customers/me/promotions (LicenseKey — chủ quán tự quản lý)
+  GAS.kmList(function(data) {
+    if (data && data.error) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + data.error + '</p></div>';
+      return;
+    }
+    var items = data && data.data || [];
+    // Filter client-side theo loai/status nếu cần
+    var filterLoai   = document.getElementById('km-filter-type').value;
+    var filterStatus = document.getElementById('km-filter-status').value;
+    if (filterLoai)   items = items.filter(function(i) { return i.loai === filterLoai; });
+    if (filterStatus) items = items.filter(function(i) { return i.trangThai === filterStatus; });
+    renderKmList(items);
+  }, function(e) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>';
+  });
+}
+
+function renderKmList(items) {
+  var el = document.getElementById('km-list');
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">🎟️</div><h3>Chưa có khuyến mãi nào</h3><p>Nhấn "+ Tạo KM mới" để bắt đầu</p></div>';
+    return;
+  }
+  el.innerHTML = items.map(function(km) {
+    var statusClass = km.trang_thai === 'active' ? 'active' : (km.trang_thai === 'paused' ? 'paused' : 'expired');
+    var statusLabel = km.trang_thai === 'active' ? 'Đang chạy' : (km.trang_thai === 'paused' ? 'Tạm dừng' : 'Hết hạn');
+    var typeColor = KM_TYPE_COLORS[km.loai] || 'var(--primary)';
+    return '<div class="km-card">' +
+      '<div class="km-icon">' + (KM_ICONS[km.loai] || '🎟️') + '</div>' +
+      '<div class="km-info">' +
+        '<div class="km-type-badge" style="background:' + typeColor + '20;color:' + typeColor + ';border:1px solid ' + typeColor + '40">' + (KM_TYPE_LABELS[km.loai] || km.loai) + '</div>' +
+        '<div class="km-name">' + km.ten_km + '</div>' +
+        '<div class="km-meta">' +
+          '<span class="status-dot ' + statusClass + '"></span>' + statusLabel +
+          ' · ' + fmtDate(km.ngay_bat_dau) + ' → ' + fmtDate(km.ngay_ket_thuc) +
+          (km.min_order > 0 ? ' · Đơn tối thiểu: ' + fmtVND(km.min_order) : '') +
+        '</div>' +
+        '<div class="km-actions">' +
+          '<button class="btn btn-sm btn-ghost" onclick="openKmModal(\'' + km.id + '\')">✏️ Sửa</button>' +
+          (km.trang_thai === 'active'
+            ? '<button class="btn btn-sm btn-ghost" onclick="toggleKmStatus(\'' + km.id + '\',\'paused\')">⏸ Dừng</button>'
+            : '<button class="btn btn-sm" onclick="toggleKmStatus(\'' + km.id + '\',\'active\')">▶ Bật</button>') +
+        '</div>' +
+      '</div>' +
+      '<div class="km-stats">' +
+        '<div class="km-usage">Đã dùng: ' + (km.da_su_dung || 0) + (km.so_lan_toi_da > 0 ? '/' + km.so_lan_toi_da : '') + '</div>' +
+        '<div class="km-value">' +
+          (km.loai === 'percent' ? km.value_pct + '%' :
+           km.loai === 'amount'  ? fmtVND(km.value_amount) :
+           km.loai === 'combo'   ? fmtVND(km.combo_price) : '—') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function openKmModal(id) {
+  document.getElementById('km-modal-title').textContent = id ? '✏️ Sửa khuyến mãi' : '🎟️ Tạo khuyến mãi mới';
+  document.getElementById('km-ten').value = '';
+  document.getElementById('km-loai').value = 'percent';
+  document.getElementById('km-min-order').value = '';
+  document.getElementById('km-quota').value = '0';
+  onKmTypeChange('percent');
+  // TODO: load data nếu edit
+  document.getElementById('modal-km').classList.remove('hidden');
+}
+
+function closeKmModal() {
+  document.getElementById('modal-km').classList.add('hidden');
+}
+
+function onKmTypeChange(type) {
+  var df = document.getElementById('km-dynamic-fields');
+  if (type === 'percent') {
+    df.innerHTML = '<div class="field-row">' +
+      '<div class="field"><label>Mức giảm (%)</label><input type="number" id="km-pct" placeholder="10" min="1" max="100"></div>' +
+      '<div class="field"><label>Giảm tối đa</label><input type="number" id="km-max-discount" placeholder="Không giới hạn"></div>' +
+    '</div>';
+  } else if (type === 'amount') {
+    df.innerHTML = '<div class="field"><label>Số tiền giảm (đ)</label><input type="number" id="km-amount" placeholder="20000"></div>';
+  } else if (type === 'combo') {
+    df.innerHTML = '<div class="field"><label>Giá combo (đ)</label><input type="number" id="km-combo-price" placeholder="90000"></div>' +
+      '<div class="alert-banner info">💡 Sau khi lưu, vào chi tiết để thêm món vào combo.</div>';
+  } else if (type === 'buy_x_get_y') {
+    df.innerHTML = '<div class="field"><label>Mua đủ bao nhiêu món</label><input type="number" id="km-trigger-qty" placeholder="2" min="1"></div>' +
+      '<div class="alert-banner info">💡 Sau khi lưu, chọn món được tặng trong chi tiết.</div>';
+  } else {
+    df.innerHTML = '<div class="alert-banner info">💡 Cấu hình chi tiết quà tặng sau khi lưu.</div>';
+  }
+}
+
+function saveKm() {
+  var ten = document.getElementById('km-ten').value.trim();
+  if (!ten) { showBanner('warning', 'Nhập tên khuyến mãi.'); return; }
+  var btn = document.getElementById('btn-save-km');
+  setBtnLoading(btn, true);
+  var loai = document.getElementById('km-loai').value;
+  var data = {
+    ten_km:        ten,
+    loai:          loai,
+    min_order:     parseInt(document.getElementById('km-min-order').value || 0, 10),
+    so_lan_toi_da: parseInt(document.getElementById('km-quota').value || 0, 10),
+    kenh_ap_dung:  ['pos']
+  };
+  // Ngày bắt đầu / kết thúc
+  var startEl = document.getElementById('km-start');
+  var endEl   = document.getElementById('km-end');
+  if (startEl && startEl.value) data.ngay_bat_dau  = startEl.value + 'T00:00:00Z';
+  if (endEl   && endEl.value)   data.ngay_ket_thuc = endEl.value + 'T23:59:59Z';
+  // Dynamic fields theo loại
+  if (loai === 'percent') {
+    var pctEl  = document.getElementById('km-pct');
+    var maxEl  = document.getElementById('km-max-discount');
+    data.gia_tri     = pctEl  ? parseFloat(pctEl.value  || 0) : 0;
+    data.max_discount = maxEl ? parseInt(maxEl.value || 0, 10) : 0;
+  } else if (loai === 'amount') {
+    var amtEl = document.getElementById('km-amount');
+    data.value_amount = amtEl ? parseInt(amtEl.value || 0, 10) : 0;
+  } else if (loai === 'combo') {
+    var comboEl = document.getElementById('km-combo-price');
+    data.gia_tri = comboEl ? parseInt(comboEl.value || 0, 10) : 0;
+  }
+  // Gọi endpoint /customers/me/promotions (LicenseKey)
+  GAS.kmCreate(data, function(r) {
+    setBtnLoading(btn, false);
+    if (r && r.error) { showBanner('error', r.error); return; }
+    closeKmModal();
+    loadKmList();
+    showBanner('success', 'Đã tạo khuyến mãi: ' + ten);
+  }, function(e) {
+    setBtnLoading(btn, false);
+    showBanner('error', e.message);
+  });
+}
+
+function toggleKmStatus(id, action) {
+  // Soft-delete KM (set EXPIRED) nếu action = 'expired'
+  if (action === 'expired') {
+    GAS.kmDelete(id, function() { loadKmList(); }, function(e) { showBanner('error', e.message); });
+    return;
+  }
+  // Sửa trạng thái
+  GAS.kmUpdate(id, {}, function() { loadKmList(); }, function(e) { showBanner('error', e.message); });
+}
+</script>

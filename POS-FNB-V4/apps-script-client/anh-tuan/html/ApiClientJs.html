@@ -1,0 +1,384 @@
+<script>
+// ===================================================
+// ApiClientJs.html — JS bridge gọi google.script.run
+//
+// Wrap google.script.run thành Promise-like API.
+// Mọi trang gọi qua GAS.xxx() thay vì google.script.run trực tiếp.
+// Có timeout 20s, error handler tập trung.
+// ===================================================
+
+var GAS = (function() {
+  var DEFAULT_TIMEOUT = 20000; // 20s
+
+  /**
+   * Gọi server-side function qua google.script.run
+   * @param {string} fnName - Tên function ở .gs
+   * @param {Array} args - Mảng arguments
+   * @param {Function} onSuccess
+   * @param {Function} [onError]
+   */
+  function call(fnName, args, onSuccess, onError) {
+    var handled = false;
+
+    // Timeout guard
+    var timer = setTimeout(function() {
+      if (!handled) {
+        handled = true;
+        var msg = 'Yêu cầu mất quá lâu (>20s). Kiểm tra mạng và thử lại.';
+        if (onError) onError(new Error(msg));
+        else showBanner('error', msg);
+      }
+    }, DEFAULT_TIMEOUT);
+
+    var runner = google.script.run
+      .withSuccessHandler(function(result) {
+        clearTimeout(timer);
+        if (handled) return;
+        handled = true;
+        // Backend trả { error: '...' } → treat as error
+        if (result && result.error) {
+          if (onError) onError(new Error(result.error));
+          else showBanner('error', result.error);
+          return;
+        }
+        if (onSuccess) onSuccess(result);
+      })
+      .withFailureHandler(function(err) {
+        clearTimeout(timer);
+        if (handled) return;
+        handled = true;
+        var msg = err && err.message ? err.message : 'Lỗi không xác định từ server.';
+        if (onError) onError(new Error(msg));
+        else showBanner('error', msg);
+      });
+
+    // Apply args
+    var fn = runner[fnName];
+    if (!fn) {
+      clearTimeout(timer);
+      var errMsg = 'Không tìm thấy function: ' + fnName;
+      if (onError) onError(new Error(errMsg));
+      return;
+    }
+    fn.apply(runner, args || []);
+  }
+
+  // ===================================================
+  // Public API — mỗi function tương ứng 1 .gs wrapper
+  // ===================================================
+
+  return {
+    // --- App state ---
+    getAppState: function(ok, err) {
+      call('getAppState', [], ok, err);
+    },
+
+    // --- Wizard ---
+    activateLicense: function(key, ok, err) {
+      call('wizard_activateLicense', [key], ok, err);
+    },
+    saveCustomerInfo: function(info, ok, err) {
+      call('wizard_saveCustomerInfo', [info], ok, err);
+    },
+    getIndustryGroups: function(ok, err) {
+      call('wizard_getIndustryGroups', [], ok, err);
+    },
+    saveIndustry: function(code, ok, err) {
+      call('wizard_saveIndustry', [code], ok, err);
+    },
+    createFirstBranch: function(data, ok, err) {
+      call('wizard_createFirstBranch', [data], ok, err);
+    },
+    // Auto-load Sheet CaiDat + status từng bước
+    loadExistingConfig: function(ok, err) {
+      call('wizard_loadExistingConfig', [], ok, err);
+    },
+    // Lưu draft từng field realtime (onBlur / onInput debounce)
+    saveDraft: function(key, value, ok, err) {
+      call('wizard_saveDraft', [key, value], ok, err);
+    },
+    saveDraftMany: function(obj, ok, err) {
+      call('wizard_saveDraftMany', [obj], ok, err);
+    },
+    // Reset cài đặt (chỉ dùng khi khách muốn đăng ký lại)
+    resetWizard: function(ok, err) {
+      call('wizard_reset', [], ok, err);
+    },
+
+    // --- POS ---
+    getMenu: function(params, ok, err) {
+      call('pos_getMenu', [params], ok, err);
+    },
+    getMenuOptions: function(menuItemId, ok, err) {
+      call('pos_getMenuOptions', [menuItemId], ok, err);
+    },
+    createOrder: function(orderData, ok, err) {
+      call('pos_createOrder', [orderData], ok, err);
+    },
+    applyPromo: function(orderId, code, ok, err) {
+      call('pos_applyPromo', [orderId, code], ok, err);
+    },
+    checkout: function(orderId, paymentData, ok, err) {
+      call('pos_checkout', [orderId, paymentData], ok, err);
+    },
+    cancelOrder: function(orderId, lyDo, ok, err) {
+      call('pos_cancelOrder', [orderId, lyDo], ok, err);
+    },
+    getOrders: function(params, ok, err) {
+      call('pos_getOrders', [params], ok, err);
+    },
+    findCustomer: function(sdt, ok, err) {
+      call('pos_findCustomer', [sdt], ok, err);
+    },
+
+    // --- Menu CRUD ---
+    createMenuItem: function(data, ok, err) {
+      call('pos_createMenuItem', [data], ok, err);
+    },
+    updateMenuItem: function(menuItemId, data, ok, err) {
+      call('pos_updateMenuItem', [menuItemId, data], ok, err);
+    },
+    deleteMenuItem: function(menuItemId, ok, err) {
+      call('pos_deleteMenuItem', [menuItemId], ok, err);
+    },
+
+    // --- Customer lookup + điểm ---
+    lookupCustomer: function(phone, name, ok, err) {
+      call('pos_lookupCustomer', [phone, name], ok, err);
+    },
+    redeemPoints: function(customerId, points, orderId, ok, err) {
+      call('pos_redeemPoints', [customerId, points, orderId], ok, err);
+    },
+    getTodaySummary: function(ok, err) {
+      call('pos_getTodaySummary', [], ok, err);
+    },
+
+    // --- Thuế & Thu chi ---
+    getTaxSummary: function(params, ok, err) {
+      call('thue_getSummary', [params], ok, err);
+    },
+    calculateTax: function(data, ok, err) {
+      call('thue_calculate', [data], ok, err);
+    },
+    getTaxForecast: function(params, ok, err) {
+      call('thue_getForecast', [params], ok, err);
+    },
+    getThresholdAlert: function(ok, err) {
+      call('thue_getThresholdAlert', [], ok, err);
+    },
+    getThuChiCategories: function(ok, err) {
+      call('thuChi_getCategories', [], ok, err);
+    },
+    getWallets: function(ok, err) {
+      call('thuChi_getWallets', [], ok, err);
+    },
+    createThuChi: function(phieu, ok, err) {
+      call('thuChi_create', [phieu], ok, err);
+    },
+    getThuChiList: function(params, ok, err) {
+      call('thuChi_getList', [params], ok, err);
+    },
+    transferWallet: function(data, ok, err) {
+      call('thuChi_transfer', [data], ok, err);
+    },
+    getWalletSummary: function(params, ok, err) {
+      call('thuChi_getWalletSummary', [params], ok, err);
+    },
+
+    // --- Báo cáo ---
+    getRevenue: function(params, ok, err) {
+      call('baoCao_getRevenue', [params], ok, err);
+    },
+    getIncomeSummary: function(params, ok, err) {
+      call('baoCao_getIncomeSummary', [params], ok, err);
+    },
+
+    // --- Dashboard Module 7 ---
+    bcToday: function(branchId, ok, err) {
+      call('bc_today', [branchId || null], ok, err);
+    },
+    bcWeek: function(branchId, ok, err) {
+      call('bc_week', [branchId || null], ok, err);
+    },
+    bcMonth: function(branchId, ok, err) {
+      call('bc_month', [branchId || null], ok, err);
+    },
+    bcTopMon: function(params, ok, err) {
+      call('bc_topMon', [params || {}], ok, err);
+    },
+    bcTopKhach: function(params, ok, err) {
+      call('bc_topKhach', [params || {}], ok, err);
+    },
+    bcRevenueByHour: function(params, ok, err) {
+      call('bc_revenueByHour', [params || {}], ok, err);
+    },
+
+    // --- Tax Module 8 ---
+    taxWarningLevel: function(branchId, ok, err) {
+      call('tax_warningLevel', [branchId || null], ok, err);
+    },
+    taxExportMonthly: function(year, branchId, ok, err) {
+      call('tax_exportMonthly', [year, branchId || 'ALL'], ok, err);
+    },
+
+    // --- Kho NL/BTP (Module 4) ---
+    khoList: function(branchId, ok, err) {
+      call('kho_list', [branchId || null], ok, err);
+    },
+    khoListNL: function(branchId, ok, err) {
+      call('kho_listNL', [branchId || null], ok, err);
+    },
+    khoListBTP: function(branchId, ok, err) {
+      call('kho_listBTP', [branchId || null], ok, err);
+    },
+    khoCreateNL: function(nlData, ok, err) {
+      call('kho_createNL', [nlData], ok, err);
+    },
+    khoCreateBTP: function(btpData, ok, err) {
+      call('kho_createBTP', [btpData], ok, err);
+    },
+    khoNhap: function(importData, ok, err) {
+      call('kho_nhap', [importData], ok, err);
+    },
+    khoXuat: function(exportData, ok, err) {
+      call('kho_xuat', [exportData], ok, err);
+    },
+    khoAlertLowStock: function(branchId, ok, err) {
+      call('kho_alertLowStock', [branchId || null], ok, err);
+    },
+    khoGetLog: function(itemId, days, ok, err) {
+      call('kho_getLog', [itemId, days || 30], ok, err);
+    },
+
+    // --- Thu Chi nhanh qua LicenseKey (Module 5) ---
+    thuChiCreateNhanh: function(phieu, ok, err) {
+      call('thuChi_createNhanh', [phieu], ok, err);
+    },
+    thuChiListNhanh: function(filter, ok, err) {
+      call('thuChi_listNhanh', [filter || {}], ok, err);
+    },
+    thuChiGetCategoriesNhanh: function(ok, err) {
+      call('thuChi_getCategoriesNhanh', [], ok, err);
+    },
+    thuChiGetSoQuy: function(ok, err) {
+      call('thuChi_getSoQuy', [], ok, err);
+    },
+    thuChiDelete: function(id, ok, err) {
+      call('thuChi_delete', [id], ok, err);
+    },
+
+    // --- Khuyến mãi quán (Module 6) ---
+    kmList: function(ok, err) {
+      call('km_list', [], ok, err);
+    },
+    kmCreate: function(kmData, ok, err) {
+      call('km_create', [kmData], ok, err);
+    },
+    kmUpdate: function(id, updateData, ok, err) {
+      call('km_update', [id, updateData], ok, err);
+    },
+    kmDelete: function(id, ok, err) {
+      call('km_delete', [id], ok, err);
+    },
+    kmApply: function(orderId, code, ok, err) {
+      call('km_apply', [orderId, code], ok, err);
+    }
+  };
+})();
+
+// ===================================================
+// UI Helpers dùng chung trong browser (SPA client-side)
+// ===================================================
+
+/**
+ * Hiển thị banner lỗi/thành công trong trang
+ * @param {'error'|'success'|'warning'|'info'} type
+ * @param {string} message
+ * @param {string} [containerId='global-banner']
+ */
+function showBanner(type, message, containerId) {
+  var id = containerId || 'global-banner';
+  var container = document.getElementById(id);
+  if (!container) {
+    // Tạo container tạm nếu chưa có
+    container = document.createElement('div');
+    container.id = id;
+    container.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;max-width:480px;width:90%';
+    document.body.appendChild(container);
+  }
+  var iconMap = { error: '❌', success: '✅', warning: '⚠️', info: 'ℹ️' };
+  var banner = document.createElement('div');
+  banner.className = 'alert-banner ' + type;
+  banner.style.cssText = 'animation:fadeDown 0.3s ease-out both;cursor:pointer;';
+  banner.innerHTML = '<span>' + (iconMap[type] || '') + '</span><span style="flex:1">' + message + '</span>';
+  banner.onclick = function() { banner.remove(); };
+  container.appendChild(banner);
+  // Tự ẩn sau 5s
+  setTimeout(function() {
+    if (banner.parentNode) banner.remove();
+  }, 5000);
+}
+
+/**
+ * Format số tiền VND (client-side)
+ * @param {number} amount
+ * @returns {string}
+ */
+function fmtVND(amount) {
+  if (!amount && amount !== 0) return '—';
+  return Number(amount).toLocaleString('vi-VN') + 'đ';
+}
+
+/**
+ * Format ngày dd/mm/yyyy
+ * @param {string|Date} val
+ * @returns {string}
+ */
+function fmtDate(val) {
+  if (!val) return '—';
+  var d = val instanceof Date ? val : new Date(val);
+  if (isNaN(d)) return val;
+  return ('0' + d.getDate()).slice(-2) + '/' +
+         ('0' + (d.getMonth()+1)).slice(-2) + '/' +
+         d.getFullYear();
+}
+
+/**
+ * Hiển thị loading state trong element
+ * @param {string} selector
+ * @param {boolean} show
+ */
+function setLoading(selector, show) {
+  var el = document.querySelector(selector);
+  if (!el) return;
+  if (show) {
+    el.dataset.prevContent = el.innerHTML;
+    el.innerHTML = '<div class="loading-state"><div class="spinner"></div><span>Đang tải...</span></div>';
+  } else if (el.dataset.prevContent !== undefined) {
+    el.innerHTML = el.dataset.prevContent;
+    delete el.dataset.prevContent;
+  }
+}
+
+/**
+ * Disable/enable button khi đang submit
+ * @param {HTMLElement} btn
+ * @param {boolean} loading
+ * @param {string} [loadingText]
+ */
+function setBtnLoading(btn, loading, loadingText) {
+  if (!btn) return;
+  if (loading) {
+    btn.dataset.origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px"></div> ' +
+                   (loadingText || 'Đang xử lý...');
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.origText) {
+      btn.innerHTML = btn.dataset.origText;
+      delete btn.dataset.origText;
+    }
+  }
+}
+</script>
