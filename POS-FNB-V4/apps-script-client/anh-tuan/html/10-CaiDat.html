@@ -345,11 +345,11 @@ function saveNewBranch() {
       showBanner('success', 'Đã thêm chi nhánh: ' + ten);
     })
     .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message); })
-    .apiPost('/v1/admin/branches', {
+    .branch_create('', {
+      id: 'BR' + Date.now().toString().slice(-4),
       ten: ten,
       dia_chi: document.getElementById('new-branch-addr').value.trim(),
-      sdt:     document.getElementById('new-branch-sdt').value.trim(),
-      is_active: true
+      sdt:     document.getElementById('new-branch-sdt').value.trim()
     });
 }
 

@@ -274,7 +274,7 @@ function loadTopItems() {
       }).join('');
     })
     .withFailureHandler(function(e) { showBanner('error', e.message); })
-    .apiGet('/v1/reports/top-items', { from: range.from, to: range.to });
+    .bc_topMon({ from: range.from, to: range.to, limit: 10 });
 }
 
 function loadExpenseBreakdown() {

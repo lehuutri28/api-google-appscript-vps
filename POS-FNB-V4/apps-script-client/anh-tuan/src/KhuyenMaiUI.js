@@ -1,5 +1,5 @@
 /**
- * KhuyenMaiUI.gs — Apps Script wrapper gọi /v1/customers/me/promotions endpoints
+ * KhuyenMaiUI.gs — Apps Script wrapper gọi /v1/pos/promotions endpoints
  *
  * Module 6: Chủ quán tự quản lý khuyến mãi của quán mình.
  * Tất cả gọi với X-License-Key, không cần admin JWT.
@@ -14,7 +14,7 @@
  */
 function km_list() {
   try {
-    return apiGet('/v1/customers/me/promotions', {});
+    return apiGet('/v1/pos/promotions', {});
   } catch (e) {
     return { error: e.message };
   }
@@ -37,7 +37,7 @@ function km_create(kmData) {
       return { error: 'Loại khuyến mãi không được để trống.' };
     }
 
-    var result = apiPost('/v1/customers/me/promotions', kmData);
+    var result = apiPost('/v1/pos/promotions', kmData);
 
     // Sync vào sheet KhuyenMai
     if (result && result.id) {
@@ -81,7 +81,7 @@ function km_update(id, updateData) {
       return { error: 'Không có field nào cần cập nhật.' };
     }
 
-    var result = apiPatch('/v1/customers/me/promotions/' + id, updateData);
+    var result = apiPatch('/v1/pos/promotions/' + id, updateData);
 
     // Update sheet KhuyenMai
     if (result && result.id) {
@@ -116,7 +116,7 @@ function km_update(id, updateData) {
 function km_delete(id) {
   try {
     if (!id) return { error: 'Thiếu ID khuyến mãi.' };
-    var result = callApi('DELETE', '/v1/customers/me/promotions/' + id, null);
+    var result = callApi('DELETE', '/v1/pos/promotions/' + id, null);
 
     // Update sheet KhuyenMai
     try {

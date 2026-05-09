@@ -191,14 +191,14 @@ function loadCategories() {
   google.script.run
     .withSuccessHandler(function(cats) { menuState.categories = cats || []; })
     .withFailureHandler(function() {})
-    .apiGet('/v1/pos/menu-categories', {});
+    .apiGet('/v1/pos/menu/categories', {});
 }
 
 function loadNguyenLieuList() {
   google.script.run
     .withSuccessHandler(function(data) { menuState.nlList = data && data.items || []; })
     .withFailureHandler(function() {})
-    .apiGet('/v1/inventory/materials', { limit: 200 });
+    .apiGet('/v1/pos/inventory/nguyen-lieu', {});
 }
 
 function renderMenuGrid(items) {
