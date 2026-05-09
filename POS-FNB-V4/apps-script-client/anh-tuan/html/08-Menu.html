@@ -167,31 +167,30 @@ function switchMenuTab(tab) {
 function loadMenuItems() {
   var el = document.getElementById('menu-items-grid');
   el.innerHTML = '<div class="loading-state" style="grid-column:1/-1"><div class="spinner"></div></div>';
+  // Đọc Sheet "Menu" trực tiếp qua pos_getMenu (Sheet = source of truth)
   google.script.run
     .withSuccessHandler(function(data) {
-      menuState.items = data && data.items || [];
+      if (data && data.error) { el.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>' + data.error + '</h3></div>'; return; }
+      menuState.items = (data && data.items) || [];
       renderMenuGrid(menuState.items);
-      // Populate category filter
       if (data && data.categories) {
         menuState.categories = data.categories;
         var sel = document.getElementById('menu-cat-filter');
         sel.innerHTML = '<option value="">Tất cả nhóm</option>' +
-          data.categories.map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('');
+          data.categories.map(function(c) { return '<option value="' + c.id + '">' + (c.name || c.ten || c.id) + '</option>'; }).join('');
       }
     })
-    .withFailureHandler(function(e) { showBanner('error', e.message); })
-    .apiGet('/v1/pos/menu', {
-      category_id: document.getElementById('menu-cat-filter').value || null,
-      status: document.getElementById('menu-status-filter').value || null,
-      limit: 100
+    .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi tải Thực đơn'); el.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>' + ((e && e.message) || 'Không tải được') + '</h3></div>'; })
+    .pos_getMenu({
+      category_id: document.getElementById('menu-cat-filter').value || null
     });
 }
 
 function loadCategories() {
   google.script.run
-    .withSuccessHandler(function(cats) { menuState.categories = cats || []; })
+    .withSuccessHandler(function(data) { menuState.categories = (data && data.categories) || []; })
     .withFailureHandler(function() {})
-    .apiGet('/v1/pos/menu/categories', {});
+    .pos_getMenu({});
 }
 
 function loadNguyenLieuList() {

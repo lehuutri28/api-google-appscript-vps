@@ -116,7 +116,7 @@
         <div class="setting-section">
           <div class="flex justify-between items-center mb-16">
             <h3 style="margin-bottom:0">💼 Quản lý ví tiền</h3>
-            <button class="btn btn-sm" onclick="showBanner('info','Thêm ví sẽ có Sprint 5.')">+ Thêm ví</button>
+            <button class="btn btn-sm" onclick="caidatAddWallet()">+ Thêm ví</button>
           </div>
           <div id="wallets-setting-list">
             <div class="loading-state"><div class="spinner"></div></div>
@@ -136,7 +136,7 @@
             <label>Điểm đổi quà (1 điểm = ?đ)</label>
             <input type="number" value="1000" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
           </div>
-          <div class="alert-banner info">ℹ️ Cấu hình hạng Bạc/Vàng/Bạch Kim → Sprint 5</div>
+          <div class="alert-banner info">ℹ️ Hạng VIP tự động lên dựa vào tổng chi tiêu của khách (Đồng/Bạc/Vàng/Bạch Kim — xem chi tiết ở trang Khách hàng → tab Hạng VIP).</div>
         </div>
       </div>
 
@@ -351,6 +351,20 @@ function saveNewBranch() {
       dia_chi: document.getElementById('new-branch-addr').value.trim(),
       sdt:     document.getElementById('new-branch-sdt').value.trim()
     });
+}
+
+function caidatAddWallet() {
+  var ten = prompt('Tên ví (vd: Tiền mặt, Ngân hàng Vietcombank, Momo XYZ):');
+  if (!ten) return;
+  var icon = prompt('Icon (1 emoji ngắn — vd: 💵, 🏦, 📱):') || '💼';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã thêm ví: ' + ten);
+      loadWalletsSettings();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi (backend chưa wire endpoint Wallet — sẽ làm khi Letri xác nhận)'); })
+    .apiPost('/v1/finance/wallets', { name: ten.trim(), icon: icon.trim(), is_active: true });
 }
 
 function loadWalletsSettings() {
