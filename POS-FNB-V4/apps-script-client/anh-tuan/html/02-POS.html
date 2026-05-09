@@ -604,25 +604,29 @@ function calcChange() {
 // ===================================================
 // Pending Order popup (port POS cũ)
 // ===================================================
+// Cache pending list cho continuePendingOrder restore posState
+var _pendingCache = [];
+
 function loadPendingOrders() {
   google.script.run
     .withSuccessHandler(function(res) {
       if (res && res.error) return;
-      var orders = (res && res.orders) || [];
-      var pending = orders.filter(function(o) {
-        var s = String(o.trang_thai || o.status || '').toLowerCase();
-        return s === 'cho_thanh_toan' || s === 'pending' || s === 'draft';
-      });
+      var pending = (res && res.items) || [];
+      _pendingCache = pending;
       if (pending.length === 0) return;
       var list = document.getElementById('pending-list');
       list.innerHTML = pending.map(function(o) {
+        var khLabel = o.customer_ten ? (o.customer_ten + (o.customer_sdt ? ' · ' + o.customer_sdt : '')) : 'Khách lẻ';
+        var itemsLabel = (o.cart || []).slice(0, 3).map(function(c) { return (c.item && c.item.ten || c.ten || '?') + ' x' + c.qty; }).join(' · ');
+        if ((o.cart || []).length > 3) itemsLabel += ' · ...';
         return '<div class="pending-item">'
           + '<div class="pending-head">'
           +   '<span class="pending-id">' + (o.ma_don || o.id) + '</span>'
           +   '<span class="pending-status">⏳ Chờ thanh toán</span>'
           + '</div>'
-          + '<div class="pending-meta">📅 ' + (o.created_at ? new Date(o.created_at).toLocaleString('vi-VN') : '') + ' · CN: ' + (o.branch_id || '') + ' · ' + (o.so_mon || 0) + ' món</div>'
-          + '<div class="pending-total">' + fmtVND(o.tong_tien || o.total || 0) + '</div>'
+          + '<div class="pending-meta">📅 ' + (o.created_at ? new Date(o.created_at).toLocaleString('vi-VN') : '') + ' · 👤 ' + khLabel + ' · ' + (o.so_mon || 0) + ' món</div>'
+          + (itemsLabel ? '<div class="pending-meta" style="margin-top:4px;color:rgba(255,255,255,0.55);font-size:11px">' + itemsLabel + '</div>' : '')
+          + '<div class="pending-total">' + fmtVND(o.total || 0) + '</div>'
           + '<div class="pending-actions">'
           +   '<button class="btn" onclick="continuePendingOrder(\'' + (o.id || o.ma_don) + '\')">▶ Tiếp tục đơn</button>'
           +   '<button class="btn btn-ghost" style="color:#EF9A9A" onclick="cancelPendingOrder(\'' + (o.id || o.ma_don) + '\')">Xoá</button>'
@@ -631,34 +635,149 @@ function loadPendingOrders() {
       }).join('');
       document.getElementById('pending-popup').classList.add('show');
     })
-    .pos_getOrders({ status: 'cho_thanh_toan' });
+    .sheet_getPendingOrders();
 }
 
 function closePendingPopup() {
   document.getElementById('pending-popup').classList.remove('show');
 }
 
+/** Tiếp tục đơn pending — restore toàn bộ posState từ Sheet (port POS cũ) */
 function continuePendingOrder(orderId) {
-  showBanner('info', 'Tính năng tiếp tục đơn ' + orderId + ' đang hoàn thiện. Tạm thời tạo đơn mới.');
+  var pending = _pendingCache.filter(function(p) { return p.id === orderId; })[0];
+  if (!pending) { showBanner('error', 'Không tìm thấy đơn ' + orderId); return; }
+
+  // Restore cart
+  posState.cart = (pending.cart || []).map(function(c) {
+    return {
+      item: c.item || { id: c.item_id || c.id, ten: c.ten, gia_ban: c.gia_ban || c.unit_price },
+      qty: Number(c.qty) || 1,
+      options: c.options || [],
+      unit_price: Number(c.unit_price || c.gia_ban) || 0
+    };
+  });
+  posState.paymentMethod = pending.paymentMethod || 'tien_mat';
+  posState.diemDung = pending.diemDung || 0;
+  posState.diemDiscount = (pending.diemDung || 0) * (typeof DIEM_VND_RATE !== 'undefined' ? DIEM_VND_RATE : 1000);
+
+  // Restore customer
+  if (pending.customer_id || pending.customer_sdt) {
+    posState.customer = {
+      id: pending.customer_id,
+      ten: pending.customer_ten,
+      sdt: pending.customer_sdt,
+      diem: 0, hang_vip: 'dong'
+    };
+    var sdtEl = document.getElementById('cust-sdt');
+    sdtEl.removeAttribute('readonly');
+    sdtEl.value = pending.customer_sdt || '';
+    sdtEl.setAttribute('readonly', '');
+    // Lookup lại để có điểm + hạng mới nhất
+    if (pending.customer_sdt) setTimeout(posLookupCustomer, 200);
+  }
+
+  // Restore note
+  document.getElementById('order-note').value = pending.note || '';
+
+  // Update PM tab active
+  document.querySelectorAll('.pm-tab').forEach(function(t) {
+    t.classList.toggle('active', t.dataset.pm === posState.paymentMethod);
+  });
+  document.getElementById('cash-input-section').classList.toggle('hidden', posState.paymentMethod !== 'tien_mat');
+
+  // Track resuming → khi save lại sẽ delete cũ
+  posState.resumingPendingId = orderId;
+
+  renderCart();
+  // Re-render menu để badge số ly hiện
+  renderMenu(posState.menuItems);
+
   closePendingPopup();
+  showBanner('success', '▶ Đã mở lại đơn ' + orderId + ' (' + (pending.cart || []).length + ' món)');
 }
 
 function cancelPendingOrder(orderId) {
-  if (!confirm('Xoá đơn ' + orderId + '? Hành động này không thể hoàn tác.')) return;
+  if (!confirm('Xoá đơn ' + orderId + '?\nHành động này không thể hoàn tác.\nĐơn pending sẽ bị xoá khỏi Sheet DonChoTT.')) return;
   google.script.run
-    .withSuccessHandler(function() {
-      showBanner('success', 'Đã xoá đơn ' + orderId);
-      var item = document.querySelector('#pending-list .pending-item');
-      if (item) item.remove();
-      if (!document.querySelector('#pending-list .pending-item')) closePendingPopup();
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '🗑️ Đã xoá đơn ' + orderId);
+      _pendingCache = _pendingCache.filter(function(p) { return p.id !== orderId; });
+      // Reload popup
+      if (_pendingCache.length === 0) closePendingPopup();
+      else loadPendingOrders();
     })
     .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xoá'); })
-    .pos_cancelOrder(orderId, 'Khách bỏ');
+    .sheet_deletePendingOrder(orderId);
 }
 
+/** Lưu đơn tạm vào Sheet DonChoTT (port POS cũ _posSaveAsPending) */
 function doSavePending() {
-  if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống'); return; }
-  showBanner('info', 'Tính năng Lưu tạm đang hoàn thiện. Tạm thời nhấn THANH TOÁN.');
+  if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống — chưa có gì để lưu'); return; }
+  var subtotal = posState.cart.reduce(function(s, c) { return s + (c.unit_price || 0) * c.qty; }, 0);
+  var total = Math.max(0, subtotal - (posState.discount || 0) - (posState.diemDiscount || 0));
+
+  var btn = document.getElementById('btn-save-pending');
+  setBtnLoading(btn, true, '⏳ Đang lưu...');
+
+  var payload = {
+    cart: posState.cart.map(function(c) {
+      return {
+        item: { id: c.item.id, ten: c.item.ten, gia_ban: c.item.gia_ban },
+        item_id: c.item.id,
+        ten: c.item.ten,
+        qty: c.qty,
+        options: c.options || [],
+        unit_price: c.unit_price,
+        gia_ban: c.unit_price
+      };
+    }),
+    customer: posState.customer ? {
+      id: posState.customer.id,
+      ten: posState.customer.ten,
+      sdt: posState.customer.sdt
+    } : null,
+    paymentMethod: posState.paymentMethod || 'tien_mat',
+    diemDung: posState.diemDung || 0,
+    note: document.getElementById('order-note').value.trim(),
+    total: total,
+    branch_id: posState.branchId || ''
+  };
+
+  // Nếu đang resume → xoá đơn cũ trước
+  var doSave = function() {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        setBtnLoading(btn, false);
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '💾 Đã lưu đơn tạm ' + (r.order_id || '') + ' — sẵn sàng lên đơn cho khách khác');
+        // Reset cart cho khách mới
+        posState.cart = [];
+        posState.customer = null;
+        posState.diemDung = 0;
+        posState.diemDiscount = 0;
+        posState.discount = 0;
+        posState.resumingPendingId = null;
+        posClearCustomer();
+        document.getElementById('cust-sdt').value = '';
+        document.getElementById('cust-info').style.display = 'none';
+        document.getElementById('order-note').value = '';
+        document.getElementById('cash-received').value = '';
+        renderCart();
+        renderMenu(posState.menuItems);
+      })
+      .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e && e.message || 'Lỗi lưu tạm'); })
+      .sheet_savePendingOrder(payload);
+  };
+
+  if (posState.resumingPendingId) {
+    google.script.run
+      .withSuccessHandler(doSave)
+      .withFailureHandler(function() { doSave(); }) // ignore delete error, vẫn save mới
+      .sheet_deletePendingOrder(posState.resumingPendingId);
+  } else {
+    doSave();
+  }
 }
 
 // ===================================================

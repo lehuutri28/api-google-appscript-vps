@@ -517,6 +517,133 @@ function sheet_alertLowStock(branchId) {
 // =====================================================================
 
 // =====================================================================
+// ĐƠN CHỜ THANH TOÁN (Save Pending Order — port POS cũ _posSaveAsPending)
+// Lưu cart + KH + KM + Note + PM vào Sheet "DonChoTT" để load lại sau
+// =====================================================================
+
+function _ensurePendingSheet_(ss) {
+  var sh = ss.getSheetByName('DonChoTT');
+  if (!sh) {
+    sh = ss.insertSheet('DonChoTT');
+    sh.getRange(1, 1, 1, 9).setValues([[
+      'Mã đơn', 'Ngày tạo', 'Mã khách', 'Tên khách', 'SĐT khách',
+      'Cart JSON', 'Ghi chú', 'Tổng tiền (đ)', 'Trạng thái'
+    ]]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/**
+ * Lưu đơn tạm vào Sheet DonChoTT.
+ * @param {Object} payload - { cart, customer, note, total, branch_id }
+ *   cart: [{ item_id, ten, gia_ban, qty, options, ghi_chu }]
+ *   customer: { id, ten, sdt } | null
+ * @returns {Object} { success, order_id }
+ */
+function sheet_savePendingOrder(payload) {
+  try {
+    payload = payload || {};
+    if (!payload.cart || !payload.cart.length) return { error: 'Giỏ hàng trống' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _ensurePendingSheet_(r.ss);
+    var orderId = 'PD' + Date.now().toString().slice(-10);
+    var cust = payload.customer || {};
+    sh.appendRow([
+      orderId,
+      new Date().toISOString(),
+      String(cust.id || ''),
+      String(cust.ten || ''),
+      String(cust.sdt || ''),
+      JSON.stringify({ cart: payload.cart, paymentMethod: payload.paymentMethod || 'tien_mat', diemDung: payload.diemDung || 0, branch_id: payload.branch_id || '' }),
+      String(payload.note || ''),
+      Number(payload.total) || 0,
+      'cho_thanh_toan'
+    ]);
+    return { success: true, order_id: orderId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/** Lấy list đơn chờ thanh toán (dùng cho popup mount POS). */
+function sheet_getPendingOrders() {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { items: [] };
+    var sh = r.ss.getSheetByName('DonChoTT');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId  = _col_(col, ['Mã đơn'], 0);
+    var iCre = _col_(col, ['Ngày tạo'], 1);
+    var iKid = _col_(col, ['Mã khách'], 2);
+    var iKten= _col_(col, ['Tên khách'], 3);
+    var iKsdt= _col_(col, ['SĐT khách'], 4);
+    var iCart= _col_(col, ['Cart JSON'], 5);
+    var iNote= _col_(col, ['Ghi chú'], 6);
+    var iTot = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền'], 7);
+    var iSta = _col_(col, ['Trạng thái'], 8);
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      var status = String(row[iSta] || '').toLowerCase();
+      if (status !== 'cho_thanh_toan') continue;
+      var cartObj = {};
+      try { cartObj = JSON.parse(row[iCart] || '{}'); } catch (e) {}
+      items.push({
+        id:            String(row[iId]),
+        ma_don:        String(row[iId]),
+        order_id:      String(row[iId]),
+        created_at:    row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || ''),
+        customer_id:   String(row[iKid] || ''),
+        customer_ten:  String(row[iKten] || ''),
+        customer_sdt:  String(row[iKsdt] || ''),
+        cart:          cartObj.cart || [],
+        paymentMethod: cartObj.paymentMethod || 'tien_mat',
+        diemDung:      cartObj.diemDung || 0,
+        branch_id:     cartObj.branch_id || row[1] || '',
+        note:          String(row[iNote] || ''),
+        total:         Number(row[iTot]) || 0,
+        tong_tien:     Number(row[iTot]) || 0,
+        so_mon:        (cartObj.cart || []).reduce(function(s, c) { return s + (c.qty || 0); }, 0),
+        trang_thai:    'cho_thanh_toan'
+      });
+    }
+    items.sort(function(a, b) { return a.created_at < b.created_at ? 1 : -1; });
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+/** Xoá đơn pending khỏi Sheet (sau khi tiếp tục → thanh toán xong, hoặc xoá thủ công). */
+function sheet_deletePendingOrder(orderId) {
+  try {
+    if (!orderId) return { error: 'Thiếu orderId' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('DonChoTT');
+    if (!sh) return { error: 'Sheet DonChoTT chưa có' };
+    var data = sh.getDataRange().getValues();
+    var col = _buildColMap_(data[0]);
+    var iId = _col_(col, ['Mã đơn'], 0);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]).trim() === String(orderId).trim()) {
+        sh.deleteRow(i + 1);
+        return { success: true };
+      }
+    }
+    return { error: 'Không tìm thấy đơn ' + orderId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// =====================================================================
 // NHÀ CUNG CẤP (NCC) — port POS cũ XuLyNhaCungCap.gs
 // =====================================================================
 
