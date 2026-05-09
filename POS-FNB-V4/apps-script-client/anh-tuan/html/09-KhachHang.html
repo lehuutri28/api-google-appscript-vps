@@ -249,6 +249,7 @@ function searchKhach(q) {
   renderKhList(filtered);
 }
 
+var _khDetailCurrent = null;
 function openKhDetail(khId) {
   document.getElementById('modal-kh-detail').classList.remove('hidden');
   var body = document.getElementById('kh-detail-body');
@@ -256,12 +257,35 @@ function openKhDetail(khId) {
   google.script.run
     .withSuccessHandler(function(kh) {
       if (!kh) return;
+      _khDetailCurrent = kh;
       document.getElementById('kh-detail-name').textContent = kh.ten;
       var tierLabel = { dong:'Đồng', bac:'Bạc', vang:'Vàng', bachkim:'Bạch Kim' }[kh.hang_vip] || 'Đồng';
       var history = kh.point_history || [];
+      // Format ngày sinh
+      var bdayDisp = '';
+      var bdayBadge = '';
+      if (kh.ngay_sinh) {
+        var p = String(kh.ngay_sinh).slice(0, 10).split('-');
+        bdayDisp = (p.length === 3) ? p[2] + '/' + p[1] + '/' + p[0] : kh.ngay_sinh;
+        if (kh.is_birthday_today) {
+          bdayBadge = '<span style="display:inline-block;background:linear-gradient(135deg,#FFD54F,#FF9800);color:#000;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;margin-left:6px">🎂 SINH NHẬT HÔM NAY</span>';
+        }
+      }
       body.innerHTML =
+        // Header info: tên + tier + sdt + ngày sinh
+        '<div style="margin-bottom:14px;padding:12px;background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.25);border-radius:10px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
+            '<div><span class="tier-badge tier-' + (kh.hang_vip||'dong') + '">' + tierLabel + '</span>' + bdayBadge + '</div>' +
+            '<button class="btn btn-sm" onclick="khAdjustPoints()">✏️ Điều chỉnh điểm</button>' +
+          '</div>' +
+          '<div style="margin-top:8px;font-size:13px;color:rgba(255,255,255,0.8)">' +
+            '📱 ' + (kh.sdt||'—') + ' · ' + kh.id +
+            (bdayDisp ? ' · 🎂 ' + bdayDisp : '') +
+            (kh.email ? ' · ✉️ ' + kh.email : '') +
+          '</div>' +
+        '</div>' +
         '<div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:16px">' +
-          '<div class="stat-card"><div class="stat-label">Điểm hiện tại</div><div class="stat-value" style="font-size:18px">' + (kh.diem||0).toLocaleString('vi-VN') + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Điểm hiện tại</div><div class="stat-value" style="font-size:18px;color:var(--primary-light)">' + (kh.diem||0).toLocaleString('vi-VN') + '</div></div>' +
           '<div class="stat-card"><div class="stat-label">Tổng chi tiêu</div><div class="stat-value" style="font-size:16px">' + fmtVND(kh.tong_chi_tieu||0) + '</div></div>' +
           '<div class="stat-card"><div class="stat-label">Số đơn</div><div class="stat-value" style="font-size:18px">' + (kh.so_don||0) + '</div></div>' +
         '</div>' +
@@ -278,6 +302,33 @@ function openKhDetail(khId) {
       body.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>' + e.message + '</p></div>';
     })
     .sheet_getCustomerDetail(khId);
+}
+
+/** Điều chỉnh điểm KH (port POS cũ adjustPoints — admin cộng/trừ điểm thủ công) */
+function khAdjustPoints() {
+  if (!_khDetailCurrent) return;
+  var current = Number(_khDetailCurrent.diem || 0);
+  var input = prompt(
+    '✏️ Điều chỉnh điểm cho ' + _khDetailCurrent.ten + '\n\n' +
+    'Điểm hiện tại: ' + current.toLocaleString('vi-VN') + ' điểm\n\n' +
+    'Nhập số điểm thay đổi (số dương = cộng, số âm = trừ):\nVD: 50 hoặc -30'
+  );
+  if (input === null || input.trim() === '') return;
+  var delta = parseInt(input, 10);
+  if (isNaN(delta) || delta === 0) return showBanner('warning', 'Số điểm không hợp lệ');
+  var lyDo = prompt('Lý do điều chỉnh (bắt buộc — sẽ ghi vào sheet LogDiem):');
+  if (!lyDo || !lyDo.trim()) return showBanner('warning', 'Phải nhập lý do');
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      var sign = delta > 0 ? '+' : '';
+      showBanner('success', '✅ Đã ' + (delta > 0 ? 'cộng' : 'trừ') + ' ' + Math.abs(delta) + ' điểm cho ' + _khDetailCurrent.ten);
+      // Reload modal detail
+      openKhDetail(_khDetailCurrent.id);
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi (cần backend adjustPoints endpoint)'); })
+    .apiPost('/v1/pos/customers/' + _khDetailCurrent.id + '/adjust-points', { so_diem: delta, ly_do: lyDo.trim() });
 }
 
 function openAddKhModal() {
