@@ -106,6 +106,9 @@ var GAS = (function() {
     },
 
     // --- POS ---
+    getBranches: function(ok, err) {
+      call('pos_getBranches', [], ok, err);
+    },
     getMenu: function(params, ok, err) {
       call('pos_getMenu', [params], ok, err);
     },

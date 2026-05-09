@@ -365,28 +365,25 @@ window.onMount_pos = function() {
 };
 
 function loadBranches() {
-  GAS.call ? null : null; // đã có qua ApiClientJs
-  // Gọi trực tiếp apiGet wrapper
-  google.script.run
-    .withSuccessHandler(function(branches) {
-      var sel = document.getElementById('pos-branch-select');
-      sel.innerHTML = '';
-      if (!branches || branches.length === 0) {
-        sel.innerHTML = '<option>Chưa có chi nhánh</option>';
-        return;
-      }
-      branches.forEach(function(b) {
-        var opt = document.createElement('option');
-        opt.value = b.id;
-        opt.textContent = b.ten;
-        sel.appendChild(opt);
-      });
-      // Chọn branch mặc định
-      posState.branchId = branches[0].id;
-      loadMenu();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e.message); })
-    .getBranches();
+  // Đọc Sheet "ChiNhanh" trực tiếp qua wrapper chuẩn (không backend HMAC)
+  GAS.getBranches(function(branches) {
+    var sel = document.getElementById('pos-branch-select');
+    sel.innerHTML = '';
+    if (!branches || branches.length === 0) {
+      sel.innerHTML = '<option>Chưa có chi nhánh</option>';
+      return;
+    }
+    branches.forEach(function(b) {
+      var opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = b.ten;
+      sel.appendChild(opt);
+    });
+    posState.branchId = branches[0].id;
+    loadMenu();
+  }, function(err) {
+    showBanner('error', (err && err.message) ? err.message : 'Không tải được chi nhánh.');
+  });
 }
 
 function onBranchChange(branchId) {

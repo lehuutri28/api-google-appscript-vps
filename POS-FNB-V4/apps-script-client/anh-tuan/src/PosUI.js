@@ -22,27 +22,65 @@
  * @param {Object} params - { category_id, search, branch_id (ignored — đọc all chi nhánh) }
  * @returns {Object} { items: [], categories: [], total }
  */
+function _openSheetForReading_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (ss) return { ss: ss };
+  var sid = getSheetId();
+  if (!sid) {
+    return { error: 'Chưa có SHEET_ID. Vào Sheet → menu Wecha POS → 🔧 Sync Web App (chạy 1 lần cho user cũ).' };
+  }
+  try {
+    return { ss: SpreadsheetApp.openById(sid) };
+  } catch (e) {
+    return { error: 'Không mở được Sheet ' + sid.slice(0, 12) + '... — kiểm tra quyền truy cập. ' + e.message };
+  }
+}
+
+/**
+ * Lấy danh sách chi nhánh — đọc TRỰC TIẾP từ Sheet "ChiNhanh".
+ * Letri 9/5/2026: Sheet = SOURCE OF TRUTH, KHÔNG gọi backend.
+ *
+ * Schema (KhoiTao.js): [id, branch_name, address, phone, is_active, created_at]
+ * Frontend expect: [{id, ten, dia_chi, sdt, is_active, created_at}]
+ *
+ * @returns {Array|Object} branches array hoặc {error: ...}
+ */
+function pos_getBranches() {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('ChiNhanh');
+    if (!sh) return { error: 'Sheet "ChiNhanh" chưa khởi tạo. Vào menu Wecha POS → "Khởi tạo lại 29 sheet (idempotent)".' };
+
+    var data = sh.getDataRange().getValues();
+    var branches = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[0]) continue;
+      var active = row[4];
+      if (active === false || active === 'FALSE' || active === 0 || active === '0') continue;
+      branches.push({
+        id:         String(row[0]),
+        ten:        String(row[1] || ''),
+        dia_chi:    String(row[2] || ''),
+        sdt:        String(row[3] || ''),
+        is_active:  true,
+        created_at: row[5] || ''
+      });
+    }
+    return branches;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 function pos_getMenu(params) {
   params = params || {};
   try {
-    // Detect mode: Sheet bound (getActiveSpreadsheet OK) hay Web App standalone (cần openById)
-    var ss = null;
-    try {
-      ss = SpreadsheetApp.getActiveSpreadsheet();
-    } catch (e) {}
-
-    if (!ss) {
-      // Web App standalone — open Sheet bằng SHEET_ID lưu UserProperties
-      var sheetIdFromProps = getSheetId();
-      if (!sheetIdFromProps) {
-        return { error: 'Chưa có SHEET_ID. Vào Sheet → menu Wecha POS → Khởi tạo & Kích hoạt phần mềm.' };
-      }
-      try {
-        ss = SpreadsheetApp.openById(sheetIdFromProps);
-      } catch (e) {
-        return { error: 'Không mở được Sheet ID ' + sheetIdFromProps.slice(0, 12) + '... — kiểm tra quyền truy cập. ' + e.message };
-      }
-    }
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var ss = r.ss;
 
     var menuSheet = ss.getSheetByName('Menu');
     if (!menuSheet) {
