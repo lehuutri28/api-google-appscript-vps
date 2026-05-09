@@ -19,6 +19,20 @@
 .dh-status.hoan_thanh { background: rgba(76,175,80,0.2); color: var(--primary-light); }
 .dh-status.cho_thanh_toan { background: rgba(255,193,7,0.2); color: #FFD54F; }
 .dh-status.huy { background: rgba(244,67,54,0.2); color: #EF9A9A; }
+
+/* Modal Chi tiết đơn (port POS cũ) */
+.dh-detail-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+.dh-detail-bg.show { display: flex; }
+.dh-detail-modal { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; }
+.dh-detail-modal h3 { color: #fff; margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+.dh-field-lbl { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+.dh-field-val { color: #fff; font-size: 14px; }
+.dh-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dh-detail-actions .btn { min-height: 40px; }
+@media (max-width: 480px) {
+  .dh-detail-modal { padding: 14px; }
+  .dh-detail-actions { flex-direction: column; }
+}
 </style>
 
 <div class="donhang-shell">
@@ -48,6 +62,17 @@
         <tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:8px">Đang tải...</div></td></tr>
       </tbody>
     </table>
+  </div>
+</div>
+
+<!-- Modal Chi tiết đơn (port POS cũ) -->
+<div class="dh-detail-bg" id="dh-detail-bg" onclick="if(event.target===this)dh_closeDetail()">
+  <div class="dh-detail-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3>📋 Chi tiết đơn hàng</h3>
+      <button class="modal-close" onclick="dh_closeDetail()" style="background:none;border:none;color:rgba(255,255,255,0.6);font-size:22px;cursor:pointer;padding:4px 10px">✕</button>
+    </div>
+    <div id="dh-detail-body"></div>
   </div>
 </div>
 
@@ -104,7 +129,56 @@ function dh_renderSummary(orders) {
 
 function dh_showDetail(orderId) {
   if (!orderId) return;
-  // TODO: Modal chi tiết đơn — gọi pos_getOrderDetail(orderId)
-  showBanner('info', 'Chi tiết đơn ' + orderId + ' (đang hoàn thiện modal).');
+  document.getElementById('dh-detail-bg').classList.add('show');
+  document.getElementById('dh-detail-body').innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('dh-detail-body').innerHTML = '<div style="color:#EF9A9A;text-align:center;padding:20px">⚠️ ' + res.error + '</div>'; return; }
+      var orders = (res && res.orders) || [];
+      var order = orders.filter(function(o) { return (o.id || o.ma_don) === orderId; })[0];
+      if (!order) { document.getElementById('dh-detail-body').innerHTML = '<div style="color:rgba(255,255,255,0.5);text-align:center;padding:20px">Không tìm thấy đơn ' + orderId + '</div>'; return; }
+      var statusLbl = { hoan_thanh: '✅ Hoàn thành', cho_thanh_toan: '⏳ Chờ thanh toán', huy: '❌ Đã huỷ' }[order.trang_thai || order.status] || order.trang_thai || 'Hoàn thành';
+      document.getElementById('dh-detail-body').innerHTML =
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">'
+        +   '<div><div class="dh-field-lbl">Mã đơn</div><div class="dh-field-val"><b>' + (order.ma_don || order.id) + '</b></div></div>'
+        +   '<div><div class="dh-field-lbl">Trạng thái</div><div class="dh-field-val">' + statusLbl + '</div></div>'
+        +   '<div><div class="dh-field-lbl">Thời gian</div><div class="dh-field-val">' + (order.created_at ? new Date(order.created_at).toLocaleString('vi-VN') : '—') + '</div></div>'
+        +   '<div><div class="dh-field-lbl">Chi nhánh</div><div class="dh-field-val">' + (order.branch_id || '—') + '</div></div>'
+        +   '<div><div class="dh-field-lbl">Khách hàng</div><div class="dh-field-val">' + (order.khach_hang || order.customer_name || '— Khách lẻ —') + '</div></div>'
+        +   '<div><div class="dh-field-lbl">Số món</div><div class="dh-field-val">' + (order.so_mon || order.item_count || 0) + ' món</div></div>'
+        + '</div>'
+        + '<div style="background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.25);padding:12px;border-radius:10px;margin-bottom:12px">'
+        +   '<div style="display:flex;justify-content:space-between;padding:4px 0;color:#fff"><span>Tạm tính</span><span>' + fmtVND(order.subtotal || 0) + '</span></div>'
+        + (Number(order.discount) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;color:var(--success)"><span>Giảm giá</span><span>-' + fmtVND(order.discount) + '</span></div>' : '')
+        +   '<div style="display:flex;justify-content:space-between;padding:8px 0 0;border-top:2px solid rgba(76,175,80,0.3);margin-top:6px;font-weight:700;font-size:15px;color:var(--primary-light)"><span>Tổng tiền</span><span>' + fmtVND(order.tong_tien || order.total || 0) + '</span></div>'
+        + '</div>'
+        + '<div class="dh-detail-actions">'
+        + (order.trang_thai === 'hoan_thanh' ? '<button class="btn btn-ghost flex-1" onclick="dh_printReceipt(\'' + orderId + '\')">🖨️ In hoá đơn</button>' : '')
+        + (order.trang_thai !== 'huy' ? '<button class="btn btn-ghost flex-1" style="color:#EF9A9A" onclick="dh_cancelOrder(\'' + orderId + '\')">❌ Huỷ đơn</button>' : '')
+        + '<button class="btn flex-1" onclick="dh_closeDetail()">Đóng</button>'
+        + '</div>';
+    })
+    .withFailureHandler(function(e) { document.getElementById('dh-detail-body').innerHTML = '<div style="color:#EF9A9A;text-align:center;padding:20px">⚠️ ' + (e && e.message || 'Lỗi') + '</div>'; })
+    .pos_getOrders({ from: '2020-01-01', to: '2099-12-31' });
+}
+
+function dh_closeDetail() { document.getElementById('dh-detail-bg').classList.remove('show'); }
+
+function dh_printReceipt(orderId) {
+  showBanner('info', 'Tính năng in hoá đơn ' + orderId + ' đang hoàn thiện. Tạm thời chụp màn hình modal.');
+}
+
+function dh_cancelOrder(orderId) {
+  var lyDo = prompt('Lý do huỷ đơn ' + orderId + ':');
+  if (!lyDo) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã huỷ đơn ' + orderId);
+      dh_closeDetail();
+      dh_reload();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .pos_cancelOrder(orderId, lyDo);
 }
 </script>

@@ -63,6 +63,25 @@ function kho_createNL(nlData) {
     if (!nlData.don_vi) {
       return { error: 'Đơn vị tính không được để trống.' };
     }
+    // Backend hiện chưa có endpoint create NL — ghi Sheet KhoNguyenLieu trực tiếp
+    var r = _openSheetForReading_();
+    if (r && !r.error) {
+      var sh = r.ss.getSheetByName('KhoNguyenLieu');
+      if (sh) {
+        var newId = nlData.id || ('NL' + Date.now().toString().slice(-8));
+        sh.appendRow([
+          newId,
+          nlData.ten,
+          nlData.don_vi,
+          Number(nlData.ton_kho) || 0,
+          Number(nlData.gia_nhap_tb) || 0,
+          Number(nlData.nguong_canh_bao) || 0,
+          nlData.branch_id || '',
+          new Date().toISOString()
+        ]);
+        return { success: true, id: newId, ten: nlData.ten };
+      }
+    }
     var result = apiPost('/v1/pos/inventory/items', nlData);
     // Sync vào sheet KhoNguyenLieu
     if (result && result.id) {
@@ -99,6 +118,22 @@ function kho_createBTP(btpData) {
       return { error: 'Tên BTP không được để trống.' };
     }
     return apiPost('/v1/pos/inventory/btp-items', btpData);
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Pha chế BTP — gọi backend produce endpoint (logic ẨN VPS: trừ NL theo công thức + cộng tồn BTP).
+ * @param {string} btpId
+ * @param {number} soMe - Số mẻ pha (1+)
+ * @returns {Object} { success, da_san_xuat, chi_phi, warnings }
+ */
+function kho_produceBTP(btpId, soMe) {
+  try {
+    if (!btpId) return { error: 'Thiếu BTP ID' };
+    var soMeNum = Number(soMe) || 1;
+    return apiPost('/v1/pos/inventory/btp/' + encodeURIComponent(btpId) + '/produce', { so_me: soMeNum });
   } catch (e) {
     return { error: e.message };
   }

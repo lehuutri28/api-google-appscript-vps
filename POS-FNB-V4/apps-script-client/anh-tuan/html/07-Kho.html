@@ -49,11 +49,12 @@
   <div class="kho-pane" id="kho-pane-btp">
     <div class="kho-toolbar">
       <input type="text" id="btp-search" placeholder="🔍 Tìm BTP..." oninput="khoFilterBTP(this.value)">
+      <button class="btn btn-ghost" onclick="khoOpenPhaCheBTP()">🧪 Pha chế BTP</button>
       <button class="btn" onclick="khoOpenAddBTP()">+ Thêm BTP</button>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá thành</th><th>Trạng thái</th></tr></thead>
-      <tbody id="btp-tbody"><tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá thành</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="btp-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
     </table></div>
   </div>
 
@@ -119,6 +120,161 @@
     </table></div>
   </div>
 </div>
+
+<!-- Modal: Thêm/Sửa Nguyên liệu (port POS cũ) -->
+<div class="kho-modal-bg" id="modal-nl">
+  <div class="kho-modal">
+    <div class="kho-modal-header">
+      <h3 id="modal-nl-title">+ Thêm Nguyên liệu</h3>
+      <button class="modal-close" onclick="khoCloseModal('nl')">✕</button>
+    </div>
+    <input type="hidden" id="nl-form-id">
+    <label>Tên nguyên liệu *</label>
+    <input type="text" id="nl-form-ten" placeholder="VD: Lá trà đen, Đường, Sữa tươi...">
+    <div class="kho-modal-row">
+      <div>
+        <label>Đơn vị *</label>
+        <select id="nl-form-donvi">
+          <option value="g">g (gram)</option>
+          <option value="kg">kg</option>
+          <option value="ml">ml</option>
+          <option value="lit">lít</option>
+          <option value="goi">gói</option>
+          <option value="cai">cái</option>
+          <option value="hu">hũ</option>
+          <option value="bich">bịch</option>
+        </select>
+      </div>
+      <div>
+        <label>Chi nhánh</label>
+        <select id="nl-form-branch"><option value="">-- Tất cả CN --</option></select>
+      </div>
+    </div>
+    <div class="kho-modal-row">
+      <div>
+        <label>Tồn kho ban đầu</label>
+        <input type="number" id="nl-form-ton" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label>Giá nhập TB (đ/đv)</label>
+        <input type="number" id="nl-form-gia" min="0" step="100" value="0">
+      </div>
+    </div>
+    <label>Ngưỡng cảnh báo (sắp hết khi tồn ≤ ngưỡng)</label>
+    <input type="number" id="nl-form-nguong" min="0" step="0.01" value="0" placeholder="VD: 1 = cảnh báo khi tồn ≤ 1">
+    <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:4px">Hệ thống sẽ tự cảnh báo khi tồn ≤ ngưỡng này → tránh hết hàng đột ngột.</small>
+    <div class="kho-modal-actions">
+      <button class="btn btn-ghost flex-1" onclick="khoCloseModal('nl')">Hủy</button>
+      <button class="btn flex-1" onclick="khoSaveNL()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Thêm BTP (port POS cũ) -->
+<div class="kho-modal-bg" id="modal-btp">
+  <div class="kho-modal" style="max-width:640px">
+    <div class="kho-modal-header">
+      <h3 id="modal-btp-title">+ Thêm BTP (Bán thành phẩm)</h3>
+      <button class="modal-close" onclick="khoCloseModal('btp')">✕</button>
+    </div>
+    <input type="hidden" id="btp-form-id">
+    <label>Mã BTP (sản phẩm — tùy chọn)</label>
+    <input type="text" id="btp-form-prodid" placeholder="Để trống = tự sinh BTP001..">
+    <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:2px">Trùng cho các CN cùng món; ID row sẽ tự sinh.</small>
+
+    <label>Tên BTP *</label>
+    <input type="text" id="btp-form-ten" placeholder="VD: Trà Đen Ủ Sẵn, Sữa Hạnh Nhân Pha Sẵn...">
+
+    <div class="kho-modal-row">
+      <div>
+        <label>Đơn vị *</label>
+        <select id="btp-form-donvi">
+          <option value="g">g (trọng lượng)</option>
+          <option value="ml" selected>ml (thể tích)</option>
+          <option value="kg">kg</option>
+          <option value="lit">lít</option>
+        </select>
+        <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:2px">g = trọng lượng • ml = thể tích</small>
+      </div>
+      <div>
+        <label>Chi nhánh</label>
+        <select id="btp-form-branch"><option value="">-- Tất cả CN --</option></select>
+      </div>
+    </div>
+
+    <div class="kho-modal-row">
+      <div>
+        <label>Tồn kho</label>
+        <input type="number" id="btp-form-ton" min="0" step="0.01" value="0">
+        <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block">Tự cập nhật khi pha chế / xuất.</small>
+      </div>
+      <div>
+        <label>Giá thành (đ/đv)</label>
+        <input type="number" id="btp-form-gia" min="0" step="100" value="0">
+        <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block">Tự tính lại khi lưu công thức.</small>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,0.15)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <label style="margin:0;font-size:13px">🧪 Công thức chế biến (nguyên liệu)</label>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="khoBtpRecipeAdd()">+ Thêm nguyên liệu</button>
+      </div>
+      <div id="btp-recipe-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      <small style="color:rgba(255,255,255,0.5);font-size:11px">Lưu công thức xong, giá thành BTP sẽ tự tính lại từ giá NL × số lượng.</small>
+    </div>
+
+    <div class="kho-modal-actions">
+      <button class="btn btn-ghost flex-1" onclick="khoCloseModal('btp')">Hủy</button>
+      <button class="btn flex-1" onclick="khoSaveBTP()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Pha chế BTP (port POS cũ — sản xuất BTP từ NL theo công thức) -->
+<div class="kho-modal-bg" id="modal-phache">
+  <div class="kho-modal">
+    <div class="kho-modal-header">
+      <h3>🧪 Pha chế BTP</h3>
+      <button class="modal-close" onclick="khoCloseModal('phache')">✕</button>
+    </div>
+    <label>Chọn BTP *</label>
+    <select id="phache-btp" onchange="khoUpdatePhaChePreview()"><option value="">-- Chọn BTP --</option></select>
+
+    <label>Số mẻ pha *</label>
+    <input type="number" id="phache-some" min="1" step="1" value="1" oninput="khoUpdatePhaChePreview()">
+
+    <div id="phache-preview" style="margin-top:12px"></div>
+
+    <div class="kho-modal-actions">
+      <button class="btn btn-ghost flex-1" onclick="khoCloseModal('phache')">Hủy</button>
+      <button class="btn flex-1" style="background:linear-gradient(135deg, #4CAF50, #2e7d32)" onclick="khoConfirmPhaChe()">✅ Xác nhận pha chế</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.kho-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+.kho-modal-bg.show { display: flex; }
+.kho-modal { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; }
+.kho-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.kho-modal-header h3 { color: #fff; margin: 0; font-size: 16px; font-weight: 700; }
+.kho-modal-header .modal-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 22px; cursor: pointer; padding: 4px 10px; border-radius: 6px; }
+.kho-modal-header .modal-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.kho-modal label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin-top: 12px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.kho-modal input, .kho-modal select { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; font-size: 14px; outline: none; min-height: 40px; }
+.kho-modal input:focus, .kho-modal select:focus { border-color: rgba(76,175,80,0.5); }
+.kho-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kho-modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+.btp-recipe-row { display: grid; grid-template-columns: 2fr 1fr 0.8fr 36px; gap: 6px; align-items: center; padding: 6px; background: rgba(255,255,255,0.04); border-radius: 6px; }
+.btp-recipe-row select, .btp-recipe-row input { padding: 6px 8px; font-size: 12px; min-height: 32px; }
+.btp-recipe-row .del-btn { background: none; border: none; color: #EF9A9A; cursor: pointer; padding: 4px; font-size: 16px; }
+.btp-recipe-empty { padding: 10px; text-align: center; color: rgba(255,255,255,0.4); font-size: 12px; background: rgba(255,255,255,0.03); border-radius: 6px; }
+.phache-preview-card { background: rgba(76,175,80,0.08); border: 1px solid rgba(76,175,80,0.25); padding: 12px; border-radius: 8px; }
+.phache-preview-card .ten { color: #fff; font-weight: 700; margin-bottom: 4px; }
+.phache-preview-card .meta { color: rgba(255,255,255,0.6); font-size: 12px; }
+@media (max-width: 480px) { .kho-modal-row { grid-template-columns: 1fr; } }
+</style>
 
 <script>
 var khoState = { tab: 'nl', nl: [], btp: [] };
@@ -203,28 +359,172 @@ function khoFilterBTP(q) {
   khoRenderBTP(f);
 }
 
+// ==================== MODAL THÊM NL (port POS cũ) ====================
+function khoCloseModal(name) { document.getElementById('modal-' + name).classList.remove('show'); }
+
 function khoOpenAddNL() {
-  var ten = prompt('Tên nguyên liệu mới:'); if (!ten) return;
-  var don_vi = prompt('Đơn vị tính (kg/lít/gói/...):'); if (!don_vi) return;
+  document.getElementById('modal-nl-title').textContent = '+ Thêm Nguyên liệu';
+  ['nl-form-id','nl-form-ten','nl-form-ton','nl-form-gia','nl-form-nguong'].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = (id === 'nl-form-ton' || id === 'nl-form-gia' || id === 'nl-form-nguong') ? '0' : ''; });
+  document.getElementById('nl-form-donvi').value = 'g';
+  _khoFillBranchSelect('nl-form-branch');
+  document.getElementById('modal-nl').classList.add('show');
+  setTimeout(function(){ document.getElementById('nl-form-ten').focus(); }, 80);
+}
+
+function khoSaveNL() {
+  var data = {
+    ten:             document.getElementById('nl-form-ten').value.trim(),
+    don_vi:          document.getElementById('nl-form-donvi').value,
+    branch_id:       document.getElementById('nl-form-branch').value,
+    ton_kho:         Number(document.getElementById('nl-form-ton').value) || 0,
+    gia_nhap_tb:     Number(document.getElementById('nl-form-gia').value) || 0,
+    nguong_canh_bao: Number(document.getElementById('nl-form-nguong').value) || 0
+  };
+  if (!data.ten) return showBanner('warning', 'Nhập tên nguyên liệu');
   google.script.run
     .withSuccessHandler(function(r) {
       if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã thêm: ' + ten);
+      showBanner('success', '✅ Đã thêm: ' + data.ten);
+      khoCloseModal('nl');
       khoLoadNL();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .kho_createNL({ ten: ten.trim(), don_vi: don_vi.trim() });
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu NL'); })
+    .kho_createNL(data);
 }
+
+// ==================== MODAL THÊM BTP (port POS cũ) ====================
+var _btpRecipeRows = []; // [{nl_id, so_luong, don_vi}]
+
 function khoOpenAddBTP() {
-  var ten = prompt('Tên BTP mới:'); if (!ten) return;
+  document.getElementById('modal-btp-title').textContent = '+ Thêm BTP (Bán thành phẩm)';
+  ['btp-form-id','btp-form-prodid','btp-form-ten'].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('btp-form-donvi').value = 'ml';
+  document.getElementById('btp-form-ton').value = '0';
+  document.getElementById('btp-form-gia').value = '0';
+  _btpRecipeRows = [];
+  _renderBtpRecipeList();
+  _khoFillBranchSelect('btp-form-branch');
+  document.getElementById('modal-btp').classList.add('show');
+  setTimeout(function(){ document.getElementById('btp-form-ten').focus(); }, 80);
+}
+
+function khoBtpRecipeAdd() {
+  if (!khoState.nl.length) khoLoadNL(); // ensure NL list
+  _btpRecipeRows.push({ nl_id: '', so_luong: 0, don_vi: '' });
+  _renderBtpRecipeList();
+}
+
+function _renderBtpRecipeList() {
+  var list = document.getElementById('btp-recipe-list');
+  if (!list) return;
+  if (!_btpRecipeRows.length) {
+    list.innerHTML = '<div class="btp-recipe-empty">Chưa có nguyên liệu. Bấm <b>+ Thêm nguyên liệu</b>.</div>';
+    return;
+  }
+  var nlOpts = '<option value="">-- Chọn NL --</option>' + (khoState.nl || []).map(function(n) {
+    return '<option value="' + n.id + '" data-dv="' + n.don_vi + '">' + n.ten + ' (' + (n.don_vi || '') + ')</option>';
+  }).join('');
+  list.innerHTML = _btpRecipeRows.map(function(r, idx) {
+    var sel = nlOpts.replace('value="' + r.nl_id + '"', 'value="' + r.nl_id + '" selected');
+    return '<div class="btp-recipe-row">'
+      + '<select onchange="_btpRecipeChange(' + idx + ', \'nl_id\', this.value); _btpRecipeUpdateDV(' + idx + ', this)">' + sel + '</select>'
+      + '<input type="number" min="0" step="0.01" value="' + (r.so_luong || 0) + '" placeholder="SL" oninput="_btpRecipeChange(' + idx + ', \'so_luong\', this.value)">'
+      + '<input type="text" value="' + (r.don_vi || '') + '" placeholder="ĐV" oninput="_btpRecipeChange(' + idx + ', \'don_vi\', this.value)">'
+      + '<button class="del-btn" onclick="_btpRecipeDelete(' + idx + ')" title="Xoá">×</button>'
+      + '</div>';
+  }).join('');
+}
+function _btpRecipeChange(idx, field, val) { if (_btpRecipeRows[idx]) _btpRecipeRows[idx][field] = val; }
+function _btpRecipeUpdateDV(idx, sel) {
+  var dv = sel.options[sel.selectedIndex].getAttribute('data-dv');
+  if (dv && _btpRecipeRows[idx]) {
+    _btpRecipeRows[idx].don_vi = dv;
+    _renderBtpRecipeList();
+  }
+}
+function _btpRecipeDelete(idx) { _btpRecipeRows.splice(idx, 1); _renderBtpRecipeList(); }
+
+function khoSaveBTP() {
+  var data = {
+    btp_id:    document.getElementById('btp-form-prodid').value.trim(),
+    ten:       document.getElementById('btp-form-ten').value.trim(),
+    don_vi:    document.getElementById('btp-form-donvi').value,
+    branch_id: document.getElementById('btp-form-branch').value,
+    ton_kho:   Number(document.getElementById('btp-form-ton').value) || 0,
+    gia_thanh: Number(document.getElementById('btp-form-gia').value) || 0,
+    cong_thuc: _btpRecipeRows.filter(function(r) { return r.nl_id && Number(r.so_luong) > 0; })
+  };
+  if (!data.ten) return showBanner('warning', 'Nhập tên BTP');
   google.script.run
     .withSuccessHandler(function(r) {
       if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã thêm: ' + ten);
+      showBanner('success', '✅ Đã thêm BTP: ' + data.ten);
+      khoCloseModal('btp');
       khoLoadBTP();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .kho_createBTP({ ten: ten.trim() });
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu BTP'); })
+    .kho_createBTP(data);
+}
+
+// ==================== MODAL PHA CHẾ BTP (port POS cũ) ====================
+function khoOpenPhaCheBTP() {
+  if (!khoState.btp.length) khoLoadBTP();
+  setTimeout(function() {
+    var sel = document.getElementById('phache-btp');
+    sel.innerHTML = '<option value="">-- Chọn BTP --</option>' + (khoState.btp || []).map(function(b) {
+      return '<option value="' + b.id + '" data-ten="' + b.ten + '" data-dv="' + (b.don_vi || '') + '" data-gia="' + (b.gia_thanh || 0) + '">' + b.ten + ' (' + b.id + ')</option>';
+    }).join('');
+    document.getElementById('phache-some').value = '1';
+    document.getElementById('phache-preview').innerHTML = '';
+    document.getElementById('modal-phache').classList.add('show');
+  }, 200);
+}
+
+function khoUpdatePhaChePreview() {
+  var sel = document.getElementById('phache-btp');
+  var preview = document.getElementById('phache-preview');
+  if (!sel.value) { preview.innerHTML = ''; return; }
+  var opt = sel.options[sel.selectedIndex];
+  var ten = opt.getAttribute('data-ten') || '';
+  var dv  = opt.getAttribute('data-dv') || '';
+  var gia = Number(opt.getAttribute('data-gia') || 0);
+  var soMe = Number(document.getElementById('phache-some').value) || 1;
+  // Tạm tính: 1 mẻ = ? (cần backend cost engine biết tổng KL/mẻ). Hiện hiển thị placeholder.
+  preview.innerHTML = '<div class="phache-preview-card">'
+    + '<div class="ten">' + ten + '</div>'
+    + '<div class="meta">Sẽ pha ' + soMe + ' mẻ × giá thành ' + fmtVND(gia) + '/' + dv + '</div>'
+    + '<div class="meta" style="margin-top:4px;color:#FFD54F">⚠ Chi tiết NL trừ kho sẽ tính ở backend khi xác nhận.</div>'
+    + '</div>';
+}
+
+function khoConfirmPhaChe() {
+  var btpId = document.getElementById('phache-btp').value;
+  var soMe  = Number(document.getElementById('phache-some').value) || 1;
+  if (!btpId) return showBanner('warning', 'Chọn BTP');
+  if (soMe < 1) return showBanner('warning', 'Số mẻ phải ≥ 1');
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã pha chế ' + soMe + ' mẻ' + (r && r.chi_phi ? ' · Chi phí: ' + fmtVND(r.chi_phi) : ''));
+      khoCloseModal('phache');
+      khoLoadBTP();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi pha chế (cần backend produceBTP)'); })
+    .kho_produceBTP(btpId, soMe);
+}
+
+// Helper: load chi nhánh vào select
+function _khoFillBranchSelect(selId) {
+  var sel = document.getElementById(selId);
+  if (!sel) return;
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      if (!Array.isArray(branches)) return;
+      sel.innerHTML = '<option value="">-- Tất cả CN --</option>' + branches.map(function(b) {
+        return '<option value="' + b.id + '">' + b.ten + '</option>';
+      }).join('');
+    })
+    .pos_getBranches();
 }
 
 function khoLoadNhap() {
