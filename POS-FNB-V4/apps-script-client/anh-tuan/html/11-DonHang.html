@@ -36,32 +36,96 @@
 </style>
 
 <div class="donhang-shell">
-  <header class="donhang-header">
-    <h2>📃 Đơn hàng</h2>
-    <div class="donhang-filter">
-      <input type="date" id="dh-from" onchange="dh_reload()">
-      <input type="date" id="dh-to" onchange="dh_reload()">
-      <select id="dh-status" onchange="dh_reload()">
-        <option value="">Tất cả</option>
-        <option value="hoan_thanh">Hoàn thành</option>
-        <option value="cho_thanh_toan">Chờ thanh toán</option>
-        <option value="huy">Huỷ</option>
-      </select>
-      <button class="btn btn-sm" onclick="dh_reload()">🔄</button>
+  <!-- Tabs: Danh sách đơn / Nhập đơn TMĐT (port POS cũ) -->
+  <div class="dh-tabs" style="display:flex;gap:4px;background:rgba(0,0,0,0.3);padding:6px;border-radius:12px;margin-bottom:14px;max-width:480px">
+    <button class="dh-tab active" data-tab="list" onclick="dhSwitchTab('list')" style="flex:1;padding:10px 16px;background:rgba(76,175,80,0.25);border:none;color:var(--primary-light);font-size:13px;font-weight:600;cursor:pointer;border-radius:8px;min-height:40px">📋 Danh sách đơn</button>
+    <button class="dh-tab" data-tab="tmdt" onclick="dhSwitchTab('tmdt')" style="flex:1;padding:10px 16px;background:transparent;border:none;color:rgba(255,255,255,0.6);font-size:13px;font-weight:600;cursor:pointer;border-radius:8px;min-height:40px">🛒 Nhập đơn TMĐT</button>
+  </div>
+
+  <!-- TAB 1: Danh sách đơn -->
+  <div class="dh-pane" id="dh-pane-list">
+    <header class="donhang-header">
+      <h2>📃 Đơn hàng</h2>
+      <div class="donhang-filter">
+        <input type="date" id="dh-from" onchange="dh_reload()">
+        <input type="date" id="dh-to" onchange="dh_reload()">
+        <select id="dh-status" onchange="dh_reload()">
+          <option value="">Tất cả TT</option>
+          <option value="hoan_thanh">Hoàn thành</option>
+          <option value="cho_thanh_toan">Chờ thanh toán</option>
+          <option value="huy">Huỷ</option>
+        </select>
+        <select id="dh-channel" onchange="dh_reload()">
+          <option value="">Tất cả kênh</option>
+          <option value="pos">POS tại quầy</option>
+          <option value="shopee">Shopee Food</option>
+          <option value="grab">Grab Food</option>
+          <option value="gojek">GoJek</option>
+          <option value="baemin">Baemin</option>
+        </select>
+        <button class="btn btn-sm" onclick="dh_reload()">🔄</button>
+      </div>
+    </header>
+
+    <div class="donhang-summary" id="dh-summary"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mã đơn</th><th>Thời gian</th><th>Kênh</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th><th>Khách</th></tr>
+        </thead>
+        <tbody id="dh-tbody">
+          <tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:8px">Đang tải...</div></td></tr>
+        </tbody>
+      </table>
     </div>
-  </header>
+  </div>
 
-  <div class="donhang-summary" id="dh-summary"></div>
+  <!-- TAB 2: Nhập đơn TMĐT (port POS cũ — Shopee/Grab/GoJek/Baemin) -->
+  <div class="dh-pane" id="dh-pane-tmdt" style="display:none">
+    <div style="background:rgba(0,0,0,0.3);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);padding:18px;border-radius:14px;max-width:880px">
+      <h3 style="color:#fff;margin:0 0 14px;font-size:15px">🛒 Nhập đơn TMĐT từ sàn</h3>
+      <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0 0 16px">Dùng khi nhân viên xử lý đơn từ Shopee Food / Grab Food / GoJek / Baemin → ghi vào hệ thống để doanh thu + tồn kho được trừ chính xác.</p>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>Mã đơn</th><th>Thời gian</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th><th>Khách</th></tr>
-      </thead>
-      <tbody id="dh-tbody">
-        <tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:8px">Đang tải...</div></td></tr>
-      </tbody>
-    </table>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div>
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Kênh bán *</label>
+          <select id="tmdt-kenh" style="width:100%;height:40px;padding:0 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none">
+            <option value="shopee">🛒 Shopee Food</option>
+            <option value="grab">🟢 Grab Food</option>
+            <option value="gojek">🔴 GoJek</option>
+            <option value="baemin">🩷 Baemin</option>
+            <option value="khac">Khác</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Mã đơn ngoài</label>
+          <input type="text" id="tmdt-ma-ngoai" placeholder="VD: SPF-12345678 (mã Shopee Food in trên hoá đơn sàn)" style="width:100%;height:40px;padding:0 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none">
+        </div>
+      </div>
+
+      <div style="margin-top:8px;padding:12px;background:rgba(255,255,255,0.04);border-radius:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h4 style="color:#fff;margin:0;font-size:13px">📦 Món trong đơn</h4>
+          <button class="btn btn-sm btn-ghost" onclick="tmdtAddRow()">+ Thêm món</button>
+        </div>
+        <div id="tmdt-items">
+          <div style="color:rgba(255,255,255,0.4);text-align:center;padding:14px;font-size:12px">Chưa có món. Bấm <b>+ Thêm món</b>.</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);margin-top:10px">
+          <span style="color:rgba(255,255,255,0.6);font-size:13px">Tạm tính</span>
+          <span id="tmdt-total" style="font-size:16px;font-weight:700;color:var(--primary-light)">0đ</span>
+        </div>
+      </div>
+
+      <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-top:12px;margin-bottom:4px">Ghi chú</label>
+      <input type="text" id="tmdt-note" placeholder="Tuỳ chọn — VD: KH yêu cầu ít đường, không đá..." style="width:100%;height:40px;padding:0 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none">
+
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <button class="btn btn-ghost flex-1" onclick="tmdtClear()">🗑️ Xoá form</button>
+        <button class="btn flex-1" style="background:linear-gradient(135deg,#4CAF50,#2e7d32)" onclick="tmdtSubmit()">💾 Tạo đơn TMĐT</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -77,6 +141,118 @@
 </div>
 
 <script>
+// ===================================================
+// Tab switching: Danh sách / Nhập đơn TMĐT
+// ===================================================
+function dhSwitchTab(tab) {
+  document.querySelectorAll('.dh-tab').forEach(function(b) {
+    var active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    b.style.background = active ? 'rgba(76,175,80,0.25)' : 'transparent';
+    b.style.color = active ? 'var(--primary-light)' : 'rgba(255,255,255,0.6)';
+  });
+  document.getElementById('dh-pane-list').style.display = (tab === 'list') ? '' : 'none';
+  document.getElementById('dh-pane-tmdt').style.display = (tab === 'tmdt') ? '' : 'none';
+  if (tab === 'tmdt') tmdtLoadMenu();
+}
+
+// ===================================================
+// Nhập đơn TMĐT (port POS cũ createOrderFromExternal)
+// ===================================================
+var _tmdtMenu = [];
+var _tmdtRows = []; // [{menu_id, ten, gia_ban, qty}]
+
+function tmdtLoadMenu() {
+  if (_tmdtMenu.length) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) return;
+      _tmdtMenu = (res && res.items) || [];
+    })
+    .pos_getMenu({});
+}
+
+function tmdtAddRow() {
+  if (!_tmdtMenu.length) tmdtLoadMenu();
+  _tmdtRows.push({ menu_id: '', ten: '', gia_ban: 0, qty: 1 });
+  tmdtRender();
+}
+
+function tmdtRender() {
+  var el = document.getElementById('tmdt-items');
+  if (!_tmdtRows.length) {
+    el.innerHTML = '<div style="color:rgba(255,255,255,0.4);text-align:center;padding:14px;font-size:12px">Chưa có món. Bấm <b>+ Thêm món</b>.</div>';
+    document.getElementById('tmdt-total').textContent = '0đ';
+    return;
+  }
+  var menuOpts = '<option value="">-- Chọn món --</option>' + _tmdtMenu.map(function(m) {
+    return '<option value="' + m.id + '" data-ten="' + (m.ten||'').replace(/"/g, '&quot;') + '" data-gia="' + (m.gia_ban||0) + '">' + m.ten + ' — ' + fmtVND(m.gia_ban||0) + '</option>';
+  }).join('');
+
+  el.innerHTML = _tmdtRows.map(function(r, idx) {
+    var sel = menuOpts.replace('value="' + r.menu_id + '"', 'value="' + r.menu_id + '" selected');
+    return '<div style="display:grid;grid-template-columns:1fr 70px 110px 36px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">'
+      + '<select onchange="tmdtSelectItem(' + idx + ', this)" style="height:34px;padding:0 8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:6px;font-size:12px">' + sel + '</select>'
+      + '<input type="number" min="1" value="' + r.qty + '" oninput="tmdtUpdateQty(' + idx + ', this.value)" style="height:34px;padding:0 8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:6px;font-size:12px;text-align:center">'
+      + '<div style="text-align:right;color:#fff;font-weight:700;font-size:13px">' + fmtVND(r.gia_ban * r.qty) + '</div>'
+      + '<button onclick="tmdtRemoveRow(' + idx + ')" style="background:none;border:none;color:#EF9A9A;cursor:pointer;font-size:18px;padding:4px">×</button>'
+      + '</div>';
+  }).join('');
+
+  var total = _tmdtRows.reduce(function(s, r) { return s + (Number(r.gia_ban) || 0) * (Number(r.qty) || 0); }, 0);
+  document.getElementById('tmdt-total').textContent = fmtVND(total);
+}
+
+function tmdtSelectItem(idx, sel) {
+  if (!_tmdtRows[idx]) return;
+  var opt = sel.options[sel.selectedIndex];
+  _tmdtRows[idx].menu_id = sel.value;
+  _tmdtRows[idx].ten = opt.getAttribute('data-ten') || '';
+  _tmdtRows[idx].gia_ban = Number(opt.getAttribute('data-gia') || 0);
+  tmdtRender();
+}
+function tmdtUpdateQty(idx, val) { if (_tmdtRows[idx]) { _tmdtRows[idx].qty = Math.max(1, Number(val) || 1); tmdtRender(); } }
+function tmdtRemoveRow(idx) { _tmdtRows.splice(idx, 1); tmdtRender(); }
+
+function tmdtClear() {
+  _tmdtRows = [];
+  document.getElementById('tmdt-ma-ngoai').value = '';
+  document.getElementById('tmdt-note').value = '';
+  tmdtRender();
+}
+
+function tmdtSubmit() {
+  var kenh = document.getElementById('tmdt-kenh').value;
+  var maNgoai = document.getElementById('tmdt-ma-ngoai').value.trim();
+  var note = document.getElementById('tmdt-note').value.trim();
+  var rows = _tmdtRows.filter(function(r) { return r.menu_id && r.qty > 0; });
+  if (!rows.length) return showBanner('warning', 'Chưa có món nào');
+  var total = rows.reduce(function(s, r) { return s + r.gia_ban * r.qty; }, 0);
+
+  if (!confirm('Tạo đơn TMĐT kênh ' + kenh + '\n' + rows.length + ' món · Tổng: ' + fmtVND(total) + '\n\nTiếp tục?')) return;
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã tạo đơn TMĐT' + (r && r.order_id ? ' #' + r.order_id : ''));
+      tmdtClear();
+      // Switch về tab list để xem đơn vừa tạo
+      dhSwitchTab('list');
+      dh_reload();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi tạo đơn TMĐT'); })
+    .pos_createOrder({
+      branch_id: null,
+      channel: kenh,
+      ma_don_ngoai: maNgoai,
+      ghi_chu: note,
+      items: rows.map(function(r) {
+        return { menu_item_id: r.menu_id, qty: r.qty, options: [] };
+      }),
+      thanh_toan: [{ phuong_thuc: kenh, so_tien: total }]
+    });
+}
+
 window.onMount_donhang = function() {
   // Default: hôm nay
   var today = new Date().toISOString().slice(0, 10);
