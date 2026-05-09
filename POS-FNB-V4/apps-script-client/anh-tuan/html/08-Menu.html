@@ -21,7 +21,8 @@
   display:flex; flex-direction:column; gap:8px;
 }
 .menu-card:hover { background:rgba(255,255,255,0.16); transform:translateY(-2px); }
-.menu-card-emoji { font-size:36px; text-align:center; line-height:1; }
+.menu-card-emoji { font-size:36px; text-align:center; line-height:1; height:64px; display:flex; align-items:center; justify-content:center; }
+.menu-card-thumb { width:100%; height:96px; border-radius:10px; background-color:rgba(255,255,255,0.04); background-size:cover; background-position:center; margin-bottom:6px; }
 .menu-card-name  { font-size:13px; font-weight:700; color:white; text-align:center; }
 .menu-card-price { font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--accent-light); text-align:center; }
 .menu-card-cost  { font-size:11px; color:var(--text-muted); text-align:center; }
@@ -30,6 +31,20 @@
   border-radius:var(--radius-full); display:inline-block; margin:0 auto;
 }
 .menu-card-actions { display:flex; gap:6px; justify-content:center; margin-top:4px; }
+
+/* Hình ảnh / Emoji preview (port POS cũ) */
+.item-image-preview {
+  width: 88px; height: 88px; flex-shrink: 0;
+  border-radius: 12px; cursor: pointer;
+  background: rgba(255,255,255,0.05) center/cover no-repeat;
+  border: 2px dashed rgba(255,255,255,0.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; transition: var(--transition);
+  overflow: hidden;
+}
+.item-image-preview.has-image { border-style: solid; border-color: rgba(76,175,80,0.5); }
+.item-image-preview:hover { border-color: rgba(76,175,80,0.55); }
+.item-image-preview img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Recipe list trong modal */
 .recipe-item {
@@ -96,29 +111,53 @@
       <button class="modal-close" onclick="closeMenuItemModal()">✕</button>
     </div>
     <input type="hidden" id="edit-item-id">
-    <div class="field-row">
-      <div class="field" style="max-width:80px">
-        <label>Emoji</label>
-        <input type="text" id="item-emoji" placeholder="🍵" maxlength="2" style="width:100%;padding:10px;text-align:center;font-size:24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;outline:none;">
+    <!-- Hình ảnh / Emoji + preview (port POS cũ — placeholder '🧋 hoặc https://...') -->
+    <div class="field">
+      <label>Hình ảnh / Emoji</label>
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="item-image-preview" id="item-image-preview" onclick="document.getElementById('item-image').focus()">
+          <span id="item-image-fallback">🍵</span>
+        </div>
+        <input type="text" id="item-image" placeholder="🧋 hoặc https://res.cloudinary.com/.../tra-sua.jpg"
+          oninput="onItemImageInput(this.value)"
+          style="flex:1;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
       </div>
+      <small style="display:block;font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">
+        Dán URL ảnh (Drive public link / Cloudinary / Imgur...) → preview tự hiện. Hoặc 1 emoji nếu chưa có ảnh.
+      </small>
+    </div>
+    <div class="field-row">
       <div class="field" style="flex:1">
         <label>Tên món <span style="color:var(--danger)">*</span></label>
-        <input type="text" id="item-ten" placeholder="Ví dụ: Trà Sữa Wecha" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+        <input type="text" id="item-ten" placeholder="VD: Cà phê sữa, Trà sữa trân châu" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+      </div>
+      <div class="field" style="max-width:120px">
+        <label>Đơn vị</label>
+        <input type="text" id="item-unit" placeholder="ly, phần, cái" value="ly" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
       </div>
     </div>
     <div class="field-row">
       <div class="field">
-        <label>Nhóm món</label>
+        <label>Danh mục <span style="color:var(--danger)">*</span></label>
         <select id="item-category" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;"></select>
       </div>
       <div class="field">
-        <label>Giá bán <span style="color:var(--danger)">*</span></label>
-        <input type="number" id="item-gia-ban" placeholder="35000" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+        <label>Giá bán (VND) <span style="color:var(--danger)">*</span></label>
+        <input type="number" id="item-gia-ban" placeholder="25000" min="0" step="1000" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
       </div>
     </div>
-    <div class="field">
-      <label>Mô tả ngắn (tuỳ chọn)</label>
-      <input type="text" id="item-mo-ta" placeholder="Trà sữa truyền thống Việt..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    <div class="field-row">
+      <div class="field" style="flex:1">
+        <label>Mô tả ngắn (tuỳ chọn)</label>
+        <input type="text" id="item-mo-ta" placeholder="Mô tả ngắn về món..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      </div>
+      <div class="field" style="max-width:130px">
+        <label>Trạng thái</label>
+        <select id="item-active" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:13px;outline:none">
+          <option value="true">Đang bán</option>
+          <option value="false">Ngừng bán</option>
+        </select>
+      </div>
     </div>
 
     <!-- Công thức (recipe) -->
@@ -153,6 +192,31 @@ window.onMount_menu = function() {
   loadCategories();
   loadNguyenLieuList();
 };
+
+/** Preview ảnh khi user gõ URL (port POS cũ) */
+function onItemImageInput(val) {
+  var preview = document.getElementById('item-image-preview');
+  var fallback = document.getElementById('item-image-fallback');
+  val = (val || '').trim();
+  // Clear existing img
+  var oldImg = preview.querySelector('img');
+  if (oldImg) oldImg.remove();
+  preview.classList.remove('has-image');
+  fallback.style.display = '';
+  if (!val) { fallback.textContent = '🍵'; return; }
+  if (/^https?:\/\//i.test(val)) {
+    // URL ảnh — load preview
+    var img = document.createElement('img');
+    img.src = val;
+    img.alt = 'preview';
+    img.onerror = function() { img.remove(); fallback.style.display = ''; fallback.textContent = '⚠️'; };
+    img.onload = function() { fallback.style.display = 'none'; preview.classList.add('has-image'); };
+    preview.appendChild(img);
+  } else {
+    // Coi như emoji
+    fallback.textContent = val.slice(0, 2) || '🍵';
+  }
+}
 
 function switchMenuTab(tab) {
   ['items','categories'].forEach(function(t) {
@@ -213,8 +277,13 @@ function renderMenuGrid(items) {
     var marginColor = margin === null ? 'var(--text-muted)' : margin >= 60 ? 'var(--primary-light)' : margin >= 40 ? 'var(--warning)' : 'var(--danger)';
     var isActive = item.isActive !== undefined ? item.isActive : (item.is_active !== false);
     var tenEscaped = (item.ten || '').replace(/'/g, '\\\'');
+    var imageOrEmoji = (item.anh_url || item.image_url || item.emoji || '').trim();
+    var isUrl = /^https?:\/\//i.test(imageOrEmoji);
+    var thumb = isUrl
+      ? '<div class="menu-card-thumb" style="background-image:url(\'' + imageOrEmoji.replace(/'/g, '%27') + '\')"></div>'
+      : '<div class="menu-card-emoji">' + (imageOrEmoji || '🍵') + '</div>';
     return '<div class="menu-card" onclick="openMenuItemModal(\'' + item.id + '\')">' +
-      '<div class="menu-card-emoji">' + (item.emoji || '🍵') + '</div>' +
+      thumb +
       '<div class="menu-card-name">' + (item.ten || '') + '</div>' +
       '<div class="menu-card-price">' + fmtVND(giaBan) + '</div>' +
       (giaVon ? '<div class="menu-card-cost">Giá vốn: ' + fmtVND(giaVon) + '</div>' : '') +
@@ -239,26 +308,35 @@ function filterMenuItems(q) {
 function openMenuItemModal(itemId) {
   document.getElementById('menu-item-modal-title').textContent = itemId ? '✏️ Sửa món' : '🍵 Thêm món mới';
   document.getElementById('edit-item-id').value = itemId || '';
-  document.getElementById('item-emoji').value = '';
+  document.getElementById('item-image').value = '';
   document.getElementById('item-ten').value = '';
+  document.getElementById('item-unit').value = 'ly';
   document.getElementById('item-gia-ban').value = '';
   document.getElementById('item-mo-ta').value = '';
+  document.getElementById('item-active').value = 'true';
+  // Reset image preview
+  onItemImageInput('');
   document.getElementById('recipe-lines').innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:12px 0;text-align:center">Thêm nguyên liệu để tính giá vốn tự động</div>';
   document.getElementById('recipe-total-cost').textContent = '—';
   // Populate category select
   var sel = document.getElementById('item-category');
-  sel.innerHTML = menuState.categories.map(function(c) {
-    return '<option value="' + c.id + '">' + c.name + '</option>';
+  sel.innerHTML = '<option value="">-- Chọn danh mục --</option>' + menuState.categories.map(function(c) {
+    return '<option value="' + c.id + '">' + (c.name || c.ten) + '</option>';
   }).join('');
   if (itemId) {
     var item = menuState.items.find(function(i) { return i.id === itemId; });
     if (item) {
-      document.getElementById('item-emoji').value   = item.emoji || '';
-      document.getElementById('item-ten').value     = item.ten;
-      document.getElementById('item-gia-ban').value = item.gia_ban;
-      document.getElementById('item-mo-ta').value   = item.mo_ta || '';
-      if (item.category_id) sel.value = item.category_id;
+      // Hỗ trợ cả URL ảnh và emoji (port POS cũ — placeholder '🧋 hoặc https://...')
+      var imageOrEmoji = item.anh_url || item.image_url || item.emoji || '';
+      document.getElementById('item-image').value = imageOrEmoji;
+      document.getElementById('item-ten').value     = item.ten || '';
+      document.getElementById('item-unit').value    = item.dvt || item.unit || 'ly';
+      document.getElementById('item-gia-ban').value = item.gia_ban || item.price || '';
+      document.getElementById('item-mo-ta').value   = item.mo_ta || item.description || '';
+      document.getElementById('item-active').value  = (item.is_active === false || item.is_active === 'false') ? 'false' : 'true';
+      if (item.category_id || item.ma_danh_muc) sel.value = item.category_id || item.ma_danh_muc;
       if (item.recipe && item.recipe.length) renderRecipeLines(item.recipe);
+      onItemImageInput(imageOrEmoji);
     }
   }
   document.getElementById('modal-menu-item').classList.remove('hidden');
@@ -320,18 +398,30 @@ function renderCatList() {
 function openCatModal() { showBanner('info', 'Chức năng thêm nhóm sẽ có Sprint 4.'); }
 
 function saveMenuItem() {
-  var ten    = document.getElementById('item-ten').value.trim();
-  var giaBan = parseInt(document.getElementById('item-gia-ban').value || 0, 10);
+  var ten     = document.getElementById('item-ten').value.trim();
+  var catId   = document.getElementById('item-category').value;
+  var giaBan  = parseInt(document.getElementById('item-gia-ban').value || 0, 10);
+  var unit    = document.getElementById('item-unit').value.trim() || 'ly';
+  var moTa    = document.getElementById('item-mo-ta').value.trim();
+  var image   = document.getElementById('item-image').value.trim();
+  var active  = document.getElementById('item-active').value === 'true';
   if (!ten)    { showBanner('warning', 'Nhập tên món.'); return; }
+  if (!catId)  { showBanner('warning', 'Chọn danh mục.'); return; }
   if (!giaBan) { showBanner('warning', 'Nhập giá bán.'); return; }
   var btn = document.getElementById('btn-save-menu-item');
   setBtnLoading(btn, true);
   var itemId = document.getElementById('edit-item-id').value;
+  // Tách image vs emoji
+  var isUrl = /^https?:\/\//i.test(image);
   var data = {
     ten:         ten,
-    category_id: document.getElementById('item-category').value,
+    category_id: catId,
     gia_ban:     giaBan,
-    mo_ta:       document.getElementById('item-mo-ta').value.trim()
+    unit:        unit,
+    mo_ta:       moTa,
+    image_url:   isUrl ? image : '',
+    emoji:       isUrl ? '' : image,
+    is_active:   active
   };
 
   if (itemId) {
