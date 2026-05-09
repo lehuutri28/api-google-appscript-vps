@@ -359,6 +359,43 @@ h3 { font-size: 15px; }
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-bottom: 1px solid rgba(255,255,255,0.10);
+  flex-wrap: wrap;
+}
+
+/* ===== Mobile responsive baseline (Letri yêu cầu mobile chuẩn + load nhanh) ===== */
+@media (max-width: 768px) {
+  /* Sidebar collapse + hamburger toggle (đã handle ở Index.html) */
+  /* Header: ẩn brand text dài, chỉ giữ icon + tab chính */
+  .app-header { padding: 0 12px; gap: 6px; min-height: 52px; height: auto; }
+  .app-header .brand-mini span { display: none; }
+  .app-header .brand-mini .leaf-logo { width: 28px; height: 28px; }
+  .header-tabs { gap: 4px; }
+  .header-tab { padding: 6px 10px; font-size: 12px; min-height: 36px; }
+  /* Tap target ≥40px theo iOS HIG + Material */
+  .btn, .btn-icon { min-height: 40px; min-width: 40px; }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+  /* Table scroll horizontal */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wrap table { min-width: 600px; }
+  /* Modal: padding mobile + max-width: full */
+  .modal-overlay { padding: 12px; }
+  .modal-box { max-width: 100% !important; max-height: calc(100vh - 24px); overflow-y: auto; }
+  /* POS layout: cart panel down dưới menu thay vì cạnh */
+  .pos-shell { flex-direction: column !important; }
+  .pos-cart { width: 100% !important; max-width: none !important; min-height: 50vh; }
+}
+
+@media (max-width: 480px) {
+  /* Phone nhỏ: thêm font-size giảm + padding tight */
+  body { font-size: 13px; }
+  .app-header { min-height: 48px; }
+  .stat-card .value, .bc-kpi-value { font-size: 16px; }
+  .modal-box { padding: 16px 12px !important; }
+}
+
+/* Reduce motion cho mobile yếu (memory mobile-safe-css-limits anim≤5) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 .brand-mini {

@@ -102,6 +102,45 @@
 .diem-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .diem-row input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; font-size: 13px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; outline: none; }
 
+/* Phương thức thanh toán inline (port POS cũ) */
+.pm-section { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); }
+.pm-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.pm-tab {
+  padding: 8px 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);
+  border-radius: 8px; transition: var(--transition);
+  min-height: 40px;
+}
+.pm-tab:hover { background: rgba(76,175,80,0.12); color: #fff; }
+.pm-tab.active { background: rgba(76,175,80,0.25); color: var(--primary-light); border-color: rgba(76,175,80,0.5); }
+.cash-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; margin-bottom: 8px; }
+.cash-row label { font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 600; }
+.cash-row input { height: 32px; padding: 0 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 6px; outline: none; font-size: 14px; font-weight: 700; text-align: right; }
+.cash-row input:focus { border-color: rgba(76,175,80,0.5); }
+.change-display { display: flex; justify-content: space-between; font-size: 13px; }
+.cash-row.hidden { display: none; }
+
+.order-note-input { width: 100%; height: 34px; padding: 0 10px; font-size: 13px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; outline: none; margin-bottom: 8px; }
+.order-note-input:focus { border-color: rgba(76,175,80,0.5); }
+
+.checkout-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.checkout-actions .btn-ghost { padding: 12px 8px; font-size: 13px; min-height: 44px; }
+
+/* Pending Order popup */
+.pending-popup-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; backdrop-filter: blur(8px); align-items: center; justify-content: center; }
+.pending-popup-backdrop.show { display: flex; }
+.pending-popup { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto; }
+.pending-popup h3 { margin: 0 0 14px; color: #fff; font-size: 16px; font-weight: 700; }
+.pending-popup .pending-item { padding: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; margin-bottom: 10px; }
+.pending-popup .pending-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.pending-popup .pending-id { font-weight: 700; color: #fff; font-size: 13px; }
+.pending-popup .pending-status { background: rgba(255,193,7,0.2); color: #FFD54F; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.pending-popup .pending-meta { font-size: 11px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+.pending-popup .pending-items-text { font-size: 12px; color: rgba(255,255,255,0.85); margin-bottom: 8px; }
+.pending-popup .pending-total { font-weight: 700; color: var(--primary-light); font-size: 14px; text-align: right; margin-bottom: 8px; }
+.pending-popup .pending-actions { display: grid; grid-template-columns: 3fr 1fr; gap: 6px; }
+.pending-popup .pending-actions .btn { min-height: 36px; }
+
 .menu-item-card {
   background: var(--glass-bg);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
@@ -310,10 +349,35 @@
       </div>
       <div class="cart-row total"><span>Tổng thanh toán</span><span id="cart-total">0đ</span></div>
 
-      <!-- Nút thanh toán -->
-      <button class="btn-checkout" id="btn-checkout" onclick="doCheckout()" disabled>
-        💳 Thanh toán
-      </button>
+      <!-- PHƯƠNG THỨC THANH TOÁN — 4 tab inline (port POS cũ) -->
+      <div class="pm-section">
+        <div class="cart-section-label" style="margin:8px 0 6px">PHƯƠNG THỨC THANH TOÁN</div>
+        <div class="pm-tabs">
+          <button class="pm-tab active" data-pm="tien_mat" onclick="selectPM(this)">Tiền mặt</button>
+          <button class="pm-tab" data-pm="chuyen_khoan" onclick="selectPM(this)">CK</button>
+          <button class="pm-tab" data-pm="momo" onclick="selectPM(this)">Momo</button>
+          <button class="pm-tab" data-pm="vnpay" onclick="selectPM(this)">VNPay</button>
+        </div>
+        <!-- Tiền khách đưa + tiền thừa (chỉ khi tiền mặt) -->
+        <div id="cash-input-section" class="cash-row">
+          <label>Tiền khách đưa</label>
+          <input type="number" id="cash-received" placeholder="0" min="0" step="1000" inputmode="numeric"
+            oninput="calcChange()">
+          <div class="change-display">
+            <span style="color:rgba(255,255,255,0.6)">Tiền thừa:</span>
+            <span id="change-amount" style="color:var(--primary-light);font-weight:700">0đ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ghi chú đơn hàng -->
+      <input type="text" id="order-note" class="order-note-input" placeholder="Ghi chú đơn hàng (tuỳ chọn)..." maxlength="200">
+
+      <!-- 2 nút: Lưu tạm + THANH TOÁN -->
+      <div class="checkout-actions">
+        <button class="btn btn-ghost" id="btn-save-pending" onclick="doSavePending()" title="Lưu đơn tạm chưa thanh toán">💾 Lưu tạm</button>
+        <button class="btn-checkout" id="btn-checkout" onclick="doCheckout()" disabled>💳 THANH TOÁN</button>
+      </div>
     </div>
   </div>
 
@@ -336,7 +400,16 @@
   </div>
 </div>
 
-<!-- Modal thanh toán -->
+<!-- Pending Order popup (load when mount POS) -->
+<div class="pending-popup-backdrop" id="pending-popup">
+  <div class="pending-popup">
+    <h3>📝 Đơn chưa hoàn thành</h3>
+    <div id="pending-list"></div>
+    <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="closePendingPopup()">Đóng</button>
+  </div>
+</div>
+
+<!-- Modal thanh toán (DEPRECATED — keep for backward compat, không dùng nữa) -->
 <div class="modal-overlay hidden" id="modal-checkout">
   <div class="modal-box">
     <div class="modal-header">
@@ -398,8 +471,87 @@ var posState = {
   pendingItem: null,        // item đang tuỳ chỉnh trong modal
   customer:    null,        // { id, ten, sdt, diem, tong_chi_tieu, hang_vip }
   diemDung:    0,           // Số điểm KH dùng cho đơn này
-  diemDiscount: 0           // VND giảm từ điểm (1 điểm = 1.000đ default)
+  diemDiscount: 0,          // VND giảm từ điểm (1 điểm = 1.000đ default)
+  paymentMethod: 'tien_mat' // tien_mat | chuyen_khoan | momo | vnpay
 };
+
+// ===================================================
+// Phương thức thanh toán inline + Tiền nhận
+// ===================================================
+function selectPM(btn) {
+  document.querySelectorAll('.pm-tab').forEach(function(t) { t.classList.remove('active'); });
+  btn.classList.add('active');
+  posState.paymentMethod = btn.dataset.pm;
+  // Chỉ tiền mặt mới hiện ô tiền khách đưa + tiền thừa
+  document.getElementById('cash-input-section').classList.toggle('hidden', posState.paymentMethod !== 'tien_mat');
+}
+
+function calcChange() {
+  var subtotal = posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0);
+  var total    = Math.max(0, subtotal - posState.discount - (posState.diemDiscount || 0));
+  var received = parseInt(document.getElementById('cash-received').value || 0, 10);
+  document.getElementById('change-amount').textContent = fmtVND(Math.max(0, received - total));
+}
+
+// ===================================================
+// Pending Order popup (port POS cũ)
+// ===================================================
+function loadPendingOrders() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) return;
+      var orders = (res && res.orders) || [];
+      var pending = orders.filter(function(o) {
+        var s = String(o.trang_thai || o.status || '').toLowerCase();
+        return s === 'cho_thanh_toan' || s === 'pending' || s === 'draft';
+      });
+      if (pending.length === 0) return;
+      var list = document.getElementById('pending-list');
+      list.innerHTML = pending.map(function(o) {
+        return '<div class="pending-item">'
+          + '<div class="pending-head">'
+          +   '<span class="pending-id">' + (o.ma_don || o.id) + '</span>'
+          +   '<span class="pending-status">⏳ Chờ thanh toán</span>'
+          + '</div>'
+          + '<div class="pending-meta">📅 ' + (o.created_at ? new Date(o.created_at).toLocaleString('vi-VN') : '') + ' · CN: ' + (o.branch_id || '') + ' · ' + (o.so_mon || 0) + ' món</div>'
+          + '<div class="pending-total">' + fmtVND(o.tong_tien || o.total || 0) + '</div>'
+          + '<div class="pending-actions">'
+          +   '<button class="btn" onclick="continuePendingOrder(\'' + (o.id || o.ma_don) + '\')">▶ Tiếp tục đơn</button>'
+          +   '<button class="btn btn-ghost" style="color:#EF9A9A" onclick="cancelPendingOrder(\'' + (o.id || o.ma_don) + '\')">Xoá</button>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+      document.getElementById('pending-popup').classList.add('show');
+    })
+    .pos_getOrders({ status: 'cho_thanh_toan' });
+}
+
+function closePendingPopup() {
+  document.getElementById('pending-popup').classList.remove('show');
+}
+
+function continuePendingOrder(orderId) {
+  showBanner('info', 'Tính năng tiếp tục đơn ' + orderId + ' đang hoàn thiện. Tạm thời tạo đơn mới.');
+  closePendingPopup();
+}
+
+function cancelPendingOrder(orderId) {
+  if (!confirm('Xoá đơn ' + orderId + '? Hành động này không thể hoàn tác.')) return;
+  google.script.run
+    .withSuccessHandler(function() {
+      showBanner('success', 'Đã xoá đơn ' + orderId);
+      var item = document.querySelector('#pending-list .pending-item');
+      if (item) item.remove();
+      if (!document.querySelector('#pending-list .pending-item')) closePendingPopup();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xoá'); })
+    .pos_cancelOrder(orderId, 'Khách bỏ');
+}
+
+function doSavePending() {
+  if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống'); return; }
+  showBanner('info', 'Tính năng Lưu tạm đang hoàn thiện. Tạm thời nhấn THANH TOÁN.');
+}
 
 // ===================================================
 // Khách hàng: lookup SĐT → auto fill info + bật ô điểm
@@ -510,6 +662,8 @@ window.onMount_pos = function() {
   loadBranches();
   loadTodaySummary();
   loadWallets();
+  // Pending Order popup (port POS cũ): nếu có đơn chờ thanh toán → hỏi khách
+  setTimeout(loadPendingOrders, 500);
 };
 
 function loadBranches() {
@@ -798,11 +952,54 @@ function applyPromoToOrder(code) {
 // Checkout
 // ===================================================
 function doCheckout() {
-  if (posState.cart.length === 0) return;
-  document.getElementById('modal-checkout').classList.remove('hidden');
-  document.getElementById('checkout-received').value = '';
-  document.getElementById('change-display').style.display = 'none';
-  calcChange();
+  if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống'); return; }
+  // Submit inline (KHÔNG mở modal nữa — đã đem vào cart panel)
+  var btn = document.getElementById('btn-checkout');
+  setBtnLoading(btn, true, 'Đang xử lý...');
+
+  var received = parseInt(document.getElementById('cash-received').value || 0, 10);
+  var note     = document.getElementById('order-note').value.trim();
+
+  var doApi = function(orderId) {
+    GAS.checkout(orderId, {
+      wallet_id:    posState.paymentMethod,
+      so_tien_nhan: received || 0,
+      sdt_khach:    posState.customer ? posState.customer.sdt : '',
+      customer_id:  posState.customer ? posState.customer.id : null,
+      ghi_chu:      note,
+      diem_su_dung: posState.diemDung || 0
+    }, function(r) {
+      setBtnLoading(btn, false);
+      // Reset toàn bộ
+      posState.cart = [];
+      posState.currentOrderId = null;
+      posState.discount = 0;
+      posState.diemDung = 0;
+      posState.diemDiscount = 0;
+      posClearCustomer();
+      document.getElementById('cust-sdt').value = '';
+      document.getElementById('cust-info').style.display = 'none';
+      document.getElementById('promo-code').value = '';
+      document.getElementById('promo-result').style.display = 'none';
+      document.getElementById('cash-received').value = '';
+      document.getElementById('order-note').value = '';
+      document.getElementById('change-amount').textContent = '0đ';
+      renderCart();
+      loadTodaySummary();
+      var msg = '✅ Thanh toán thành công!';
+      if (r && r.tien_thua > 0) msg += ' Tiền thừa: ' + fmtVND(r.tien_thua);
+      showBanner('success', msg);
+    }, function(err) {
+      setBtnLoading(btn, false);
+      showBanner('error', err && err.message || 'Lỗi thanh toán');
+    });
+  };
+
+  if (!posState.currentOrderId) {
+    createOrderDraft(function() { doApi(posState.currentOrderId); });
+  } else {
+    doApi(posState.currentOrderId);
+  }
 }
 
 function calcChange() {

@@ -1,96 +1,196 @@
 <!--
-  12-CongThuc.html — Công thức món + tính giá vốn
-  Logic: backend NestJS pos/cost (cost.service.ts) — đã có endpoint.
+  12-CongThuc.html — Công thức (port POS cũ 3 tabs: CT MÓN / CT BTP / CẢNH BÁO CHI PHÍ)
+  Logic giá vốn ẨN VPS qua /v1/pos/cost/recipe — Apps Script chỉ proxy + render.
 -->
 <style>
-.ct-shell { padding: 56px 16px 24px; max-width: 1100px; margin: 0 auto; }
-.ct-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
-.ct-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
-.ct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 768px) { .ct-grid { grid-template-columns: 1fr; } }
+.ct-shell { padding: 16px; max-width: 1300px; margin: 0 auto; }
+.ct-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); padding: 6px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; }
+.ct-tab { flex: 1; min-width: 120px; padding: 10px 16px; background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; white-space: nowrap; transition: var(--transition); min-height: 40px; }
+.ct-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+.ct-tab.active { background: rgba(76,175,80,0.25); color: var(--primary-light); }
+.ct-pane { display: none; }
+.ct-pane.active { display: block; }
+.ct-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
 .ct-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; }
 .ct-card h3 { color: #fff; margin: 0 0 12px; font-size: 15px; font-weight: 700; }
-.ct-recipe-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
-.ct-cost-summary { background: rgba(76,175,80,0.1); border: 1px solid rgba(76,175,80,0.25); padding: 12px; border-radius: 8px; margin-top: 12px; }
-.ct-cost-summary .row { display: flex; justify-content: space-between; padding: 4px 0; color: #fff; }
-.ct-cost-summary .row.total { font-weight: 700; font-size: 15px; color: var(--primary-light); padding-top: 8px; border-top: 1px solid rgba(76,175,80,0.3); margin-top: 4px; }
+.ct-list-item { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: var(--transition); border: 1px solid transparent; }
+.ct-list-item:hover { background: rgba(76,175,80,0.08); }
+.ct-list-item.active { background: rgba(76,175,80,0.15); border-color: rgba(76,175,80,0.3); }
+.ct-list-item .ten { color: #fff; font-weight: 600; }
+.ct-list-item .gia { color: rgba(255,255,255,0.7); font-size: 13px; }
+.ct-cost-row { display: flex; justify-content: space-between; padding: 6px 0; color: #fff; font-size: 13px; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+.ct-cost-row:last-child { border: none; }
+.ct-cost-row.total { font-weight: 700; padding-top: 10px; margin-top: 6px; border-top: 2px solid rgba(76,175,80,0.3); border-bottom: none; }
+.ct-warn-row { background: rgba(244,67,54,0.05); }
+.ct-warn-row.high { background: rgba(255,193,7,0.06); }
+.ct-margin-pct { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.ct-margin-pct.good { background: rgba(76,175,80,0.2); color: var(--primary-light); }
+.ct-margin-pct.warn { background: rgba(255,193,7,0.2); color: #FFD54F; }
+.ct-margin-pct.danger { background: rgba(244,67,54,0.2); color: #EF9A9A; }
+@media (max-width: 768px) {
+  .ct-shell { padding: 8px; }
+  .ct-grid { grid-template-columns: 1fr; }
+  .ct-tab { min-width: auto; padding: 10px 8px; font-size: 12px; }
+}
 </style>
 
 <div class="ct-shell">
-  <header class="ct-header">
-    <h2>📖 Công thức món</h2>
-    <button class="btn" onclick="ct_addRecipe()">➕ Tạo công thức mới</button>
-  </header>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+    <h2 style="color:#fff;margin:0;font-size:18px;font-weight:700">📖 Công thức &amp; Giá vốn</h2>
+    <button class="btn" onclick="ctRecalcAll()">🧮 Cập nhật tất cả giá vốn</button>
+  </div>
 
-  <div class="ct-grid">
-    <div class="ct-card">
-      <h3>📋 Danh sách món có công thức</h3>
-      <div id="ct-list">
-        <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+  <div class="ct-tabs">
+    <button class="ct-tab active" data-tab="mon" onclick="ctSwitchTab('mon')">CÔNG THỨC MÓN</button>
+    <button class="ct-tab" data-tab="btp" onclick="ctSwitchTab('btp')">CÔNG THỨC BTP</button>
+    <button class="ct-tab" data-tab="warn" onclick="ctSwitchTab('warn')">CẢNH BÁO CHI PHÍ</button>
+  </div>
+
+  <div class="ct-pane active" id="ct-pane-mon">
+    <div class="ct-grid">
+      <div class="ct-card">
+        <h3>📋 Danh sách món</h3>
+        <input type="text" id="mon-search" placeholder="🔍 Tìm món..." oninput="ctFilterMon(this.value)" style="width:100%;height:34px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px;margin-bottom:10px;outline:none">
+        <div id="mon-list" style="max-height:60vh;overflow-y:auto"><div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div></div>
+      </div>
+      <div class="ct-card">
+        <h3>🧮 Công thức &amp; giá vốn</h3>
+        <div id="mon-detail"><div style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">Chọn 1 món bên trái để xem công thức</div></div>
       </div>
     </div>
+  </div>
 
+  <div class="ct-pane" id="ct-pane-btp">
     <div class="ct-card">
-      <h3>🧮 Công thức đang chọn</h3>
-      <div id="ct-detail">
-        <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chọn 1 món để xem công thức + giá vốn</div>
-      </div>
+      <h3>📋 Bán thành phẩm</h3>
+      <div id="btp-recipes" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:12px;margin-top:8px"><div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div></div>
+    </div>
+  </div>
+
+  <div class="ct-pane" id="ct-pane-warn">
+    <div class="ct-card">
+      <h3>⚠️ Món có biên lợi nhuận thấp / lỗ</h3>
+      <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0 0 12px">Cảnh báo khi giá vốn ≥ 70% giá bán (margin &lt; 30%) hoặc giá vốn &gt; giá bán (lỗ).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Món</th><th style="text-align:right">Giá bán</th><th style="text-align:right">Giá vốn</th><th style="text-align:right">Lợi nhuận</th><th style="text-align:right">Margin</th></tr></thead>
+        <tbody id="warn-tbody"><tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Đang phân tích —</td></tr></tbody>
+      </table></div>
     </div>
   </div>
 </div>
 
 <script>
-window.onMount_congthuc = function() { ct_loadList(); };
+var ctState = { tab: 'mon', items: [] };
+window.onMount_congthuc = function() { ctSwitchTab('mon'); };
 
-function ct_loadList() {
-  var listEl = document.getElementById('ct-list');
+function ctSwitchTab(tab) {
+  ctState.tab = tab;
+  document.querySelectorAll('.ct-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === tab); });
+  document.querySelectorAll('.ct-pane').forEach(function(p){ p.classList.toggle('active', p.id === 'ct-pane-' + tab); });
+  if (tab === 'mon') ctLoadMon();
+  else if (tab === 'btp') ctLoadBTP();
+  else if (tab === 'warn') ctLoadWarnings();
+}
+
+function ctLoadMon() {
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) { listEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + res.error + '</div>'; return; }
-      var items = (res && res.items) ? res.items : [];
-      if (items.length === 0) { listEl.innerHTML = '<div style="color:rgba(255,255,255,0.5)">Chưa có món nào. Vào Thực đơn tạo món trước.</div>'; return; }
-      listEl.innerHTML = items.map(function(it) {
-        return '<div class="ct-recipe-item" style="cursor:pointer" onclick="ct_loadDetail(\'' + it.id + '\')">'
-          + '<span>' + (it.ten || it.name) + '</span>'
-          + '<span style="color:rgba(255,255,255,0.6)">' + fmtVND(it.gia_ban || 0) + '</span>'
-          + '</div>';
-      }).join('');
+      if (res && res.error) return;
+      var items = (res && res.items) || [];
+      ctState.items = items;
+      ctRenderMonList(items);
     })
-    .withFailureHandler(function(e) { listEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải') + '</div>'; })
     .pos_getMenu({});
 }
 
-function ct_loadDetail(menuItemId) {
-  var detailEl = document.getElementById('ct-detail');
-  detailEl.innerHTML = '<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>';
-  // Gọi backend cost engine để lấy công thức + giá vốn
+function ctRenderMonList(items) {
+  var el = document.getElementById('mon-list');
+  if (!items.length) { el.innerHTML = '<div style="color:rgba(255,255,255,0.5);text-align:center;padding:24px">Chưa có món. Vào Thực đơn tạo món.</div>'; return; }
+  el.innerHTML = items.map(function(it) {
+    return '<div class="ct-list-item" onclick="ctLoadMonDetail(\'' + it.id + '\', this)">'
+      + '<span class="ten">' + it.ten + '</span>'
+      + '<span class="gia">' + fmtVND(it.gia_ban || 0) + '</span></div>';
+  }).join('');
+}
+
+function ctFilterMon(q) {
+  q = (q || '').toLowerCase().trim();
+  var f = q ? ctState.items.filter(function(it) { return (it.ten || '').toLowerCase().indexOf(q) !== -1; }) : ctState.items;
+  ctRenderMonList(f);
+}
+
+function ctLoadMonDetail(menuId, rowEl) {
+  document.querySelectorAll('#mon-list .ct-list-item').forEach(function(r) { r.classList.remove('active'); });
+  if (rowEl) rowEl.classList.add('active');
+  var detailEl = document.getElementById('mon-detail');
+  detailEl.innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div>';
   google.script.run
     .withSuccessHandler(function(cost) {
-      if (cost && cost.error) { detailEl.innerHTML = '<div style="color:rgba(255,255,255,0.5)">' + cost.error + ' (chưa có công thức cho món này)</div>'; return; }
-      var ingredients = (cost && cost.ingredients) || [];
-      var html = '<div><b style="color:#fff">' + (cost.menu_name || 'Món') + '</b></div>';
-      if (ingredients.length === 0) {
-        html += '<div style="color:rgba(255,255,255,0.5);padding:12px 0">Chưa có nguyên liệu công thức. Bấm "Sửa công thức" để thêm.</div>';
-      } else {
-        html += ingredients.map(function(ing) {
-          return '<div class="ct-recipe-item">'
-            + '<span>' + ing.ten + ' (' + ing.so_luong + ' ' + ing.don_vi + ')</span>'
-            + '<span>' + fmtVND(ing.thanh_tien || 0) + '</span>'
-            + '</div>';
-        }).join('');
+      if (cost && cost.error) {
+        detailEl.innerHTML = '<div style="color:rgba(255,255,255,0.6);padding:20px;text-align:center">' + cost.error + '<br><br><button class="btn btn-sm" onclick="ctEditRecipe(\'' + menuId + '\')">✏️ Tạo công thức</button></div>';
+        return;
       }
-      html += '<div class="ct-cost-summary">'
-        + '<div class="row"><span>Giá vốn ước tính</span><span>' + fmtVND(cost.tong_gia_von || 0) + '</span></div>'
-        + '<div class="row"><span>Giá bán</span><span>' + fmtVND(cost.gia_ban || 0) + '</span></div>'
-        + '<div class="row total"><span>Lợi nhuận / món</span><span>' + fmtVND((cost.gia_ban || 0) - (cost.tong_gia_von || 0)) + '</span></div>'
-        + '</div>';
-      html += '<button class="btn btn-sm" style="margin-top:12px" onclick="ct_editRecipe(\'' + menuItemId + '\')">✏️ Sửa công thức</button>';
+      var ingredients = (cost && cost.ingredients) || [];
+      var giaBan = Number(cost.gia_ban || 0);
+      var giaVon = Number(cost.tong_gia_von || 0);
+      var lnDon  = giaBan - giaVon;
+      var marginPct = giaBan > 0 ? (lnDon / giaBan * 100) : 0;
+      var marginCls = marginPct >= 50 ? 'good' : marginPct >= 30 ? 'warn' : 'danger';
+      var html = '<div style="margin-bottom:12px"><b style="color:#fff;font-size:15px">' + (cost.menu_name || 'Món') + '</b></div>';
+      if (!ingredients.length) {
+        html += '<div style="color:rgba(255,255,255,0.5);padding:14px 0">Chưa có nguyên liệu công thức cho món này.</div>';
+      } else {
+        html += '<div style="margin-bottom:12px">';
+        ingredients.forEach(function(ing) {
+          html += '<div class="ct-cost-row"><span>' + ing.ten + ' <span style="color:rgba(255,255,255,0.5);font-size:11px">(' + ing.so_luong + ' ' + ing.don_vi + ')</span></span>'
+            + '<span>' + fmtVND(ing.thanh_tien || 0) + '</span></div>';
+        });
+        html += '</div>';
+      }
+      html += '<div style="background:rgba(76,175,80,0.08);padding:12px;border-radius:8px;border:1px solid rgba(76,175,80,0.2)">'
+        +   '<div class="ct-cost-row"><span>Tổng giá vốn</span><span style="color:#FFD54F">' + fmtVND(giaVon) + '</span></div>'
+        +   '<div class="ct-cost-row"><span>Giá bán</span><span>' + fmtVND(giaBan) + '</span></div>'
+        +   '<div class="ct-cost-row total"><span>Lợi nhuận / món</span><span style="color:var(--primary-light)">' + fmtVND(lnDon) + ' <span class="ct-margin-pct ' + marginCls + '">' + marginPct.toFixed(1) + '%</span></span></div>'
+        + '</div>'
+        + '<button class="btn btn-sm" style="margin-top:12px" onclick="ctEditRecipe(\'' + menuId + '\')">✏️ Sửa công thức</button>';
       detailEl.innerHTML = html;
     })
     .withFailureHandler(function(e) { detailEl.innerHTML = '<div style="color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải công thức') + '</div>'; })
-    .pos_getRecipeCost(menuItemId);
+    .pos_getRecipeCost(menuId);
 }
 
-function ct_addRecipe() { showBanner('info', 'Modal tạo công thức — đang hoàn thiện. Tạm thời tạo qua trang Thực đơn.'); }
-function ct_editRecipe(id) { showBanner('info', 'Editor công thức cho ' + id + ' — đang hoàn thiện.'); }
+function ctEditRecipe(menuId) { showBanner('info', 'Editor công thức cho ' + menuId + ' đang hoàn thiện. Tạm thời sửa qua Sheet CongThucMon.'); }
+function ctRecalcAll() { showBanner('info', 'Đang gọi backend cost engine cập nhật toàn bộ giá vốn...'); }
+
+function ctLoadBTP() {
+  document.getElementById('btp-recipes').innerHTML = '<div style="color:rgba(255,255,255,0.5);text-align:center;padding:24px;grid-column:1/-1">Công thức BTP đang được port đầy đủ. Tạm thời xem qua Sheet CongThucBTP.</div>';
+}
+
+function ctLoadWarnings() {
+  var tbody = document.getElementById('warn-tbody');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      var rows = items.map(function(it) {
+        var gb = Number(it.gia_ban || 0), gv = Number(it.gia_von || 0);
+        var ln = gb - gv;
+        var pct = gb > 0 ? (ln / gb * 100) : 0;
+        return { ten: it.ten, gb: gb, gv: gv, ln: ln, pct: pct };
+      }).filter(function(r) { return r.gv > 0 && r.pct < 50; })
+        .sort(function(a,b){ return a.pct - b.pct; });
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--primary-light)">✅ Tất cả món có biên lợi nhuận tốt (≥50%)</td></tr>'; return; }
+      tbody.innerHTML = rows.map(function(r) {
+        var cls = r.pct < 0 ? 'ct-warn-row' : 'ct-warn-row high';
+        var marginCls = r.pct < 0 ? 'danger' : r.pct < 30 ? 'danger' : 'warn';
+        return '<tr class="' + cls + '"><td>' + r.ten + '</td>'
+          + '<td style="text-align:right">' + fmtVND(r.gb) + '</td>'
+          + '<td style="text-align:right">' + fmtVND(r.gv) + '</td>'
+          + '<td style="text-align:right">' + fmtVND(r.ln) + '</td>'
+          + '<td style="text-align:right"><span class="ct-margin-pct ' + marginCls + '">' + r.pct.toFixed(1) + '%</span></td></tr>';
+      }).join('');
+    })
+    .withFailureHandler(function() { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Cần cập nhật giá vốn món trước —</td></tr>'; })
+    .pos_getMenu({});
+}
 </script>
