@@ -146,6 +146,22 @@
 .cust-picker-item .points-val { color: var(--primary-light); font-weight: 700; font-size: 14px; }
 .cust-picker-item .points-lbl { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; }
 .cust-picker-empty { text-align: center; padding: 30px 12px; color: rgba(255,255,255,0.4); font-size: 13px; }
+.cust-picker-item.birthday-today { background: linear-gradient(135deg, rgba(255,213,79,0.10), rgba(255,152,0,0.06)); border-color: rgba(255,193,7,0.4); }
+.cust-picker-item.birthday-today:hover { background: linear-gradient(135deg, rgba(255,213,79,0.18), rgba(255,152,0,0.12)); }
+
+/* Banner chúc mừng sinh nhật khi mount POS */
+.birthday-banner { display: none; margin: 8px 12px; padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255,213,79,0.18), rgba(255,152,0,0.12));
+  border: 1px solid rgba(255,193,7,0.45);
+  color: #fff; font-size: 13px; line-height: 1.5;
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  animation: bdayPulse 2s ease-in-out infinite;
+}
+.birthday-banner.show { display: flex; }
+.birthday-banner .icon { font-size: 24px; flex-shrink: 0; }
+.birthday-banner b { color: #FFD54F; }
+@keyframes bdayPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,193,7,0.4); } 50% { box-shadow: 0 0 0 8px rgba(255,193,7,0); } }
+@media (prefers-reduced-motion: reduce) { .birthday-banner { animation: none; } }
 @media (max-width: 768px) {
   .cust-picker { max-width: 100%; max-height: 90vh; padding: 14px; }
   .cust-picker-item .name { font-size: 13px; }
@@ -307,6 +323,11 @@
 
   <!-- MAIN: Menu grid -->
   <div class="pos-main" id="pos-main-order">
+    <!-- Banner chúc mừng sinh nhật khách HÔM NAY (port POS cũ — auto load khi mount) -->
+    <div class="birthday-banner" id="birthday-banner" onclick="posOpenCustomerPicker()">
+      <span class="icon">🎂</span>
+      <span id="birthday-banner-text">Hôm nay là sinh nhật khách...</span>
+    </div>
     <div class="pos-category-bar" id="pos-categories">
       <button class="cat-btn active" data-cat="" onclick="filterCategory(this, '')">Tất cả</button>
     </div>
@@ -446,6 +467,32 @@
     <input type="text" id="cust-picker-search" placeholder="Tìm theo tên / SĐT / mã KH..." oninput="filterCustomerPicker(this.value)">
     <div class="cust-picker-list" id="cust-picker-list">
       <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Thêm khách hàng nhanh (port POS cũ — có ngày sinh) -->
+<div class="cust-picker-bg" id="quick-add-kh-modal" onclick="if(event.target===this)posQuickAddKHClose()">
+  <div class="cust-picker">
+    <div class="cust-picker-header">
+      <h3>➕ Thêm khách hàng mới</h3>
+      <button class="modal-close" onclick="posQuickAddKHClose()">✕</button>
+    </div>
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:8px;font-weight:600;text-transform:uppercase">Số điện thoại *</label>
+    <input type="tel" id="quick-kh-sdt" placeholder="0912 xxx xxx" inputmode="numeric"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Tên khách *</label>
+    <input type="text" id="quick-kh-ten" placeholder="Nguyễn Văn A"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">🎂 Ngày sinh (để báo sinh nhật + tặng ưu đãi)</label>
+    <input type="date" id="quick-kh-bday"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Ghi chú</label>
+    <input type="text" id="quick-kh-note" placeholder="VD: KH thân thiết, dị ứng đường..."
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn btn-ghost flex-1" onclick="posQuickAddKHClose()">Huỷ</button>
+      <button class="btn flex-1" onclick="posQuickAddKHSubmit()">💾 Lưu khách</button>
     </div>
   </div>
 </div>
@@ -702,14 +749,27 @@ function _renderCustomerPicker(items) {
   var listEl = document.getElementById('cust-picker-list');
   if (!items || !items.length) { listEl.innerHTML = '<div class="cust-picker-empty">Không tìm thấy khách hàng nào.<br><small>Bấm ➕ ở thanh trên để thêm khách mới.</small></div>'; return; }
   var TIER_LBL = { dong: 'Đồng', bac: 'Bạc', vang: 'Vàng', bachkim: 'Bạch Kim' };
+  // Sắp xếp KH có sinh nhật hôm nay LÊN ĐẦU
+  items = items.slice().sort(function(a, b) {
+    if (a.is_birthday_today && !b.is_birthday_today) return -1;
+    if (!a.is_birthday_today && b.is_birthday_today) return 1;
+    return 0;
+  });
   listEl.innerHTML = items.map(function(kh) {
     var tier = kh.hang_vip || 'dong';
     var tierLbl = TIER_LBL[tier] || (kh.hang || 'Thường');
     var diem = Number(kh.diem || 0);
-    return '<div class="cust-picker-item" onclick="_pickCustomer(\'' + kh.id + '\')">'
+    var bdayHtml = '';
+    if (kh.ngay_sinh) {
+      var d = String(kh.ngay_sinh).slice(0, 10).split('-');
+      var bdayDisp = d.length === 3 ? d[2] + '/' + d[1] : kh.ngay_sinh;
+      bdayHtml = ' · 🎂 ' + bdayDisp;
+    }
+    var bdayBadge = kh.is_birthday_today ? '<span style="background:linear-gradient(135deg,#FFD54F,#FF9800);color:#000;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;margin-left:6px">🎂 SINH NHẬT HÔM NAY</span>' : '';
+    return '<div class="cust-picker-item' + (kh.is_birthday_today ? ' birthday-today' : '') + '" onclick="_pickCustomer(\'' + kh.id + '\')">'
       + '<div class="left">'
-      +   '<div class="name">' + (kh.ten || 'Khách') + ' <span class="tier-pill ' + tier + '">' + tierLbl + '</span></div>'
-      +   '<div class="meta">📱 ' + (kh.sdt || '—') + ' · ' + kh.id + '</div>'
+      +   '<div class="name">' + (kh.ten || 'Khách') + ' <span class="tier-pill ' + tier + '">' + tierLbl + '</span>' + bdayBadge + '</div>'
+      +   '<div class="meta">📱 ' + (kh.sdt || '—') + ' · ' + kh.id + bdayHtml + '</div>'
       + '</div>'
       + '<div class="right"><div class="points-val">' + diem.toLocaleString('vi-VN') + ' đ</div><div class="points-lbl">điểm</div></div>'
       + '</div>';
@@ -760,24 +820,37 @@ window.addEventListener('keydown', function(e) {
 });
 
 function posQuickAddCustomer() {
-  var sdt = prompt('Số điện thoại khách hàng mới:');
-  if (!sdt) return;
-  sdt = sdt.replace(/[^0-9]/g, '');
-  if (sdt.length < 9) return showBanner('warning', 'SĐT không hợp lệ (≥9 số)');
-  var ten = prompt('Tên khách hàng:');
-  if (!ten) return;
+  // Mở modal nhanh thêm KH (port POS cũ — có ô ngày sinh để báo sinh nhật sau)
+  document.getElementById('quick-add-kh-modal').classList.add('show');
+  ['quick-kh-sdt', 'quick-kh-ten', 'quick-kh-bday', 'quick-kh-note'].forEach(function(id) {
+    var el = document.getElementById(id); if (el) el.value = '';
+  });
+  setTimeout(function() { document.getElementById('quick-kh-sdt').focus(); }, 80);
+}
+
+function posQuickAddKHClose() { document.getElementById('quick-add-kh-modal').classList.remove('show'); }
+
+function posQuickAddKHSubmit() {
+  var sdt = document.getElementById('quick-kh-sdt').value.replace(/[^0-9]/g, '');
+  var ten = document.getElementById('quick-kh-ten').value.trim();
+  var bday= document.getElementById('quick-kh-bday').value;
+  var note= document.getElementById('quick-kh-note').value.trim();
+  if (sdt.length < 9) return showBanner('warning', 'SĐT phải ≥9 số');
+  if (!ten) return showBanner('warning', 'Nhập tên khách');
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
+      if (res && res.error) return showBanner('error', res.error);
       showBanner('success', '✅ Đã thêm: ' + ten);
+      posQuickAddKHClose();
       // Auto fill + bật info card
-      document.getElementById('cust-sdt').value = sdt;
-      document.getElementById('cust-sdt').removeAttribute('readonly');
+      var sdtEl = document.getElementById('cust-sdt');
+      sdtEl.removeAttribute('readonly');
+      sdtEl.value = sdt;
       posLookupCustomer();
-      document.getElementById('cust-sdt').setAttribute('readonly', '');
+      sdtEl.setAttribute('readonly', '');
     })
     .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi thêm KH'); })
-    .sheet_createCustomer({ ten: ten.trim(), sdt: sdt });
+    .sheet_createCustomer({ ten: ten, sdt: sdt, ngay_sinh: bday, ghi_chu: note });
 }
 
 function onDiemChange() {
@@ -806,7 +879,24 @@ window.onMount_pos = function() {
   loadWallets();
   // Pending Order popup (port POS cũ): nếu có đơn chờ thanh toán → hỏi khách
   setTimeout(loadPendingOrders, 500);
+  // Banner sinh nhật KH HÔM NAY (port POS cũ)
+  setTimeout(posLoadBirthdayBanner, 800);
 };
+
+function posLoadBirthdayBanner() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      if (!items.length) return;
+      var names = items.map(function(kh) { return kh.ten + (kh.sdt ? ' (' + kh.sdt + ')' : ''); }).join(', ');
+      var msg = items.length === 1
+        ? '<b>HÔM NAY là sinh nhật ' + names + '</b> — click để mở KH chúc mừng + tặng ưu đãi! 🎉'
+        : '<b>HÔM NAY có ' + items.length + ' khách sinh nhật</b>: ' + names + ' — click để chúc mừng! 🎉';
+      document.getElementById('birthday-banner-text').innerHTML = msg;
+      document.getElementById('birthday-banner').classList.add('show');
+    })
+    .sheet_getBirthdayToday();
+}
 
 function loadBranches() {
   // Đọc Sheet "ChiNhanh" trực tiếp qua wrapper chuẩn (không backend HMAC)

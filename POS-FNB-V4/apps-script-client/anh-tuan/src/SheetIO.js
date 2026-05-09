@@ -38,6 +38,7 @@ function sheet_getCustomers(params) {
     var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 8);
     var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 9);
     var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 7);
+    var iBday  = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
 
     // Map hạng → tier slug
     function _tier(hang) {
@@ -67,6 +68,24 @@ function sheet_getCustomers(params) {
       var creIso = row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || '');
       if (creIso >= firstOfMonth) newThisMonth++;
 
+      // Parse ngày sinh: support Date object, ISO string, dd/MM/yyyy
+      var bdayRaw = iBday >= 0 ? row[iBday] : '';
+      var bdayIso = '';
+      if (bdayRaw instanceof Date) {
+        bdayIso = bdayRaw.toISOString().slice(0, 10);
+      } else if (bdayRaw) {
+        var s = String(bdayRaw).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) bdayIso = s.slice(0, 10);
+        else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+          var p = s.split('/');
+          bdayIso = p[2] + '-' + (p[1].length === 1 ? '0' + p[1] : p[1]) + '-' + (p[0].length === 1 ? '0' + p[0] : p[0]);
+        }
+      }
+      // Check sinh nhật hôm nay (so MM-DD)
+      var todayMD = nowMonth.toISOString().slice(5, 10); // MM-DD
+      var bdayMD = bdayIso ? bdayIso.slice(5, 10) : '';
+      var isBirthdayToday = !!(bdayMD && bdayMD === todayMD);
+
       items.push({
         id:        String(row[iId]),
         ten:       String(row[iTen] || ''),
@@ -79,7 +98,8 @@ function sheet_getCustomers(params) {
         ghi_chu:   String(row[iNote] || ''),
         branch_id: String(row[iBranch] || ''),
         created_at: creIso,
-        ngay_sinh: '',
+        ngay_sinh: bdayIso,
+        is_birthday_today: isBirthdayToday,
         lan_cuoi_mua: ''
       });
     }
@@ -191,25 +211,53 @@ function sheet_createCustomer(data) {
     var sh = r.ss.getSheetByName('KhachHang');
     if (!sh) return { error: 'Sheet "KhachHang" chưa có. Khởi tạo lại sheet trước.' };
 
-    // Check trùng SĐT
     var data0 = sh.getDataRange().getValues();
     var col = _buildColMap_(data0[0]);
-    var iSdt = _col_(col, ['Số điện thoại', 'phone'], 2);
+    var iSdt  = _col_(col, ['Số điện thoại', 'phone'], 2);
+    var iBday = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
+
+    // Check trùng SĐT
     for (var i = 1; i < data0.length; i++) {
       if (String(data0[i][iSdt]).replace(/[^0-9]/g, '') === sdtClean) {
         return { error: 'SĐT ' + sdtClean + ' đã có khách: ' + data0[i][1] };
       }
     }
 
+    // Auto-add cột "Ngày sinh" nếu sheet chưa có
+    if (iBday < 0) {
+      var lastCol = sh.getLastColumn();
+      sh.getRange(1, lastCol + 1).setValue('Ngày sinh');
+      iBday = lastCol;
+    }
+
     var newId = 'KH' + Date.now().toString().slice(-8);
-    sh.appendRow([
+    var rowArr = [
       newId, data.ten, sdtClean, data.email || '',
-      0, 0, 'Thường', '',
-      new Date().toISOString(), data.ngay_sinh || ''
-    ]);
+      0, 0, 'Thường', data.branch_id || '',
+      new Date().toISOString(), data.ghi_chu || ''
+    ];
+    // Đảm bảo array đủ độ dài cho cột ngày sinh
+    while (rowArr.length <= iBday) rowArr.push('');
+    rowArr[iBday] = data.ngay_sinh || '';
+    sh.appendRow(rowArr);
     return { success: true, id: newId, ten: data.ten };
   } catch (e) {
     return { error: e.message };
+  }
+}
+
+/**
+ * Lấy list khách có sinh nhật HÔM NAY (so MM-DD).
+ * Dùng cho POS hiển thị banner chúc mừng + ưu đãi sinh nhật.
+ */
+function sheet_getBirthdayToday() {
+  try {
+    var list = sheet_getCustomers({});
+    if (list.error) return { items: [] };
+    var items = (list.items || []).filter(function(kh) { return kh.is_birthday_today; });
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { items: [] };
   }
 }
 
