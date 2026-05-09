@@ -35,8 +35,8 @@
 }
 #splash p { color: var(--text-secondary); font-size: 14px; }
 
-/* ===== Drawer Navigation (Crystal Glass) ===== */
-/* Hamburger button — auto-injected vào header mỗi page (KHÔNG fixed nữa) */
+/* ===== Sidebar cố định bên trái (port từ POS cũ Layout) ===== */
+/* Desktop: sidebar luôn hiện 240px trái. Mobile (<768px): collapse + hamburger toggle. */
 .nav-toggle-btn {
   width: 38px; height: 38px;
   background: rgba(0,0,0,0.35);
@@ -59,13 +59,36 @@
 #drawer-backdrop.show { opacity: 1; }
 
 #drawer {
-  position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
-  width: var(--sidebar-width, 260px);
-  transform: translateX(-100%);
-  transition: transform 0.28s cubic-bezier(0.32,0.72,0,1);
-  box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  position: fixed; top: 0; left: 0; height: 100vh; z-index: 50;
+  width: 240px;
+  transform: translateX(0);
+  display: none; /* Hiện sau khi login (auth done) */
+  flex-direction: column;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  padding: 12px;
+  overflow-y: auto;
 }
-#drawer.show { transform: translateX(0); }
+#drawer.enabled { display: flex; }
+
+/* Desktop: sidebar luôn hiện → main content lùi 240px */
+@media (min-width: 769px) {
+  #drawer.enabled { transform: translateX(0) !important; }
+  #app.with-sidebar { margin-left: 240px; }
+  /* Ẩn hamburger + nút X close (không cần trên desktop) */
+  .nav-toggle-btn { display: none !important; }
+  .drawer-close { display: none !important; }
+  #drawer-backdrop { display: none !important; }
+}
+
+/* Mobile: sidebar slide-in từ trái khi click ☰ */
+@media (max-width: 768px) {
+  #drawer.enabled { transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.32,0.72,0,1); z-index: 100; box-shadow: 0 0 40px rgba(0,0,0,0.5); }
+  #drawer.enabled.show { transform: translateX(0); }
+  #app.with-sidebar { margin-left: 0; }
+}
 
 .drawer-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -284,11 +307,18 @@ function navigateTo(pageName) {
     currentPage = pageName;
     // Update hash (không trigger hashchange lại)
     history.replaceState(null, '', '#' + pageName);
-    // Auto-inject hamburger vào header của trang (nếu chưa có và không phải login)
-    if (pageName !== 'login') {
-      injectNavToggle(target);
+    // Bật/tắt sidebar fixed (login → ẩn sidebar; sau login → hiện)
+    var drawerEl = document.getElementById('drawer');
+    var appEl = document.getElementById('app');
+    if (pageName === 'login') {
+      drawerEl.classList.remove('enabled');
+      appEl.classList.remove('with-sidebar');
+    } else {
+      drawerEl.classList.add('enabled');
+      appEl.classList.add('with-sidebar');
+      injectNavToggle(target); // mobile only — desktop CSS ẩn
     }
-    // Update active item trong drawer
+    // Update active item trong sidebar
     document.querySelectorAll('#drawer .sidebar-item').forEach(function(el) {
       el.classList.toggle('active', el.dataset.route === pageName);
     });
@@ -319,17 +349,13 @@ function injectNavToggle(pageEl) {
   btn.onclick = openDrawer;
   header.insertBefore(btn, header.firstChild);
 }
+// Mobile only — desktop sidebar luôn hiện
 function openDrawer() {
   var d = document.getElementById('drawer');
   var b = document.getElementById('drawer-backdrop');
-  if (!d || !b) return;
-  d.style.display = 'flex';
-  b.style.display = 'block';
-  requestAnimationFrame(function() {
-    d.classList.add('show');
-    b.classList.add('show');
-  });
-  // Cập nhật active item trước khi hiện
+  if (!d) return;
+  d.classList.add('show');
+  if (b) b.classList.add('show');
   document.querySelectorAll('#drawer .sidebar-item').forEach(function(el) {
     el.classList.toggle('active', el.dataset.route === currentPage);
   });
@@ -338,13 +364,9 @@ function openDrawer() {
 function closeDrawer() {
   var d = document.getElementById('drawer');
   var b = document.getElementById('drawer-backdrop');
-  if (!d || !b) return;
+  if (!d) return;
   d.classList.remove('show');
-  b.classList.remove('show');
-  setTimeout(function() {
-    d.style.display = 'none';
-    b.style.display = 'none';
-  }, 280);
+  if (b) b.classList.remove('show');
 }
 
 function navigateAndClose(page) {
