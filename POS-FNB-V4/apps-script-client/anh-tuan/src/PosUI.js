@@ -38,13 +38,35 @@ function _openSheetForReading_() {
 }
 
 /**
- * Lấy danh sách chi nhánh — đọc TRỰC TIẾP từ Sheet "ChiNhanh".
- * Letri 9/5/2026: Sheet = SOURCE OF TRUTH, KHÔNG gọi backend.
- *
- * Schema (KhoiTao.js): [id, branch_name, address, phone, is_active, created_at]
- * Frontend expect: [{id, ten, dia_chi, sdt, is_active, created_at}]
- *
- * @returns {Array|Object} branches array hoặc {error: ...}
+ * Build map: header text → column index. Resilient với schema khác (KhoiTao.js
+ * vs Sheet thật của khách có thể khác số cột/thứ tự).
+ */
+function _buildColMap_(headerRow) {
+  var map = {};
+  for (var i = 0; i < headerRow.length; i++) {
+    var h = String(headerRow[i] || '').trim();
+    if (h) map[h] = i;
+  }
+  return map;
+}
+
+/**
+ * Lấy index cột theo NHIỀU tên có thể (alias). Trả về fallback nếu không tìm thấy.
+ */
+function _col_(map, names, fallback) {
+  for (var i = 0; i < names.length; i++) {
+    if (map[names[i]] !== undefined) return map[names[i]];
+  }
+  return fallback;
+}
+
+function _isFalsy_(v) {
+  return v === false || v === 0 || v === '0' || v === 'FALSE' || v === 'false' || v === 'KHÔNG' || v === 'No';
+}
+
+/**
+ * Lấy danh sách chi nhánh — đọc TRỰC TIẾP Sheet "ChiNhanh" theo header text.
+ * Schema khách (verified Anh Tuấn): Mã | Tên chi nhánh | Địa chỉ | Số điện thoại | Hoạt động | Ngày tạo
  */
 function pos_getBranches() {
   try {
@@ -54,19 +76,28 @@ function pos_getBranches() {
     if (!sh) return { error: 'Sheet "ChiNhanh" chưa khởi tạo. Vào menu Wecha POS → "Khởi tạo lại 29 sheet (idempotent)".' };
 
     var data = sh.getDataRange().getValues();
+    if (data.length === 0) return [];
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã', 'ID', 'id'], 0);
+    var iTen  = _col_(col, ['Tên chi nhánh', 'Tên', 'Name'], 1);
+    var iAddr = _col_(col, ['Địa chỉ', 'Address'], 2);
+    var iSdt  = _col_(col, ['Số điện thoại', 'SĐT', 'Phone'], 3);
+    var iAct  = _col_(col, ['Hoạt động', 'Active'], 4);
+    var iCre  = _col_(col, ['Ngày tạo', 'Created at'], 5);
+
     var branches = [];
     for (var i = 1; i < data.length; i++) {
       var row = data[i];
-      if (!row[0]) continue;
-      var active = row[4];
-      if (active === false || active === 'FALSE' || active === 0 || active === '0') continue;
+      if (!row[iId]) continue;
+      if (_isFalsy_(row[iAct])) continue;
       branches.push({
-        id:         String(row[0]),
-        ten:        String(row[1] || ''),
-        dia_chi:    String(row[2] || ''),
-        sdt:        String(row[3] || ''),
+        id:         String(row[iId]),
+        ten:        String(row[iTen] || ''),
+        name:       String(row[iTen] || ''),
+        dia_chi:    String(row[iAddr] || ''),
+        sdt:        String(row[iSdt] || ''),
         is_active:  true,
-        created_at: row[5] || ''
+        created_at: row[iCre] || ''
       });
     }
     return branches;
@@ -75,6 +106,16 @@ function pos_getBranches() {
   }
 }
 
+/**
+ * Lấy danh sách món — đọc TRỰC TIẾP Sheet "Menu" + "DanhMuc" theo header text.
+ *
+ * Schema khách Anh Tuấn (12 cột):
+ *   SKU | Tên món | Nhóm | Giá bán (đ) | Đơn vị | Hoạt động | Mô tả | Mã | Mã danh mục | Giá vốn (đ) | Ảnh | Ngày tạo
+ *
+ * Frontend expect (02-POS.html):
+ *   item: { id, ten, gia_ban, gia_von, nhom, ma_danh_muc, dvt, anh_url, mo_ta, emoji }
+ *   cat:  { id, name, icon, sort_order }
+ */
 function pos_getMenu(params) {
   params = params || {};
   try {
@@ -83,63 +124,103 @@ function pos_getMenu(params) {
     var ss = r.ss;
 
     var menuSheet = ss.getSheetByName('Menu');
-    if (!menuSheet) {
-      return { error: 'Sheet "Menu" chưa khởi tạo. Vào menu Wecha POS → "Khởi tạo lại 29 sheet (idempotent)".' };
-    }
+    if (!menuSheet) return { error: 'Sheet "Menu" chưa khởi tạo. Vào menu Wecha POS → "Khởi tạo lại 29 sheet".' };
 
     var search = (params.search || '').toString().toLowerCase().trim();
     var categoryId = params.category_id || null;
 
-    // Đọc Menu sheet
     var menuData = menuSheet.getDataRange().getValues();
-    var items = [];
-    for (var i = 1; i < menuData.length; i++) {  // skip header row 0
-      var row = menuData[i];
-      if (!row[0]) continue;  // skip empty row
+    if (menuData.length === 0) return { items: [], categories: [], total: 0, sheet_id: ss.getId(), source: 'sheet' };
 
-      var isActive = row[7];
-      if (isActive === false || isActive === 'FALSE' || isActive === 0) continue;
+    var col = _buildColMap_(menuData[0]);
+    var iId    = _col_(col, ['SKU', 'Mã', 'ID', 'id'], 0);
+    var iTen   = _col_(col, ['Tên món', 'Tên', 'Name'], 1);
+    var iNhom  = _col_(col, ['Nhóm', 'Category', 'Tên danh mục'], 2);
+    var iGia   = _col_(col, ['Giá bán (đ)', 'Giá bán', 'Price'], 3);
+    var iDvt   = _col_(col, ['Đơn vị', 'ĐVT', 'Unit'], 4);
+    var iAct   = _col_(col, ['Hoạt động', 'Active'], 5);
+    var iMota  = _col_(col, ['Mô tả', 'Description'], 6);
+    var iMaDm  = _col_(col, ['Mã danh mục', 'category_id'], 8);
+    var iCost  = _col_(col, ['Giá vốn (đ)', 'Giá vốn', 'Cost'], 9);
+    var iAnh   = _col_(col, ['Ảnh', 'Image', 'image_url'], 10);
+    var iCre   = _col_(col, ['Ngày tạo', 'Created at'], 11);
+
+    var items = [];
+    for (var i = 1; i < menuData.length; i++) {
+      var row = menuData[i];
+      if (!row[iId]) continue;
+      if (_isFalsy_(row[iAct])) continue;
+
+      var nhomText = String(row[iNhom] || '');
+      // Nếu khách chưa điền "Mã danh mục" → dùng "Nhóm" làm category_id để filter UI vẫn work
+      var maDm = row[iMaDm] ? String(row[iMaDm]) : nhomText;
 
       var item = {
-        id:           String(row[0]),
-        name:         String(row[1] || ''),
-        category_id:  row[2] ? String(row[2]) : null,
-        price:        Number(row[3]) || 0,
-        cost:         Number(row[4]) || 0,
-        unit:         String(row[5] || ''),
-        image_url:    String(row[6] || ''),
+        id:           String(row[iId]),
+        ten:          String(row[iTen] || ''),
+        name:         String(row[iTen] || ''),
+        nhom:         nhomText,
+        ma_danh_muc:  maDm,
+        category_id:  maDm,
+        gia_ban:      Number(row[iGia]) || 0,
+        price:        Number(row[iGia]) || 0,
+        gia_von:      Number(row[iCost]) || 0,
+        cost:         Number(row[iCost]) || 0,
+        dvt:          String(row[iDvt] || ''),
+        unit:         String(row[iDvt] || ''),
+        anh_url:      String(row[iAnh] || ''),
+        image_url:    String(row[iAnh] || ''),
+        mo_ta:        String(row[iMota] || ''),
+        description:  String(row[iMota] || ''),
+        emoji:        '',
         is_active:    true,
-        description:  String(row[8] || ''),
-        created_at:   row[9] || ''
+        created_at:   row[iCre] || ''
       };
 
-      // Filter category + search
-      if (categoryId && item.category_id !== categoryId) continue;
-      if (search && item.name.toLowerCase().indexOf(search) === -1) continue;
+      if (categoryId && item.ma_danh_muc !== categoryId && item.nhom !== categoryId) continue;
+      if (search && item.ten.toLowerCase().indexOf(search) === -1) continue;
 
       items.push(item);
     }
 
-    // Đọc DanhMuc sheet
     var categories = [];
     var dmSheet = ss.getSheetByName('DanhMuc');
     if (dmSheet) {
       var dmData = dmSheet.getDataRange().getValues();
-      for (var j = 1; j < dmData.length; j++) {
-        var dmRow = dmData[j];
-        if (!dmRow[0]) continue;
-        var dmActive = dmRow[4];
-        if (dmActive === false || dmActive === 'FALSE' || dmActive === 0) continue;
-
-        categories.push({
-          id:         String(dmRow[0]),
-          name:       String(dmRow[1] || ''),
-          icon:       String(dmRow[2] || ''),
-          sort_order: Number(dmRow[3]) || 0,
-          is_active:  true
-        });
+      if (dmData.length > 0) {
+        var dmCol = _buildColMap_(dmData[0]);
+        var dmId   = _col_(dmCol, ['Mã', 'ID', 'id'], 0);
+        var dmName = _col_(dmCol, ['Tên danh mục', 'Tên', 'Name'], 1);
+        var dmIcon = _col_(dmCol, ['Biểu tượng', 'Icon'], 2);
+        var dmSort = _col_(dmCol, ['Thứ tự', 'Sort'], 3);
+        var dmAct  = _col_(dmCol, ['Hoạt động', 'Active'], 4);
+        for (var j = 1; j < dmData.length; j++) {
+          var d = dmData[j];
+          if (!d[dmId]) continue;
+          if (_isFalsy_(d[dmAct])) continue;
+          categories.push({
+            id:         String(d[dmId]),
+            name:       String(d[dmName] || ''),
+            ten:        String(d[dmName] || ''),
+            icon:       String(d[dmIcon] || ''),
+            sort_order: Number(d[dmSort]) || 0,
+            is_active:  true
+          });
+        }
+        categories.sort(function (a, b) { return a.sort_order - b.sort_order; });
       }
-      categories.sort(function (a, b) { return a.sort_order - b.sort_order; });
+    }
+
+    // Fallback: nếu DanhMuc trống → tự build categories từ cột "Nhóm" trong Menu
+    if (categories.length === 0 && items.length > 0) {
+      var seen = {};
+      items.forEach(function (it) {
+        var key = it.nhom || 'Khác';
+        if (!seen[key]) {
+          seen[key] = true;
+          categories.push({ id: key, name: key, ten: key, icon: '', sort_order: categories.length, is_active: true });
+        }
+      });
     }
 
     return {
@@ -147,7 +228,7 @@ function pos_getMenu(params) {
       categories: categories,
       total: items.length,
       sheet_id: ss.getId(),
-      source: 'sheet'  // flag cho Index.html biết data từ Sheet (không phải backend)
+      source: 'sheet'
     };
   } catch (e) {
     return { error: e.message };
