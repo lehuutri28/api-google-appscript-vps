@@ -66,8 +66,9 @@
         <input type="number" id="nhap-soluong" placeholder="Số lượng" min="0" step="1" style="height:36px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px">
         <input type="number" id="nhap-dongia" placeholder="Đơn giá" min="0" step="1000" style="height:36px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <input type="text" id="nhap-ncc" placeholder="Nhà cung cấp (tuỳ chọn)" style="height:36px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px">
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:8px;align-items:center">
+        <select id="nhap-ncc" style="height:36px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px"><option value="">-- Chọn NCC --</option></select>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="khoQuickAddNCC()" title="Thêm NCC mới" style="height:36px;padding:0 12px;white-space:nowrap">+ NCC mới</button>
         <input type="text" id="nhap-ghichu" placeholder="Ghi chú (tuỳ chọn)" style="height:36px;padding:0 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px">
       </div>
       <button class="btn" style="margin-top:10px;width:100%" onclick="khoSubmitNhap()">💾 Lưu phiếu nhập</button>
@@ -529,13 +530,51 @@ function _khoFillBranchSelect(selId) {
 
 function khoLoadNhap() {
   if (!khoState.nl.length) khoLoadNL();
+  // Load NCC vào dropdown
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      var sel = document.getElementById('nhap-ncc');
+      sel.innerHTML = '<option value="">-- Chọn NCC --</option>' + items.map(function(s) {
+        return '<option value="' + s.id + '" data-ten="' + (s.ten || '').replace(/"/g, '&quot;') + '">' + s.ten + (s.sdt ? ' (' + s.sdt + ')' : '') + '</option>';
+      }).join('');
+    })
+    .sheet_getSuppliers({});
+}
+
+/** Thêm NCC nhanh từ form Nhập kho — không cần rời trang */
+function khoQuickAddNCC() {
+  var ten = prompt('Tên NCC mới:'); if (!ten) return;
+  var sdt = prompt('Số điện thoại NCC (tuỳ chọn):') || '';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã thêm NCC: ' + ten);
+      // Reload dropdown + auto-select NCC vừa tạo
+      google.script.run
+        .withSuccessHandler(function(res) {
+          var items = (res && res.items) || [];
+          var sel = document.getElementById('nhap-ncc');
+          sel.innerHTML = '<option value="">-- Chọn NCC --</option>' + items.map(function(s) {
+            return '<option value="' + s.id + '">' + s.ten + (s.sdt ? ' (' + s.sdt + ')' : '') + '</option>';
+          }).join('');
+          if (r.id) sel.value = r.id;
+        })
+        .sheet_getSuppliers({});
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .sheet_createSupplier({ ten: ten.trim(), sdt: sdt.trim() });
 }
 function khoSubmitNhap() {
+  var nccSel = document.getElementById('nhap-ncc');
+  var nccId  = nccSel.value;
+  var nccTen = nccId ? (nccSel.options[nccSel.selectedIndex].textContent || '') : '';
   var data = {
     nguyenLieuId: document.getElementById('nhap-nl-id').value,
     soLuong:     Number(document.getElementById('nhap-soluong').value),
     donGia:      Number(document.getElementById('nhap-dongia').value),
-    nhaCungCap:  document.getElementById('nhap-ncc').value.trim(),
+    nhaCungCapId: nccId,
+    nhaCungCap:  nccTen,
     ghiChu:      document.getElementById('nhap-ghichu').value.trim()
   };
   if (!data.nguyenLieuId) return showBanner('warning', 'Chọn nguyên liệu');

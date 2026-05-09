@@ -148,6 +148,7 @@
   <div class="sidebar-sep"></div>
   <div class="drawer-group">Vận Hành</div>
   <a class="sidebar-item" data-route="khachhang" onclick="navigateAndClose('khachhang')"><span class="icon">👥</span><span>Khách hàng</span></a>
+  <a class="sidebar-item" data-route="nhacungcap" onclick="navigateAndClose('nhacungcap')"><span class="icon">🏭</span><span>Nhà cung cấp</span></a>
   <a class="sidebar-item" data-route="khuyenmai" onclick="navigateAndClose('khuyenmai')"><span class="icon">🎁</span><span>Khuyến mãi</span></a>
 
   <div class="sidebar-sep"></div>
@@ -256,6 +257,11 @@
     <?!= include('html/17-PhanQuyen') ?>
   </div>
 
+  <!-- Trang 19: Nhà cung cấp -->
+  <div data-page="nhacungcap">
+    <?!= include('html/19-NhaCungCap') ?>
+  </div>
+
 </div>
 
 <!-- ApiClientJs: JS bridge gọi google.script.run -->
@@ -285,7 +291,8 @@ var ROUTES = {
   'chuoi'     : 'chuoi',
   'nguoidung' : 'nguoidung',
   'chinhanh'  : 'chinhanh',
-  'phanquyen' : 'phanquyen'
+  'phanquyen' : 'phanquyen',
+  'nhacungcap': 'nhacungcap'
 };
 
 var currentPage = null;

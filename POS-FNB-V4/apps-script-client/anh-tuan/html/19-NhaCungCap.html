@@ -1,0 +1,150 @@
+<!--
+  19-NhaCungCap.html — Quản lý Nhà cung cấp (port POS cũ XuLyNhaCungCap.gs)
+  Dùng cho: nhập kho phải chọn NCC từ list, chọn NL liên kết NCC.
+-->
+<style>
+.ncc-shell { padding: 16px; max-width: 1200px; margin: 0 auto; }
+.ncc-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+.ncc-modal-bg.show { display: flex; }
+.ncc-modal { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; }
+.ncc-modal h3 { color: #fff; margin: 0 0 16px; font-size: 16px; font-weight: 700; }
+.ncc-modal label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin-top: 12px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.ncc-modal input, .ncc-modal textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; font-size: 14px; outline: none; min-height: 40px; }
+.ncc-modal input:focus, .ncc-modal textarea:focus { border-color: rgba(76,175,80,0.5); }
+.ncc-modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+@media (max-width: 768px) { .ncc-shell { padding: 8px; } }
+</style>
+
+<div class="ncc-shell">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+    <h2 style="color:#fff;margin:0;font-size:18px;font-weight:700">🏭 Nhà cung cấp</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="ncc-search" placeholder="🔍 Tìm tên / SĐT..." oninput="nccRender()" style="height:36px;padding:0 12px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:13px;outline:none;min-width:200px">
+      <button class="btn btn-sm" onclick="nccReload()">🔄</button>
+      <button class="btn" onclick="nccOpenModal()">+ Thêm NCC</button>
+    </div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Mã</th><th>Tên NCC</th><th>SĐT</th><th>Email</th><th>NL cung cấp</th><th>Ghi chú</th><th></th></tr></thead>
+    <tbody id="ncc-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+  </table></div>
+</div>
+
+<div class="ncc-modal-bg" id="ncc-modal-bg">
+  <div class="ncc-modal">
+    <h3 id="ncc-modal-title">+ Thêm Nhà cung cấp</h3>
+    <input type="hidden" id="ncc-form-id">
+    <label>Tên NCC *</label>
+    <input type="text" id="ncc-form-ten" placeholder="VD: Công ty TNHH Trà Cổ Thụ XYZ">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+        <label>Số điện thoại</label>
+        <input type="tel" id="ncc-form-sdt" placeholder="0912 xxx xxx" inputmode="numeric">
+      </div>
+      <div>
+        <label>Email</label>
+        <input type="email" id="ncc-form-email" placeholder="contact@example.com">
+      </div>
+    </div>
+    <label>NL cung cấp (tuỳ chọn — cách nhau dấu phẩy)</label>
+    <input type="text" id="ncc-form-nl" placeholder="VD: NL001, NL002, NL003">
+    <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:2px">Liên kết NL nào do NCC này cung cấp → khi nhập kho NL đó tự gợi ý NCC.</small>
+    <label>Ghi chú</label>
+    <textarea id="ncc-form-note" rows="2" placeholder="Điều khoản, công nợ, ghi chú nội bộ..."></textarea>
+    <div class="ncc-modal-actions">
+      <button class="btn btn-ghost flex-1" onclick="nccCloseModal()">Hủy</button>
+      <button class="btn flex-1" onclick="nccSave()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var nccState = { items: [] };
+window.onMount_nhacungcap = function() { nccReload(); };
+
+function nccReload() {
+  document.getElementById('ncc-tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('ncc-tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + res.error + '</td></tr>'; return; }
+      nccState.items = (res && res.items) || [];
+      nccRender();
+    })
+    .withFailureHandler(function(e) { document.getElementById('ncc-tbody').innerHTML = '<tr><td colspan="7" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e && e.message || 'Lỗi') + '</td></tr>'; })
+    .sheet_getSuppliers({});
+}
+
+function nccRender() {
+  var q = document.getElementById('ncc-search').value.toLowerCase().trim();
+  var arr = q ? nccState.items.filter(function(s) {
+    return (s.ten || '').toLowerCase().indexOf(q) !== -1 || (s.sdt || '').indexOf(q) !== -1;
+  }) : nccState.items;
+  var tbody = document.getElementById('ncc-tbody');
+  if (!arr.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có nhà cung cấp nào. Bấm <b>+ Thêm NCC</b>.</td></tr>'; return; }
+  tbody.innerHTML = arr.map(function(s) {
+    return '<tr>'
+      + '<td><b>' + s.id + '</b></td>'
+      + '<td>' + s.ten + '</td>'
+      + '<td>' + (s.sdt || '—') + '</td>'
+      + '<td>' + (s.email || '—') + '</td>'
+      + '<td>' + (s.id_nguyenlieu || '—') + '</td>'
+      + '<td>' + (s.ghi_chu ? s.ghi_chu.slice(0, 50) : '—') + '</td>'
+      + '<td><button class="btn btn-sm btn-ghost" onclick="nccEdit(\'' + s.id + '\')">✏️</button> <button class="btn btn-sm btn-ghost" style="color:#EF9A9A" onclick="nccDelete(\'' + s.id + '\')">🗑️</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function nccOpenModal(s) {
+  document.getElementById('ncc-modal-title').textContent = s ? '✏️ Sửa: ' + s.ten : '+ Thêm Nhà cung cấp';
+  document.getElementById('ncc-form-id').value    = s ? s.id : '';
+  document.getElementById('ncc-form-ten').value   = s ? (s.ten || '') : '';
+  document.getElementById('ncc-form-sdt').value   = s ? (s.sdt || '') : '';
+  document.getElementById('ncc-form-email').value = s ? (s.email || '') : '';
+  document.getElementById('ncc-form-nl').value    = s ? (s.id_nguyenlieu || '') : '';
+  document.getElementById('ncc-form-note').value  = s ? (s.ghi_chu || '') : '';
+  document.getElementById('ncc-modal-bg').classList.add('show');
+  setTimeout(function() { document.getElementById('ncc-form-ten').focus(); }, 80);
+}
+
+function nccCloseModal() { document.getElementById('ncc-modal-bg').classList.remove('show'); }
+
+function nccEdit(id) {
+  var s = nccState.items.filter(function(x) { return x.id === id; })[0];
+  if (s) nccOpenModal(s);
+}
+
+function nccDelete(id) {
+  if (!confirm('Xoá NCC ' + id + '?')) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '🗑️ Đã xoá');
+      nccReload();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .sheet_deleteSupplier(id);
+}
+
+function nccSave() {
+  var data = {
+    ten:   document.getElementById('ncc-form-ten').value.trim(),
+    sdt:   document.getElementById('ncc-form-sdt').value.trim(),
+    email: document.getElementById('ncc-form-email').value.trim(),
+    id_nguyenlieu: document.getElementById('ncc-form-nl').value.trim(),
+    ghi_chu: document.getElementById('ncc-form-note').value.trim()
+  };
+  if (!data.ten) return showBanner('warning', 'Nhập tên NCC');
+  var id = document.getElementById('ncc-form-id').value;
+  var fn = id ? 'sheet_updateSupplier' : 'sheet_createSupplier';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', id ? '✅ Đã cập nhật' : '✅ Đã thêm: ' + data.ten);
+      nccCloseModal();
+      nccReload();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu NCC'); })
+    [fn].apply(null, id ? [id, data] : [data]);
+}
+</script>

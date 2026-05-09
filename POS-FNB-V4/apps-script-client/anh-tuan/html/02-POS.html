@@ -330,14 +330,15 @@
     <div class="cart-section cart-customer">
       <div class="cart-section-label">KHÁCH HÀNG</div>
       <div class="cart-customer-row">
-        <input type="tel" id="cust-sdt" placeholder="Số điện thoại..." inputmode="numeric"
+        <input type="tel" id="cust-sdt" placeholder="Click để chọn khách / SĐT..." inputmode="numeric"
           oninput="this.value=this.value.replace(/[^0-9]/g,'')"
           onkeydown="if(event.key==='Enter'){event.preventDefault();posLookupCustomer();}"
-          onblur="posLookupCustomer()">
-        <button class="btn btn-sm btn-ghost" onclick="posLookupCustomer()" title="Tìm khách">🔍</button>
-        <button class="btn btn-sm btn-ghost" onclick="posQuickAddCustomer()" title="Thêm khách mới">➕</button>
+          onfocus="posOpenCustomerPicker()"
+          readonly>
         <button class="btn btn-sm btn-ghost" onclick="posOpenCustomerPicker()" title="Chọn từ danh sách">👥</button>
+        <button class="btn btn-sm btn-ghost" onclick="posQuickAddCustomer()" title="Thêm khách mới">➕</button>
       </div>
+      <small style="display:block;font-size:10px;color:rgba(255,255,255,0.45);margin-top:3px;padding:0 2px">Click ô để chọn khách từ danh sách. Khách lẻ → bỏ qua.</small>
       <div id="cust-info" class="cart-customer-info" style="display:none"></div>
     </div>
 
@@ -657,7 +658,10 @@ function posClearCustomer() {
 }
 
 function posClearCustomerUI() {
-  document.getElementById('cust-sdt').value = '';
+  var sdtEl = document.getElementById('cust-sdt');
+  sdtEl.removeAttribute('readonly');
+  sdtEl.value = '';
+  sdtEl.setAttribute('readonly', '');
   document.getElementById('cust-info').style.display = 'none';
   document.getElementById('cust-info').innerHTML = '';
   posClearCustomer();
@@ -739,7 +743,10 @@ function filterCustomerPicker(q) {
 function _pickCustomer(khId) {
   var kh = _custPickerCache.filter(function(c) { return c.id === khId; })[0];
   if (!kh) return;
-  document.getElementById('cust-sdt').value = kh.sdt || '';
+  var sdtEl = document.getElementById('cust-sdt');
+  sdtEl.removeAttribute('readonly');
+  sdtEl.value = kh.sdt || '';
+  sdtEl.setAttribute('readonly', '');
   posSetCustomer(kh);
   closeCustomerPicker();
 }
@@ -753,14 +760,21 @@ window.addEventListener('keydown', function(e) {
 });
 
 function posQuickAddCustomer() {
-  var sdt = document.getElementById('cust-sdt').value.trim().replace(/[^0-9]/g, '');
-  var ten = prompt('Tên khách hàng mới (SĐT: ' + (sdt || '?') + ')');
-  if (!ten || !sdt) return;
+  var sdt = prompt('Số điện thoại khách hàng mới:');
+  if (!sdt) return;
+  sdt = sdt.replace(/[^0-9]/g, '');
+  if (sdt.length < 9) return showBanner('warning', 'SĐT không hợp lệ (≥9 số)');
+  var ten = prompt('Tên khách hàng:');
+  if (!ten) return;
   google.script.run
     .withSuccessHandler(function(res) {
       if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', 'Đã thêm: ' + ten);
-      posLookupCustomer(); // re-lookup → fill info
+      showBanner('success', '✅ Đã thêm: ' + ten);
+      // Auto fill + bật info card
+      document.getElementById('cust-sdt').value = sdt;
+      document.getElementById('cust-sdt').removeAttribute('readonly');
+      posLookupCustomer();
+      document.getElementById('cust-sdt').setAttribute('readonly', '');
     })
     .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi thêm KH'); })
     .sheet_createCustomer({ ten: ten.trim(), sdt: sdt });

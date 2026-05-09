@@ -468,6 +468,153 @@ function sheet_alertLowStock(branchId) {
 // ĐƠN HÀNG
 // =====================================================================
 
+// =====================================================================
+// NHÀ CUNG CẤP (NCC) — port POS cũ XuLyNhaCungCap.gs
+// =====================================================================
+
+function sheet_getSuppliers(params) {
+  try {
+    params = params || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, items: [] };
+    var sh = r.ss.getSheetByName('NhaCungCap');
+    if (!sh) {
+      // Tự tạo sheet nếu chưa có
+      sh = r.ss.insertSheet('NhaCungCap');
+      sh.getRange(1, 1, 1, 9).setValues([['Mã', 'Mã NCC', 'Tên', 'Số điện thoại', 'Email', 'Mã nguyên liệu', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú']]);
+      sh.setFrozenRows(1);
+      return { items: [], total: 0 };
+    }
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [], total: 0 };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iSid   = _col_(col, ['Mã NCC', 'supplier_id'], 1);
+    var iTen   = _col_(col, ['Tên', 'name'], 2);
+    var iSdt   = _col_(col, ['Số điện thoại', 'phone'], 3);
+    var iEmail = _col_(col, ['Email', 'email'], 4);
+    var iNL    = _col_(col, ['Mã nguyên liệu', 'id_nguyenlieu'], 5);
+    var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 6);
+    var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 7);
+    var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 8);
+
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      items.push({
+        id:           String(row[iId]),
+        supplier_id:  String(row[iSid] || row[iId]),
+        ten:          String(row[iTen] || ''),
+        name:         String(row[iTen] || ''),
+        sdt:          String(row[iSdt] || ''),
+        phone:        String(row[iSdt] || ''),
+        email:        String(row[iEmail] || ''),
+        id_nguyenlieu:String(row[iNL] || ''),
+        branch_id:    String(row[iBranch] || ''),
+        created_at:   row[iCre] || '',
+        ghi_chu:      String(row[iNote] || '')
+      });
+    }
+    if (params.q) {
+      var qNorm = _normVN ? _normVN(params.q) : String(params.q).toLowerCase();
+      items = items.filter(function(s) {
+        var t = String(s.ten || '').toLowerCase();
+        var p = String(s.sdt || '').replace(/[^0-9]/g, '');
+        var qd = String(params.q).replace(/[^0-9]/g, '');
+        return t.indexOf(qNorm) !== -1 || (qd && p.indexOf(qd) !== -1);
+      });
+    }
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+function sheet_createSupplier(data) {
+  try {
+    data = data || {};
+    if (!data.ten) return { error: 'Thiếu tên NCC' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('NhaCungCap');
+    if (!sh) {
+      sh = r.ss.insertSheet('NhaCungCap');
+      sh.getRange(1, 1, 1, 9).setValues([['Mã', 'Mã NCC', 'Tên', 'Số điện thoại', 'Email', 'Mã nguyên liệu', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú']]);
+      sh.setFrozenRows(1);
+    }
+    var newId = data.id || ('NCC' + Date.now().toString().slice(-8));
+    sh.appendRow([
+      newId,
+      data.supplier_id || newId,
+      data.ten,
+      data.sdt || '',
+      data.email || '',
+      data.id_nguyenlieu || '',
+      data.branch_id || '',
+      new Date().toISOString(),
+      data.ghi_chu || ''
+    ]);
+    return { success: true, id: newId, ten: data.ten };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function sheet_updateSupplier(id, updates) {
+  try {
+    if (!id) return { error: 'Thiếu ID NCC' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('NhaCungCap');
+    if (!sh) return { error: 'Sheet NhaCungCap chưa có' };
+    var data = sh.getDataRange().getValues();
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iTen   = _col_(col, ['Tên', 'name'], 2);
+    var iSdt   = _col_(col, ['Số điện thoại', 'phone'], 3);
+    var iEmail = _col_(col, ['Email', 'email'], 4);
+    var iNL    = _col_(col, ['Mã nguyên liệu', 'id_nguyenlieu'], 5);
+    var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 8);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]).trim() === String(id).trim()) {
+        var rn = i + 1;
+        if (updates.ten !== undefined)     sh.getRange(rn, iTen + 1).setValue(updates.ten);
+        if (updates.sdt !== undefined)     sh.getRange(rn, iSdt + 1).setValue(updates.sdt);
+        if (updates.email !== undefined)   sh.getRange(rn, iEmail + 1).setValue(updates.email);
+        if (updates.id_nguyenlieu !== undefined) sh.getRange(rn, iNL + 1).setValue(updates.id_nguyenlieu);
+        if (updates.ghi_chu !== undefined) sh.getRange(rn, iNote + 1).setValue(updates.ghi_chu);
+        return { success: true, id: id };
+      }
+    }
+    return { error: 'Không tìm thấy NCC ' + id };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function sheet_deleteSupplier(id) {
+  try {
+    if (!id) return { error: 'Thiếu ID NCC' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('NhaCungCap');
+    if (!sh) return { error: 'Sheet NhaCungCap chưa có' };
+    var data = sh.getDataRange().getValues();
+    var col = _buildColMap_(data[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]).trim() === String(id).trim()) {
+        sh.deleteRow(i + 1);
+        return { success: true };
+      }
+    }
+    return { error: 'Không tìm thấy NCC ' + id };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 function sheet_getOrders(params) {
   try {
     params = params || {};
