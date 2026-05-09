@@ -82,6 +82,26 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px;
   align-content: start;
 }
+/* Section KHÁCH HÀNG trong cart panel (port POS cũ) */
+.cart-section { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.cart-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.5); font-weight: 600; margin-bottom: 6px; }
+.cart-customer-row { display: flex; gap: 6px; align-items: center; }
+.cart-customer-row input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; font-size: 13px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; outline: none; }
+.cart-customer-row input:focus { border-color: rgba(76,175,80,0.5); }
+.cart-customer-row .btn { min-width: 30px; padding: 0 8px; }
+.cart-customer-info { margin-top: 6px; padding: 6px 10px; background: rgba(76,175,80,0.08); border-left: 2px solid var(--primary-light); border-radius: 6px; font-size: 12px; color: #fff; line-height: 1.5; }
+.cart-customer-info .name { font-weight: 700; font-size: 13px; }
+.cart-customer-info .meta { color: rgba(255,255,255,0.7); font-size: 11px; }
+.cart-customer-info .clear-btn { float: right; background: none; border: none; color: rgba(255,255,255,0.5); cursor: pointer; padding: 0 4px; font-size: 14px; }
+.cart-customer-info .clear-btn:hover { color: #EF9A9A; }
+.tier-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; margin-left: 4px; }
+.tier-pill.dong { background: rgba(176,141,87,0.25); color: #B08D57; }
+.tier-pill.bac { background: rgba(192,192,192,0.25); color: #C0C0C0; }
+.tier-pill.vang { background: rgba(255,193,7,0.25); color: #FFC107; }
+.tier-pill.bachkim { background: rgba(229,228,226,0.25); color: #E5E4E2; }
+.diem-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.diem-row input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; font-size: 13px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; outline: none; }
+
 .menu-item-card {
   background: var(--glass-bg);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
@@ -242,6 +262,20 @@
       <span class="cart-badge" id="cart-count">0</span>
     </div>
 
+    <!-- KHÁCH HÀNG (port POS cũ): nhập SĐT → auto lookup hiện tên/hạng/điểm -->
+    <div class="cart-section cart-customer">
+      <div class="cart-section-label">KHÁCH HÀNG</div>
+      <div class="cart-customer-row">
+        <input type="tel" id="cust-sdt" placeholder="Số điện thoại..." inputmode="numeric"
+          oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();posLookupCustomer();}"
+          onblur="posLookupCustomer()">
+        <button class="btn btn-sm btn-ghost" onclick="posLookupCustomer()" title="Tìm khách">🔍</button>
+        <button class="btn btn-sm btn-ghost" onclick="posQuickAddCustomer()" title="Thêm khách mới">➕</button>
+      </div>
+      <div id="cust-info" class="cart-customer-info" style="display:none"></div>
+    </div>
+
     <div class="cart-items" id="cart-items">
       <div class="cart-empty">
         <div class="icon">🛒</div>
@@ -258,11 +292,21 @@
       </div>
       <div id="promo-result" style="font-size:12px;color:var(--success);margin-bottom:8px;display:none"></div>
 
+      <!-- ĐIỂM TÍCH LŨY: ẩn, hiện khi có khách + có điểm > 0 -->
+      <div class="diem-row" id="diem-section" style="display:none">
+        <input type="number" id="diem-input" min="0" step="100" placeholder="Số điểm muốn dùng" oninput="onDiemChange()">
+        <span id="diem-quydoi" style="font-size:11px;color:var(--text-muted);white-space:nowrap"></span>
+      </div>
+
       <!-- Tóm tắt tiền -->
       <div class="cart-row"><span style="color:var(--text-secondary)">Tạm tính</span><span id="cart-subtotal">0đ</span></div>
       <div class="cart-row" id="discount-row" style="display:none">
         <span style="color:var(--success)">Giảm giá</span>
         <span style="color:var(--success)" id="cart-discount">-0đ</span>
+      </div>
+      <div class="cart-row" id="diem-discount-row" style="display:none">
+        <span style="color:var(--success)">Giảm từ điểm</span>
+        <span style="color:var(--success)" id="diem-discount-val">-0đ</span>
       </div>
       <div class="cart-row total"><span>Tổng thanh toán</span><span id="cart-total">0đ</span></div>
 
@@ -352,8 +396,112 @@ var posState = {
   redeemDiscount: 0,        // giảm giá từ đổi điểm
   wallets:     [],
   pendingItem: null,        // item đang tuỳ chỉnh trong modal
-  customer:    null         // { id, ten, phone, points, hang }
+  customer:    null,        // { id, ten, sdt, diem, tong_chi_tieu, hang_vip }
+  diemDung:    0,           // Số điểm KH dùng cho đơn này
+  diemDiscount: 0           // VND giảm từ điểm (1 điểm = 1.000đ default)
 };
+
+// ===================================================
+// Khách hàng: lookup SĐT → auto fill info + bật ô điểm
+// ===================================================
+var DIEM_VND_RATE = 1000; // 1 điểm = 1.000 VND
+
+function posLookupCustomer() {
+  var sdt = document.getElementById('cust-sdt').value.trim();
+  if (!sdt) return;
+  var sdtClean = sdt.replace(/[^0-9]/g, '');
+  if (sdtClean.length < 9) return;
+  google.script.run
+    .withSuccessHandler(function(kh) {
+      if (kh && kh.error) { showBanner('error', kh.error); return; }
+      if (!kh) {
+        // Không tìm thấy → gợi ý thêm mới
+        document.getElementById('cust-info').innerHTML =
+          '<div style="color:#FFD54F">⚠️ Chưa có khách SĐT này. Bấm ➕ để thêm mới.</div>';
+        document.getElementById('cust-info').style.display = '';
+        posClearCustomer();
+        return;
+      }
+      posSetCustomer(kh);
+    })
+    .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi tìm KH'); })
+    .sheet_findCustomerByPhone(sdtClean);
+}
+
+function posSetCustomer(kh) {
+  posState.customer = kh;
+  var tier = kh.hang_vip || 'dong';
+  var tierLabel = { dong:'Đồng', bac:'Bạc', vang:'Vàng', bachkim:'Bạch Kim' }[tier] || 'Đồng';
+  var diem = Number(kh.diem || 0);
+  var spent = Number(kh.tong_chi_tieu || 0);
+  document.getElementById('cust-info').innerHTML =
+    '<button class="clear-btn" onclick="posClearCustomerUI()" title="Bỏ chọn KH">✕</button>' +
+    '<div class="name">' + (kh.ten || 'Khách') +
+      '<span class="tier-pill ' + tier + '">' + tierLabel + '</span></div>' +
+    '<div class="meta">📱 ' + (kh.sdt || '') + ' · 🎯 <b style="color:var(--primary-light)">' + diem.toLocaleString('vi-VN') +
+      ' điểm</b> · DT: ' + fmtVND(spent) + '</div>';
+  document.getElementById('cust-info').style.display = '';
+
+  // Hiện ô điểm nếu KH có điểm > 0
+  var diemSection = document.getElementById('diem-section');
+  if (diem > 0) {
+    diemSection.style.display = '';
+    document.getElementById('diem-input').max = diem;
+    document.getElementById('diem-input').value = '';
+    document.getElementById('diem-quydoi').textContent = 'Tối đa ' + diem + ' đ (' + fmtVND(diem * DIEM_VND_RATE) + ')';
+  } else {
+    diemSection.style.display = 'none';
+  }
+  posState.diemDung = 0;
+  posState.diemDiscount = 0;
+  renderCart();
+}
+
+function posClearCustomer() {
+  posState.customer = null;
+  posState.diemDung = 0;
+  posState.diemDiscount = 0;
+  document.getElementById('diem-section').style.display = 'none';
+}
+
+function posClearCustomerUI() {
+  document.getElementById('cust-sdt').value = '';
+  document.getElementById('cust-info').style.display = 'none';
+  document.getElementById('cust-info').innerHTML = '';
+  posClearCustomer();
+  renderCart();
+}
+
+function posQuickAddCustomer() {
+  var sdt = document.getElementById('cust-sdt').value.trim().replace(/[^0-9]/g, '');
+  var ten = prompt('Tên khách hàng mới (SĐT: ' + (sdt || '?') + ')');
+  if (!ten || !sdt) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', 'Đã thêm: ' + ten);
+      posLookupCustomer(); // re-lookup → fill info
+    })
+    .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi thêm KH'); })
+    .sheet_createCustomer({ ten: ten.trim(), sdt: sdt });
+}
+
+function onDiemChange() {
+  if (!posState.customer) return;
+  var input = document.getElementById('diem-input');
+  var diem = Math.max(0, Math.min(Number(posState.customer.diem || 0), Number(input.value) || 0));
+  posState.diemDung = diem;
+  posState.diemDiscount = diem * DIEM_VND_RATE;
+  // Đảm bảo không trừ quá tổng
+  var subtotal = posState.cart.reduce(function(s, c) { return s + c.unit_price * c.qty; }, 0);
+  var maxAllowed = Math.max(0, subtotal - posState.discount);
+  if (posState.diemDiscount > maxAllowed) {
+    posState.diemDiscount = maxAllowed;
+    posState.diemDung = Math.floor(maxAllowed / DIEM_VND_RATE);
+    input.value = posState.diemDung;
+  }
+  renderCart();
+}
 
 // ===================================================
 // onMount — gọi khi vào trang POS
@@ -518,7 +666,16 @@ function renderCart() {
 
   var totalQty    = posState.cart.reduce(function(s, c) { return s + c.qty; }, 0);
   var subtotal    = posState.cart.reduce(function(s, c) { return s + c.unit_price * c.qty; }, 0);
-  var total       = subtotal - posState.discount;
+  var diemDiscount = posState.diemDiscount || 0;
+  var total       = Math.max(0, subtotal - posState.discount - diemDiscount);
+
+  // Hiện row giảm điểm nếu có
+  var diemRow = document.getElementById('diem-discount-row');
+  var diemVal = document.getElementById('diem-discount-val');
+  if (diemRow && diemVal) {
+    diemRow.style.display = diemDiscount > 0 ? '' : 'none';
+    diemVal.textContent = '-' + fmtVND(diemDiscount);
+  }
 
   count.textContent       = totalQty;
   subtotalEl.textContent  = fmtVND(subtotal);

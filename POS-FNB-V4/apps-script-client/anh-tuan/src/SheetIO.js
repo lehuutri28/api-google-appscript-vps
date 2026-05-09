@@ -97,6 +97,30 @@ function sheet_getCustomers(params) {
 }
 
 /**
+ * Tìm khách theo SĐT — trả về full info để POS auto-fill.
+ * @param {string} sdt
+ * @returns {Object} { id, ten, sdt, diem, tong_chi_tieu, hang_vip, hang } hoặc null
+ */
+function sheet_findCustomerByPhone(sdt) {
+  try {
+    if (!sdt) return null;
+    var sdtClean = String(sdt).replace(/[^0-9]/g, '');
+    if (sdtClean.length < 9) return null;
+
+    var list = sheet_getCustomers({});
+    if (list.error) return { error: list.error };
+    var match = (list.items || []).filter(function(kh) {
+      var p = String(kh.sdt || '').replace(/[^0-9]/g, '');
+      return p === sdtClean || p === '0' + sdtClean.replace(/^0/, '') ||
+             ('0' + p) === sdtClean || p.replace(/^0/, '') === sdtClean.replace(/^0/, '');
+    })[0];
+    return match || null;
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
  * Detail 1 khách + lịch sử điểm (đọc Sheet LogDiem).
  * @param {string} customerId
  */

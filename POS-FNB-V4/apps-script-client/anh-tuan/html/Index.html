@@ -36,20 +36,20 @@
 #splash p { color: var(--text-secondary); font-size: 14px; }
 
 /* ===== Drawer Navigation (Crystal Glass) ===== */
-#nav-toggle {
-  position: fixed; top: 14px; left: 14px; z-index: 50;
-  display: none;
-  width: 42px; height: 42px;
-  background: rgba(0,0,0,0.45);
+/* Hamburger button — auto-injected vào header mỗi page (KHÔNG fixed nữa) */
+.nav-toggle-btn {
+  width: 38px; height: 38px;
+  background: rgba(0,0,0,0.35);
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(255,255,255,0.18);
-  color: #fff; font-size: 18px; cursor: pointer;
-  border-radius: 12px;
-  align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #fff; font-size: 17px; cursor: pointer;
+  border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
   transition: var(--transition);
+  margin-right: 4px;
 }
-#nav-toggle:hover { background: rgba(76,175,80,0.25); border-color: rgba(76,175,80,0.4); }
-#nav-toggle.show { display: flex; }
+.nav-toggle-btn:hover { background: rgba(76,175,80,0.25); border-color: rgba(76,175,80,0.4); }
 
 #drawer-backdrop {
   display: none; position: fixed; inset: 0; z-index: 99;
@@ -98,9 +98,6 @@
   <div class="spinner"></div>
   <p>Đang khởi động...</p>
 </div>
-
-<!-- Hamburger menu button (chỉ hiện sau khi đã login) -->
-<button id="nav-toggle" onclick="openDrawer()" title="Menu" aria-label="Mở menu">☰</button>
 
 <!-- Backdrop click outside để đóng -->
 <div id="drawer-backdrop" onclick="closeDrawer()"></div>
@@ -287,9 +284,10 @@ function navigateTo(pageName) {
     currentPage = pageName;
     // Update hash (không trigger hashchange lại)
     history.replaceState(null, '', '#' + pageName);
-    // Hiện/ẩn nút hamburger (login → ẩn, sau login → hiện)
-    var navToggle = document.getElementById('nav-toggle');
-    if (navToggle) navToggle.classList.toggle('show', pageName !== 'login');
+    // Auto-inject hamburger vào header của trang (nếu chưa có và không phải login)
+    if (pageName !== 'login') {
+      injectNavToggle(target);
+    }
     // Update active item trong drawer
     document.querySelectorAll('#drawer .sidebar-item').forEach(function(el) {
       el.classList.toggle('active', el.dataset.route === pageName);
@@ -304,6 +302,23 @@ function navigateTo(pageName) {
 // ===================================================
 // Drawer Navigation
 // ===================================================
+
+/**
+ * Inject nút hamburger ☰ vào header của 1 page (nếu chưa có).
+ * Header có thể là .app-header hoặc .pos-header (02-POS có header riêng).
+ */
+function injectNavToggle(pageEl) {
+  var header = pageEl.querySelector('.app-header, .pos-header');
+  if (!header) return;
+  if (header.querySelector('.nav-toggle-btn')) return; // đã inject rồi
+  var btn = document.createElement('button');
+  btn.className = 'nav-toggle-btn';
+  btn.title = 'Menu';
+  btn.setAttribute('aria-label', 'Mở menu');
+  btn.textContent = '☰';
+  btn.onclick = openDrawer;
+  header.insertBefore(btn, header.firstChild);
+}
 function openDrawer() {
   var d = document.getElementById('drawer');
   var b = document.getElementById('drawer-backdrop');
