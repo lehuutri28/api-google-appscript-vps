@@ -149,12 +149,14 @@
 .cust-picker-item.birthday-today { background: linear-gradient(135deg, rgba(255,213,79,0.10), rgba(255,152,0,0.06)); border-color: rgba(255,193,7,0.4); }
 .cust-picker-item.birthday-today:hover { background: linear-gradient(135deg, rgba(255,213,79,0.18), rgba(255,152,0,0.12)); }
 
-/* Banner chúc mừng sinh nhật khi mount POS */
-.birthday-banner { display: none; margin: 8px 12px; padding: 12px 14px; border-radius: 12px;
+/* Banner chúc mừng sinh nhật khi mount POS — chỉ hiện khi class .show được thêm */
+.birthday-banner {
+  display: none;
+  margin: 8px 12px; padding: 12px 14px; border-radius: 12px;
   background: linear-gradient(135deg, rgba(255,213,79,0.18), rgba(255,152,0,0.12));
   border: 1px solid rgba(255,193,7,0.45);
   color: #fff; font-size: 13px; line-height: 1.5;
-  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  align-items: center; gap: 10px; cursor: pointer;
   animation: bdayPulse 2s ease-in-out infinite;
 }
 .birthday-banner.show { display: flex; }
