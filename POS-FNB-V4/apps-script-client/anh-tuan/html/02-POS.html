@@ -479,15 +479,11 @@ function onSearchMenu(val) {
 function onMenuItemClick(itemId) {
   var item = posState.menuItems.find(function(i) { return i.id === itemId; });
   if (!item) return;
-  // Kiểm tra có options không
-  GAS.getMenuOptions(itemId, function(options) {
-    var hasOptions = options && options.length > 0;
-    if (hasOptions) {
-      openOptionsModal(item, options);
-    } else {
-      addToCart(item, [], item.gia_ban);
-    }
-  });
+  // Pattern POS cũ: click → vào cart luôn (không check options).
+  // Backend menu_id chưa sync với Sheet → getMenuOptions sẽ 404 → block addToCart.
+  // Khi nào backend sync menu_id → restore options modal logic.
+  var price = Number(item.gia_ban || item.price || 0);
+  addToCart(item, [], price);
 }
 
 function addToCart(item, selectedOptions, unitPrice) {
