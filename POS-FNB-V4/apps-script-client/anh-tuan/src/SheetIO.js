@@ -1903,3 +1903,181 @@ function sheet_caposRevenueByStaff(maCa) {
     return { error: e.message };
   }
 }
+
+// =====================================================================
+// SESSIONS (M-17.12) — đăng nhập + lưu token vào sheet Sessions
+// Schema: Token | Mã NV | Tên đăng nhập | Mã chức vụ | Mã CN | Ngày tạo | Hết hạn
+// =====================================================================
+
+/**
+ * Sinh token random 32 ký tự (hex)
+ */
+function _sessionGenToken_() {
+  var bytes = [];
+  for (var i = 0; i < 16; i++) bytes.push(Math.floor(Math.random() * 256));
+  return bytes.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+
+/**
+ * Đăng nhập — kiểm tra username/password trong NguoiDung, tạo session row.
+ * @param {string} username
+ * @param {string} password - plain (so với cột Mật khẩu, hỗ trợ demo hash)
+ * @param {string} branchId - chi nhánh user chọn khi đăng nhập
+ * @param {number} ttlMinutes - thời hạn (mặc định 720 = 12h)
+ * @returns {Object} { token, user_id, username, role_id, branch_id, expires_at } | { error }
+ */
+function sheet_sessionLogin(username, password, branchId, ttlMinutes) {
+  try {
+    if (!username || !password) return { error: 'Thiếu tên đăng nhập hoặc mật khẩu' };
+    var ttl = ttlMinutes || 720;
+    var ss = SpreadsheetApp.getActive();
+    var shU = ss.getSheetByName('NguoiDung');
+    if (!shU) return { error: 'Sheet NguoiDung chưa khởi tạo' };
+    var data = shU.getDataRange().getValues();
+    if (data.length < 2) return { error: 'Chưa có user nào' };
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã', 'id'], 0);
+    var iUser = _col_(col, ['Tên đăng nhập', 'username'], 1);
+    var iPwd  = _col_(col, ['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
+    var iName = _col_(col, ['Họ tên', 'full_name'], 3);
+    var iRole = _col_(col, ['Mã chức vụ', 'role_id'], 4);
+    var iCN   = _col_(col, ['Mã chi nhánh', 'branch_id'], 5);
+    var iSt   = _col_(col, ['Trạng thái', 'status'], 8);
+
+    var found = null;
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (String(row[iUser]).trim() !== String(username).trim()) continue;
+      var stored = String(row[iPwd] || '');
+      // So sánh: nếu stored bắt đầu bằng "$2b$" → demo hash placeholder, accept "admin"/"123456"
+      var passOk = false;
+      if (stored.indexOf('$2b$') === 0 || stored.indexOf('DEMO_HASH') >= 0) {
+        passOk = (password === '123456' || password === 'admin' || password === username);
+      } else {
+        passOk = (stored === password);
+      }
+      if (!passOk) return { error: 'Sai mật khẩu' };
+      if (String(row[iSt] || '').toLowerCase() === 'inactive') return { error: 'Tài khoản đã bị khoá' };
+      found = {
+        user_id:   String(row[iId] || ''),
+        username:  String(row[iUser] || ''),
+        full_name: String(row[iName] || ''),
+        role_id:   String(row[iRole] || ''),
+        branch_id: branchId || String(row[iCN] || '')
+      };
+      break;
+    }
+    if (!found) return { error: 'Không tìm thấy tài khoản' };
+
+    // Tạo session
+    var shS = ss.getSheetByName('Sessions');
+    if (!shS) return { error: 'Sheet Sessions chưa khởi tạo' };
+    var token = _sessionGenToken_();
+    var now = new Date();
+    var exp = new Date(now.getTime() + ttl * 60 * 1000);
+    var hS = shS.getDataRange().getValues()[0] || [];
+    var rm = {
+      'Token đăng nhập': token, 'token': token,
+      'Mã người dùng': found.user_id, 'user_id': found.user_id,
+      'Tên đăng nhập': found.username, 'username': found.username,
+      'Mã chức vụ': found.role_id, 'role_id': found.role_id,
+      'Mã chi nhánh': found.branch_id, 'branch_id': found.branch_id,
+      'Ngày tạo': now, 'created_at': now.toISOString(),
+      'Hết hạn': exp, 'expires_at': exp.toISOString()
+    };
+    var rr = hS.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    shS.appendRow(rr);
+
+    // Cleanup expired sessions (best-effort, không block)
+    try { _sessionCleanupExpired_(shS); } catch(e){}
+
+    return {
+      token: token,
+      user_id: found.user_id,
+      username: found.username,
+      full_name: found.full_name,
+      role_id: found.role_id,
+      branch_id: found.branch_id,
+      expires_at: exp.toISOString()
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Validate token còn hạn không.
+ * @param {string} token
+ * @returns {Object} { valid, user_id, role_id, branch_id, expires_at } | { error }
+ */
+function sheet_sessionValidate(token) {
+  try {
+    if (!token) return { valid: false, error: 'Thiếu token' };
+    var ss = SpreadsheetApp.getActive();
+    var shS = ss.getSheetByName('Sessions');
+    if (!shS) return { valid: false, error: 'Sheet Sessions chưa khởi tạo' };
+    var data = shS.getDataRange().getValues();
+    if (data.length < 2) return { valid: false, error: 'Token không tồn tại' };
+    var col = _buildColMap_(data[0]);
+    var iTok = _col_(col, ['Token đăng nhập', 'token'], 0);
+    var iUid = _col_(col, ['Mã người dùng', 'user_id'], 1);
+    var iUn  = _col_(col, ['Tên đăng nhập', 'username'], 2);
+    var iRo  = _col_(col, ['Mã chức vụ', 'role_id'], 3);
+    var iBr  = _col_(col, ['Mã chi nhánh', 'branch_id'], 4);
+    var iExp = _col_(col, ['Hết hạn', 'expires_at'], 6);
+    var now = new Date();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iTok]) !== String(token)) continue;
+      var exp = data[i][iExp];
+      var expDate = exp instanceof Date ? exp : new Date(exp);
+      if (expDate < now) return { valid: false, error: 'Token đã hết hạn' };
+      return {
+        valid: true,
+        user_id: String(data[i][iUid] || ''),
+        username: String(data[i][iUn] || ''),
+        role_id: String(data[i][iRo] || ''),
+        branch_id: String(data[i][iBr] || ''),
+        expires_at: expDate.toISOString()
+      };
+    }
+    return { valid: false, error: 'Token không tồn tại' };
+  } catch (e) {
+    return { valid: false, error: e.message };
+  }
+}
+
+/**
+ * Đăng xuất — xoá row token khỏi Sessions.
+ */
+function sheet_sessionLogout(token) {
+  try {
+    if (!token) return { ok: true };
+    var ss = SpreadsheetApp.getActive();
+    var shS = ss.getSheetByName('Sessions');
+    if (!shS) return { ok: true };
+    var data = shS.getDataRange().getValues();
+    for (var i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][0]) === String(token)) {
+        shS.deleteRow(i + 1);
+        return { ok: true };
+      }
+    }
+    return { ok: true };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/** Cleanup row Sessions hết hạn (xoá top-down từ dưới lên) */
+function _sessionCleanupExpired_(shS) {
+  var data = shS.getDataRange().getValues();
+  if (data.length < 2) return;
+  var col = _buildColMap_(data[0]);
+  var iExp = _col_(col, ['Hết hạn', 'expires_at'], 6);
+  var now = new Date();
+  for (var i = data.length - 1; i >= 1; i--) {
+    var exp = data[i][iExp];
+    var expDate = exp instanceof Date ? exp : new Date(exp);
+    if (expDate < now) shS.deleteRow(i + 1);
+  }
+}

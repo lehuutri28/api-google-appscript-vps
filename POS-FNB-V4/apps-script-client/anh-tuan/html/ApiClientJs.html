@@ -73,6 +73,17 @@ var GAS = (function() {
       call('getAppState', [], ok, err);
     },
 
+    // --- Auth (M-17.12) ---
+    login: function(payload, ok, err) {
+      call('auth_login', [payload], ok, err);
+    },
+    validateSession: function(token, ok, err) {
+      call('auth_validate', [token], ok, err);
+    },
+    logout: function(token, ok, err) {
+      call('auth_logout', [token], ok, err);
+    },
+
     // --- Wizard ---
     activateLicense: function(key, ok, err) {
       call('wizard_activateLicense', [key], ok, err);
