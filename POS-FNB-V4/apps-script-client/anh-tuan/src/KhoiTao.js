@@ -423,23 +423,30 @@ var SHEET_SCHEMAS = {
     ]
   },
 
-  // CauHinhThue — Sheet config cho XuLyThue đọc.
-  // Wave M-17.3 (10/5/2026): Letri xác nhận NĐ 141 sửa đổi MỚI:
-  //   - Ngưỡng MIỄN thuế tăng từ 500tr → 1 TỶ/năm
-  //   - DT < 1 tỷ: MIỄN thuế, chỉ kê khai năm vào Quý 3 năm sau qua VNeID
-  //   - DT ≥ 1 tỷ: bắt đầu đóng thuế (VAT 3% + TNCN 1.5% Cách 1 hoặc TNCN 20% LN Cách 2)
+  // CauHinhThue — Sheet config cho XuLyThue đọc (NĐ 141 sửa đổi + Master Plan v5).
+  // Wave M-17.5: Schema 6 cột tiếng Việt — match Sheet legacy đã có.
+  // Aliases auto-merge khi sheet đã có cột tiếng Anh (key/value/mo_ta/...).
   CauHinhThue: {
-    headers: ['key', 'value', 'mo_ta', 'is_active', 'updated_at'],
-    keys:    ['key', 'value', 'mo_ta', 'is_active', 'updated_at'],
+    headers: ['Khoá', 'Giá trị', 'Nhãn', 'Mô tả', 'Hoạt động', 'Ngày cập nhật'],
+    keys:    ['key', 'value', 'label', 'mo_ta', 'is_active', 'updated_at'],
     uniqueColumn: 0,
     uniqueKey: 'key',
+    // Alias header tiếng Anh → tiếng Việt (rename in-place + merge data + xoá cột rỗng dup)
+    aliases: {
+      'key':        'Khoá',
+      'value':      'Giá trị',
+      'label':      'Nhãn',
+      'mo_ta':      'Mô tả',
+      'is_active':  'Hoạt động',
+      'updated_at': 'Ngày cập nhật'
+    },
     seedRows: [
-      ['MOC_1',           1000000000,  '1 tỷ — ngưỡng MIỄN thuế (NĐ 141 sửa đổi). Dưới 1 tỷ chỉ kê khai năm Q3 năm sau qua VNeID.', true, new Date().toISOString()],
-      ['MOC_2',           3000000000,  '3 tỷ — bắt buộc HĐĐT máy tính tiền (NĐ 70/2025/NĐ-CP)',                                       true, new Date().toISOString()],
-      ['MOC_3',           50000000000, '50 tỷ — chuyển sang quản lý như doanh nghiệp (TT 99/2025/TT-BTC) — Master Plan v5 Rule 7',     true, new Date().toISOString()],
-      ['VAT_RATE',        0.03,        'Tỷ lệ VAT trên DT (3% — F&B, TT 40/2021. Có thể nhập 3 hoặc 0.03 — code tự /100)',           true, new Date().toISOString()],
-      ['TNCN_PCT_REV',    0.015,       'TNCN trên DT (Cách 1: 1.5% × phần DT vượt 1 tỷ)',                                              true, new Date().toISOString()],
-      ['TNCN_PCT_PROFIT', 0.20,        'TNCN trên Lợi nhuận (Cách 2: 20% × LN — cần sổ sách chứng từ)',                                true, new Date().toISOString()]
+      ['MOC_1',           1000000000,  'Ngưỡng MIỄN thuế (1 tỷ)',                'NĐ 141 sửa đổi: DT < 1 tỷ MIỄN thuế. Chỉ kê khai năm Q3 năm sau qua VNeID.',  true, new Date().toISOString()],
+      ['MOC_2',           3000000000,  'Ngưỡng HĐĐT bắt buộc (3 tỷ)',           'NĐ 70/2025/NĐ-CP: DT 1-3 tỷ kê khai Quý. Trên 3 tỷ bắt buộc HĐĐT máy tính tiền.', true, new Date().toISOString()],
+      ['MOC_3',           50000000000, 'Ngưỡng chuyển doanh nghiệp (50 tỷ)',    'Master Plan v5 Rule 7 + TT 99/2025/TT-BTC: DT > 50 tỷ phải chuyển sang DN.',  true, new Date().toISOString()],
+      ['VAT_RATE',        0.03,        'Tỷ lệ VAT (3%)',                         'F&B nhóm III TT 40/2021. Có thể nhập 3 hoặc 0.03 — code tự /100.',            true, new Date().toISOString()],
+      ['TNCN_PCT_REV',    0.015,       'Tỷ lệ TNCN trên DT (1.5%)',             'Cách 1: 1.5% × (DT − 1 tỷ).',                                                  true, new Date().toISOString()],
+      ['TNCN_PCT_PROFIT', 0.20,        'Tỷ lệ TNCN trên LN (20%)',              'Cách 2: 20% × Lợi nhuận. Cần sổ sách chứng từ đầy đủ.',                       true, new Date().toISOString()]
     ]
   },
 

@@ -1098,6 +1098,99 @@ function sheet_thueGetMocs() {
   }
 }
 
+/**
+ * Wave M-17.5: đọc CauHinhThue Sheet với alias đầy đủ (resilient legacy keys).
+ * Returns: { MOC_1, MOC_2, MOC_3, VAT_RATE, TNCN_PCT_REV, TNCN_PCT_PROFIT }
+ *
+ * Alias key cũ → mới (Letri data thực tế):
+ *   THRESHOLD_TAX_FREE  → MOC_1
+ *   THRESHOLD_E_INVOICE → MOC_2
+ *   TNCN_PERCENT        → TNCN_PCT_REV
+ */
+function sheet_thueGetConfig() {
+  var defaults = {
+    MOC_1: 1000000000,
+    MOC_2: 3000000000,
+    MOC_3: 50000000000,
+    VAT_RATE: 0.03,
+    TNCN_PCT_REV: 0.015,
+    TNCN_PCT_PROFIT: 0.20
+  };
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return defaults;
+    var sh = r.ss.getSheetByName('CauHinhThue');
+    if (!sh) return defaults;
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return defaults;
+    var col = _buildColMap_(data[0]);
+    var iKey   = _col_(col, ['Khoá', 'Khóa', 'key'], 0);
+    var iVal   = _col_(col, ['Giá trị', 'value'], 1);
+    var iAct   = _col_(col, ['Hoạt động', 'is_active', 'active'], -1);
+
+    // Alias key cũ → mới
+    var KEY_ALIAS = {
+      'THRESHOLD_TAX_FREE':  'MOC_1',
+      'THRESHOLD_E_INVOICE': 'MOC_2',
+      'TNCN_PERCENT':        'TNCN_PCT_REV'
+    };
+    // RATE fields auto-normalize: nếu > 1 thì /100 (vd 3 → 0.03, 1.5 → 0.015)
+    var RATE_FIELDS = ['VAT_RATE', 'TNCN_PCT_REV', 'TNCN_PCT_PROFIT'];
+
+    var cfg = {};
+    Object.keys(defaults).forEach(function(k) { cfg[k] = defaults[k]; });
+
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      var rawKey = String(row[iKey] || '').trim();
+      if (!rawKey) continue;
+      // Check is_active nếu có cột
+      if (iAct >= 0) {
+        var act = row[iAct];
+        if (act === false || String(act).toUpperCase() === 'FALSE') continue;
+      }
+      // Map key cũ → mới
+      var key = KEY_ALIAS[rawKey] || rawKey;
+      if (!cfg.hasOwnProperty(key)) continue;
+      // Parse VN number ("500.000.000" → 500000000)
+      var v = _thueParseVNNum(row[iVal]);
+      if (isNaN(v)) continue;
+      // Auto-normalize rate
+      if (RATE_FIELDS.indexOf(key) !== -1 && v > 1) v = v / 100;
+      cfg[key] = v;
+    }
+    return cfg;
+  } catch (e) {
+    return defaults;
+  }
+}
+
+/**
+ * Parse số format VN ("500.000.000" → 500000000, "0,03" → 0.03).
+ */
+function _thueParseVNNum(s) {
+  if (typeof s === 'number') return s;
+  var str = String(s || '').trim();
+  if (!str) return 0;
+  if (str.indexOf('.') !== -1 && str.indexOf(',') !== -1) {
+    str = str.replace(/\./g, '').replace(',', '.');
+  } else if (str.indexOf(',') !== -1 && str.indexOf('.') === -1) {
+    var commaIdx = str.lastIndexOf(',');
+    var afterComma = str.substring(commaIdx + 1);
+    if (afterComma.length <= 2) str = str.replace(/,/, '.');
+    else str = str.replace(/,/g, '');
+  } else {
+    var dotCount = (str.match(/\./g) || []).length;
+    if (dotCount > 1) str = str.replace(/\./g, '');
+    else if (dotCount === 1) {
+      var afterDot = str.substring(str.lastIndexOf('.') + 1);
+      if (afterDot.length === 3) str = str.replace(/\./, '');
+    }
+  }
+  var n = Number(str);
+  return isNaN(n) ? 0 : n;
+}
+
 function _thueDefaultMocs() {
   // Wave M-17.4: theo Master Plan v5 Rule 7 (Letri chốt 2026-05-01)
   //   Mốc 1: 0 - 999.999.999  (An Toàn green)  | Mốc 2: 1 - 3 tỷ (Linh Hoạt yellow)
