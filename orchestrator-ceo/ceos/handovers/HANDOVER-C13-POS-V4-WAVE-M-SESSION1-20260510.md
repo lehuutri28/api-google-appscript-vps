@@ -4,12 +4,15 @@
 **Người nhận:** Opus session Wave M Session 2 / Letri / CEO POS-V4 mới
 **Branch:** `feat/pos-v4-wave-m` (base từ commit Wave L `2364e90`)
 **Worktree làm việc:** `/Users/letri/Projects/erp-project/.claude/worktrees/priceless-elbakyan-31e6f9/`
-**3 commit Session 1:**
-- `9d53b0f` — M-1 Reset Password backend + Apps Script
-- `0ddbef9` — M-2 RBAC Matrix backend + Apps Script (1148 insertions, 11 files)
-- `9e7c142` — M-3 Inventory Transfer 4-step backend + Apps Script Kho tab (909 insertions, 8 files)
+**6 commit Session 1:**
+- `9d53b0f` — M-1 Reset Password backend + Apps Script (8 files, 370 ins)
+- `662b158` — M-2 RBAC Matrix backend + Apps Script (11 files, 1148 ins)
+- `9e7c142` — M-3 Inventory Transfer 4-step backend + Apps Script Kho tab (8 files, 909 ins)
+- `076a1f3` — HANDOVER initial (file này)
+- `023ce44` — Fix popup Chọn KH render: bỏ id ISO, fallback tên Date-like, bỏ "đ" sau điểm
+- `a47cd5b` — **M-7 Ca làm POS** (Letri thêm yêu cầu): Sheet CaPos + trang 18-CaLam + tích hợp POS badge ca + block thanh toán nếu chưa mở ca (5 files, 958 ins)
 
-**Tổng:** 27 file mới/sửa, ~2427 dòng code, 3 migration mới chưa run prod.
+**Tổng:** 33 file mới/sửa, ~3627 dòng code, 3 migration backend chưa run prod, 1 Sheet client mới (CaPos auto-init).
 
 ---
 
@@ -94,6 +97,42 @@ Wave H+I+J+K+L (session trước Letri làm) đã port 14 commit cho POS V4. Han
 ### Test
 - `tsc --noEmit` PASS.
 - Live test cần seed branch + NL trước.
+
+---
+
+## 4b. M-7 · Ca làm POS (Letri thêm yêu cầu, commit `a47cd5b`)
+
+**Letri yêu cầu:** "thêm một trang sheet CaPos lưu các ca lên đơn POS và load toàn bộ dữ liệu theo chi nhánh và ca làm, gán nhân viên vào ca làm để biết doanh thu nhân viên theo ca".
+
+### Architecture
+- KHÔNG có backend NestJS mới, KHÔNG có migration SQL.
+- Logic CRUD đơn giản → Sheet I/O thuần (theo memory rule `feedback_pos_compare_test_loop.md`).
+- Sheet "CaPos" auto-init khi gọi lần đầu (18 cột, header bold xanh).
+
+### Sheet "CaPos" — 18 cột
+`Mã | Tên ca | Mã chi nhánh | Ngày | Giờ mở | Giờ đóng | Nhân viên (CSV) | Trạng thái | Tiền mở ca | Tiền đóng ca | Tiền lệch | Doanh thu | Số đơn | Ghi chú | Tạo lúc | Đóng lúc | Người mở | Người đóng`
+
+Status enum: `dang_mo` / `da_dong` / `da_chot`. Mã sinh `CA-YYYYMMDD-NNN` (seq theo ngày).
+
+### Files
+| File | Vai trò |
+|------|---------|
+| `src/SheetIO.js` (+~310 dòng) | 6 helper Sheet I/O: list/currentOpen/open/close/assignStaff/revenueByStaff |
+| `src/CaPosUI.js` mới | 6 wrapper validate client-side (`capos_*`) |
+| `html/18-CaLam.html` mới (~530 dòng) | Tab "Ca đang mở" (grid card) + Tab "Lịch sử" (table 11 cột + filter) + 3 modal (Mở/Đóng/DT-NV) |
+| `html/Index.html` | + sidebar item "🕐 Ca làm POS" + route `calam` |
+| `html/02-POS.html` | + badge "🕐 Ca: <tên> · X NV" header (xanh nếu mở, đỏ nếu chưa) + auto-load on mount + re-load khi đổi CN + **block doCheckout** nếu chưa mở ca → confirm sang /calam |
+
+### Workflow user
+1. Vào `/calam` → "+ Mở ca mới" → chọn CN + tiền mở + multi-select NV → status `dang_mo`
+2. Vào `/pos` → badge xanh hiện ca đang mở → bán hàng bình thường
+3. Cuối ca: `/calam` → "🔒 Đóng ca" → realtime preview DT từ DonHang → NV nhập tiền thực đếm → service tính chênh lệch + status `da_dong`
+4. "💰 DT/NV" trên card → modal chia DT chia đều theo số NV trong ca
+
+### Limitation MVP — defer Wave sau
+- DT chia đều theo số NV (không track NV bán từng đơn). Cần thêm cột `ma_nhan_vien_ban` vào DonHang khi tạo đơn.
+- Chưa block "💾 Lưu tạm" (chỉ block "💳 THANH TOÁN").
+- Chưa link `ma_ca` vào DonHang row — hiện tính DT bằng filter timestamp [tao_luc, NOW] cùng branch.
 
 ---
 
