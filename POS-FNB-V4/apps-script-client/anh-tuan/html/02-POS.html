@@ -1809,9 +1809,17 @@ function onMenuItemClick(itemId) {
   addToCart(item, [], price);
 }
 
-// M-17.17: ensure draft order tồn tại trước khi add item
+// M-17.17: ensure draft order tồn tại — chống race khi click nhanh
+posState._draftCreating = false;
+posState._draftQueue = [];
 function _ensureDraft(cb) {
   if (posState.currentOrderId) { cb(posState.currentOrderId); return; }
+  // Đang tạo draft → enqueue callback, không gọi lại draftCreate
+  if (posState._draftCreating) {
+    posState._draftQueue.push(cb);
+    return;
+  }
+  posState._draftCreating = true;
   GAS.draftCreate({
     branch_id: posState.branchId,
     customer_id: posState.customer ? posState.customer.id : '',
@@ -1819,9 +1827,21 @@ function _ensureDraft(cb) {
     nv_id: (posState.currentCa && posState.currentCa.nv_id) || '',
     nv_name: (posState.currentCa && posState.currentCa.nv_name) || ''
   }, function(r) {
-    if (r && r.order_id) { posState.currentOrderId = r.order_id; cb(r.order_id); }
-    else showBanner('error', 'Không tạo được đơn tạm: ' + ((r && r.error) || 'Lỗi không rõ'));
+    posState._draftCreating = false;
+    if (r && r.order_id) {
+      posState.currentOrderId = r.order_id;
+      cb(r.order_id);
+      // Flush queue
+      var q = posState._draftQueue.splice(0);
+      q.forEach(function(fn){ try { fn(r.order_id); } catch(e){} });
+    } else {
+      var msg = (r && r.error) || 'Lỗi không rõ';
+      showBanner('error', 'Không tạo được đơn tạm: ' + msg);
+      posState._draftQueue.length = 0;
+    }
   }, function(err) {
+    posState._draftCreating = false;
+    posState._draftQueue.length = 0;
     showBanner('error', 'Không tạo được đơn tạm: ' + (err && err.message || 'Lỗi'));
   });
 }
@@ -1842,11 +1862,15 @@ function addToCart(item, selectedOptions, unitPrice) {
       var line = posState.cart[existIdx];
       renderCart();
       _updateItemBadge(item.id);
+      // Nếu line đã có ct_id → update qty; nếu chưa (đang chờ addItem response) → enqueue
       if (line.ct_id) {
         GAS.draftUpdateItem(orderId, line.ct_id, line.qty, function(){}, function(){});
+      } else {
+        // Pending — sẽ tự sync qty khi ct_id về (xem callback addItem dưới)
+        line._pendingQty = line.qty;
       }
     } else {
-      var newLine = { item: item, qty: 1, options: selectedOptions, unit_price: unitPrice, ct_id: null };
+      var newLine = { item: item, qty: 1, options: selectedOptions, unit_price: unitPrice, ct_id: null, _pendingQty: null };
       posState.cart.push(newLine);
       renderCart();
       _updateItemBadge(item.id);
@@ -1858,7 +1882,19 @@ function addToCart(item, selectedOptions, unitPrice) {
         qty: 1,
         branch_id: posState.branchId
       }, function(r) {
-        if (r && r.ct_id) newLine.ct_id = r.ct_id;
+        if (r && r.ct_id) {
+          newLine.ct_id = r.ct_id;
+          // Edge case: line đã bị xoá trong lúc chờ
+          if (newLine._pendingRemove) {
+            GAS.draftRemoveItem(orderId, r.ct_id, function(){}, function(){});
+            return;
+          }
+          // Nếu qty đã thay đổi trong lúc chờ → sync ngay
+          if (newLine._pendingQty != null && newLine._pendingQty !== 1) {
+            GAS.draftUpdateItem(orderId, r.ct_id, newLine.qty, function(){}, function(){});
+          }
+          newLine._pendingQty = null;
+        }
       }, function(){});
     }
     if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
@@ -1878,11 +1914,19 @@ function changeQty(idx, delta) {
   renderCart();
   if (itemId) _updateItemBadge(itemId);
   // M-17.17: ghi sheet theo thao tác
-  if (orderId && ctId) {
-    if (willRemove) {
-      GAS.draftRemoveItem(orderId, ctId, function(){}, function(){});
-    } else {
-      GAS.draftUpdateItem(orderId, ctId, posState.cart[idx] ? posState.cart[idx].qty : 0, function(){}, function(){});
+  if (orderId) {
+    if (ctId) {
+      if (willRemove) {
+        GAS.draftRemoveItem(orderId, ctId, function(){}, function(){});
+      } else {
+        GAS.draftUpdateItem(orderId, ctId, posState.cart[idx].qty, function(){}, function(){});
+      }
+    } else if (!willRemove && posState.cart[idx]) {
+      // ct_id chưa về → mark pending, addItem callback sẽ tự sync
+      posState.cart[idx]._pendingQty = posState.cart[idx].qty;
+    } else if (willRemove && line) {
+      // Line bị xoá khi ct_id chưa về → khi callback về sẽ remove
+      line._pendingRemove = true;
     }
   }
   // Nếu cart hết sạch → cancel đơn tạm

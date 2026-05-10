@@ -1929,9 +1929,13 @@ function _orderGenCode_() {
   var prefix = 'DH' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
   if (!sh) return prefix + '0001';
   var data = sh.getDataRange().getValues();
+  if (data.length < 2) return prefix + '0001';
+  // Resolve cột "Mã đơn" theo header (chống lệch cột khi sheet split-schema)
+  var col = _buildColMap_(data[0]);
+  var iId = _col_(col, ['Mã đơn', 'order_id', 'Mã'], 0);
   var seq = 1;
   for (var i = 1; i < data.length; i++) {
-    var id = String(data[i][0] || '');
+    var id = String(data[i][iId] || '');
     if (id.indexOf(prefix) === 0) {
       var n = parseInt(id.replace(prefix, ''), 10);
       if (!isNaN(n) && n >= seq) seq = n + 1;
