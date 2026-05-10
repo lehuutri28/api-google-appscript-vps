@@ -268,6 +268,18 @@
 
 /* Wave M-13: KM hint banner sticky trong cart */
 .km-hint-banner { background: linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,152,0,0.10)); border: 1px solid rgba(255,193,7,0.4); border-radius: 10px; padding: 10px 12px; margin: 10px 0 6px; animation: kmh-pulse 0.4s ease-out; }
+/* M-17.25: Accordion sections */
+.cart-acc-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-top: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; cursor: pointer; color: rgba(255,255,255,0.85); font-size: 13px; transition: all .2s ease; }
+.cart-acc-head:hover { background: rgba(255,255,255,0.07); border-color: rgba(76,175,80,0.3); }
+.cart-acc-head.expanded { background: rgba(76,175,80,0.10); border-color: rgba(76,175,80,0.35); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cart-acc-head .acc-icon { font-size: 16px; }
+.cart-acc-head .acc-title { font-weight: 600; }
+.cart-acc-head .acc-summary { flex: 1; text-align: right; color: rgba(255,255,255,0.55); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-acc-head .acc-arrow { font-size: 11px; color: rgba(255,255,255,0.5); transition: transform .25s ease; }
+.cart-acc-head.expanded .acc-arrow { transform: rotate(180deg); }
+.cart-acc-body { display: none; padding: 10px 12px 12px; background: rgba(76,175,80,0.04); border: 1px solid rgba(76,175,80,0.2); border-top: none; border-radius: 0 0 10px 10px; margin-top: -1px; }
+.cart-acc-body.expanded { display: block; animation: acc-slide .25s ease-out; }
+@keyframes acc-slide { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes kmh-pulse { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .km-hint-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .km-hint-icon { font-size: 16px; }
@@ -670,21 +682,7 @@
     </div>
 
     <div class="cart-footer">
-      <!-- Mã khuyến mãi -->
-      <div class="promo-row">
-        <input class="promo-input" type="text" id="promo-code" placeholder="Mã khuyến mãi (nếu có)">
-        <button class="btn btn-sm btn-ghost" id="btn-km-picker" onclick="posOpenKMPicker()" title="Chọn chương trình khuyến mãi" style="padding:0 10px;font-size:16px">🎫</button>
-        <button class="btn btn-sm btn-ghost" onclick="doApplyPromo()">Áp</button>
-      </div>
-      <div id="promo-result" style="font-size:12px;color:var(--success);margin-bottom:8px;display:none"></div>
-
-      <!-- ĐIỂM TÍCH LŨY: ẩn, hiện khi có khách + có điểm > 0 -->
-      <div class="diem-row" id="diem-section" style="display:none">
-        <input type="number" id="diem-input" min="0" step="100" placeholder="Số điểm muốn dùng" oninput="onDiemChange()">
-        <span id="diem-quydoi" style="font-size:11px;color:var(--text-muted);white-space:nowrap"></span>
-      </div>
-
-      <!-- Tóm tắt tiền -->
+      <!-- M-17.25: Tóm tắt tiền (LUÔN HIỆN — số quan trọng) -->
       <div class="cart-row"><span style="color:var(--text-secondary)">Tạm tính</span><span id="cart-subtotal">0đ</span></div>
       <div class="cart-row" id="discount-row" style="display:none">
         <span style="color:var(--success)">Giảm giá</span>
@@ -696,37 +694,59 @@
       </div>
       <div class="cart-row total"><span>Tổng thanh toán</span><span id="cart-total">0đ</span></div>
 
-      <!-- Banner gợi ý KM eligible (Wave M-13) -->
-      <div id="km-hint-banner" class="km-hint-banner" style="display:none">
-        <div class="km-hint-head">
-          <span class="km-hint-icon">💡</span>
-          <span class="km-hint-title">Đơn này đủ điều kiện áp KM</span>
-          <button class="km-hint-close" onclick="posDismissKMHint()" title="Tạm ẩn">×</button>
+      <!-- M-17.25: Section gập "🎁 Khuyến mãi" -->
+      <button class="cart-acc-head" id="acc-km-head" onclick="posToggleAcc('km')">
+        <span class="acc-icon">🎁</span>
+        <span class="acc-title">Khuyến mãi</span>
+        <span class="acc-summary" id="acc-km-summary"></span>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="cart-acc-body" id="acc-km-body">
+        <div class="promo-row">
+          <input class="promo-input" type="text" id="promo-code" placeholder="Mã khuyến mãi (nếu có)">
+          <button class="btn btn-sm btn-ghost" id="btn-km-picker" onclick="posOpenKMPicker()" title="Chọn KM" style="padding:0 10px;font-size:16px">🎫</button>
+          <button class="btn btn-sm btn-ghost" onclick="doApplyPromo()">Áp</button>
         </div>
-        <div id="km-hint-list" class="km-hint-list"></div>
-        <button class="km-hint-open-all" onclick="posOpenKMPicker()">🎫 Xem tất cả KM phù hợp</button>
+        <div id="promo-result" style="font-size:12px;color:var(--success);margin-top:6px;display:none"></div>
+        <!-- Điểm tích luỹ -->
+        <div class="diem-row" id="diem-section" style="display:none;margin-top:8px">
+          <input type="number" id="diem-input" min="0" step="100" placeholder="Số điểm muốn dùng" oninput="onDiemChange()">
+          <span id="diem-quydoi" style="font-size:11px;color:var(--text-muted);white-space:nowrap"></span>
+        </div>
+        <!-- KM hint banner -->
+        <div id="km-hint-banner" class="km-hint-banner" style="display:none;margin-top:8px">
+          <div class="km-hint-head">
+            <span class="km-hint-icon">💡</span>
+            <span class="km-hint-title">Đơn này đủ điều kiện áp KM</span>
+            <button class="km-hint-close" onclick="posDismissKMHint()" title="Tạm ẩn">×</button>
+          </div>
+          <div id="km-hint-list" class="km-hint-list"></div>
+          <button class="km-hint-open-all" onclick="posOpenKMPicker()">🎫 Xem tất cả KM phù hợp</button>
+        </div>
       </div>
 
-      <!-- PHƯƠNG THỨC THANH TOÁN — 4 tab inline (port POS cũ) -->
-      <div class="pm-section">
-        <div class="cart-section-label" style="margin:8px 0 6px">PHƯƠNG THỨC THANH TOÁN</div>
+      <!-- M-17.25: Section gập "💳 Phương thức + tiền" -->
+      <button class="cart-acc-head" id="acc-pm-head" onclick="posToggleAcc('pm')">
+        <span class="acc-icon">💳</span>
+        <span class="acc-title">Thanh toán</span>
+        <span class="acc-summary" id="acc-pm-summary">Tiền mặt</span>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="cart-acc-body" id="acc-pm-body">
         <div class="pm-tabs">
           <button class="pm-tab active" data-pm="tien_mat" onclick="selectPM(this)">Tiền mặt</button>
           <button class="pm-tab" data-pm="chuyen_khoan" onclick="selectPM(this)">CK</button>
           <button class="pm-tab" data-pm="momo" onclick="selectPM(this)">Momo</button>
           <button class="pm-tab" data-pm="vnpay" onclick="selectPM(this)">VNPay</button>
         </div>
-        <!-- Tiền khách đưa + tiền thừa (chỉ khi tiền mặt) -->
-        <div id="cash-input-section" class="cash-row">
+        <div id="cash-input-section" class="cash-row" style="margin-top:8px">
           <label>Tiền khách đưa</label>
-          <input type="number" id="cash-received" placeholder="0" min="0" step="1000" inputmode="numeric"
-            oninput="calcChange()">
+          <input type="number" id="cash-received" placeholder="0" min="0" step="1000" inputmode="numeric" oninput="calcChange()">
           <div class="change-display">
             <span style="color:rgba(255,255,255,0.6)">Tiền thừa:</span>
             <span id="change-amount" style="color:var(--primary-light);font-weight:700">0đ</span>
           </div>
         </div>
-        <!-- VietQR khi chọn CK — Wave M-8 -->
         <div id="qr-section" class="qr-section" style="display:none">
           <div style="font-size:12px;color:rgba(255,255,255,0.6);text-align:center;margin-bottom:8px">Quét VietQR để chuyển khoản</div>
           <div id="qr-image-wrap" style="text-align:center"><div class="spinner" style="margin:8px auto"></div></div>
@@ -734,12 +754,20 @@
         </div>
       </div>
 
-      <!-- Ghi chú đơn hàng -->
-      <input type="text" id="order-note" class="order-note-input" placeholder="Ghi chú đơn hàng (tuỳ chọn)..." maxlength="200">
+      <!-- M-17.25: Section gập "📝 Ghi chú" -->
+      <button class="cart-acc-head" id="acc-note-head" onclick="posToggleAcc('note')">
+        <span class="acc-icon">📝</span>
+        <span class="acc-title">Ghi chú đơn</span>
+        <span class="acc-summary" id="acc-note-summary"></span>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="cart-acc-body" id="acc-note-body">
+        <input type="text" id="order-note" class="order-note-input" placeholder="Ghi chú đơn hàng (tuỳ chọn)..." maxlength="200" oninput="posUpdateNoteSummary()">
+      </div>
 
-      <!-- 2 nút: Lưu tạm + THANH TOÁN -->
+      <!-- 2 nút action -->
       <div class="checkout-actions">
-        <button class="btn btn-ghost" id="btn-save-pending" onclick="doSavePending()" title="Lưu đơn tạm chưa thanh toán">💾 Lưu tạm</button>
+        <button class="btn btn-ghost" id="btn-save-pending" onclick="doSavePending()" title="Lưu đơn tạm">💾 Lưu tạm</button>
         <button class="btn-checkout" id="btn-checkout" onclick="doCheckout()" disabled>💳 THANH TOÁN</button>
       </div>
     </div>
@@ -1000,13 +1028,13 @@ function selectPM(btn) {
   document.querySelectorAll('.pm-tab').forEach(function(t) { t.classList.remove('active'); });
   btn.classList.add('active');
   posState.paymentMethod = btn.dataset.pm;
-  // Chỉ tiền mặt mới hiện ô tiền khách đưa + tiền thừa
   document.getElementById('cash-input-section').classList.toggle('hidden', posState.paymentMethod !== 'tien_mat');
-  // Wave M-8: hiện QR khi chọn CK
   var isCk = posState.paymentMethod === 'chuyen_khoan';
   var qrSec = document.getElementById('qr-section');
   if (qrSec) qrSec.style.display = isCk ? 'block' : 'none';
   if (isCk) posRefreshQR();
+  // M-17.25: cập nhật summary header accordion
+  if (typeof posUpdateAccSummary === 'function') posUpdateAccSummary();
 }
 
 function calcChange() {
@@ -1770,6 +1798,61 @@ function renderMenu(items) {
 }
 
 /** Cập nhật badge số ly cho 1 item cụ thể (gọi sau addToCart/changeQty) — không re-render cả grid */
+// M-17.25: Accordion toggle cho 3 section gập (KM / Phương thức / Ghi chú)
+function posToggleAcc(name) {
+  var head = document.getElementById('acc-' + name + '-head');
+  var body = document.getElementById('acc-' + name + '-body');
+  if (!head || !body) return;
+  var isOpen = body.classList.contains('expanded');
+  if (isOpen) {
+    head.classList.remove('expanded');
+    body.classList.remove('expanded');
+  } else {
+    head.classList.add('expanded');
+    body.classList.add('expanded');
+  }
+}
+
+// M-17.25: auto show KM banner khi có hint → tự expand section KM
+function posAutoExpandKM() {
+  var head = document.getElementById('acc-km-head');
+  var body = document.getElementById('acc-km-body');
+  if (!head || !body) return;
+  if (!body.classList.contains('expanded')) {
+    head.classList.add('expanded');
+    body.classList.add('expanded');
+  }
+}
+
+// M-17.25: cập nhật summary text trên header accordion
+function posUpdateAccSummary() {
+  // KM summary
+  var promo = document.getElementById('promo-code');
+  var kmSummary = document.getElementById('acc-km-summary');
+  if (kmSummary) {
+    var promoVal = promo ? promo.value.trim() : '';
+    var diem = posState.diemDung || 0;
+    var parts = [];
+    if (promoVal) parts.push('🎫 ' + promoVal);
+    if (diem > 0) parts.push('💎 ' + diem + ' điểm');
+    kmSummary.textContent = parts.join(' · ');
+  }
+  // PM summary
+  var pmSummary = document.getElementById('acc-pm-summary');
+  if (pmSummary) {
+    var pmMap = { tien_mat: '💵 Tiền mặt', chuyen_khoan: '🏦 CK', momo: '💜 Momo', vnpay: '💙 VNPay' };
+    pmSummary.textContent = pmMap[posState.paymentMethod] || posState.paymentMethod;
+  }
+  posUpdateNoteSummary();
+}
+function posUpdateNoteSummary() {
+  var note = document.getElementById('order-note');
+  var sum = document.getElementById('acc-note-summary');
+  if (!sum) return;
+  var v = note ? note.value.trim() : '';
+  sum.textContent = v ? (v.length > 22 ? v.slice(0, 22) + '…' : v) : '';
+}
+
 // M-17.22: clear tất cả badge sau khi cart reset (vd sau Thanh toán)
 function _clearAllItemBadges() {
   document.querySelectorAll('.menu-item-card.in-cart').forEach(function(c) {
@@ -3372,6 +3455,7 @@ function posUpdateKMHints() {
   }
 
   banner.style.display = 'block';
+  if (typeof posAutoExpandKM === 'function') posAutoExpandKM(); // M-17.25 auto open KM section
   listEl.innerHTML = eligible.map(function(e) {
     var safeName = String(e.km.ten_km || '').replace(/'/g, "\\'");
     return '<div class="km-hint-item" onclick="posPickKM(\'' + e.km.id + '\',\'' + safeName + '\')" title="Click áp KM này">'
