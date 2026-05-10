@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { HmacGuard } from './common/guards/hmac.guard';
 import { validateEnv } from './config/env.validation';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -105,6 +107,13 @@ import { CronModule } from './modules/cron/cron.module';
     MailerModule,       // SMTP gửi email key, nhắc gia hạn, xác nhận order
     NotificationsModule, // Telegram alert cho admin
     CronModule,         // 4 cron: cancel-expired-orders, mark-keys-expired, sepay-poll-backup, expiry-reminder
+  ],
+  providers: [
+    // M-17.15: HmacGuard global — bắt mọi route trừ @SkipHmac()/@Public()
+    {
+      provide: APP_GUARD,
+      useClass: HmacGuard,
+    },
   ],
 })
 export class AppModule {}

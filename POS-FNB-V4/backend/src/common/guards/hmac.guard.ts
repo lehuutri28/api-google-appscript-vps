@@ -5,71 +5,114 @@ import {
   UnauthorizedException,
   Logger,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import { Request } from 'express';
 import { NonceService } from '../services/nonce.service';
+import { SKIP_HMAC_KEY } from '../decorators/skip-hmac.decorator';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 const NONCE_TTL_MS = 5 * 60 * 1000; // 5 phút — replay protection
 
 /**
- * Guard xác thực HMAC-SHA256 cho request từ Google Apps Script.
- * Header yêu cầu:
- *   x-hmac-signature: <hex HMAC-SHA256(timestamp:nonce:body, HMAC_SECRET)>
- *   x-nonce: <uuid ngẫu nhiên>
- *   x-timestamp: <unix timestamp ms>
+ * Guard xác thực HMAC-SHA256 (M-17.15) — verify mọi request từ Apps Script.
  *
- * Sprint 5 (D): nonce lưu Redis (NonceService) thay vì in-memory Map.
- * Scale nhiều instance backend → vẫn phát hiện replay attack đúng.
+ * Header chuẩn (Apps Script ApiClient.js):
+ *   X-License-Key, X-Sheet-Id, X-Timestamp, X-Nonce
+ *   X-Signature: base64 HMAC-SHA256(JSON(body)+timestamp+nonce, licenseKey:sheetId)
+ *
+ * Skip nếu route có @SkipHmac() / @Public() — vd /health, /admin/login, /license/activate.
+ *
+ * Backward-compat: vẫn accept header cũ (x-hmac-signature, secret HMAC_SECRET, formula
+ * timestamp:nonce:body, hex) cho các controller hiện có.
+ *
+ * License + sheet binding KHÔNG verify ở đây — để LicenseGuard riêng (separation of concerns).
  */
 @Injectable()
 export class HmacGuard implements CanActivate {
   private readonly logger = new Logger(HmacGuard.name);
 
   constructor(
+    private readonly reflector: Reflector,
     private readonly configService: ConfigService,
     private readonly nonceService: NonceService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Bỏ qua nếu @SkipHmac() hoặc @Public()
+    const skip = this.reflector.getAllAndOverride<boolean>(SKIP_HMAC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (skip || isPublic) return true;
+
     const request = context.switchToHttp().getRequest<Request>();
-    const signature = request.headers['x-hmac-signature'] as string;
-    const nonce = request.headers['x-nonce'] as string;
-    const timestamp = request.headers['x-timestamp'] as string;
+    const headers = request.headers;
+
+    const signature =
+      (headers['x-signature'] as string) ||
+      (headers['x-hmac-signature'] as string);
+    const nonce = headers['x-nonce'] as string;
+    const timestamp = headers['x-timestamp'] as string;
+    const licenseKey = (headers['x-license-key'] as string) || '';
+    const sheetId = (headers['x-sheet-id'] as string) || '';
 
     if (!signature || !nonce || !timestamp) {
-      throw new UnauthorizedException('Thiếu HMAC headers (x-hmac-signature, x-nonce, x-timestamp)');
+      throw new UnauthorizedException(
+        'Thiếu HMAC headers (X-Signature, X-Nonce, X-Timestamp)',
+      );
     }
 
-    // Kiểm tra timestamp — chống replay quá cũ (±5 phút)
     const tsMs = parseInt(timestamp, 10);
-    const now = Date.now();
-    if (Math.abs(now - tsMs) > NONCE_TTL_MS) {
-      throw new UnauthorizedException('Request đã hết hạn (timestamp lệch > 5 phút)');
+    if (!tsMs || Math.abs(Date.now() - tsMs) > NONCE_TTL_MS) {
+      throw new UnauthorizedException(
+        'Request đã hết hạn (timestamp lệch > 5 phút)',
+      );
     }
 
-    // Kiểm tra nonce chưa dùng (replay protection qua Redis)
     const isNew = await this.nonceService.checkAndMark(nonce);
     if (!isNew) {
       throw new UnauthorizedException('Nonce đã được sử dụng (replay attack)');
     }
 
-    // Xác thực HMAC
-    const secret = this.configService.get<string>('HMAC_SECRET', '');
     const body = JSON.stringify(request.body ?? {});
-    const message = `${timestamp}:${nonce}:${body}`;
-    const expected = createHmac('sha256', secret).update(message).digest('hex');
+    let valid = false;
 
-    if (!this.timingSafeEqual(signature, expected)) {
-      this.logger.warn(`HMAC mismatch từ IP: ${request.ip}`);
+    // Formula 1 (chuẩn Apps Script): key = licenseKey:sheetId, base64
+    if (licenseKey) {
+      const expected = createHmac('sha256', `${licenseKey}:${sheetId}`)
+        .update(`${body}${timestamp}${nonce}`)
+        .digest('base64');
+      if (this.timingSafeEqualStr(signature, expected)) valid = true;
+    }
+
+    // Formula 2 (legacy): key = HMAC_SECRET env, hex, message = ts:nonce:body
+    if (!valid) {
+      const legacySecret = this.configService.get<string>('HMAC_SECRET', '');
+      if (legacySecret) {
+        const expected = createHmac('sha256', legacySecret)
+          .update(`${timestamp}:${nonce}:${body}`)
+          .digest('hex');
+        if (this.timingSafeEqualStr(signature, expected)) valid = true;
+      }
+    }
+
+    if (!valid) {
+      this.logger.warn(
+        `HMAC mismatch IP=${request.ip} path=${request.path} license=${licenseKey.slice(0, 8)}…`,
+      );
       throw new UnauthorizedException('HMAC signature không hợp lệ');
     }
 
     return true;
   }
 
-  /** So sánh string constant-time để chống timing attack */
-  private timingSafeEqual(a: string, b: string): boolean {
+  private timingSafeEqualStr(a: string, b: string): boolean {
     if (a.length !== b.length) return false;
     let diff = 0;
     for (let i = 0; i < a.length; i++) {

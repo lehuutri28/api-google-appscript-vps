@@ -16,9 +16,11 @@ import { LicenseService } from './license.service';
 import { CreateLicenseDto } from './dto/create-license.dto';
 import { UpdateLicenseDto } from './dto/update-license.dto';
 import { AdminJwtGuard } from '../../common/guards/admin-jwt.guard';
+import { SkipHmac } from '../../common/decorators/skip-hmac.decorator';
 
 @ApiTags('Admin — Licenses')
 @ApiBearerAuth('admin-jwt')
+@SkipHmac() // Admin tool dùng AdminJwtGuard, không qua HMAC Apps Script
 @UseGuards(AdminJwtGuard)
 @Controller('admin/licenses')
 export class LicenseController {

@@ -92,3 +92,4 @@ _archive/**/.DS_Store
 docs/secrets/*.env
 !docs/secrets/*.template.env
 POS-FNB-V4/backend/node_modules
+POS-FNB-V4/apps-script-client/*/_dist/

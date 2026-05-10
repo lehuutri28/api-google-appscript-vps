@@ -10,6 +10,7 @@ import {
 import { SkipThrottle } from '@nestjs/throttler';
 import { SepayService, WebhookResult } from './sepay.service';
 import { SepayWebhookDto } from './dto/sepay-webhook.dto';
+import { SkipHmac } from '../../common/decorators/skip-hmac.decorator';
 
 /**
  * Nhận webhook từ bank gateway.
@@ -19,6 +20,7 @@ import { SepayWebhookDto } from './dto/sepay-webhook.dto';
  * Auth được thực hiện bên trong mỗi service (verify API key).
  */
 @SkipThrottle()
+@SkipHmac() // Sepay server-to-server, verify API key bên trong service
 @Controller('v1/webhooks/bank')
 export class BankWebhooksController {
   private readonly logger = new Logger(BankWebhooksController.name);

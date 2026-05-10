@@ -18,6 +18,7 @@ import { AdminService } from './admin.service';
 import { AdminJwtGuard } from '../../common/guards/admin-jwt.guard';
 import { CurrentAdmin } from '../../common/decorators/current-admin.decorator';
 import { AdminJwtPayload } from './admin.service';
+import { SkipHmac } from '../../common/decorators/skip-hmac.decorator';
 
 class AdminLoginDto {
   @ApiProperty() @IsString() username!: string;
@@ -25,6 +26,7 @@ class AdminLoginDto {
 }
 
 @ApiTags('Admin — Auth')
+@SkipHmac() // Admin tool dùng JWT, không phải Apps Script HMAC
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
