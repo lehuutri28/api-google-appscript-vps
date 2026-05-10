@@ -577,6 +577,7 @@
 
         <div class="pos-gate-actions">
           <button class="btn pos-gate-btn-ca" onclick="navigateTo('calam')">🕐 Sang trang Ca làm</button>
+          <button class="btn pos-gate-btn-pos" id="pos-gate-btn-into-pos" onclick="posGateEnterPOS()" style="display:none;background:linear-gradient(135deg,#4CAF50,#388E3C)">🛒 Vào POS bán hàng</button>
         </div>
       </div>
     </div>
@@ -3067,6 +3068,20 @@ function posCheckGate() {
 
   posState.gateOK = hasBranch && hasCa;
   overlay.style.display = posState.gateOK ? 'none' : 'flex';
+
+  // M-17.19: nếu đã có CN + ca → show nút "Vào POS bán hàng" (đóng gate)
+  var btnIntoPos = document.getElementById('pos-gate-btn-into-pos');
+  if (btnIntoPos) btnIntoPos.style.display = (hasBranch && hasCa) ? '' : 'none';
+}
+
+// M-17.19: bấm nút "Vào POS bán hàng" → hide gate, refresh ca + menu
+function posGateEnterPOS() {
+  var overlay = document.getElementById('pos-gate-overlay');
+  if (overlay) overlay.style.display = 'none';
+  posState.gateOK = true;
+  if (posState.branchId && typeof posLoadCurrentCa === 'function') posLoadCurrentCa(posState.branchId);
+  if (typeof loadMenu === 'function') loadMenu();
+  showBanner('success', '✅ Sẵn sàng bán hàng — chi nhánh + ca đã OK');
 }
 function posGateFocusBranch() {
   var sel = document.getElementById('pos-branch-select');

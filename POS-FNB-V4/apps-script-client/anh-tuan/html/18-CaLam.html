@@ -463,6 +463,8 @@ function ca_submitOpen() {
       showBanner('success', '📍 Đã mở ca: ' + (res.ca && res.ca.ten || ten));
       ca_closeOpenModal();
       ca_loadActive();
+      // M-17.19: Show nút quay về POS bán hàng
+      ca_showBackToPosBtn();
     })
     .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi mở ca'); })
     .capos_open({
@@ -472,6 +474,25 @@ function ca_submitOpen() {
       tien_mo: tienMo,
       ghi_chu: note
     });
+}
+
+// M-17.19: nút floating "← Quay về POS bán hàng" sau khi mở ca xong
+function ca_showBackToPosBtn() {
+  var btn = document.getElementById('ca-back-to-pos');
+  if (btn) { btn.classList.add('show'); return; }
+  btn = document.createElement('button');
+  btn.id = 'ca-back-to-pos';
+  btn.className = 'btn ca-back-pos-fab show';
+  btn.innerHTML = '🛒 Quay về POS bán hàng →';
+  btn.onclick = function() { navigateTo('pos'); };
+  btn.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:150;background:linear-gradient(135deg,#4CAF50,#388E3C);color:#fff;font-weight:700;font-size:15px;padding:14px 24px;border-radius:14px;box-shadow:0 12px 32px rgba(76,175,80,0.5),inset 0 1px 0 rgba(255,255,255,0.2);border:none;cursor:pointer;animation:ca-back-pulse 2s ease infinite';
+  document.body.appendChild(btn);
+  if (!document.getElementById('ca-back-pos-style')) {
+    var st = document.createElement('style');
+    st.id = 'ca-back-pos-style';
+    st.textContent = '@keyframes ca-back-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}} .ca-back-pos-fab:hover{transform:translateY(-2px) scale(1.05)!important;box-shadow:0 16px 40px rgba(76,175,80,0.6)!important}';
+    document.head.appendChild(st);
+  }
 }
 
 // ─── Modal Đóng ca ───────────────────────────────────────────────────
