@@ -1952,12 +1952,12 @@ posState._draftCreating = false;
 posState._draftQueue = [];
 function _ensureDraft(cb) {
   if (posState.currentOrderId) { cb(posState.currentOrderId); return; }
-  // Đang tạo draft → enqueue callback, không gọi lại draftCreate
   if (posState._draftCreating) {
     posState._draftQueue.push(cb);
     return;
   }
   posState._draftCreating = true;
+  _setSheetStatus('saving', 'Đang tạo đơn tạm...');
   GAS.draftCreate({
     branch_id: posState.branchId,
     customer_id: posState.customer ? posState.customer.id : '',
@@ -1968,20 +1968,52 @@ function _ensureDraft(cb) {
     posState._draftCreating = false;
     if (r && r.order_id) {
       posState.currentOrderId = r.order_id;
+      _setSheetStatus('saved', 'Đã ghi sheet — Đơn ' + r.order_id);
       cb(r.order_id);
-      // Flush queue
       var q = posState._draftQueue.splice(0);
       q.forEach(function(fn){ try { fn(r.order_id); } catch(e){} });
     } else {
-      var msg = (r && r.error) || 'Lỗi không rõ';
-      showBanner('error', 'Không tạo được đơn tạm: ' + msg);
+      var msg = (r && r.error) || 'Server không trả order_id';
+      _setSheetStatus('error', 'Lỗi tạo đơn: ' + msg);
+      showBanner('error', '❌ Không tạo được đơn tạm: ' + msg);
       posState._draftQueue.length = 0;
     }
   }, function(err) {
     posState._draftCreating = false;
     posState._draftQueue.length = 0;
-    showBanner('error', 'Không tạo được đơn tạm: ' + (err && err.message || 'Lỗi'));
+    var msg = (err && err.message) || 'Network/Apps Script fail';
+    _setSheetStatus('error', 'Lỗi: ' + msg);
+    showBanner('error', '❌ Không tạo được đơn tạm: ' + msg);
   });
+}
+
+// M-17.27: status indicator góc cart "💾 Đã lưu / ⏳ Đang lưu / ❌ Lỗi"
+function _setSheetStatus(state, msg) {
+  var el = document.getElementById('pos-sheet-status');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pos-sheet-status';
+    el.style.cssText = 'font-size:11px;padding:4px 10px;border-radius:6px;margin-bottom:6px;text-align:center;transition:all .3s ease;';
+    var cartHeader = document.querySelector('.cart-header');
+    if (cartHeader && cartHeader.parentNode) cartHeader.parentNode.insertBefore(el, cartHeader.nextSibling);
+    else document.body.appendChild(el);
+  }
+  var styles = {
+    saving: { bg: 'rgba(255,193,7,0.15)', border: '1px solid rgba(255,193,7,0.4)', color: '#FFD54F', icon: '⏳' },
+    saved:  { bg: 'rgba(76,175,80,0.12)', border: '1px solid rgba(76,175,80,0.3)',  color: '#81C784', icon: '💾' },
+    error:  { bg: 'rgba(239,83,80,0.15)', border: '1px solid rgba(239,83,80,0.4)',  color: '#EF9A9A', icon: '❌' }
+  };
+  var s = styles[state] || styles.saved;
+  el.style.background = s.bg;
+  el.style.border = s.border;
+  el.style.color = s.color;
+  el.textContent = s.icon + ' ' + msg;
+  if (state === 'saved') {
+    clearTimeout(el._fadeTimer);
+    el._fadeTimer = setTimeout(function(){ if(el) { el.style.opacity = '0.5'; } }, 3000);
+  } else {
+    el.style.opacity = '1';
+  }
 }
 
 function addToCart(item, selectedOptions, unitPrice) {
@@ -2010,11 +2042,13 @@ function addToCart(item, selectedOptions, unitPrice) {
       var line = posState.cart[existIdx];
       renderCart();
       _updateItemBadge(item.id);
-      // Nếu line đã có ct_id → update qty; nếu chưa (đang chờ addItem response) → enqueue
       if (line.ct_id) {
-        GAS.draftUpdateItem(orderId, line.ct_id, line.qty, function(){}, function(){});
+        _setSheetStatus('saving', 'Cập nhật qty...');
+        GAS.draftUpdateItem(orderId, line.ct_id, line.qty,
+          function(r){ if (r && !r.error) _setSheetStatus('saved', 'Qty: ' + line.qty);
+                       else _setSheetStatus('error', 'Lỗi update qty: ' + (r && r.error || '')); },
+          function(e){ _setSheetStatus('error', 'Lỗi: ' + (e && e.message || '')); });
       } else {
-        // Pending — sẽ tự sync qty khi ct_id về (xem callback addItem dưới)
         line._pendingQty = line.qty;
       }
     } else {
@@ -2022,6 +2056,7 @@ function addToCart(item, selectedOptions, unitPrice) {
       posState.cart.push(newLine);
       renderCart();
       _updateItemBadge(item.id);
+      _setSheetStatus('saving', 'Đang lưu món vào sheet...');
       GAS.draftAddItem(orderId, {
         menu_id: item.id,
         name: item.ten || item.name || '',
@@ -2032,18 +2067,25 @@ function addToCart(item, selectedOptions, unitPrice) {
       }, function(r) {
         if (r && r.ct_id) {
           newLine.ct_id = r.ct_id;
-          // Edge case: line đã bị xoá trong lúc chờ
+          _setSheetStatus('saved', 'Đã ghi: ' + (item.ten || 'món') + ' ×1');
           if (newLine._pendingRemove) {
             GAS.draftRemoveItem(orderId, r.ct_id, function(){}, function(){});
             return;
           }
-          // Nếu qty đã thay đổi trong lúc chờ → sync ngay
           if (newLine._pendingQty != null && newLine._pendingQty !== 1) {
             GAS.draftUpdateItem(orderId, r.ct_id, newLine.qty, function(){}, function(){});
           }
           newLine._pendingQty = null;
+        } else {
+          var msg = (r && r.error) || 'Server không trả ct_id';
+          _setSheetStatus('error', 'Không ghi được ChiTietDon: ' + msg);
+          showBanner('error', '❌ Không lưu được món "' + (item.ten || '') + '" vào sheet: ' + msg);
         }
-      }, function(){});
+      }, function(err) {
+        var msg = (err && err.message) || 'Network/Apps Script fail';
+        _setSheetStatus('error', 'Lỗi ghi sheet: ' + msg);
+        showBanner('error', '❌ Không lưu được món "' + (item.ten || '') + '": ' + msg);
+      });
     }
     if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
     posUpdateKMHints();
