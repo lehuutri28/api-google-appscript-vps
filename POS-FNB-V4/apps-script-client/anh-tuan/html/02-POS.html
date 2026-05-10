@@ -185,6 +185,46 @@
   .pos-pending-fab { left: 12px; bottom: 12px; padding: 10px 14px; font-size: 12px; }
 }
 
+/* Wave M-15: Custom confirm + Order detail glass */
+.btn-danger { background: linear-gradient(135deg, #EF5350, #E53935) !important; color: #fff !important; }
+.btn-danger:hover { background: linear-gradient(135deg, #F44336, #D32F2F) !important; }
+
+/* History list — clickable rows */
+.history-row { cursor: pointer; transition: var(--transition); }
+.history-row:hover { background: rgba(76,175,80,0.1) !important; border-color: rgba(76,175,80,0.3) !important; }
+
+/* Order detail modal */
+.od-section { padding: 12px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; margin-bottom: 8px; }
+.od-section h4 { color: rgba(255,255,255,0.7); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px; }
+.od-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; color: #fff; }
+.od-row .lbl { color: rgba(255,255,255,0.65); }
+.od-row .val { font-weight: 600; }
+.od-item { padding: 8px 10px; background: rgba(0,0,0,0.18); border-radius: 8px; margin-bottom: 6px; }
+.od-item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.od-item-name { color: #fff; font-weight: 600; font-size: 13px; }
+.od-item-meta { color: rgba(255,255,255,0.5); font-size: 11px; margin-top: 2px; }
+.od-item-price { color: var(--accent-light); font-weight: 700; font-size: 13px; }
+.od-totals .od-row.grand { border-top: 1px solid rgba(76,175,80,0.3); padding-top: 8px; margin-top: 6px; font-size: 16px; font-weight: 700; }
+.od-totals .od-row.grand .val { color: #66BB6A; }
+.od-totals .od-row.discount .val { color: #FFA726; }
+
+/* Stats cards row */
+.history-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 12px 16px; }
+.history-stat-card { padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+.history-stat-card .lbl { font-size: 10px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.4px; }
+.history-stat-card .val { font-size: 18px; font-weight: 700; color: var(--accent-light); margin-top: 4px; }
+.history-stat-card.success .val { color: #66BB6A; }
+.history-stat-card.warning .val { color: #FFA726; }
+.history-stat-card.danger .val { color: #EF5350; }
+.history-breakdown { padding: 0 16px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.history-breakdown-card { padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+.history-breakdown-card h5 { color: rgba(255,255,255,0.7); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; margin: 0 0 6px; }
+.history-breakdown-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; color: rgba(255,255,255,0.85); }
+.history-breakdown-row .qty { color: var(--accent-light); font-weight: 600; }
+@media (max-width: 768px) {
+  .history-breakdown { grid-template-columns: 1fr; }
+}
+
 /* Wave M-14: Topping per-line + nút action trong cart */
 .cart-item-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .cart-item-action-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; transition: var(--transition); display: inline-flex; align-items: center; gap: 4px; }
@@ -673,6 +713,32 @@
   </div>
 </div>
 
+<!-- Wave M-15: Custom Confirm Modal Glass + Order Detail Modal -->
+<div class="cust-picker-bg" id="custom-confirm-bg" onclick="if(event.target===this)posConfirmClose(false)">
+  <div class="cust-picker" style="max-width:420px">
+    <div style="text-align:center;font-size:36px;margin-bottom:8px" id="cc-icon">⚠️</div>
+    <h3 id="cc-title" style="text-align:center;color:#fff;margin:0 0 8px;font-size:16px;font-weight:700">Xác nhận</h3>
+    <p id="cc-message" style="color:rgba(255,255,255,0.75);font-size:13px;margin:0 0 16px;text-align:center;line-height:1.5"></p>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost flex-1" id="cc-btn-cancel" onclick="posConfirmClose(false)">Huỷ</button>
+      <button class="btn flex-1" id="cc-btn-ok" onclick="posConfirmClose(true)">Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Chi tiết đơn (Wave M-15) -->
+<div class="cust-picker-bg" id="order-detail-bg" onclick="if(event.target===this)posCloseOrderDetail()">
+  <div class="cust-picker" style="max-width:560px">
+    <div class="cust-picker-header">
+      <h3>📋 Chi tiết đơn</h3>
+      <button class="modal-close" onclick="posCloseOrderDetail()">✕</button>
+    </div>
+    <div id="order-detail-body" style="overflow-y:auto;flex:1;padding:4px">
+      <div style="text-align:center;padding:32px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div>Đang tải...</div>
+    </div>
+  </div>
+</div>
+
 <!-- Wave M-14: Floating pending button — luôn hiển thị khi cart trống và có pending -->
 <button class="pos-pending-fab" id="pos-pending-fab" style="display:none" onclick="switchPosTab('pending', document.querySelector('#pos-tabs .header-tab[data-tab=\'pending\']'))">
   <span>📝</span>
@@ -1002,7 +1068,19 @@ function continuePendingOrder(orderId) {
 }
 
 function cancelPendingOrder(orderId) {
-  if (!confirm('Xoá đơn ' + orderId + '?\nHành động này không thể hoàn tác.\nĐơn pending sẽ bị xoá khỏi Sheet DonChoTT.')) return;
+  posConfirm({
+    icon: '🗑',
+    title: 'Xoá đơn lưu tạm?',
+    message: 'Đơn <b style="color:#fff">' + _esc(orderId) + '</b> sẽ bị xoá khỏi Sheet DonChoTT.<br>Hành động này KHÔNG thể hoàn tác.',
+    okText: '🗑 Xoá đơn',
+    okClass: 'btn-danger',
+    onYes: function() { _doCancelPendingOrder(orderId); }
+  });
+}
+function _doCancelPendingOrder(orderId) {
+  // Find buttons trong cả 2 nơi (popup mount + tab pending) → disable + show loading
+  var btns = document.querySelectorAll('button[onclick*="cancelPendingOrder(\'' + orderId + '\')"]');
+  btns.forEach(function(b) { b.disabled = true; b.dataset.origText = b.innerHTML; b.innerHTML = '⏳ Đang xoá...'; });
   google.script.run
     .withSuccessHandler(function(r) {
       if (r && r.error) return showBanner('error', r.error);
@@ -1012,7 +1090,15 @@ function cancelPendingOrder(orderId) {
       if (_pendingCache.length === 0) closePendingPopup();
       else loadPendingOrders();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xoá'); })
+    .withFailureHandler(function(e) {
+      showBanner('error', e && e.message || 'Lỗi xoá');
+      // Restore button state on fail
+      var btnsRestore = document.querySelectorAll('button[onclick*="cancelPendingOrder(\'' + orderId + '\')"]');
+      btnsRestore.forEach(function(b) {
+        b.disabled = false;
+        if (b.dataset.origText) b.innerHTML = b.dataset.origText;
+      });
+    })
     .sheet_deletePendingOrder(orderId);
 }
 
@@ -1825,9 +1911,13 @@ function doCheckout() {
   }
   // Wave M-7: bắt buộc có ca đang mở
   if (!posState.currentCa) {
-    if (confirm('❌ Chưa mở ca POS cho chi nhánh này.\n\nMở ca trước để tracking doanh thu theo ca + nhân viên?')) {
-      navigateTo('calam');
-    }
+    posConfirm({
+      icon: '🕐',
+      title: 'Chưa mở ca POS',
+      message: 'Chi nhánh này chưa có ca làm đang mở.<br>Mở ca trước để tracking doanh thu theo ca + nhân viên?',
+      okText: '🕐 Mở ca làm',
+      onYes: function() { navigateTo('calam'); }
+    });
     return;
   }
   // Submit inline (KHÔNG mở modal nữa — đã đem vào cart panel)
@@ -1994,30 +2084,92 @@ function posLoadHistoryToday() {
         return;
       }
       var orders = (res && res.orders) || [];
-      if (status) orders = orders.filter(function(o) { return (o.status || o.trang_thai) === status; });
-      // Stats
+      var statusFiltered = status ? orders.filter(function(o) { return (o.status || o.trang_thai) === status; }) : orders.slice();
+
+      // Wave M-15: Full stats — đơn/DT/ly/khách/NV/CN
       if (statsEl) {
-        var totalRev = orders.reduce(function(s, o) { return s + Number(o.total || o.tong_tien || 0); }, 0);
-        var doneCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'completed'; }).length;
-        var pendCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'pending'; }).length;
-        var cancCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'cancelled'; }).length;
-        statsEl.innerHTML = '<span>📋 <b style="color:#fff">' + orders.length + '</b> đơn</span>'
-          + '<span>💰 <b style="color:#66BB6A">' + fmtVND(totalRev) + '</b></span>'
-          + '<span>✅ ' + doneCount + ' hoàn tất</span>'
-          + '<span>⏳ ' + pendCount + ' chờ TT</span>'
-          + '<span>❌ ' + cancCount + ' huỷ</span>';
+        var totalRev = statusFiltered.reduce(function(s, o) { return s + Number(o.total || o.tong_tien || 0); }, 0);
+        var totalQty = statusFiltered.reduce(function(s, o) { return s + Number(o.line_count || o.so_mon || o.total_qty || 0); }, 0);
+        var doneCount = statusFiltered.filter(function(o) { return (o.status || o.trang_thai) === 'completed'; }).length;
+        var pendCount = statusFiltered.filter(function(o) { return (o.status || o.trang_thai) === 'pending'; }).length;
+        var cancCount = statusFiltered.filter(function(o) { return (o.status || o.trang_thai) === 'cancelled'; }).length;
+
+        // Unique customers (loại "Khách lẻ" + customer_id rỗng)
+        var custSet = {};
+        statusFiltered.forEach(function(o) {
+          var cid = o.customer_id || o.ma_khach || '';
+          if (cid && cid !== '0' && String(cid).indexOf('KH001') !== 0) custSet[cid] = true;
+        });
+        var uniqCust = Object.keys(custSet).length;
+
+        // Breakdown theo NV
+        var byStaff = {};
+        statusFiltered.forEach(function(o) {
+          var nv = o.staff_name || o.staff_id || o.nhan_vien || 'Không rõ';
+          if (!byStaff[nv]) byStaff[nv] = { count: 0, rev: 0 };
+          byStaff[nv].count++;
+          byStaff[nv].rev += Number(o.total || o.tong_tien || 0);
+        });
+        // Breakdown theo CN
+        var byBranch = {};
+        statusFiltered.forEach(function(o) {
+          var cn = o.branch_id || 'Không rõ';
+          if (!byBranch[cn]) byBranch[cn] = { count: 0, rev: 0 };
+          byBranch[cn].count++;
+          byBranch[cn].rev += Number(o.total || o.tong_tien || 0);
+        });
+
+        var statsHtml = '<div class="history-stats-grid">'
+          + '<div class="history-stat-card"><div class="lbl">📋 Tổng đơn</div><div class="val">' + statusFiltered.length + '</div></div>'
+          + '<div class="history-stat-card success"><div class="lbl">💰 Doanh thu</div><div class="val">' + fmtVND(totalRev) + '</div></div>'
+          + '<div class="history-stat-card"><div class="lbl">🥤 Tổng ly bán</div><div class="val">' + totalQty + '</div></div>'
+          + '<div class="history-stat-card"><div class="lbl">👥 KH duy nhất</div><div class="val">' + uniqCust + '</div></div>'
+          + '<div class="history-stat-card success"><div class="lbl">✅ Hoàn tất</div><div class="val">' + doneCount + '</div></div>'
+          + '<div class="history-stat-card warning"><div class="lbl">⏳ Chờ TT</div><div class="val">' + pendCount + '</div></div>'
+          + '<div class="history-stat-card danger"><div class="lbl">❌ Huỷ</div><div class="val">' + cancCount + '</div></div>'
+          + '</div>';
+
+        // Render breakdown nếu có nhiều hơn 1 NV/CN
+        var staffEntries = Object.keys(byStaff).map(function(k) { return [k, byStaff[k]]; }).sort(function(a, b) { return b[1].rev - a[1].rev; }).slice(0, 6);
+        var branchEntries = Object.keys(byBranch).map(function(k) { return [k, byBranch[k]]; }).sort(function(a, b) { return b[1].rev - a[1].rev; }).slice(0, 6);
+
+        if (staffEntries.length > 0 || branchEntries.length > 0) {
+          statsHtml += '<div class="history-breakdown">';
+          if (staffEntries.length > 0) {
+            statsHtml += '<div class="history-breakdown-card"><h5>👨‍💼 Theo nhân viên</h5>'
+              + staffEntries.map(function(e) {
+                  return '<div class="history-breakdown-row"><span>' + _esc(e[0]) + '</span><span class="qty">' + e[1].count + ' đơn · ' + fmtVND(e[1].rev) + '</span></div>';
+                }).join('')
+              + '</div>';
+          }
+          if (branchEntries.length > 0) {
+            statsHtml += '<div class="history-breakdown-card"><h5>🏢 Theo chi nhánh</h5>'
+              + branchEntries.map(function(e) {
+                  return '<div class="history-breakdown-row"><span>' + _esc(e[0]) + '</span><span class="qty">' + e[1].count + ' đơn · ' + fmtVND(e[1].rev) + '</span></div>';
+                }).join('')
+              + '</div>';
+          }
+          statsHtml += '</div>';
+        }
+
+        // Replace stats container content (clear flex layout cũ → block để chứa grid)
+        statsEl.style.display = 'block';
+        statsEl.style.padding = '0';
+        statsEl.style.borderBottom = '1px solid rgba(255,255,255,0.06)';
+        statsEl.innerHTML = statsHtml;
       }
-      if (orders.length === 0) {
+
+      if (statusFiltered.length === 0) {
         listEl.innerHTML = '<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">— Chưa có đơn nào hôm nay —</div>';
         return;
       }
       // Sort mới nhất trước
-      orders.sort(function(a, b) {
+      statusFiltered.sort(function(a, b) {
         var ta = a.created_at || a.tao_luc || '';
         var tb = b.created_at || b.tao_luc || '';
         return ta < tb ? 1 : -1;
       });
-      listEl.innerHTML = orders.map(function(o) {
+      listEl.innerHTML = statusFiltered.map(function(o) {
         var st = String(o.status || o.trang_thai || 'completed');
         var stInfo = _posOrderStatusInfo(st);
         var time = (o.created_at || o.tao_luc || '').toString();
@@ -2025,7 +2177,8 @@ function posLoadHistoryToday() {
         try { hhmm = new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); } catch(e) {}
         var khLabel = o.customer_name || o.customer_ten || o.ten_khach || 'Khách lẻ';
         var khSdt = o.customer_phone || o.customer_sdt || o.sdt_khach || '';
-        return '<div style="padding:12px 14px;margin-bottom:8px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">'
+        var oid = o.id || o.code || o.ma_don;
+        return '<div class="history-row" onclick="posOpenOrderDetail(\'' + _esc(oid) + '\')" style="padding:12px 14px;margin-bottom:8px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center">'
           + '<div>'
             + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
               + '<b style="color:#fff">' + _esc(o.code || o.ma_don || o.id) + '</b>'
@@ -2037,6 +2190,7 @@ function posLoadHistoryToday() {
           + '<div style="text-align:right">'
             + '<div style="font-weight:700;color:#66BB6A;font-size:15px">' + fmtVND(o.total || o.tong_tien || 0) + '</div>'
           + '</div>'
+          + '<div style="color:rgba(255,255,255,0.4);font-size:18px;padding:0 4px" title="Click xem chi tiết">›</div>'
         + '</div>';
       }).join('');
     })
@@ -2430,6 +2584,118 @@ function posRefreshQR() {
                    + (bank.account_name ? '<br><span style="font-size:11px;color:rgba(255,255,255,0.55);text-transform:uppercase">' + _esc(bank.account_name) + '</span>' : '')
                    + '<br><span style="font-size:11px;color:rgba(255,255,255,0.55)">Số tiền: ' + fmtVND(total) + ' · Nội dung: ' + _esc(addInfo) + '</span>';
   });
+}
+
+// ─── Wave M-15: Custom Confirm Modal Glass ─────────────────────────────
+var _ccCallback = null;
+function posConfirm(opts) {
+  opts = opts || {};
+  document.getElementById('cc-icon').textContent = opts.icon || '⚠️';
+  document.getElementById('cc-title').textContent = opts.title || 'Xác nhận';
+  document.getElementById('cc-message').innerHTML = opts.message || '';
+  var okBtn = document.getElementById('cc-btn-ok');
+  okBtn.innerHTML = opts.okText || 'Xác nhận';
+  okBtn.className = 'btn flex-1' + (opts.okClass ? ' ' + opts.okClass : '');
+  document.getElementById('cc-btn-cancel').textContent = opts.cancelText || 'Huỷ';
+  _ccCallback = opts.onYes || null;
+  document.getElementById('custom-confirm-bg').classList.add('show');
+}
+function posConfirmClose(yes) {
+  document.getElementById('custom-confirm-bg').classList.remove('show');
+  var cb = _ccCallback;
+  _ccCallback = null;
+  if (yes && typeof cb === 'function') cb();
+}
+
+// ─── Wave M-15: Order Detail Modal ─────────────────────────────────────
+function posOpenOrderDetail(orderId) {
+  document.getElementById('order-detail-bg').classList.add('show');
+  var body = document.getElementById('order-detail-body');
+  body.innerHTML = '<div style="text-align:center;padding:32px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto 8px"></div>Đang tải chi tiết đơn...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) {
+        body.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc(res.error) + '</div>';
+        return;
+      }
+      if (!res || !res.order) {
+        body.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ Không có dữ liệu</div>';
+        return;
+      }
+      _posRenderOrderDetail(res);
+    })
+    .withFailureHandler(function(e) {
+      body.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc((e && e.message) || 'Lỗi tải đơn') + '</div>';
+    })
+    .sheet_getOrderDetail(orderId);
+}
+function posCloseOrderDetail() {
+  document.getElementById('order-detail-bg').classList.remove('show');
+}
+function _posRenderOrderDetail(res) {
+  var body = document.getElementById('order-detail-body');
+  var o = res.order, items = res.items || [];
+  var stInfo = _posOrderStatusInfo(o.status);
+  var time = '';
+  try { time = new Date(o.created_at).toLocaleString('vi-VN'); } catch (e) {}
+  var pmLabel = { tien_mat: '💵 Tiền mặt', chuyen_khoan: '🏦 Chuyển khoản', momo: '🅼 MoMo', vnpay: '🅥 VNPay' }[o.payment_method] || (o.payment_method || '—');
+  var khLabel = o.customer_name || 'Khách lẻ';
+  var khSdt = o.customer_phone ? ' · 📱 ' + _esc(o.customer_phone) : '';
+
+  var html = '';
+
+  // Header info
+  html += '<div class="od-section">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">'
+      + '<div><b style="color:#fff;font-size:16px">' + _esc(o.id) + '</b> '
+        + '<span style="background:' + stInfo.bg + ';color:' + stInfo.color + ';padding:2px 10px;border-radius:999px;font-size:11px;font-weight:600;margin-left:4px">' + stInfo.icon + ' ' + stInfo.label + '</span></div>'
+      + '<div style="font-size:12px;color:rgba(255,255,255,0.6)">⏰ ' + _esc(time) + '</div>'
+    + '</div>'
+    + '<div class="od-row"><span class="lbl">Khách hàng</span><span class="val">👤 ' + _esc(khLabel) + khSdt + '</span></div>'
+    + (o.branch_id ? '<div class="od-row"><span class="lbl">Chi nhánh</span><span class="val">🏢 ' + _esc(o.branch_id) + '</span></div>' : '')
+    + (o.staff_name || o.staff_id ? '<div class="od-row"><span class="lbl">Nhân viên</span><span class="val">👨‍💼 ' + _esc(o.staff_name || o.staff_id) + '</span></div>' : '')
+    + (o.ca_id ? '<div class="od-row"><span class="lbl">Ca làm</span><span class="val">🕐 ' + _esc(o.ca_id) + '</span></div>' : '')
+    + '<div class="od-row"><span class="lbl">Phương thức TT</span><span class="val">' + pmLabel + '</span></div>'
+    + '</div>';
+
+  // Items
+  html += '<div class="od-section"><h4>🍔 Món đã đặt (' + items.length + ' món · ' + (res.total_qty || 0) + ' ly)</h4>';
+  if (items.length === 0) {
+    html += '<div style="text-align:center;padding:16px;color:rgba(255,255,255,0.5);font-size:12px">— Không có chi tiết món (Sheet ChiTietDon trống) —</div>';
+  } else {
+    items.forEach(function(it) {
+      html += '<div class="od-item">'
+        + '<div class="od-item-head">'
+          + '<div style="flex:1;min-width:0">'
+            + '<div class="od-item-name">' + _esc(it.menu_name) + ' <span style="color:rgba(255,255,255,0.5);font-weight:400">×' + it.quantity + '</span></div>'
+            + (it.options ? '<div class="od-item-meta">🧋 ' + _esc(it.options) + '</div>' : '')
+            + (it.note ? '<div class="od-item-meta">📝 ' + _esc(it.note) + '</div>' : '')
+            + '<div class="od-item-meta">' + fmtVND(it.price) + ' × ' + it.quantity + '</div>'
+          + '</div>'
+          + '<div class="od-item-price">' + fmtVND(it.subtotal || (it.price * it.quantity)) + '</div>'
+        + '</div>'
+      + '</div>';
+    });
+  }
+  html += '</div>';
+
+  // Totals
+  html += '<div class="od-section od-totals">'
+    + '<div class="od-row"><span class="lbl">Tạm tính</span><span class="val">' + fmtVND(o.subtotal) + '</span></div>';
+  if (o.discount > 0) {
+    html += '<div class="od-row discount"><span class="lbl">🎫 KM' + (o.promo_code ? ' (' + _esc(o.promo_code) + (o.promo_name ? ' · ' + _esc(o.promo_name) : '') + ')' : '') + '</span><span class="val">−' + fmtVND(o.discount) + '</span></div>';
+  }
+  if (o.diem_discount > 0) {
+    html += '<div class="od-row discount"><span class="lbl">🎯 Đổi điểm</span><span class="val">−' + fmtVND(o.diem_discount) + '</span></div>';
+  }
+  html += '<div class="od-row grand"><span>TỔNG THANH TOÁN</span><span class="val">' + fmtVND(o.total) + '</span></div>'
+    + '</div>';
+
+  if (o.note) {
+    html += '<div class="od-section"><h4>📝 Ghi chú đơn</h4><div style="color:rgba(255,255,255,0.85);font-size:13px">' + _esc(o.note) + '</div></div>';
+  }
+
+  body.innerHTML = html;
 }
 
 // ─── Wave M-14: GATE — bắt buộc chọn CN + ca làm trước khi bán ────────

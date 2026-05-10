@@ -898,6 +898,123 @@ function sheet_getOrders(params) {
   }
 }
 
+/**
+ * Wave M-15: chi tiết 1 đơn — items + KM + customer + tổng tiền cụ thể.
+ * Đọc Sheet DonHang + ChiTietDon, gộp thông tin để render popup chi tiết đơn.
+ */
+function sheet_getOrderDetail(orderId) {
+  try {
+    if (!orderId) return { error: 'Thiếu mã đơn' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('DonHang');
+    if (!sh) return { error: 'Chưa có Sheet DonHang' };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { error: 'Sheet DonHang trống' };
+    var col = _buildColMap_(data[0]);
+    var iId     = _col_(col, ['Mã đơn', 'order_id', 'Mã'], 1);
+    var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], 2);
+    var iCust   = _col_(col, ['Mã khách', 'customer_id'], 3);
+    var iCustNm = _col_(col, ['Tên khách', 'customer_name'], -1);
+    var iCustSdt= _col_(col, ['SĐT khách', 'customer_phone'], -1);
+    var iSub    = _col_(col, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], 5);
+    var iDisc   = _col_(col, ['Giảm giá (đ)', 'Giảm giá', 'discount'], 6);
+    var iDiem   = _col_(col, ['Giảm điểm (đ)', 'diem_discount'], -1);
+    var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 8);
+    var iStatus = _col_(col, ['Trạng thái', 'status'], 10);
+    var iPM     = _col_(col, ['Phương thức', 'payment_method', 'PM'], -1);
+    var iNote   = _col_(col, ['Ghi chú', 'note'], -1);
+    var iKM     = _col_(col, ['Mã KM', 'promo_code'], -1);
+    var iKMName = _col_(col, ['Tên KM', 'promo_name'], -1);
+    var iCre    = _col_(col, ['Ngày tạo', 'created_at'], 15);
+    var iNV     = _col_(col, ['Mã nhân viên', 'staff_id', 'NV'], -1);
+    var iNVNm   = _col_(col, ['Tên nhân viên', 'staff_name'], -1);
+    var iCa     = _col_(col, ['Mã ca', 'ca_id'], -1);
+
+    var orderRow = null;
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]) === String(orderId)) { orderRow = data[i]; break; }
+    }
+    if (!orderRow) return { error: 'Không tìm thấy đơn ' + orderId };
+
+    var ts = orderRow[iCre];
+    var dIso = ts instanceof Date ? ts.toISOString() : String(ts || '');
+
+    var order = {
+      id:          String(orderRow[iId]),
+      branch_id:   String(orderRow[iBranch] || ''),
+      customer_id: String(orderRow[iCust] || ''),
+      customer_name: iCustNm >= 0 ? String(orderRow[iCustNm] || '') : '',
+      customer_phone:iCustSdt>= 0 ? String(orderRow[iCustSdt] || '') : '',
+      subtotal:    Number(orderRow[iSub]) || 0,
+      discount:    Number(orderRow[iDisc]) || 0,
+      diem_discount: iDiem >= 0 ? (Number(orderRow[iDiem]) || 0) : 0,
+      total:       Number(orderRow[iTotal]) || 0,
+      status:      String(orderRow[iStatus] || ''),
+      payment_method: iPM >= 0 ? String(orderRow[iPM] || '') : '',
+      note:        iNote >= 0 ? String(orderRow[iNote] || '') : '',
+      promo_code:  iKM >= 0 ? String(orderRow[iKM] || '') : '',
+      promo_name:  iKMName >= 0 ? String(orderRow[iKMName] || '') : '',
+      staff_id:    iNV >= 0 ? String(orderRow[iNV] || '') : '',
+      staff_name:  iNVNm >= 0 ? String(orderRow[iNVNm] || '') : '',
+      ca_id:       iCa >= 0 ? String(orderRow[iCa] || '') : '',
+      created_at:  dIso
+    };
+
+    // Lookup tên khách từ Sheet KhachHang nếu chưa có
+    if (!order.customer_name && order.customer_id) {
+      try {
+        var custRes = sheet_getCustomers({});
+        if (custRes && custRes.items) {
+          var c = custRes.items.filter(function(x) { return x.id === order.customer_id; })[0];
+          if (c) {
+            order.customer_name = c.ten || '';
+            order.customer_phone = c.sdt || '';
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Đọc lines từ ChiTietDon
+    var items = [];
+    var totalQty = 0;
+    var sh2 = r.ss.getSheetByName('ChiTietDon');
+    if (sh2) {
+      var d2 = sh2.getDataRange().getValues();
+      if (d2.length >= 2) {
+        var c2 = _buildColMap_(d2[0]);
+        var iOid  = _col_(c2, ['Mã đơn', 'order_id'], 1);
+        var iMid  = _col_(c2, ['Mã món', 'menu_id'], 3);
+        var iName = _col_(c2, ['Tên món', 'menu_name'], 4);
+        var iPrice= _col_(c2, ['Giá bán (đ)', 'Giá bán', 'price'], 5);
+        var iQty  = _col_(c2, ['Số lượng', 'quantity'], 7);
+        var iSub2 = _col_(c2, ['Tạm tính (đ)', 'subtotal'], 8);
+        var iOpts = _col_(c2, ['Tuỳ chọn', 'options', 'topping'], -1);
+        var iNote2= _col_(c2, ['Ghi chú', 'note'], -1);
+        for (var i2 = 1; i2 < d2.length; i2++) {
+          var row2 = d2[i2];
+          if (String(row2[iOid]) !== String(orderId)) continue;
+          var qty2 = Number(row2[iQty]) || 0;
+          totalQty += qty2;
+          items.push({
+            menu_id:   String(row2[iMid] || ''),
+            menu_name: String(row2[iName] || ''),
+            price:     Number(row2[iPrice]) || 0,
+            quantity:  qty2,
+            subtotal:  Number(row2[iSub2]) || 0,
+            options:   iOpts >= 0 ? String(row2[iOpts] || '') : '',
+            note:      iNote2 >= 0 ? String(row2[iNote2] || '') : ''
+          });
+        }
+      }
+    }
+
+    return { success: true, order: order, items: items, total_qty: totalQty };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 // =====================================================================
 // CA POS — Wave M-7 (10/5/2026)
 // Quản lý ca làm POS theo chi nhánh, gán nhân viên, tính doanh thu / ca / nhân viên.
