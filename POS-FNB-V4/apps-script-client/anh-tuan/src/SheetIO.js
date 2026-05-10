@@ -2297,6 +2297,32 @@ function sheet_orderFinalize(orderId, payment) {
       }
     }
 
+    // ThanhToan — ghi 1 dòng (M-17.21)
+    var shPay = ss.getSheetByName('ThanhToan');
+    if (shPay) {
+      var hPay = shPay.getDataRange().getValues()[0] || [];
+      var payId = 'TT-' + orderId;
+      // Idempotent: skip nếu đã có
+      var dPay = shPay.getDataRange().getValues();
+      var iPayId = _col_(_buildColMap_(hPay), ['Mã', 'id'], 0);
+      var dupPay = false;
+      for (var p = 1; p < dPay.length; p++) {
+        if (String(dPay[p][iPayId]) === payId) { dupPay = true; break; }
+      }
+      if (!dupPay) {
+        var rmPay = {
+          'Mã': payId, 'id': payId,
+          'Mã đơn': orderId, 'order_id': orderId,
+          'Hình thức': hinhThucVN, 'Phương thức': hinhThucVN, 'method': hinhThuc, 'phuong_thuc': hinhThuc,
+          'Số tiền (đ)': total, 'Số tiền': total, 'amount': total, 'so_tien': total,
+          'Ngày': now, 'created_at': now.toISOString(), 'Ngày tạo': now,
+          'Ghi chú': payment.ghi_chu || ('Đơn POS ' + orderId),
+          'Mã chi nhánh': branchId, 'branch_id': branchId
+        };
+        shPay.appendRow(hPay.map(function(h) { return rmPay[String(h).trim()] != null ? rmPay[String(h).trim()] : ''; }));
+      }
+    }
+
     // ThuChi — ghi 1 dòng Thu
     var shTC = ss.getSheetByName('ThuChi');
     if (shTC) {
@@ -2326,6 +2352,7 @@ function sheet_orderFinalize(orderId, payment) {
         var hLD = shLD.getDataRange().getValues()[0] || [];
         var diemTich = Math.floor(total / 100);
         var diemDung = payment.diem_su_dung || 0;
+        // M-17.21: schema 'Lý do' (sheet thực) + alias 'Mô tả' (legacy)
         if (diemTich > 0) {
           var ldId1 = orderId + '-DT';
           var rmLD1 = {
@@ -2334,7 +2361,7 @@ function sheet_orderFinalize(orderId, payment) {
             'Mã đơn': orderId, 'order_id': orderId,
             'Loại': 'tich', 'type': 'tich',
             'Điểm': diemTich, 'points': diemTich,
-            'Mô tả': 'Tích điểm đơn ' + orderId,
+            'Lý do': 'Tích điểm đơn ' + orderId, 'Mô tả': 'Tích điểm đơn ' + orderId, 'reason': 'Tích điểm đơn ' + orderId,
             'Ngày': now, 'created_at': now.toISOString()
           };
           shLD.appendRow(hLD.map(function(h){ return rmLD1[String(h).trim()] != null ? rmLD1[String(h).trim()] : ''; }));
@@ -2347,7 +2374,7 @@ function sheet_orderFinalize(orderId, payment) {
             'Mã đơn': orderId, 'order_id': orderId,
             'Loại': 'dung', 'type': 'dung',
             'Điểm': -diemDung, 'points': -diemDung,
-            'Mô tả': 'Dùng điểm đơn ' + orderId,
+            'Lý do': 'Dùng điểm đơn ' + orderId, 'Mô tả': 'Dùng điểm đơn ' + orderId, 'reason': 'Dùng điểm đơn ' + orderId,
             'Ngày': now, 'created_at': now.toISOString()
           };
           shLD.appendRow(hLD.map(function(h){ return rmLD2[String(h).trim()] != null ? rmLD2[String(h).trim()] : ''; }));
