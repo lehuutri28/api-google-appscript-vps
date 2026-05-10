@@ -1685,10 +1685,12 @@ function loadMenu() {
 }
 
 function loadTodaySummary() {
-  GAS.getTodaySummary(function(data) {
+  // M-17.24: gửi branch_id để filter theo CN + ca đang mở
+  GAS.getTodaySummary({ branch_id: posState.branchId || '' }, function(data) {
     if (!data) return;
-    document.getElementById('stat-revenue').textContent = fmtVND(data.tong_tien || 0);
-    document.getElementById('stat-orders').textContent  = (data.so_don_hoan_thanh || 0) + ' đơn';
+    document.getElementById('stat-revenue').textContent = fmtVND(data.tong_tien || data.doanh_thu || 0);
+    var soDon = data.tong_don != null ? data.tong_don : (data.so_don || 0);
+    document.getElementById('stat-orders').textContent  = soDon + ' đơn';
   });
 }
 

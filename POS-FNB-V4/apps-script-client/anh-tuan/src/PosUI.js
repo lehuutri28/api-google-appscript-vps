@@ -869,21 +869,15 @@ function pos_getBillData(orderId) {
  * Lấy tóm tắt doanh thu hôm nay cho header POS
  * @returns {Object} { tong_don, tong_tien, so_don_hoan_thanh, so_don_huy }
  */
-function pos_getTodaySummary() {
+function pos_getTodaySummary(opts) {
+  // M-17.24: đọc Sheet DonHang trực tiếp (Sheet=SoT)
+  // Filter: branch_id + status='hoan_thanh' + (theo ca nếu có ca đang mở, không thì today)
   try {
-    var branchId = getActiveBranch();
-    return apiGet('/v1/pos/dashboard/today', { branch_id: branchId });
+    opts = opts || {};
+    var branchId = opts.branch_id || getActiveBranch() || '';
+    return sheet_getTodaySummary(branchId);
   } catch (e) {
-    // Endpoint dashboard/today chưa code (Phase 2) → trả empty thay vì throw
-    // để KHÔNG hiện lỗi "Không tìm thấy dữ liệu" trên POS dashboard
-    return {
-      tong_don: 0,
-      tong_tien: 0,
-      so_don_hoan_thanh: 0,
-      so_don_huy: 0,
-      doanh_thu: 0,
-      _placeholder: true
-    };
+    return { tong_don: 0, tong_tien: 0, doanh_thu: 0, _error: e.message };
   }
 }
 

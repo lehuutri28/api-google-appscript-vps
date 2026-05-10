@@ -179,8 +179,10 @@ var GAS = (function() {
     redeemPoints: function(customerId, points, orderId, ok, err) {
       call('pos_redeemPoints', [customerId, points, orderId], ok, err);
     },
-    getTodaySummary: function(ok, err) {
-      call('pos_getTodaySummary', [], ok, err);
+    getTodaySummary: function(opts, ok, err) {
+      // Backward-compat: nếu opts là function → coi như callback (chưa truyền params)
+      if (typeof opts === 'function') { err = ok; ok = opts; opts = {}; }
+      call('pos_getTodaySummary', [opts || {}], ok, err);
     },
 
     // --- Thuế & Thu chi ---

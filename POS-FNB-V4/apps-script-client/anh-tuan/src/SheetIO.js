@@ -764,6 +764,76 @@ function sheet_getPendingOrders() {
   }
 }
 
+/**
+ * M-17.24: Tổng hợp doanh thu + số đơn theo CN + ca đang mở.
+ * Đọc DonHang.status='hoan_thanh', filter branch_id + thời gian theo ca (hoặc today fallback).
+ * @param {string} branchId
+ * @returns {Object} { tong_don, tong_tien, doanh_thu, ca_id, ca_ten, since_iso }
+ */
+function sheet_getTodaySummary(branchId) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var shO = ss.getSheetByName('DonHang');
+    if (!shO) return { tong_don: 0, tong_tien: 0, doanh_thu: 0 };
+    var dO = shO.getDataRange().getValues();
+    if (dO.length < 2) return { tong_don: 0, tong_tien: 0, doanh_thu: 0 };
+
+    // Lấy ca đang mở của CN này (nếu có) để xác định mốc thời gian
+    var caStart = null, caId = '', caTen = '';
+    if (branchId) {
+      var caInfo = (typeof sheet_caposCurrentOpen === 'function')
+        ? sheet_caposCurrentOpen(branchId) : null;
+      if (caInfo && caInfo.ca && caInfo.ca.tao_luc) {
+        caStart = caInfo.ca.tao_luc instanceof Date
+          ? caInfo.ca.tao_luc
+          : new Date(caInfo.ca.tao_luc);
+        caId = caInfo.ca.id || '';
+        caTen = caInfo.ca.ten || '';
+      }
+    }
+    // Fallback: today 00:00 nếu không có ca
+    if (!caStart) {
+      var t = new Date();
+      caStart = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 0, 0, 0);
+    }
+
+    var col = _buildColMap_(dO[0]);
+    var iId     = _col_(col, ['Mã đơn', 'order_id'], 0);
+    var iCre    = _col_(col, ['Ngày giờ', 'Ngày tạo', 'created_at'], 1);
+    var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], -1);
+    var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+    var iStatus = _col_(col, ['Trạng thái', 'status'], 7);
+
+    var tongDon = 0, tongTien = 0;
+    for (var i = 1; i < dO.length; i++) {
+      var row = dO[i];
+      if (!row[iId]) continue;
+      var st = String(row[iStatus] || '').toLowerCase();
+      if (st !== 'hoan_thanh') continue;
+      if (branchId && iBranch >= 0 && String(row[iBranch] || '') !== String(branchId)) continue;
+      var cre = row[iCre];
+      var creDate = cre instanceof Date ? cre : new Date(cre);
+      if (isNaN(creDate.getTime()) || creDate < caStart) continue;
+      tongDon++;
+      tongTien += Number(row[iTotal]) || 0;
+    }
+
+    return {
+      tong_don:  tongDon,
+      so_don:    tongDon,
+      tong_tien: tongTien,
+      doanh_thu: tongTien,
+      revenue:   tongTien,
+      ca_id:     caId,
+      ca_ten:    caTen,
+      branch_id: branchId,
+      since_iso: caStart.toISOString()
+    };
+  } catch (e) {
+    return { tong_don: 0, tong_tien: 0, doanh_thu: 0, _error: e.message };
+  }
+}
+
 function _pmToCode_(vn) {
   var s = String(vn).toLowerCase();
   if (s.indexOf('chuyển') >= 0 || s.indexOf('ck') >= 0 || s === 'chuyen_khoan') return 'chuyen_khoan';
