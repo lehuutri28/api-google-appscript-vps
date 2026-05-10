@@ -175,6 +175,55 @@ function apiDelete(path) {
   return callApi('DELETE', path, null);
 }
 
+// === Token-bearing variants (M-17.14) — gọi endpoint cần JWT user ===
+
+/**
+ * Gọi backend với header Authorization: Bearer <token>.
+ * Dùng cho /v1/admin/me, /v1/admin/logout sau khi login.
+ */
+function _callApiWithToken_(method, path, token, payload) {
+  var url       = _getApiUrl_() + path;
+  var timestamp = Date.now().toString();
+  var nonce     = Utilities.getUuid();
+  var body      = payload ? JSON.stringify(payload) : undefined;
+
+  var headers = {
+    'Authorization': 'Bearer ' + token,
+    'X-License-Key': getLicenseKey() || '',
+    'X-Sheet-Id':    getSheetId(),
+    'X-Timestamp':   timestamp,
+    'X-Nonce':       nonce,
+    'X-Signature':   _hmacSign_(payload || {}, timestamp, nonce),
+    'Content-Type':  'application/json',
+    'Accept':        'application/json'
+  };
+
+  var options = {
+    method: method.toLowerCase(),
+    headers: headers,
+    muteHttpExceptions: true,
+    followRedirects: true
+  };
+  if (body && method !== 'GET' && method !== 'DELETE') options.payload = body;
+
+  var response = UrlFetchApp.fetch(url, options);
+  var code = response.getResponseCode();
+  var respBody = response.getContentText('UTF-8');
+  if (code >= 200 && code < 300) {
+    if (!respBody || respBody.trim() === '') return {};
+    try { return JSON.parse(respBody); } catch (e) { return { raw: respBody }; }
+  }
+  throw new ApiError(code, respBody);
+}
+
+function apiGetWithToken(path, token) {
+  return _callApiWithToken_('GET', path, token, null);
+}
+
+function apiPostWithToken(path, token, body) {
+  return _callApiWithToken_('POST', path, token, body || {});
+}
+
 // === Wrappers cụ thể hay dùng ===
 
 /** Lấy thông tin quán hiện tại */
