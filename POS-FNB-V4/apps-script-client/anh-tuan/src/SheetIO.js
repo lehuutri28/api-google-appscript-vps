@@ -904,10 +904,16 @@ function sheet_getOrders(params) {
 // =====================================================================
 
 var NV_HEADER_ = ['Mã', 'Họ tên', 'Số điện thoại', 'Vai trò', 'Mã chi nhánh',
-                  'Email', 'Mật khẩu (hash)', 'Trạng thái', 'Ngày tạo', 'Ghi chú'];
+                  'Email', 'Mật khẩu (hash)', 'Trạng thái', 'Ngày tạo', 'Ghi chú',
+                  'Lương cơ bản'];
 
 function _nv_ensureSheet_(ss) {
+  // Wave M-16.6: thử cả 2 sheet name vì có 2 schema legacy:
+  // - "NguoiDung" (KhoiTao chuẩn V4: Mã/Tên đăng nhập/Mật khẩu/Họ tên/Mã chức vụ/...)
+  // - "NhanVien"  (legacy: Mã NV/Họ tên/Vị trí/SĐT/Lương cơ bản/Ngày vào làm/Hoạt động/Ghi chú)
+  // Ưu tiên sheet đã có data — không tạo mới khi 1 trong 2 đã tồn tại.
   var sh = ss.getSheetByName('NguoiDung');
+  if (!sh) sh = ss.getSheetByName('NhanVien');
   if (!sh) {
     sh = ss.insertSheet('NguoiDung');
     sh.getRange(1, 1, 1, NV_HEADER_.length).setValues([NV_HEADER_])
@@ -919,43 +925,53 @@ function _nv_ensureSheet_(ss) {
 
 function _nv_idx_(headerRow) {
   var col = _buildColMap_(headerRow);
+  // Resilient với cả 3 schema:
+  // - V4 SheetIO mới: Mã/Họ tên/Số điện thoại/Vai trò/Mã chi nhánh/Email/Mật khẩu hash/Trạng thái/Ngày tạo/Ghi chú/Lương cơ bản
+  // - V4 KhoiTao chuẩn: Mã/Tên đăng nhập/Mật khẩu/Họ tên/Mã chức vụ/Mã chi nhánh/Số điện thoại/Email/Trạng thái/Ngày tạo
+  // - Legacy NhanVien: Mã NV/Họ tên/Vị trí/SĐT/Lương cơ bản/Ngày vào làm/Hoạt động/Ghi chú
   return {
-    id:       _col_(col, ['Mã', 'id'], 0),
-    ten:      _col_(col, ['Họ tên', 'Tên', 'name', 'full_name'], 1),
-    sdt:      _col_(col, ['Số điện thoại', 'SĐT', 'phone'], 2),
-    role:     _col_(col, ['Vai trò', 'role', 'role_code'], 3),
-    branch:   _col_(col, ['Mã chi nhánh', 'branch_id'], 4),
-    email:    _col_(col, ['Email', 'email'], 5),
-    pwHash:   _col_(col, ['Mật khẩu (hash)', 'password_hash'], 6),
-    active:   _col_(col, ['Trạng thái', 'is_active'], 7),
-    cre:      _col_(col, ['Ngày tạo', 'created_at'], 8),
-    note:     _col_(col, ['Ghi chú', 'note'], 9)
+    id:       _col_(col, ['Mã', 'Mã NV', 'id', 'staff_id'], 0),
+    ten:      _col_(col, ['Họ tên', 'Tên', 'full_name', 'name'], 1),
+    sdt:      _col_(col, ['Số điện thoại', 'SĐT', 'phone'], -1),
+    role:     _col_(col, ['Vai trò', 'Vị trí', 'Mã chức vụ', 'role', 'role_code', 'position'], -1),
+    branch:   _col_(col, ['Mã chi nhánh', 'branch_id'], -1),
+    email:    _col_(col, ['Email', 'email'], -1),
+    pwHash:   _col_(col, ['Mật khẩu (hash)', 'Mật khẩu (đã mã)', 'password_hash'], -1),
+    active:   _col_(col, ['Trạng thái', 'Hoạt động', 'is_active', 'active', 'status'], -1),
+    cre:      _col_(col, ['Ngày tạo', 'Ngày vào làm', 'created_at', 'hired_at'], -1),
+    note:     _col_(col, ['Ghi chú', 'note'], -1),
+    luong:    _col_(col, ['Lương cơ bản', 'salary', 'base_salary'], -1),
+    username: _col_(col, ['Tên đăng nhập', 'username'], -1)
   };
 }
 
 function _nv_rowToObj_(row, idx) {
-  var act = row[idx.active];
+  function _safe(i, def) { return i >= 0 ? row[i] : def; }
+  var act = _safe(idx.active, '');
   var isActive = act === '' || act === null || act === undefined ? true : !_isFalsy_(act);
   if (typeof act === 'string') {
     var s = String(act).trim().toLowerCase();
-    if (s === 'tắt' || s === 'off' || s === 'inactive' || s === 'false' || s === '0' || s === 'da_khoa') isActive = false;
-    if (s === 'đang làm' || s === 'on' || s === 'active' || s === 'true' || s === '1' || s === 'lam_viec') isActive = true;
+    if (s === 'tắt' || s === 'off' || s === 'inactive' || s === 'false' || s === '0' || s === 'da_khoa' || s === 'không' || s === 'no') isActive = false;
+    if (s === 'đang làm' || s === 'on' || s === 'active' || s === 'true' || s === '1' || s === 'lam_viec' || s === 'có' || s === 'yes' || s === 'hoạt động') isActive = true;
   }
-  var cre = row[idx.cre];
+  if (typeof act === 'boolean') isActive = act;
+  var cre = _safe(idx.cre, '');
   return {
-    id:        String(row[idx.id] || ''),
-    ten:       String(row[idx.ten] || ''),
-    full_name: String(row[idx.ten] || ''),
-    sdt:       String(row[idx.sdt] || ''),
-    phone:     String(row[idx.sdt] || ''),
-    role:      String(row[idx.role] || 'staff'),
-    role_code: String(row[idx.role] || 'staff'),
-    chi_nhanh_id: String(row[idx.branch] || ''),
-    branch_id: String(row[idx.branch] || ''),
-    email:     String(row[idx.email] || ''),
+    id:        String(_safe(idx.id, '')),
+    ten:       String(_safe(idx.ten, '')),
+    full_name: String(_safe(idx.ten, '')),
+    sdt:       String(_safe(idx.sdt, '')),
+    phone:     String(_safe(idx.sdt, '')),
+    role:      String(_safe(idx.role, '') || 'staff'),
+    role_code: String(_safe(idx.role, '') || 'staff'),
+    chi_nhanh_id: String(_safe(idx.branch, '')),
+    branch_id: String(_safe(idx.branch, '')),
+    email:     String(_safe(idx.email, '')),
     is_active: isActive,
     created_at: cre instanceof Date ? cre.toISOString() : String(cre || ''),
-    ghi_chu:   String(row[idx.note] || '')
+    ghi_chu:   String(_safe(idx.note, '')),
+    luong:     Number(_safe(idx.luong, 0)) || 0,
+    username:  String(_safe(idx.username, ''))
   };
 }
 
@@ -992,6 +1008,27 @@ function sheet_createStaff(data) {
     var data0 = sh.getDataRange().getValues();
     var idx = _nv_idx_(data0[0]);
 
+    // Auto-add cột thiếu nếu sheet legacy không có (vd "Email" / "Mã chi nhánh")
+    function _addColIfMissing(headerName, currentIdx) {
+      if (currentIdx >= 0) return currentIdx;
+      var lastCol = sh.getLastColumn();
+      sh.getRange(1, lastCol + 1).setValue(headerName)
+        .setFontWeight('bold').setBackground('#4CAF50').setFontColor('white');
+      return lastCol; // 0-based new col
+    }
+    if (idx.sdt < 0)    idx.sdt    = _addColIfMissing('Số điện thoại', idx.sdt);
+    if (idx.role < 0)   idx.role   = _addColIfMissing('Vai trò', idx.role);
+    if (idx.branch < 0) idx.branch = _addColIfMissing('Mã chi nhánh', idx.branch);
+    if (idx.email < 0)  idx.email  = _addColIfMissing('Email', idx.email);
+    if (idx.active < 0) idx.active = _addColIfMissing('Trạng thái', idx.active);
+    if (idx.cre < 0)    idx.cre    = _addColIfMissing('Ngày tạo', idx.cre);
+    if (idx.note < 0)   idx.note   = _addColIfMissing('Ghi chú', idx.note);
+
+    // Reload data sau khi thêm cột
+    if (idx.sdt >= 0) {
+      data0 = sh.getDataRange().getValues();
+    }
+
     // Check trùng SĐT
     for (var i = 1; i < data0.length; i++) {
       var sExist = String(data0[i][idx.sdt] || '').replace(/[^0-9]/g, '');
@@ -1004,16 +1041,18 @@ function sheet_createStaff(data) {
     var role = data.role || data.role_code || 'staff';
     var totalCols = sh.getLastColumn();
     var rowArr = new Array(totalCols).fill('');
-    rowArr[idx.id]     = newId;
-    rowArr[idx.ten]    = data.ten;
-    rowArr[idx.sdt]    = sdtClean;
-    rowArr[idx.role]   = role;
-    rowArr[idx.branch] = data.chi_nhanh_id || data.branch_id || '';
-    rowArr[idx.email]  = data.email || '';
-    rowArr[idx.pwHash] = ''; // Set qua endpoint /reset-password riêng
-    rowArr[idx.active] = data.is_active === false ? 'Tắt' : 'Đang làm';
-    rowArr[idx.cre]    = new Date().toISOString();
-    rowArr[idx.note]   = data.ghi_chu || data.note || '';
+    if (idx.id >= 0)     rowArr[idx.id]     = newId;
+    if (idx.ten >= 0)    rowArr[idx.ten]    = data.ten;
+    if (idx.sdt >= 0)    rowArr[idx.sdt]    = sdtClean;
+    if (idx.role >= 0)   rowArr[idx.role]   = role;
+    if (idx.branch >= 0) rowArr[idx.branch] = data.chi_nhanh_id || data.branch_id || '';
+    if (idx.email >= 0)  rowArr[idx.email]  = data.email || '';
+    if (idx.pwHash >= 0) rowArr[idx.pwHash] = '';
+    if (idx.active >= 0) rowArr[idx.active] = data.is_active === false ? 'Tắt' : 'Đang làm';
+    if (idx.cre >= 0)    rowArr[idx.cre]    = new Date().toISOString();
+    if (idx.note >= 0)   rowArr[idx.note]   = data.ghi_chu || data.note || '';
+    if (idx.luong >= 0)  rowArr[idx.luong]  = Number(data.luong || 0);
+    if (idx.username >= 0) rowArr[idx.username] = data.username || sdtClean;
     sh.appendRow(rowArr);
     return { success: true, id: newId, ten: data.ten, role: role };
   } catch (e) {

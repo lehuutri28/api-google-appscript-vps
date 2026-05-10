@@ -132,7 +132,10 @@
         <input type="number" id="ca-open-tien-mo" min="0" step="1000" placeholder="0">
       </div>
     </div>
-    <label>Nhân viên trong ca *</label>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">
+      <label style="margin:0">Nhân viên trong ca *</label>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="ca_openQuickAddStaff()" style="padding:4px 12px;font-size:12px">+ Thêm NV nhanh</button>
+    </div>
     <div class="ca-staff-list" id="ca-open-staff-list">
       <div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">Đang tải nhân viên...</div>
     </div>
@@ -141,6 +144,36 @@
     <div class="row">
       <button class="btn btn-ghost" onclick="ca_closeOpenModal()">Huỷ</button>
       <button class="btn" onclick="ca_submitOpen()">📍 Mở ca</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Thêm NV nhanh từ trong Mở ca (Wave M-16.6) -->
+<div class="ca-modal-bg" id="ca-modal-quickadd-staff">
+  <div class="ca-modal" style="max-width:420px">
+    <h3>👤 Thêm nhân viên nhanh</h3>
+    <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0 0 12px">Tạo NV mới để gán ngay vào ca đang mở. Có thể bổ sung email/lương sau ở trang Người dùng.</p>
+    <label>Họ tên *</label>
+    <input type="text" id="ca-qa-ten" placeholder="VD: Nguyễn Văn A" maxlength="100">
+    <div class="row">
+      <div>
+        <label>SĐT *</label>
+        <input type="tel" id="ca-qa-sdt" placeholder="0901xxx" maxlength="11">
+      </div>
+      <div>
+        <label>Vai trò</label>
+        <select id="ca-qa-role">
+          <option value="staff">Nhân viên</option>
+          <option value="cashier">Thu ngân</option>
+          <option value="barista">Pha chế</option>
+          <option value="warehouse">Thủ kho</option>
+          <option value="manager">Quản lý</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="ca_closeQuickAddStaff()">Huỷ</button>
+      <button class="btn" id="ca-qa-save-btn" onclick="ca_submitQuickAddStaff()">💾 Lưu + chọn vào ca</button>
     </div>
   </div>
 </div>
@@ -227,14 +260,73 @@ function ca_loadBranches() {
     .pos_getBranches();
 }
 
-function ca_loadStaff() {
+function ca_loadStaff(callback) {
   google.script.run
     .withSuccessHandler(function(res) {
-      var arr = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+      // Hỗ trợ 3 shape: array | { items } | { data }
+      var arr = Array.isArray(res) ? res : (res && res.items ? res.items : (res && res.data ? res.data : []));
+      // Filter NV active only
+      arr = arr.filter(function(s) { return s.is_active !== false; });
       caState.staff = arr;
+      if (typeof callback === 'function') callback(arr);
     })
-    .withFailureHandler(function() { /* silent */ })
+    .withFailureHandler(function() {
+      caState.staff = [];
+      if (typeof callback === 'function') callback([]);
+    })
     .staff_list();
+}
+
+// Wave M-16.6: Thêm NV nhanh ngay trong Mở ca
+function ca_openQuickAddStaff() {
+  document.getElementById('ca-qa-ten').value = '';
+  document.getElementById('ca-qa-sdt').value = '';
+  document.getElementById('ca-qa-role').value = 'staff';
+  document.getElementById('ca-modal-quickadd-staff').classList.add('show');
+  setTimeout(function() { var i = document.getElementById('ca-qa-ten'); if (i) i.focus(); }, 50);
+}
+function ca_closeQuickAddStaff() {
+  document.getElementById('ca-modal-quickadd-staff').classList.remove('show');
+}
+function ca_submitQuickAddStaff() {
+  var ten = document.getElementById('ca-qa-ten').value.trim();
+  var sdt = document.getElementById('ca-qa-sdt').value.replace(/[^0-9]/g, '');
+  var role = document.getElementById('ca-qa-role').value;
+  if (!ten) { showBanner('warning', 'Nhập họ tên'); return; }
+  if (sdt.length < 9) { showBanner('warning', 'SĐT phải ≥9 số'); return; }
+  var btn = document.getElementById('ca-qa-save-btn');
+  if (btn) { btn.disabled = true; btn.dataset.orig = btn.innerHTML; btn.innerHTML = '⏳ Đang lưu...'; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.orig || '💾 Lưu + chọn vào ca'; }
+      if (res && res.error) { showBanner('error', _caErrMsg(res.error)); return; }
+      var newId = res && res.id;
+      showBanner('success', '✅ Đã thêm NV: ' + ten);
+      ca_closeQuickAddStaff();
+      // Reload staff list trong modal Mở ca + tự check checkbox NV vừa tạo
+      ca_loadStaff(function(staff) {
+        var existingIds = Array.from(document.querySelectorAll('.ca-staff-cb:checked')).map(function(cb) { return cb.value; });
+        if (newId && existingIds.indexOf(newId) === -1) existingIds.push(newId);
+        _caRenderStaffPicker(document.getElementById('ca-open-staff-list'), existingIds);
+      });
+    })
+    .withFailureHandler(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.orig || '💾 Lưu + chọn vào ca'; }
+      showBanner('error', _caErrMsg(e) || 'Lỗi lưu NV');
+    })
+    .staff_create({ ten: ten, sdt: sdt, role: role });
+}
+
+// Helper convert object error → string đúng (tránh [object Object])
+function _caErrMsg(e) {
+  if (!e) return '';
+  if (typeof e === 'string') return e;
+  if (typeof e === 'object') {
+    if (e.message) return String(e.message);
+    if (e.error) return _caErrMsg(e.error);
+    try { return JSON.stringify(e); } catch (_) { return 'Lỗi không xác định'; }
+  }
+  return String(e);
 }
 
 // ─── Tab 1: Ca đang mở ────────────────────────────────────────────────
@@ -328,7 +420,7 @@ function ca_closeOpenModal() { document.getElementById('ca-modal-open').classLis
 
 function _caRenderStaffPicker(ct, selectedIds) {
   if (!caState.staff || caState.staff.length === 0) {
-    ct.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có nhân viên. Tạo NV ở mục 👤 Người dùng.</div>';
+    ct.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có nhân viên. Bấm <b style="color:#FFD54F">+ Thêm NV nhanh</b> ở trên hoặc tạo ở mục 👤 Người dùng.</div>';
     return;
   }
   ct.innerHTML = caState.staff.map(function(nv) {
