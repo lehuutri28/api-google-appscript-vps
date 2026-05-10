@@ -1761,6 +1761,15 @@ function renderMenu(items) {
 }
 
 /** Cập nhật badge số ly cho 1 item cụ thể (gọi sau addToCart/changeQty) — không re-render cả grid */
+// M-17.22: clear tất cả badge sau khi cart reset (vd sau Thanh toán)
+function _clearAllItemBadges() {
+  document.querySelectorAll('.menu-item-card.in-cart').forEach(function(c) {
+    c.classList.remove('in-cart');
+    var b = c.querySelector('.menu-item-qty-badge');
+    if (b) b.remove();
+  });
+}
+
 function _updateItemBadge(itemId) {
   var qtyMap = _cartQtyMap();
   var qty = qtyMap[itemId] || 0;
@@ -2207,6 +2216,7 @@ function doCheckout() {
       var f6 = document.getElementById('order-note'); if (f6) f6.value = '';
       var f7 = document.getElementById('change-amount'); if (f7) f7.textContent = '0đ';
       renderCart();
+      _clearAllItemBadges(); // M-17.22: reset badge số ly trên menu cards về 0
       loadTodaySummary();
     }, function(err) {
       setBtnLoading(btn, false);
@@ -2405,6 +2415,7 @@ function confirmCheckout() {
       posState.redeemDiscount = 0;
       posState.customer = null;
       renderCart();
+      _clearAllItemBadges(); // M-17.22: clear badge menu
       document.getElementById('promo-code').value = '';
       document.getElementById('promo-result').style.display = 'none';
       document.getElementById('discount-row').style.display = 'none';
