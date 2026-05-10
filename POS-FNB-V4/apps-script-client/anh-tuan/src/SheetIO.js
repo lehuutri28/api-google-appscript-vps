@@ -1099,20 +1099,22 @@ function sheet_thueGetMocs() {
 }
 
 function _thueDefaultMocs() {
-  // Default fallback nếu Sheet MocCanhBaoThue chưa có (luật mới VN 2025-2026)
+  // Wave M-17.4: theo Master Plan v5 Rule 7 (Letri chốt 2026-05-01)
+  //   Mốc 1: 0 - 999.999.999  (An Toàn green)  | Mốc 2: 1 - 3 tỷ (Linh Hoạt yellow)
+  //   Mốc 3: 3 - 50 tỷ        (Cảnh Báo orange)| Mốc 4: > 50 tỷ  (Nguy Hiểm red)
   return [
-    { moc_id: 'MOC1', nguong_min: 0,          nguong_max: 200000000,  ten: 'Miễn thuế', icon: '✅',
-      mo_ta: 'DT < 200tr/năm — MIỄN VAT + TNCN. Không cần kê khai (Luật 48/2024/QH15 hiệu lực 1/7/2025).',
-      ke_khai: 'Không cần', chu_ky: '—', hddt: 'Không', so_sach: 'Không', phat: 'Không' },
-    { moc_id: 'MOC2', nguong_min: 200000000,  nguong_max: 1000000000, ten: 'Thuế khoán', icon: '⚠️',
-      mo_ta: 'DT 200tr-1 tỷ/năm — Khoán 4.5% trên DT (3% VAT + 1.5% TNCN, TT 40/2021 F&B). Kê khai Quý.',
-      ke_khai: 'Bắt buộc', chu_ky: 'Quý', hddt: 'Không', so_sach: 'Đơn giản', phat: '2-5tr' },
-    { moc_id: 'MOC3', nguong_min: 1000000000, nguong_max: 3000000000, ten: 'Bắt buộc HĐĐT máy tính tiền', icon: '🔶',
-      mo_ta: 'DT 1-3 tỷ/năm — VAT 3% + TNCN 1.5% + BẮT BUỘC HĐĐT máy tính tiền (NĐ 70/2025 hiệu lực 1/6/2025).',
-      ke_khai: 'Bắt buộc', chu_ky: 'Tháng/Quý', hddt: 'Có (máy tính tiền)', so_sach: 'Đầy đủ', phat: '5-10tr' },
-    { moc_id: 'MOC4', nguong_min: 3000000000, nguong_max: null, ten: 'Chuyển doanh nghiệp', icon: '🔴',
-      mo_ta: 'DT > 3 tỷ/năm — Chuyển sang DN. TNDN 20% lợi nhuận + GTGT 8-10%. Áp dụng TT 99/2025/TT-BTC.',
-      ke_khai: 'Bắt buộc', chu_ky: 'Tháng', hddt: 'Có (mã CQT)', so_sach: 'Sổ kép', phat: '10-20tr' }
+    { moc_id: 1, nguong_min: 0,           nguong_max: 1000000000,   ten: 'Vùng An Toàn',   icon: '✅',
+      mo_ta: 'DT ≤ 1 tỷ/năm — MIỄN thuế hoàn toàn (NĐ 141 sửa đổi). Chỉ kê khai năm vào Quý 3 năm sau qua VNeID.',
+      ke_khai: 'Kê khai năm Q3 năm sau qua VNeID', chu_ky: 'nam', hddt: 'Không bắt buộc', so_sach: 'Không bắt buộc', phat: 'Phạt 2-5tr nếu không nộp BC năm' },
+    { moc_id: 2, nguong_min: 1000000000,  nguong_max: 3000000000,   ten: 'Vùng Linh Hoạt', icon: '⚠️',
+      mo_ta: 'DT 1 - 3 tỷ/năm — Bắt đầu đóng thuế (VAT 3% + chọn 2 cách TNCN).',
+      ke_khai: 'Bắt buộc kê khai Quý', chu_ky: 'quy', hddt: 'Khuyến khích', so_sach: 'Bắt buộc nếu nộp theo LN', phat: 'Phạt 2-25tr nếu chậm' },
+    { moc_id: 3, nguong_min: 3000000000,  nguong_max: 50000000000,  ten: 'Vùng Cảnh Báo',  icon: '🚨',
+      mo_ta: 'DT 3 - 50 tỷ/năm — BẮT BUỘC HĐĐT máy tính tiền (NĐ 70/2025).',
+      ke_khai: 'Bắt buộc kê khai Quý', chu_ky: 'quy', hddt: 'BẮT BUỘC HĐĐT máy tính tiền', so_sach: 'Bắt buộc nếu nộp theo LN', phat: 'Phạt 10-20tr nếu không HĐĐT' },
+    { moc_id: 4, nguong_min: 50000000000, nguong_max: null,         ten: 'Vùng Nguy Hiểm', icon: '🚨',
+      mo_ta: 'DT > 50 tỷ/năm — Phải chuyển sang doanh nghiệp (TT 99/2025/TT-BTC).',
+      ke_khai: 'Bắt buộc kê khai Tháng', chu_ky: 'thang', hddt: 'BẮT BUỘC HĐĐT có mã CQT', so_sach: 'BẮT BUỘC hạch toán đầy đủ', phat: 'Phạt 10-30tr + 1-3 lần thuế nếu trốn' }
   ];
 }
 

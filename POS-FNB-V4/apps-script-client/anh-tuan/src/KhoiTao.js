@@ -423,6 +423,26 @@ var SHEET_SCHEMAS = {
     ]
   },
 
+  // CauHinhThue — Sheet config cho XuLyThue đọc.
+  // Wave M-17.3 (10/5/2026): Letri xác nhận NĐ 141 sửa đổi MỚI:
+  //   - Ngưỡng MIỄN thuế tăng từ 500tr → 1 TỶ/năm
+  //   - DT < 1 tỷ: MIỄN thuế, chỉ kê khai năm vào Quý 3 năm sau qua VNeID
+  //   - DT ≥ 1 tỷ: bắt đầu đóng thuế (VAT 3% + TNCN 1.5% Cách 1 hoặc TNCN 20% LN Cách 2)
+  CauHinhThue: {
+    headers: ['key', 'value', 'mo_ta', 'is_active', 'updated_at'],
+    keys:    ['key', 'value', 'mo_ta', 'is_active', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'key',
+    seedRows: [
+      ['MOC_1',           1000000000,  '1 tỷ — ngưỡng MIỄN thuế (NĐ 141 sửa đổi). Dưới 1 tỷ chỉ kê khai năm Q3 năm sau qua VNeID.', true, new Date().toISOString()],
+      ['MOC_2',           3000000000,  '3 tỷ — bắt buộc HĐĐT máy tính tiền (NĐ 70/2025/NĐ-CP)',                                       true, new Date().toISOString()],
+      ['MOC_3',           50000000000, '50 tỷ — chuyển sang quản lý như doanh nghiệp (TT 99/2025/TT-BTC) — Master Plan v5 Rule 7',     true, new Date().toISOString()],
+      ['VAT_RATE',        0.03,        'Tỷ lệ VAT trên DT (3% — F&B, TT 40/2021. Có thể nhập 3 hoặc 0.03 — code tự /100)',           true, new Date().toISOString()],
+      ['TNCN_PCT_REV',    0.015,       'TNCN trên DT (Cách 1: 1.5% × phần DT vượt 1 tỷ)',                                              true, new Date().toISOString()],
+      ['TNCN_PCT_PROFIT', 0.20,        'TNCN trên Lợi nhuận (Cách 2: 20% × LN — cần sổ sách chứng từ)',                                true, new Date().toISOString()]
+    ]
+  },
+
   MocCanhBaoThue: {
     headers: ['Mã mốc', 'Ngưỡng tối thiểu', 'Ngưỡng tối đa', 'Tên', 'Màu', 'Biểu tượng',
               'Mô tả', 'Kê khai', 'Chu kỳ kê khai', 'HĐĐT', 'Sổ sách', 'Phạt',
@@ -432,16 +452,16 @@ var SHEET_SCHEMAS = {
               'is_active', 'updated_at'],
     uniqueColumn: 0,
     uniqueKey: 'moc_id',
-    // Wave M-17: cập nhật theo LUẬT MỚI VN 2025-2026:
-    //  - Luật Thuế GTGT số 48/2024/QH15 (1/7/2025): hộ KD < 200tr/năm MIỄN VAT (tăng từ 100tr cũ).
-    //  - NĐ 70/2025/NĐ-CP (1/6/2025): hộ KD F&B (ăn uống/khách sạn) DT ≥ 1 tỷ/năm BẮT BUỘC HĐĐT khởi tạo từ máy tính tiền.
-    //  - TT 40/2021 + TT 100/2021: hộ F&B (dịch vụ ăn uống) thuế khoán = 3% VAT + 1.5% TNCN = 4.5% trên DT.
-    //  - TT 99/2025/TT-BTC (1/1/2026): chế độ kế toán DN — áp dụng khi chuyển sang DN.
+    // Wave M-17.4: theo Master Plan v5 Rule 7 (Letri chốt 2026-05-01):
+    //   Mốc 1: 0  —  999.999.999       (Vùng An Toàn — green)  → MIỄN thuế, kê khai năm Q3 qua VNeID
+    //   Mốc 2: 1 tỷ — 3 tỷ              (Linh Hoạt — yellow)    → Bắt đầu đóng, kê khai Quý
+    //   Mốc 3: 3 tỷ — 50 tỷ             (Cảnh Báo — orange)     → BẮT BUỘC HĐĐT máy tính tiền (NĐ 70/2025)
+    //   Mốc 4: > 50 tỷ                  (Nguy Hiểm — red)       → Quản lý như DN, kê khai Tháng (TT 99/2025)
     seedRows: [
-      ['MOC1', 0,          200000000,  'Miễn thuế',         'green',  '✅', 'DT < 200tr/năm — MIỄN VAT + TNCN. Không cần kê khai (Luật 48/2024/QH15 hiệu lực 1/7/2025).', 'Không cần', '—',   'Không', 'Không',    'Không',   true, new Date().toISOString()],
-      ['MOC2', 200000000,  1000000000, 'Thuế khoán',        'yellow', '⚠️', 'DT 200tr-1 tỷ/năm — Khoán 4.5% trên DT (3% VAT + 1.5% TNCN, TT 40/2021 nhóm F&B). Kê khai theo Quý.', 'Bắt buộc', 'Quý',  'Không', 'Đơn giản', '2-5tr',   true, new Date().toISOString()],
-      ['MOC3', 1000000000, 3000000000, 'Bắt buộc HĐĐT máy tính tiền', 'orange', '🔶', 'DT 1-3 tỷ/năm — VAT 3% + TNCN 1.5% + BẮT BUỘC HĐĐT từ máy tính tiền (NĐ 70/2025 hiệu lực 1/6/2025).', 'Bắt buộc', 'Tháng/Quý', 'Có (máy tính tiền)', 'Đầy đủ',   '5-10tr',  true, new Date().toISOString()],
-      ['MOC4', 3000000000, null,       'Chuyển doanh nghiệp', 'red', '🔴', 'DT > 3 tỷ/năm — Chuyển sang DN. TNDN 20% lợi nhuận + GTGT 8-10%. Áp dụng TT 99/2025/TT-BTC chế độ kế toán DN.', 'Bắt buộc', 'Tháng', 'Có (mã CQT)', 'Sổ kép', '10-20tr', true, new Date().toISOString()]
+      [1, 0,           1000000000,   'Vùng An Toàn',    'green',  '✅', 'Doanh thu dự kiến ≤ 1 tỷ/năm. MIỄN thuế hoàn toàn (NĐ 141 sửa đổi).',     'Kê khai năm vào Quý 3 năm sau qua VNeID.', 'nam',  'KHÔNG bắt buộc HĐĐT.',           'KHÔNG bắt buộc hạch toán.',                  'Phạt 2-5 triệu đ nếu không nộp Báo cáo doanh thu năm.', true, new Date().toISOString()],
+      [2, 1000000000,  3000000000,   'Vùng Linh Hoạt',  'yellow', '⚠️', 'Doanh thu dự kiến 1 - 3 tỷ/năm.',                                          'Bắt buộc kê khai THEO QUÝ.',                'quy',  'Khuyến khích, chưa bắt buộc.',   'Bắt buộc nếu chọn nộp theo Lợi nhuận.',      'Phạt 2-25 triệu đ nếu chậm tờ khai.',                    true, new Date().toISOString()],
+      [3, 3000000000,  50000000000,  'Vùng Cảnh Báo',   'orange', '🚨', 'Doanh thu dự kiến 3 - 50 tỷ/năm.',                                         'Bắt buộc kê khai THEO QUÝ.',                'quy',  'BẮT BUỘC HĐĐT từ máy tính tiền (NĐ 70/2025).', 'Bắt buộc nếu chọn nộp theo Lợi nhuận.', 'Phạt 10-20 triệu đ nếu không HĐĐT.',                     true, new Date().toISOString()],
+      [4, 50000000000, 999999999999, 'Vùng Nguy Hiểm',  'red',    '🚨', 'Doanh thu dự kiến > 50 tỷ/năm — phải chuyển sang doanh nghiệp.',           'Bắt buộc kê khai THEO THÁNG.',              'thang','BẮT BUỘC HĐĐT có mã CQT.',         'BẮT BUỘC hạch toán đầy đủ (TT 99/2025).',  'Phạt 10-30 triệu đ + 1-3 lần thuế nếu trốn.',            true, new Date().toISOString()]
     ]
   }
 };
