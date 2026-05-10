@@ -607,25 +607,31 @@ function _ensurePendingSheet_(ss) {
  * @returns {Object} { success, order_id }
  */
 function sheet_savePendingOrder(payload) {
+  // M-17.20: Click món đã auto ghi DonHang+ChiTietDon (M-17.17). Hàm này giờ chỉ
+  // ensure draft tồn tại + add các item từ cart payload (cho legacy frontend).
   try {
     payload = payload || {};
     if (!payload.cart || !payload.cart.length) return { error: 'Giỏ hàng trống' };
-    var r = _openSheetForReading_();
-    if (r.error) return { error: r.error };
-    var sh = _ensurePendingSheet_(r.ss);
-    var orderId = 'PD' + Date.now().toString().slice(-10);
     var cust = payload.customer || {};
-    sh.appendRow([
-      orderId,
-      new Date().toISOString(),
-      String(cust.id || ''),
-      String(cust.ten || ''),
-      String(cust.sdt || ''),
-      JSON.stringify({ cart: payload.cart, paymentMethod: payload.paymentMethod || 'tien_mat', diemDung: payload.diemDung || 0, branch_id: payload.branch_id || '' }),
-      String(payload.note || ''),
-      Number(payload.total) || 0,
-      'cho_thanh_toan'
-    ]);
+    // Tạo draft mới (mỗi lần Lưu tạm = đơn mới)
+    var draft = sheet_orderDraftCreate({
+      branch_id: payload.branch_id || '',
+      customer_id: String(cust.id || ''),
+      customer_name: String(cust.ten || ''),
+      note: payload.note || ''
+    });
+    if (draft.error) return draft;
+    var orderId = draft.order_id;
+    payload.cart.forEach(function(c) {
+      sheet_orderDraftAddItem(orderId, {
+        menu_id: (c.item && c.item.id) || c.item_id || c.id || '',
+        name: (c.item && c.item.ten) || c.ten || '',
+        price: c.unit_price || c.gia_ban || 0,
+        cost: (c.item && c.item.gia_von) || 0,
+        qty: c.qty || 1,
+        branch_id: payload.branch_id || ''
+      });
+    });
     return { success: true, order_id: orderId };
   } catch (e) {
     return { error: e.message };
@@ -634,50 +640,123 @@ function sheet_savePendingOrder(payload) {
 
 /** Lấy list đơn chờ thanh toán (dùng cho popup mount POS). */
 function sheet_getPendingOrders() {
+  // M-17.20: đọc đơn tạm trực tiếp từ DonHang.Trạng thái='cho_thanh_toan' + ChiTietDon
+  // (KHÔNG còn dùng sheet DonChoTT — flow M-17.17 click món tự ghi DonHang ngay)
   try {
-    var r = _openSheetForReading_();
-    if (r.error) return { items: [] };
-    var sh = r.ss.getSheetByName('DonChoTT');
-    if (!sh) return { items: [] };
-    var data = sh.getDataRange().getValues();
-    if (data.length < 2) return { items: [] };
-    var col = _buildColMap_(data[0]);
-    var iId  = _col_(col, ['Mã đơn'], 0);
-    var iCre = _col_(col, ['Ngày tạo'], 1);
-    var iKid = _col_(col, ['Mã khách'], 2);
-    var iKten= _col_(col, ['Tên khách'], 3);
-    var iKsdt= _col_(col, ['SĐT khách'], 4);
-    var iCart= _col_(col, ['Cart JSON'], 5);
-    var iNote= _col_(col, ['Ghi chú'], 6);
-    var iTot = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền'], 7);
-    var iSta = _col_(col, ['Trạng thái'], 8);
-    var items = [];
-    for (var i = 1; i < data.length; i++) {
-      var row = data[i];
-      if (!row[iId]) continue;
-      var status = String(row[iSta] || '').toLowerCase();
-      if (status !== 'cho_thanh_toan') continue;
-      var cartObj = {};
-      try { cartObj = JSON.parse(row[iCart] || '{}'); } catch (e) {}
-      items.push({
-        id:            String(row[iId]),
-        ma_don:        String(row[iId]),
-        order_id:      String(row[iId]),
-        created_at:    row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || ''),
-        customer_id:   String(row[iKid] || ''),
-        customer_ten:  String(row[iKten] || ''),
-        customer_sdt:  String(row[iKsdt] || ''),
-        cart:          cartObj.cart || [],
-        paymentMethod: cartObj.paymentMethod || 'tien_mat',
-        diemDung:      cartObj.diemDung || 0,
-        branch_id:     cartObj.branch_id || row[1] || '',
-        note:          String(row[iNote] || ''),
-        total:         Number(row[iTot]) || 0,
-        tong_tien:     Number(row[iTot]) || 0,
-        so_mon:        (cartObj.cart || []).reduce(function(s, c) { return s + (c.qty || 0); }, 0),
-        trang_thai:    'cho_thanh_toan'
-      });
+    var ss = SpreadsheetApp.getActive();
+    var shO = ss.getSheetByName('DonHang');
+    if (!shO) return { items: [] };
+    var dO = shO.getDataRange().getValues();
+    if (dO.length < 2) return { items: [] };
+    var cO = _buildColMap_(dO[0]);
+    var iId    = _col_(cO, ['Mã đơn', 'order_id'], 0);
+    var iCre   = _col_(cO, ['Ngày giờ', 'Ngày tạo', 'created_at'], 1);
+    var iCust  = _col_(cO, ['Mã khách', 'customer_id'], -1);
+    var iCName = _col_(cO, ['Khách', 'customer_name'], -1);
+    var iBranch= _col_(cO, ['Mã chi nhánh', 'branch_id'], -1);
+    var iTotal = _col_(cO, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+    var iStatus= _col_(cO, ['Trạng thái', 'status'], 7);
+    var iNote  = _col_(cO, ['Ghi chú', 'note'], -1);
+    var iPm    = _col_(cO, ['Hình thức TT', 'Thanh toán', 'phuong_thuc_tt'], -1);
+    var iDiem  = _col_(cO, ['Điểm dùng'], -1);
+
+    // Lọc orders cho_thanh_toan
+    var pendingOrders = [];
+    for (var i = 1; i < dO.length; i++) {
+      if (!dO[i][iId]) continue;
+      var st = String(dO[i][iStatus] || '').toLowerCase();
+      if (st !== 'cho_thanh_toan') continue;
+      pendingOrders.push({ row: dO[i], idx: i });
     }
+    if (!pendingOrders.length) return { items: [], total: 0 };
+
+    // Đọc ChiTietDon group theo Mã đơn
+    var shCT = ss.getSheetByName('ChiTietDon');
+    var ctMap = {}; // {orderId: [items]}
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      if (dCT.length > 1) {
+        var cCT = _buildColMap_(dCT[0]);
+        var iCOrd = _col_(cCT, ['Mã đơn', 'order_id'], 1);
+        var iCMid = _col_(cCT, ['Mã món', 'menu_id'], 3);
+        var iCTen = _col_(cCT, ['Tên món', 'menu_name'], 4);
+        var iCGia = _col_(cCT, ['Giá bán (đ)', 'price'], 5);
+        var iCQty = _col_(cCT, ['Số lượng', 'quantity'], 7);
+        var iCSub = _col_(cCT, ['Tạm tính (đ)', 'subtotal'], 8);
+        var iCCt  = _col_(cCT, ['Mã', 'id'], 0);
+        for (var k = 1; k < dCT.length; k++) {
+          var oid = String(dCT[k][iCOrd] || '');
+          if (!oid) continue;
+          if (!ctMap[oid]) ctMap[oid] = [];
+          ctMap[oid].push({
+            ct_id: String(dCT[k][iCCt] || ''),
+            item_id: String(dCT[k][iCMid] || ''),
+            id: String(dCT[k][iCMid] || ''),
+            ten: String(dCT[k][iCTen] || ''),
+            qty: Number(dCT[k][iCQty]) || 1,
+            gia_ban: Number(dCT[k][iCGia]) || 0,
+            unit_price: Number(dCT[k][iCGia]) || 0,
+            line_total: Number(dCT[k][iCSub]) || 0,
+            options: []
+          });
+        }
+      }
+    }
+
+    // Build customer name map (lookup KhachHang nếu có customer_id)
+    var custMap = {};
+    var shKH = ss.getSheetByName('KhachHang');
+    if (shKH) {
+      var dKH = shKH.getDataRange().getValues();
+      if (dKH.length > 1) {
+        var cKH = _buildColMap_(dKH[0]);
+        var iKHid = _col_(cKH, ['Mã', 'id'], 0);
+        var iKHten = _col_(cKH, ['Tên', 'name'], 1);
+        var iKHsdt = _col_(cKH, ['Số điện thoại', 'phone'], 2);
+        for (var m = 1; m < dKH.length; m++) {
+          var kid = String(dKH[m][iKHid] || '');
+          if (kid) custMap[kid] = { ten: String(dKH[m][iKHten] || ''), sdt: String(dKH[m][iKHsdt] || '') };
+        }
+      }
+    }
+
+    var items = pendingOrders.map(function(po) {
+      var row = po.row;
+      var orderId = String(row[iId]);
+      var custId = iCust >= 0 ? String(row[iCust] || '') : '';
+      var custInfo = custId && custMap[custId] ? custMap[custId] : null;
+      var custFallbackName = iCName >= 0 ? String(row[iCName] || '') : '';
+      var cart = (ctMap[orderId] || []).map(function(it) {
+        return {
+          item: { id: it.item_id, ten: it.ten, gia_ban: it.gia_ban },
+          item_id: it.item_id,
+          ct_id: it.ct_id,
+          qty: it.qty,
+          unit_price: it.unit_price,
+          gia_ban: it.gia_ban,
+          ten: it.ten,
+          options: []
+        };
+      });
+      return {
+        id:            orderId,
+        ma_don:        orderId,
+        order_id:      orderId,
+        created_at:    row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || ''),
+        customer_id:   custId,
+        customer_ten:  (custInfo && custInfo.ten) || custFallbackName,
+        customer_sdt:  (custInfo && custInfo.sdt) || '',
+        cart:          cart,
+        paymentMethod: (iPm >= 0 && row[iPm]) ? _pmToCode_(String(row[iPm])) : 'tien_mat',
+        diemDung:      iDiem >= 0 ? (Number(row[iDiem]) || 0) : 0,
+        branch_id:     iBranch >= 0 ? String(row[iBranch] || '') : '',
+        note:          iNote >= 0 ? String(row[iNote] || '') : '',
+        total:         Number(row[iTotal]) || 0,
+        tong_tien:     Number(row[iTotal]) || 0,
+        so_mon:        cart.reduce(function(s, c) { return s + (c.qty || 0); }, 0),
+        trang_thai:    'cho_thanh_toan'
+      };
+    });
     items.sort(function(a, b) { return a.created_at < b.created_at ? 1 : -1; });
     return { items: items, total: items.length };
   } catch (e) {
@@ -685,27 +764,20 @@ function sheet_getPendingOrders() {
   }
 }
 
-/** Xoá đơn pending khỏi Sheet (sau khi tiếp tục → thanh toán xong, hoặc xoá thủ công). */
+function _pmToCode_(vn) {
+  var s = String(vn).toLowerCase();
+  if (s.indexOf('chuyển') >= 0 || s.indexOf('ck') >= 0 || s === 'chuyen_khoan') return 'chuyen_khoan';
+  if (s.indexOf('momo') >= 0) return 'momo';
+  if (s.indexOf('vnpay') >= 0) return 'vnpay';
+  return 'tien_mat';
+}
+
+/** M-17.20: Xoá đơn tạm = xoá DonHang + ChiTietDon (delegate sheet_orderDraftCancel) */
 function sheet_deletePendingOrder(orderId) {
-  try {
-    if (!orderId) return { error: 'Thiếu orderId' };
-    var r = _openSheetForReading_();
-    if (r.error) return { error: r.error };
-    var sh = r.ss.getSheetByName('DonChoTT');
-    if (!sh) return { error: 'Sheet DonChoTT chưa có' };
-    var data = sh.getDataRange().getValues();
-    var col = _buildColMap_(data[0]);
-    var iId = _col_(col, ['Mã đơn'], 0);
-    for (var i = 1; i < data.length; i++) {
-      if (String(data[i][iId]).trim() === String(orderId).trim()) {
-        sh.deleteRow(i + 1);
-        return { success: true };
-      }
-    }
-    return { error: 'Không tìm thấy đơn ' + orderId };
-  } catch (e) {
-    return { error: e.message };
-  }
+  if (!orderId) return { error: 'Thiếu orderId' };
+  var r = sheet_orderDraftCancel(orderId);
+  if (r && r.error) return r;
+  return { success: true };
 }
 
 // =====================================================================

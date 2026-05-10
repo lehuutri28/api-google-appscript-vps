@@ -1087,15 +1087,18 @@ function continuePendingOrder(orderId) {
   var pending = _pendingCache.filter(function(p) { return p.id === orderId; })[0];
   if (!pending) { showBanner('error', 'Không tìm thấy đơn ' + orderId); return; }
 
-  // Restore cart
+  // M-17.20: Restore cart + ct_id từ ChiTietDon → resume update qty/remove gửi đúng row sheet
   posState.cart = (pending.cart || []).map(function(c) {
     return {
       item: c.item || { id: c.item_id || c.id, ten: c.ten, gia_ban: c.gia_ban || c.unit_price },
       qty: Number(c.qty) || 1,
       options: c.options || [],
-      unit_price: Number(c.unit_price || c.gia_ban) || 0
+      unit_price: Number(c.unit_price || c.gia_ban) || 0,
+      ct_id: c.ct_id || null
     };
   });
+  // CRITICAL: set currentOrderId để các action tiếp theo update đúng đơn (KHÔNG tạo draft mới)
+  posState.currentOrderId = orderId;
   posState.paymentMethod = pending.paymentMethod || 'tien_mat';
   posState.diemDung = pending.diemDung || 0;
   posState.diemDiscount = (pending.diemDung || 0) * (typeof DIEM_VND_RATE !== 'undefined' ? DIEM_VND_RATE : 1000);
@@ -1125,8 +1128,8 @@ function continuePendingOrder(orderId) {
   });
   document.getElementById('cash-input-section').classList.toggle('hidden', posState.paymentMethod !== 'tien_mat');
 
-  // Track resuming → khi save lại sẽ delete cũ
-  posState.resumingPendingId = orderId;
+  // M-17.20: KHÔNG cần resumingPendingId vì cart giờ đã point thẳng vào DonHang qua currentOrderId
+  posState.resumingPendingId = null;
 
   renderCart();
   // Re-render menu để badge số ly hiện
@@ -2211,10 +2214,49 @@ function doCheckout() {
     });
   };
 
-  // M-17.17: orderId luôn có (được tạo từ lần addToCart đầu tiên qua _ensureDraft)
-  if (!posState.currentOrderId) {
+  // M-17.20: cart.length là nguồn truth. Nếu cart có món mà chưa có orderId
+  // (race: _ensureDraft chưa về, hoặc cart load từ Đơn tạm chưa sync) → tạo draft full ngay.
+  if (posState.cart.length === 0) {
     setBtnLoading(btn, false);
     showBanner('warning', 'Giỏ hàng trống — thêm món trước khi thanh toán');
+    return;
+  }
+  if (!posState.currentOrderId) {
+    // Tạo full draft từ cart hiện tại (pos_createOrder ghi DonHang + tất cả ChiTietDon)
+    GAS.createOrder({
+      branch_id: posState.branchId,
+      customer_id: posState.customer ? posState.customer.id : '',
+      customer_name: posState.customer ? (posState.customer.ten || posState.customer.name || '') : '',
+      nv_id: (posState.currentCa && posState.currentCa.nv_id) || '',
+      nv_name: (posState.currentCa && posState.currentCa.nv_name) || '',
+      items: posState.cart.map(function(c) {
+        return {
+          menu_item_id: c.item.id,
+          name: c.item.ten || c.item.name || '',
+          price: c.unit_price || c.item.gia_ban || 0,
+          cost: c.item.gia_von || 0,
+          qty: c.qty,
+          options: c.options || []
+        };
+      })
+    }, function(r) {
+      if (r && r.order_id) {
+        posState.currentOrderId = r.order_id;
+        // Sync ct_id vào cart lines
+        if (r.line_map) {
+          posState.cart.forEach(function(c) {
+            if (r.line_map[c.item.id]) c.ct_id = r.line_map[c.item.id];
+          });
+        }
+        doApi(r.order_id);
+      } else {
+        setBtnLoading(btn, false);
+        showBanner('error', '❌ Không tạo được đơn: ' + ((r && r.error) || 'Lỗi không rõ'));
+      }
+    }, function(err) {
+      setBtnLoading(btn, false);
+      showBanner('error', '❌ Lỗi tạo đơn: ' + (err && err.message || ''));
+    });
     return;
   }
   doApi(posState.currentOrderId);
