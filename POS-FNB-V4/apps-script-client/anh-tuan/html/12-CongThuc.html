@@ -3,7 +3,8 @@
   Logic giá vốn ẨN VPS qua /v1/pos/cost/recipe — Apps Script chỉ proxy + render.
 -->
 <style>
-.ct-shell { padding: 16px; max-width: 1300px; margin: 0 auto; }
+.ct-shell { padding: 16px 24px; max-width: none; width: 100%; margin: 0; box-sizing: border-box; }
+@media (min-width: 1600px) { .ct-shell { padding: 16px 48px; } }
 .ct-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); padding: 6px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; }
 .ct-tab { flex: 1; min-width: 120px; padding: 10px 16px; background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; white-space: nowrap; transition: var(--transition); min-height: 40px; }
 .ct-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
@@ -27,8 +28,11 @@
 .ct-margin-pct.good { background: rgba(76,175,80,0.2); color: var(--primary-light); }
 .ct-margin-pct.warn { background: rgba(255,193,7,0.2); color: #FFD54F; }
 .ct-margin-pct.danger { background: rgba(244,67,54,0.2); color: #EF9A9A; }
+@media (max-width: 1200px) {
+  .ct-grid { grid-template-columns: 1fr 1.6fr; gap: 14px; }
+}
 @media (max-width: 768px) {
-  .ct-shell { padding: 8px; }
+  .ct-shell { padding: 8px 12px; }
   .ct-grid { grid-template-columns: 1fr; }
   .ct-tab { min-width: auto; padding: 10px 8px; font-size: 12px; }
 }

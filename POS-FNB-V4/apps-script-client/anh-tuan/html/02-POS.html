@@ -613,12 +613,44 @@
     <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Tên khách *</label>
     <input type="text" id="quick-kh-ten" placeholder="Nguyễn Văn A"
       style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
-    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">🎂 Ngày sinh (để báo sinh nhật + tặng ưu đãi)</label>
-    <input type="date" id="quick-kh-bday"
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">🎂 Ngày sinh</label>
+        <input type="date" id="quick-kh-bday"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+      </div>
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Hạng VIP</label>
+        <select id="quick-kh-hang"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+          <option value="Thường">🥉 Thường</option>
+          <option value="Bạc">🥈 Bạc</option>
+          <option value="Vàng">🥇 Vàng</option>
+          <option value="Bạch Kim">💎 Bạch Kim</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Email</label>
+    <input type="email" id="quick-kh-email" placeholder="kh@example.com (tuỳ chọn)"
       style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Địa chỉ</label>
+    <input type="text" id="quick-kh-diachi" placeholder="VD: 123 Lê Lợi, Q.1, TP.HCM (tuỳ chọn)"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Điểm khởi tạo</label>
+        <input type="number" id="quick-kh-diem" placeholder="0" min="0" step="1" value="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+      </div>
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Mã CN</label>
+        <input type="text" id="quick-kh-branch" placeholder="VD: CN001 (tuỳ chọn)"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+      </div>
+    </div>
     <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Ghi chú</label>
-    <input type="text" id="quick-kh-note" placeholder="VD: KH thân thiết, dị ứng đường..."
-      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <textarea id="quick-kh-note" rows="2" placeholder="VD: KH thân thiết, dị ứng đường, ưu tiên giao nhanh..."
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;resize:vertical"></textarea>
     <div style="display:flex;gap:8px;margin-top:18px">
       <button class="btn btn-ghost flex-1" onclick="posQuickAddKHClose()">Huỷ</button>
       <button class="btn flex-1" onclick="posQuickAddKHSubmit()">💾 Lưu khách</button>
@@ -1132,14 +1164,19 @@ function posQuickAddKHClose() { document.getElementById('quick-add-kh-modal').cl
 function posQuickAddKHSubmit() {
   var sdt = document.getElementById('quick-kh-sdt').value.replace(/[^0-9]/g, '');
   var ten = document.getElementById('quick-kh-ten').value.trim();
-  var bday= document.getElementById('quick-kh-bday').value;
-  var note= document.getElementById('quick-kh-note').value.trim();
+  var bday  = document.getElementById('quick-kh-bday').value;
+  var note  = document.getElementById('quick-kh-note').value.trim();
+  var email = (document.getElementById('quick-kh-email') || {}).value || '';
+  var hang  = (document.getElementById('quick-kh-hang') || {}).value || 'Thường';
+  var diaChi= (document.getElementById('quick-kh-diachi') || {}).value || '';
+  var diem  = Math.max(0, Math.floor(parseFloat((document.getElementById('quick-kh-diem') || {}).value) || 0));
+  var branch= (document.getElementById('quick-kh-branch') || {}).value || '';
   if (sdt.length < 9) return showBanner('warning', 'SĐT phải ≥9 số');
   if (!ten) return showBanner('warning', 'Nhập tên khách');
   google.script.run
     .withSuccessHandler(function(res) {
       if (res && res.error) return showBanner('error', res.error);
-      showBanner('success', '✅ Đã thêm: ' + ten);
+      showBanner('success', '✅ Đã thêm: ' + ten + (res && res.hang ? ' (hạng ' + res.hang + ')' : ''));
       posQuickAddKHClose();
       // Auto fill + bật info card
       var sdtEl = document.getElementById('cust-sdt');
@@ -1149,7 +1186,17 @@ function posQuickAddKHSubmit() {
       sdtEl.setAttribute('readonly', '');
     })
     .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi thêm KH'); })
-    .sheet_createCustomer({ ten: ten, sdt: sdt, ngay_sinh: bday, ghi_chu: note });
+    .sheet_createCustomer({
+      ten: ten,
+      sdt: sdt,
+      email: email,
+      ngay_sinh: bday,
+      ghi_chu: note,
+      hang: hang,
+      dia_chi: diaChi,
+      diem_init: diem,
+      branch_id: branch
+    });
 }
 
 function onDiemChange() {

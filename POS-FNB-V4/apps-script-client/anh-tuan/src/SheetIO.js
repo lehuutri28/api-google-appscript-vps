@@ -39,6 +39,7 @@ function sheet_getCustomers(params) {
     var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 9);
     var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 7);
     var iBday  = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
+    var iAddr  = _col_(col, ['Địa chỉ', 'address', 'dia_chi'], -1);
 
     // Map hạng → tier slug
     function _tier(hang) {
@@ -99,6 +100,8 @@ function sheet_getCustomers(params) {
         branch_id: String(row[iBranch] || ''),
         created_at: creIso,
         ngay_sinh: bdayIso,
+        dia_chi:   iAddr >= 0 ? String(row[iAddr] || '') : '',
+        address:   iAddr >= 0 ? String(row[iAddr] || '') : '',
         is_birthday_today: isBirthdayToday,
         lan_cuoi_mua: ''
       });
@@ -209,12 +212,29 @@ function sheet_createCustomer(data) {
     var r = _openSheetForReading_();
     if (r.error) return { error: r.error };
     var sh = r.ss.getSheetByName('KhachHang');
-    if (!sh) return { error: 'Sheet "KhachHang" chưa có. Khởi tạo lại sheet trước.' };
+    // Auto-init Sheet nếu chưa có (với header chuẩn 11 cột)
+    if (!sh) {
+      sh = r.ss.insertSheet('KhachHang');
+      sh.getRange(1, 1, 1, 11).setValues([[
+        'Mã', 'Tên', 'Số điện thoại', 'Email',
+        'Điểm tích luỹ', 'Tổng chi tiêu (đ)', 'Hạng VIP', 'Mã chi nhánh',
+        'Ngày tạo', 'Ghi chú', 'Địa chỉ'
+      ]]).setFontWeight('bold').setBackground('#4CAF50').setFontColor('#FFFFFF');
+      sh.setFrozenRows(1);
+    }
 
     var data0 = sh.getDataRange().getValues();
     var col = _buildColMap_(data0[0]);
-    var iSdt  = _col_(col, ['Số điện thoại', 'phone'], 2);
-    var iBday = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
+    var iSdt   = _col_(col, ['Số điện thoại', 'phone'], 2);
+    var iEmail = _col_(col, ['Email', 'email'], 3);
+    var iDiem  = _col_(col, ['Điểm tích luỹ', 'Điểm', 'points'], 4);
+    var iSpent = _col_(col, ['Tổng chi tiêu (đ)', 'Tổng chi tiêu', 'total_spent'], 5);
+    var iHang  = _col_(col, ['Hạng VIP', 'hang'], 6);
+    var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 7);
+    var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 8);
+    var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 9);
+    var iBday  = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
+    var iAddr  = _col_(col, ['Địa chỉ', 'address', 'dia_chi'], -1);
 
     // Check trùng SĐT
     for (var i = 1; i < data0.length; i++) {
@@ -229,18 +249,44 @@ function sheet_createCustomer(data) {
       sh.getRange(1, lastCol + 1).setValue('Ngày sinh');
       iBday = lastCol;
     }
+    // Auto-add cột "Địa chỉ" nếu sheet chưa có
+    if (iAddr < 0) {
+      var lastCol2 = sh.getLastColumn();
+      sh.getRange(1, lastCol2 + 1).setValue('Địa chỉ');
+      iAddr = lastCol2;
+    }
 
     var newId = 'KH' + Date.now().toString().slice(-8);
-    var rowArr = [
-      newId, data.ten, sdtClean, data.email || '',
-      0, 0, 'Thường', data.branch_id || '',
-      new Date().toISOString(), data.ghi_chu || ''
-    ];
-    // Đảm bảo array đủ độ dài cho cột ngày sinh
-    while (rowArr.length <= iBday) rowArr.push('');
-    rowArr[iBday] = data.ngay_sinh || '';
+
+    // Validate hạng VIP — chỉ cho 4 giá trị
+    var hangValid = ['Thường', 'Bạc', 'Vàng', 'Bạch Kim'];
+    var hangInput = String(data.hang || data.hang_vip || 'Thường').trim();
+    if (hangValid.indexOf(hangInput) === -1) {
+      // Map slug → label nếu cần
+      var slugMap = { dong: 'Thường', bac: 'Bạc', vang: 'Vàng', bachkim: 'Bạch Kim' };
+      hangInput = slugMap[hangInput.toLowerCase()] || 'Thường';
+    }
+
+    var diemInit = Math.max(0, Math.floor(Number(data.diem_init || data.diem || 0)));
+
+    // Build row theo header order — pre-fill empty
+    var totalCols = sh.getLastColumn();
+    var rowArr = new Array(totalCols).fill('');
+    rowArr[0] = newId;
+    rowArr[1] = data.ten;
+    rowArr[iSdt]   = sdtClean;
+    rowArr[iEmail] = data.email || '';
+    rowArr[iDiem]  = diemInit;
+    rowArr[iSpent] = 0;
+    rowArr[iHang]  = hangInput;
+    rowArr[iBranch]= data.branch_id || '';
+    rowArr[iCre]   = new Date().toISOString();
+    rowArr[iNote]  = data.ghi_chu || data.note || '';
+    rowArr[iBday]  = data.ngay_sinh || data.birthday || '';
+    rowArr[iAddr]  = data.dia_chi || data.address || '';
+
     sh.appendRow(rowArr);
-    return { success: true, id: newId, ten: data.ten };
+    return { success: true, id: newId, ten: data.ten, hang: hangInput, diem: diemInit };
   } catch (e) {
     return { error: e.message };
   }

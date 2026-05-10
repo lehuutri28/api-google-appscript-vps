@@ -154,9 +154,9 @@
   </div>
 </div>
 
-<!-- Modal thêm KH -->
+<!-- Modal thêm KH (Wave M-11: full fields — port POS cũ) -->
 <div class="modal-overlay hidden" id="modal-add-kh">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width:560px">
     <div class="modal-header">
       <h3>+ Thêm khách hàng VIP</h3>
       <button class="modal-close" onclick="document.getElementById('modal-add-kh').classList.add('hidden')">✕</button>
@@ -174,6 +174,40 @@
         <label>Ngày sinh (tuỳ chọn)</label>
         <input type="date" id="add-kh-birthday" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
       </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Email (tuỳ chọn)</label>
+        <input type="email" id="add-kh-email" placeholder="kh@example.com" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      </div>
+      <div class="field">
+        <label>Hạng VIP</label>
+        <select id="add-kh-hang" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:13px;outline:none">
+          <option value="Thường">🥉 Thường (Đồng)</option>
+          <option value="Bạc">🥈 Bạc</option>
+          <option value="Vàng">🥇 Vàng</option>
+          <option value="Bạch Kim">💎 Bạch Kim</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Địa chỉ (tuỳ chọn)</label>
+      <input type="text" id="add-kh-diachi" placeholder="VD: 123 Lê Lợi, Q.1, TP.HCM" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Điểm khởi tạo (tuỳ chọn)</label>
+        <input type="number" id="add-kh-diem" placeholder="0" min="0" step="1" value="0" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+        <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:2px">Số điểm tặng ban đầu khi tạo KH (vd: 100 điểm chào mừng)</small>
+      </div>
+      <div class="field">
+        <label>Mã chi nhánh (tuỳ chọn)</label>
+        <input type="text" id="add-kh-branch" placeholder="VD: CN001" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      </div>
+    </div>
+    <div class="field">
+      <label>Ghi chú (tuỳ chọn)</label>
+      <textarea id="add-kh-note" rows="2" placeholder="VD: KH thân thiết, dị ứng đường, ưu tiên giao nhanh..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;resize:vertical"></textarea>
     </div>
     <div class="flex gap-8 mt-16">
       <button class="btn btn-ghost flex-1" onclick="document.getElementById('modal-add-kh').classList.add('hidden')">Huỷ</button>
@@ -343,19 +377,33 @@ function saveKhach() {
   var sdt = document.getElementById('add-kh-sdt').value.trim();
   if (!ten) { showBanner('warning', 'Nhập họ tên.'); return; }
   if (!sdt) { showBanner('warning', 'Nhập số điện thoại.'); return; }
+  var diemEl = document.getElementById('add-kh-diem');
+  var diem = diemEl ? Math.max(0, Math.floor(parseFloat(diemEl.value) || 0)) : 0;
   var btn = document.getElementById('btn-save-kh');
   setBtnLoading(btn, true);
   google.script.run
-    .withSuccessHandler(function() {
+    .withSuccessHandler(function(res) {
       setBtnLoading(btn, false);
+      if (res && res.error) { showBanner('error', res.error); return; }
       document.getElementById('modal-add-kh').classList.add('hidden');
+      // Reset form
+      ['add-kh-ten','add-kh-sdt','add-kh-birthday','add-kh-email','add-kh-diachi','add-kh-branch','add-kh-note'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+      var d = document.getElementById('add-kh-diem'); if (d) d.value = '0';
+      var h = document.getElementById('add-kh-hang'); if (h) h.value = 'Thường';
       loadKhachList();
-      showBanner('success', 'Đã thêm khách hàng: ' + ten);
+      showBanner('success', '✅ Đã thêm KH: ' + ten + (res && res.hang ? ' (hạng ' + res.hang + ')' : ''));
     })
     .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message); })
     .sheet_createCustomer({
-      ten: ten, sdt: sdt,
-      ngay_sinh: document.getElementById('add-kh-birthday').value || null
+      ten: ten,
+      sdt: sdt,
+      email: (document.getElementById('add-kh-email') || {}).value || '',
+      ngay_sinh: document.getElementById('add-kh-birthday').value || null,
+      hang: (document.getElementById('add-kh-hang') || {}).value || 'Thường',
+      dia_chi: (document.getElementById('add-kh-diachi') || {}).value || '',
+      diem_init: diem,
+      branch_id: (document.getElementById('add-kh-branch') || {}).value || '',
+      ghi_chu: (document.getElementById('add-kh-note') || {}).value || ''
     });
 }
 </script>
