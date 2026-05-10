@@ -899,6 +899,239 @@ function sheet_getOrders(params) {
 }
 
 // =====================================================================
+// THUẾ (Wave M-17) — Tổng hợp DT/CP/LN từ DonHang + ThuChi + filter CN
+// Đọc Sheet thuần, không cần backend. Logic mốc thuế ẩn trong KhoiTao MocCanhBaoThue.
+// =====================================================================
+
+/**
+ * Tổng hợp doanh thu / chi phí / lợi nhuận theo kỳ + chi nhánh.
+ * @param {Object} params - { from, to, branch_id }
+ * @returns {Object} { doanh_thu, chi_phi, loi_nhuan, so_don, so_ngay, breakdown_branch }
+ */
+function sheet_thueSummary(params) {
+  try {
+    params = params || {};
+    var fromIso = params.from ? (params.from.length === 10 ? params.from + 'T00:00:00' : params.from) : null;
+    var toIso   = params.to   ? (params.to.length   === 10 ? params.to   + 'T23:59:59' : params.to)   : null;
+    var branchId = params.branch_id || params.branchId || '';
+
+    // 1. Đọc DonHang để lấy DT
+    var orders = (typeof _readDonHang_ === 'function') ? _readDonHang_(fromIso, toIso, branchId) : [];
+    if (orders && orders.error) orders = [];
+
+    // 2. Đọc ThuChi để lấy CP
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = r.ss.getSheetByName('ThuChi');
+    var chiPhiTotal = 0;
+    var chiByCategory = {};
+    if (sh) {
+      var data = sh.getDataRange().getValues();
+      if (data.length >= 2) {
+        var col = _buildColMap_(data[0]);
+        var iLoai   = _col_(col, ['Loại', 'loai', 'type'], -1);
+        var iSoTien = _col_(col, ['Số tiền (đ)', 'Số tiền', 'amount', 'so_tien'], -1);
+        var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], -1);
+        var iNgay   = _col_(col, ['Ngày', 'date', 'ngay'], -1);
+        var iCat    = _col_(col, ['Danh mục', 'category', 'danh_muc'], -1);
+        for (var i = 1; i < data.length; i++) {
+          var row = data[i];
+          if (iLoai >= 0) {
+            var loai = String(row[iLoai] || '').toLowerCase();
+            if (loai === 'thu' || loai === 'income') continue; // chỉ tính chi
+          }
+          if (iBranch >= 0 && branchId && branchId !== 'ALL' && branchId !== 'all' && String(row[iBranch] || '') !== String(branchId)) continue;
+          if (iNgay >= 0 && (fromIso || toIso)) {
+            var ngay = row[iNgay];
+            var ngayIso = ngay instanceof Date ? ngay.toISOString() : String(ngay || '');
+            if (fromIso && ngayIso < fromIso) continue;
+            if (toIso   && ngayIso > toIso)   continue;
+          }
+          var amt = iSoTien >= 0 ? Number(row[iSoTien]) || 0 : 0;
+          chiPhiTotal += amt;
+          if (iCat >= 0) {
+            var cat = String(row[iCat] || 'Khác');
+            chiByCategory[cat] = (chiByCategory[cat] || 0) + amt;
+          }
+        }
+      }
+    }
+
+    // 3. Aggregate
+    var doanhThu = orders.reduce(function(s, o) { return s + Number(o.total || 0); }, 0);
+    var soDon = orders.length;
+    var loiNhuan = doanhThu - chiPhiTotal;
+
+    // Số ngày trong kỳ
+    var soNgay = 1;
+    if (fromIso && toIso) {
+      var ms = new Date(toIso).getTime() - new Date(fromIso).getTime();
+      soNgay = Math.max(1, Math.round(ms / 86400000) + 1);
+    }
+
+    // Breakdown theo CN nếu xem ALL
+    var breakdownBranch = {};
+    if (!branchId || branchId === 'ALL' || branchId === 'all') {
+      orders.forEach(function(o) {
+        var b = o.branch_id || '—';
+        if (!breakdownBranch[b]) breakdownBranch[b] = { doanh_thu: 0, so_don: 0 };
+        breakdownBranch[b].doanh_thu += Number(o.total || 0);
+        breakdownBranch[b].so_don++;
+      });
+    }
+
+    return {
+      success: true,
+      from: fromIso, to: toIso, branch_id: branchId,
+      doanh_thu: doanhThu,
+      chi_phi: chiPhiTotal,
+      loi_nhuan: loiNhuan,
+      so_don: soDon,
+      so_ngay: soNgay,
+      tb_dt_ngay: Math.round(doanhThu / soNgay),
+      tb_cp_ngay: Math.round(chiPhiTotal / soNgay),
+      tb_ln_ngay: Math.round(loiNhuan / soNgay),
+      breakdown_branch: breakdownBranch,
+      chi_by_category: chiByCategory
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Tích luỹ DT từ đầu năm + dự phóng cả năm theo tốc độ TB ngày.
+ * @param {Object} params - { branch_id, asOfDate? }
+ * @returns {Object} { ytd_dt, ytd_cp, ytd_ln, so_ngay_da_qua, so_ngay_con_lai, du_phong_dt_nam, ... }
+ */
+function sheet_thueYearProjection(params) {
+  try {
+    params = params || {};
+    var asOf = params.asOfDate ? new Date(params.asOfDate) : new Date();
+    var year = asOf.getFullYear();
+    var firstOfYear = year + '-01-01T00:00:00';
+    var endOfDay = year + '-' + String(asOf.getMonth() + 1).padStart(2, '0') + '-' + String(asOf.getDate()).padStart(2, '0') + 'T23:59:59';
+    var lastOfYear = year + '-12-31T23:59:59';
+
+    // YTD
+    var ytd = sheet_thueSummary({ from: firstOfYear, to: endOfDay, branch_id: params.branch_id });
+    if (ytd.error) return ytd;
+
+    // Số ngày
+    var firstDate = new Date(firstOfYear);
+    var lastDate = new Date(lastOfYear);
+    var soNgayDaQua = Math.max(1, Math.round((asOf.getTime() - firstDate.getTime()) / 86400000) + 1);
+    var soNgayConLai = Math.max(0, Math.round((lastDate.getTime() - asOf.getTime()) / 86400000));
+    var soNgayCaNam = soNgayDaQua + soNgayConLai;
+
+    // TB ngày 10 ngày gần nhất (nếu có) — fallback YTD avg
+    var tenDaysAgo = new Date(asOf.getTime() - 9 * 86400000);
+    var tenDaysAgoIso = tenDaysAgo.toISOString();
+    var last10 = sheet_thueSummary({ from: tenDaysAgoIso, to: endOfDay, branch_id: params.branch_id });
+    var tbDtNgay = (last10 && !last10.error && last10.so_ngay > 0) ? last10.tb_dt_ngay : ytd.tb_dt_ngay;
+    var tbCpNgay = (last10 && !last10.error && last10.so_ngay > 0) ? last10.tb_cp_ngay : ytd.tb_cp_ngay;
+
+    var duPhongDtNam = ytd.doanh_thu + tbDtNgay * soNgayConLai;
+    var duPhongCpNam = ytd.chi_phi + tbCpNgay * soNgayConLai;
+    var duPhongLnNam = duPhongDtNam - duPhongCpNam;
+
+    return {
+      success: true,
+      year: year,
+      ytd_dt: ytd.doanh_thu, ytd_cp: ytd.chi_phi, ytd_ln: ytd.loi_nhuan, ytd_so_don: ytd.so_don,
+      so_ngay_da_qua: soNgayDaQua, so_ngay_con_lai: soNgayConLai, so_ngay_ca_nam: soNgayCaNam,
+      tb_dt_ngay: tbDtNgay, tb_cp_ngay: tbCpNgay,
+      tb_dt_ngay_source: (last10 && !last10.error && last10.so_ngay > 0) ? '10 ngày gần nhất' : 'YTD trung bình',
+      du_phong_dt_nam: duPhongDtNam,
+      du_phong_cp_nam: duPhongCpNam,
+      du_phong_ln_nam: duPhongLnNam
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Lấy mốc thuế VN 2025-2026 từ Sheet MocCanhBaoThue (auto-init nếu chưa có).
+ * Default: 4 mốc theo luật mới (200tr / 1 tỷ / 3 tỷ).
+ */
+function sheet_thueGetMocs() {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, mocs: _thueDefaultMocs() };
+    var sh = r.ss.getSheetByName('MocCanhBaoThue');
+    if (!sh) return { mocs: _thueDefaultMocs(), source: 'default' };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { mocs: _thueDefaultMocs(), source: 'default' };
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã mốc', 'moc_id'], 0);
+    var iMin  = _col_(col, ['Ngưỡng tối thiểu', 'nguong_min'], 1);
+    var iMax  = _col_(col, ['Ngưỡng tối đa', 'nguong_max'], 2);
+    var iTen  = _col_(col, ['Tên', 'ten'], 3);
+    var iIcon = _col_(col, ['Biểu tượng', 'icon'], 5);
+    var iDesc = _col_(col, ['Mô tả', 'mo_ta'], 6);
+    var iKK   = _col_(col, ['Kê khai', 'ke_khai'], 7);
+    var iCK   = _col_(col, ['Chu kỳ kê khai', 'ke_khai_chu_ky'], 8);
+    var iHDDT = _col_(col, ['HĐĐT', 'hddt'], 9);
+    var iSS   = _col_(col, ['Sổ sách', 'so_sach'], 10);
+    var iPhat = _col_(col, ['Phạt', 'phat'], 11);
+    var mocs = [];
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][iId]) continue;
+      mocs.push({
+        moc_id: String(data[i][iId]),
+        nguong_min: Number(data[i][iMin]) || 0,
+        nguong_max: Number(data[i][iMax]) || null,
+        ten: String(data[i][iTen] || ''),
+        icon: String(data[i][iIcon] || ''),
+        mo_ta: String(data[i][iDesc] || ''),
+        ke_khai: String(data[i][iKK] || ''),
+        chu_ky: String(data[i][iCK] || ''),
+        hddt: String(data[i][iHDDT] || ''),
+        so_sach: String(data[i][iSS] || ''),
+        phat: String(data[i][iPhat] || '')
+      });
+    }
+    return { mocs: mocs.length > 0 ? mocs : _thueDefaultMocs(), source: mocs.length > 0 ? 'sheet' : 'default' };
+  } catch (e) {
+    return { error: e.message, mocs: _thueDefaultMocs() };
+  }
+}
+
+function _thueDefaultMocs() {
+  // Default fallback nếu Sheet MocCanhBaoThue chưa có (luật mới VN 2025-2026)
+  return [
+    { moc_id: 'MOC1', nguong_min: 0,          nguong_max: 200000000,  ten: 'Miễn thuế', icon: '✅',
+      mo_ta: 'DT < 200tr/năm — MIỄN VAT + TNCN. Không cần kê khai (Luật 48/2024/QH15 hiệu lực 1/7/2025).',
+      ke_khai: 'Không cần', chu_ky: '—', hddt: 'Không', so_sach: 'Không', phat: 'Không' },
+    { moc_id: 'MOC2', nguong_min: 200000000,  nguong_max: 1000000000, ten: 'Thuế khoán', icon: '⚠️',
+      mo_ta: 'DT 200tr-1 tỷ/năm — Khoán 4.5% trên DT (3% VAT + 1.5% TNCN, TT 40/2021 F&B). Kê khai Quý.',
+      ke_khai: 'Bắt buộc', chu_ky: 'Quý', hddt: 'Không', so_sach: 'Đơn giản', phat: '2-5tr' },
+    { moc_id: 'MOC3', nguong_min: 1000000000, nguong_max: 3000000000, ten: 'Bắt buộc HĐĐT máy tính tiền', icon: '🔶',
+      mo_ta: 'DT 1-3 tỷ/năm — VAT 3% + TNCN 1.5% + BẮT BUỘC HĐĐT máy tính tiền (NĐ 70/2025 hiệu lực 1/6/2025).',
+      ke_khai: 'Bắt buộc', chu_ky: 'Tháng/Quý', hddt: 'Có (máy tính tiền)', so_sach: 'Đầy đủ', phat: '5-10tr' },
+    { moc_id: 'MOC4', nguong_min: 3000000000, nguong_max: null, ten: 'Chuyển doanh nghiệp', icon: '🔴',
+      mo_ta: 'DT > 3 tỷ/năm — Chuyển sang DN. TNDN 20% lợi nhuận + GTGT 8-10%. Áp dụng TT 99/2025/TT-BTC.',
+      ke_khai: 'Bắt buộc', chu_ky: 'Tháng', hddt: 'Có (mã CQT)', so_sach: 'Sổ kép', phat: '10-20tr' }
+  ];
+}
+
+/**
+ * Find mốc theo DT năm dự phóng.
+ */
+function sheet_thueFindMoc(duPhongNam) {
+  var res = sheet_thueGetMocs();
+  var mocs = res.mocs || _thueDefaultMocs();
+  for (var i = 0; i < mocs.length; i++) {
+    var m = mocs[i];
+    var withinMin = duPhongNam >= (m.nguong_min || 0);
+    var withinMax = m.nguong_max === null || m.nguong_max === undefined ? true : duPhongNam < m.nguong_max;
+    if (withinMin && withinMax) return m;
+  }
+  return mocs[0];
+}
+
+// =====================================================================
 // NHÂN VIÊN (Wave M-16.5) — Sheet "NguoiDung" auto-init + CRUD thuần
 // Backend /v1/admin/staff chưa wire → Apps Script đọc/ghi Sheet trực tiếp.
 // =====================================================================

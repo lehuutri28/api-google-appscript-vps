@@ -432,11 +432,16 @@ var SHEET_SCHEMAS = {
               'is_active', 'updated_at'],
     uniqueColumn: 0,
     uniqueKey: 'moc_id',
+    // Wave M-17: cập nhật theo LUẬT MỚI VN 2025-2026:
+    //  - Luật Thuế GTGT số 48/2024/QH15 (1/7/2025): hộ KD < 200tr/năm MIỄN VAT (tăng từ 100tr cũ).
+    //  - NĐ 70/2025/NĐ-CP (1/6/2025): hộ KD F&B (ăn uống/khách sạn) DT ≥ 1 tỷ/năm BẮT BUỘC HĐĐT khởi tạo từ máy tính tiền.
+    //  - TT 40/2021 + TT 100/2021: hộ F&B (dịch vụ ăn uống) thuế khoán = 3% VAT + 1.5% TNCN = 4.5% trên DT.
+    //  - TT 99/2025/TT-BTC (1/1/2026): chế độ kế toán DN — áp dụng khi chuyển sang DN.
     seedRows: [
-      ['MOC1', 0,          500000000,  'An toàn',      'green',  '✅', 'Dưới 500tr/năm — miễn thuế',             'Không cần', '-',     'Không', 'Không',    'Không',   true, new Date().toISOString()],
-      ['MOC2', 500000000,  1000000000, 'Có thuế',      'yellow', '⚠️', '500tr-1 tỷ — kê khai 5% VAT + 2% TNCN', 'Bắt buộc',  'Quý',   'Không', 'Đơn giản', 'Có',      true, new Date().toISOString()],
-      ['MOC3', 1000000000, 3000000000, 'Bắt buộc HĐĐT','orange', '🔶', '1 tỷ-3 tỷ — bắt buộc hoá đơn điện tử', 'Bắt buộc',  'Tháng', 'Có',    'Đầy đủ',   'Cao',     true, new Date().toISOString()],
-      ['MOC4', 3000000000, null,       'PP chi phí',   'red',    '🔴', 'Trên 3 tỷ — chuyển phương pháp chi phí', 'Bắt buộc',  'Tháng', 'Có',    'Sổ kép',   'Rất cao', true, new Date().toISOString()]
+      ['MOC1', 0,          200000000,  'Miễn thuế',         'green',  '✅', 'DT < 200tr/năm — MIỄN VAT + TNCN. Không cần kê khai (Luật 48/2024/QH15 hiệu lực 1/7/2025).', 'Không cần', '—',   'Không', 'Không',    'Không',   true, new Date().toISOString()],
+      ['MOC2', 200000000,  1000000000, 'Thuế khoán',        'yellow', '⚠️', 'DT 200tr-1 tỷ/năm — Khoán 4.5% trên DT (3% VAT + 1.5% TNCN, TT 40/2021 nhóm F&B). Kê khai theo Quý.', 'Bắt buộc', 'Quý',  'Không', 'Đơn giản', '2-5tr',   true, new Date().toISOString()],
+      ['MOC3', 1000000000, 3000000000, 'Bắt buộc HĐĐT máy tính tiền', 'orange', '🔶', 'DT 1-3 tỷ/năm — VAT 3% + TNCN 1.5% + BẮT BUỘC HĐĐT từ máy tính tiền (NĐ 70/2025 hiệu lực 1/6/2025).', 'Bắt buộc', 'Tháng/Quý', 'Có (máy tính tiền)', 'Đầy đủ',   '5-10tr',  true, new Date().toISOString()],
+      ['MOC4', 3000000000, null,       'Chuyển doanh nghiệp', 'red', '🔴', 'DT > 3 tỷ/năm — Chuyển sang DN. TNDN 20% lợi nhuận + GTGT 8-10%. Áp dụng TT 99/2025/TT-BTC chế độ kế toán DN.', 'Bắt buộc', 'Tháng', 'Có (mã CQT)', 'Sổ kép', '10-20tr', true, new Date().toISOString()]
     ]
   }
 };

@@ -14,10 +14,36 @@
  * @returns {Object} { doanh_thu_chiu_thue, thue_gtgt, thue_tncn, canh_bao }
  */
 function thue_getSummary(params) {
+  // Wave M-17: Sheet I/O fallback (backend /v1/tax/summary chưa wire)
+  try { return sheet_thueSummary(params || {}); }
+  catch (e) { return { error: e.message }; }
+}
+
+function thue_getYearProjection(params) {
+  try { return sheet_thueYearProjection(params || {}); }
+  catch (e) { return { error: e.message }; }
+}
+
+function thue_getMocs() {
+  try { return sheet_thueGetMocs(); }
+  catch (e) { return { error: e.message }; }
+}
+
+function thue_getFullPage(params) {
+  // Trả combined object cho 1 lần call: summary kỳ + projection năm + mocs + mốc hiện tại
   try {
     params = params || {};
-    if (!params.branch_id) params.branch_id = getActiveBranch() || 'ALL';
-    return apiGet('/v1/tax/summary', params);
+    var summary = sheet_thueSummary(params);
+    var projection = sheet_thueYearProjection({ branch_id: params.branch_id });
+    var mocsRes = sheet_thueGetMocs();
+    var currentMoc = sheet_thueFindMoc(projection.du_phong_dt_nam || 0);
+    return {
+      success: true,
+      summary: summary,
+      projection: projection,
+      mocs: mocsRes.mocs,
+      current_moc: currentMoc
+    };
   } catch (e) {
     return { error: e.message };
   }
