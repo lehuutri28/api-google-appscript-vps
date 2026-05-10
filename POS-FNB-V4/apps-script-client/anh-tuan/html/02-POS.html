@@ -39,6 +39,21 @@
 .pos-stat-val { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--accent-light); }
 .pos-stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
 
+/* Badge ca làm POS — Wave M-7 */
+.pos-ca-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+  border: 1px solid transparent;
+}
+.pos-ca-badge.open { background: rgba(76,175,80,0.20); color: #66BB6A; border-color: rgba(76,175,80,0.35); }
+.pos-ca-badge.open:hover { background: rgba(76,175,80,0.30); }
+.pos-ca-badge.closed { background: rgba(239,83,80,0.18); color: #EF9A9A; border-color: rgba(239,83,80,0.35); }
+.pos-ca-badge.closed:hover { background: rgba(239,83,80,0.28); }
+@media (max-width: 768px) {
+  .pos-ca-badge { font-size: 11px; padding: 4px 8px; }
+}
+
 /* --- MAIN: Menu --- */
 .pos-main {
   grid-area: main;
@@ -338,6 +353,7 @@
         <div class="pos-stat-lbl">Đơn</div>
       </div>
     </div>
+    <span class="pos-ca-badge closed" id="pos-ca-badge" onclick="navigateTo('calam')" title="Quản lý ca làm POS">🕐 Đang tải...</span>
     <button class="btn-icon" onclick="navigateTo('caidat')" title="Cài đặt">⚙️</button>
   </div>
 
@@ -1047,7 +1063,48 @@ window.onMount_pos = function() {
   setTimeout(loadPendingOrders, 500);
   // Banner sinh nhật KH HÔM NAY (port POS cũ)
   setTimeout(posLoadBirthdayBanner, 800);
+  // Wave M-7: load ca đang mở của CN current
+  setTimeout(function() { posLoadCurrentCa(posState.branchId); }, 600);
 };
+
+// ─── Wave M-7: Ca làm POS — load + render badge + check trước thanh toán ─
+function posLoadCurrentCa(branchId) {
+  var badge = document.getElementById('pos-ca-badge');
+  if (!badge) return;
+  if (!branchId) {
+    badge.className = 'pos-ca-badge closed';
+    badge.innerHTML = '🕐 Chọn CN';
+    posState.currentCa = null;
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) {
+        badge.className = 'pos-ca-badge closed';
+        badge.innerHTML = '🕐 Lỗi tải ca';
+        posState.currentCa = null;
+        return;
+      }
+      var ca = res && res.ca;
+      posState.currentCa = ca || null;
+      if (ca) {
+        badge.className = 'pos-ca-badge open';
+        var nv = (ca.nhan_vien || []).length;
+        badge.innerHTML = '🕐 ' + (ca.ten || 'Ca') + ' · ' + nv + ' NV';
+        badge.title = 'Đang trong ca: ' + ca.ten + ' (' + ca.id + ') — click để quản lý';
+      } else {
+        badge.className = 'pos-ca-badge closed';
+        badge.innerHTML = '❌ Chưa mở ca';
+        badge.title = 'Chưa mở ca cho chi nhánh này — click để mở ca';
+      }
+    })
+    .withFailureHandler(function() {
+      badge.className = 'pos-ca-badge closed';
+      badge.innerHTML = '🕐 ?';
+      posState.currentCa = null;
+    })
+    .capos_currentOpen(branchId);
+}
 
 function posLoadBirthdayBanner() {
   google.script.run
@@ -1090,6 +1147,7 @@ function onBranchChange(branchId) {
   posState.branchId = branchId;
   loadMenu();
   loadTodaySummary();
+  posLoadCurrentCa(branchId);
 }
 
 function loadMenu() {
@@ -1395,6 +1453,13 @@ function applyPromoToOrder(code) {
 // ===================================================
 function doCheckout() {
   if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống'); return; }
+  // Wave M-7: bắt buộc có ca đang mở
+  if (!posState.currentCa) {
+    if (confirm('❌ Chưa mở ca POS cho chi nhánh này.\n\nMở ca trước để tracking doanh thu theo ca + nhân viên?')) {
+      navigateTo('calam');
+    }
+    return;
+  }
   // Submit inline (KHÔNG mở modal nữa — đã đem vào cart panel)
   var btn = document.getElementById('btn-checkout');
   setBtnLoading(btn, true, 'Đang xử lý...');

@@ -1,0 +1,480 @@
+<!--
+  18-CaLam.html — Quản lý ca làm POS (Wave M-7, 10/5/2026)
+  Sheet: CaPos (auto-init bởi SheetIO).
+-->
+<style>
+.ca-shell { padding: 56px 16px 24px; max-width: 1280px; margin: 0 auto; }
+.ca-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.ca-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
+
+.ca-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; }
+.ca-tab { padding: 8px 14px; color: rgba(255,255,255,0.7); border-radius: 8px; cursor: pointer; font-size: 14px; white-space: nowrap; border: none; background: transparent; min-height: 40px; }
+.ca-tab.active { background: var(--primary, #4CAF50); color: #fff; font-weight: 600; }
+
+.ca-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px; }
+.ca-empty { padding: 40px; text-align: center; color: rgba(255,255,255,0.5); }
+
+.ca-active-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.ca-active-card { background: linear-gradient(135deg, rgba(76,175,80,0.15), rgba(76,175,80,0.05)); border: 1px solid rgba(76,175,80,0.3); border-radius: 12px; padding: 16px; }
+.ca-active-card h3 { color: #fff; margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ca-active-card .meta { color: rgba(255,255,255,0.7); font-size: 13px; margin-bottom: 4px; }
+.ca-active-card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.ca-active-card .stat { background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; text-align: center; }
+.ca-active-card .stat-val { font-size: 16px; font-weight: 700; color: #66BB6A; }
+.ca-active-card .stat-lbl { font-size: 11px; color: rgba(255,255,255,0.6); text-transform: uppercase; }
+.ca-active-card .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ca-active-card .actions .btn { flex: 1; min-width: 100px; }
+
+.ca-status-pill { padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.ca-status-dang_mo { background: rgba(76,175,80,0.25); color: #66BB6A; }
+.ca-status-da_dong { background: rgba(33,150,243,0.2); color: #64B5F6; }
+.ca-status-da_chot { background: rgba(186,104,200,0.2); color: #BA68C8; }
+
+.ca-history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ca-history-table th, .ca-history-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.ca-history-table th { color: rgba(255,255,255,0.85); font-weight: 600; background: rgba(0,0,0,0.2); }
+.ca-history-table .num { text-align: right; }
+
+.ca-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+.ca-modal-bg.show { display: flex; }
+.ca-modal { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+.ca-modal h3 { color: #fff; margin: 0 0 12px; }
+.ca-modal label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin: 10px 0 4px; }
+.ca-modal input, .ca-modal select, .ca-modal textarea { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 10px; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+.ca-modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.ca-staff-list { display: grid; gap: 4px; max-height: 200px; overflow-y: auto; padding: 6px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+.ca-staff-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.ca-staff-row:hover { background: rgba(255,255,255,0.04); }
+.ca-staff-row.selected { background: rgba(76,175,80,0.15); }
+.ca-staff-row input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; }
+.ca-staff-row .nv-name { flex: 1; font-size: 13px; color: #fff; }
+.ca-staff-row .nv-role { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+.ca-revenue-list { display: grid; gap: 6px; }
+.ca-revenue-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.04); border-radius: 8px; }
+.ca-revenue-row .nv { color: #fff; font-size: 13px; }
+.ca-revenue-row .dt { color: #66BB6A; font-weight: 700; }
+.ca-revenue-row .dh { color: rgba(255,255,255,0.6); font-size: 12px; }
+
+@media (max-width: 768px) {
+  .ca-shell { padding: 56px 8px 24px; }
+  .ca-modal .row { grid-template-columns: 1fr; }
+  .ca-active-card .stats { grid-template-columns: 1fr; }
+  .ca-history-table { font-size: 12px; }
+  .ca-history-table th, .ca-history-table td { padding: 6px; }
+}
+</style>
+
+<div class="ca-shell">
+  <header class="ca-header">
+    <h2>🕐 Ca làm POS</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="ca_reload()">🔄 Tải lại</button>
+      <button class="btn" onclick="ca_openOpenModal()">+ Mở ca mới</button>
+    </div>
+  </header>
+
+  <div class="ca-tabs">
+    <button class="ca-tab active" data-tab="active" onclick="ca_switchTab('active')">📍 Ca đang mở</button>
+    <button class="ca-tab" data-tab="history" onclick="ca_switchTab('history')">📅 Lịch sử ca</button>
+  </div>
+
+  <!-- Tab 1: Ca đang mở -->
+  <div id="ca-tab-active">
+    <div id="ca-active-content">
+      <div class="ca-empty"><div class="spinner" style="margin:0 auto 12px"></div>Đang tải...</div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Lịch sử -->
+  <div id="ca-tab-history" style="display:none">
+    <div class="ca-card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <select id="ca-his-status" onchange="ca_loadHistory()">
+          <option value="">Tất cả trạng thái</option>
+          <option value="dang_mo">📍 Đang mở</option>
+          <option value="da_dong">🔒 Đã đóng</option>
+          <option value="da_chot">✅ Đã chốt</option>
+        </select>
+        <select id="ca-his-branch" onchange="ca_loadHistory()">
+          <option value="">Tất cả chi nhánh</option>
+        </select>
+        <input type="date" id="ca-his-from" onchange="ca_loadHistory()" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px 12px;border-radius:8px">
+        <span style="color:rgba(255,255,255,0.5);align-self:center">→</span>
+        <input type="date" id="ca-his-to" onchange="ca_loadHistory()" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px 12px;border-radius:8px">
+      </div>
+      <div class="table-wrap" style="overflow-x:auto">
+        <table class="ca-history-table" id="ca-his-tbody-wrap">
+          <thead><tr>
+            <th>Mã</th><th>Tên ca</th><th>Chi nhánh</th><th>Ngày</th><th>Giờ mở</th><th>Giờ đóng</th><th>NV</th><th>Trạng thái</th>
+            <th class="num">Doanh thu</th><th class="num">Số đơn</th><th class="num">Lệch</th>
+          </tr></thead>
+          <tbody id="ca-his-tbody"><tr><td colspan="11" class="ca-empty">— Đang tải lịch sử... —</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Mở ca mới -->
+<div class="ca-modal-bg" id="ca-modal-open">
+  <div class="ca-modal">
+    <h3>📍 Mở ca mới</h3>
+    <label>Tên ca</label>
+    <input type="text" id="ca-open-ten" placeholder="VD: Ca sáng / Ca chiều / Ca tối" maxlength="60">
+    <div class="row">
+      <div>
+        <label>Chi nhánh *</label>
+        <select id="ca-open-branch"><option value="">— Chọn CN —</option></select>
+      </div>
+      <div>
+        <label>Tiền mở ca (đồng)</label>
+        <input type="number" id="ca-open-tien-mo" min="0" step="1000" placeholder="0">
+      </div>
+    </div>
+    <label>Nhân viên trong ca *</label>
+    <div class="ca-staff-list" id="ca-open-staff-list">
+      <div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">Đang tải nhân viên...</div>
+    </div>
+    <label>Ghi chú</label>
+    <textarea id="ca-open-note" rows="2" placeholder="Tuỳ chọn"></textarea>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="ca_closeOpenModal()">Huỷ</button>
+      <button class="btn" onclick="ca_submitOpen()">📍 Mở ca</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Đóng ca -->
+<div class="ca-modal-bg" id="ca-modal-close">
+  <div class="ca-modal">
+    <h3>🔒 Đóng ca</h3>
+    <input type="hidden" id="ca-close-id">
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0 0 12px">
+      Ca: <b id="ca-close-info" style="color:#fff"></b>
+    </p>
+    <div id="ca-close-summary" style="background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.2);padding:12px;border-radius:8px;margin-bottom:8px">
+      <div style="color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:4px">Tóm tắt thực tế</div>
+      <div id="ca-close-stats" style="font-size:13px;color:#fff">Đang tính...</div>
+    </div>
+    <label>Tiền đóng ca thực đếm (đồng) *</label>
+    <input type="number" id="ca-close-tien" min="0" step="1000" placeholder="Số tiền thực có trong két cuối ca">
+    <label>Ghi chú</label>
+    <textarea id="ca-close-note" rows="2" placeholder="VD: Lệch -50.000 do tip khách"></textarea>
+    <div class="row">
+      <button class="btn btn-ghost" onclick="ca_closeCloseModal()">Huỷ</button>
+      <button class="btn" onclick="ca_submitClose()">🔒 Xác nhận đóng ca</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Doanh thu nhân viên -->
+<div class="ca-modal-bg" id="ca-modal-revenue">
+  <div class="ca-modal">
+    <h3>💰 Doanh thu theo nhân viên</h3>
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0 0 12px">
+      Ca: <b id="ca-rev-info" style="color:#fff"></b>
+    </p>
+    <div id="ca-rev-content" class="ca-revenue-list">Đang tính...</div>
+    <p style="color:rgba(255,255,255,0.4);font-size:11px;margin-top:12px;font-style:italic" id="ca-rev-note"></p>
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn btn-ghost" onclick="ca_closeRevenueModal()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────
+var caState = { tab: 'active', branches: [], staff: [], openCa: [], history: [] };
+
+window.onMount_calam = function() {
+  ca_loadBranches();
+  ca_loadStaff();
+  ca_switchTab('active');
+};
+
+function ca_switchTab(tab) {
+  caState.tab = tab;
+  document.querySelectorAll('.ca-tab').forEach(function(b) { b.classList.toggle('active', b.dataset.tab === tab); });
+  document.getElementById('ca-tab-active').style.display = tab === 'active' ? '' : 'none';
+  document.getElementById('ca-tab-history').style.display = tab === 'history' ? '' : 'none';
+  if (tab === 'active') ca_loadActive();
+  else if (tab === 'history') ca_loadHistory();
+}
+
+function ca_reload() {
+  if (caState.tab === 'active') ca_loadActive();
+  else ca_loadHistory();
+}
+
+// ─── Load reference data ───────────────────────────────────────────────
+function ca_loadBranches() {
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      var arr = Array.isArray(branches) ? branches : (branches && branches.data ? branches.data : []);
+      caState.branches = arr;
+      var openBranch = document.getElementById('ca-open-branch');
+      var hisBranch = document.getElementById('ca-his-branch');
+      var html = '<option value="">— Chọn CN —</option>' + arr.map(function(b) {
+        return '<option value="' + (b.id || '') + '">' + _caEsc(b.ten || b.name || b.id) + '</option>';
+      }).join('');
+      if (openBranch) openBranch.innerHTML = html;
+      if (hisBranch) hisBranch.innerHTML = '<option value="">Tất cả chi nhánh</option>' + arr.map(function(b) {
+        return '<option value="' + (b.id || '') + '">' + _caEsc(b.ten || b.name || b.id) + '</option>';
+      }).join('');
+    })
+    .withFailureHandler(function() { /* silent */ })
+    .pos_getBranches();
+}
+
+function ca_loadStaff() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var arr = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+      caState.staff = arr;
+    })
+    .withFailureHandler(function() { /* silent */ })
+    .staff_list();
+}
+
+// ─── Tab 1: Ca đang mở ────────────────────────────────────────────────
+function ca_loadActive() {
+  var ct = document.getElementById('ca-active-content');
+  ct.innerHTML = '<div class="ca-empty"><div class="spinner" style="margin:0 auto 12px"></div>Đang tải...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { ct.innerHTML = '<div class="ca-empty">⚠️ ' + _caEsc(res.error) + '</div>'; return; }
+      var items = (res && res.items) || [];
+      caState.openCa = items;
+      if (items.length === 0) {
+        ct.innerHTML = '<div class="ca-card ca-empty">Hiện chưa có ca nào đang mở.<br><br><button class="btn" onclick="ca_openOpenModal()">+ Mở ca mới</button></div>';
+        return;
+      }
+      ct.innerHTML = '<div class="ca-active-grid">' + items.map(_caRenderActiveCard).join('') + '</div>';
+    })
+    .withFailureHandler(function(e) { ct.innerHTML = '<div class="ca-empty">⚠️ ' + _caEsc((e && e.message) || 'Lỗi') + '</div>'; })
+    .capos_list({ status: 'dang_mo' });
+}
+
+function _caRenderActiveCard(ca) {
+  var branchName = _caBranchName(ca.branch_id);
+  var nvNames = (ca.nhan_vien || []).map(function(id) { return _caStaffName(id); }).join(', ');
+  return '<div class="ca-active-card">'
+    + '<h3>📍 ' + _caEsc(ca.ten) + ' <span class="ca-status-pill ca-status-dang_mo">Đang mở</span></h3>'
+    + '<div class="meta">🏢 ' + _caEsc(branchName) + ' · 📅 ' + _caEsc(ca.ngay) + ' · ⏰ ' + _caEsc(ca.gio_mo) + '</div>'
+    + '<div class="meta">👥 ' + (nvNames || '—') + '</div>'
+    + '<div class="stats">'
+      + '<div class="stat"><div class="stat-val">' + (ca.tien_mo || 0).toLocaleString('vi-VN') + 'đ</div><div class="stat-lbl">Tiền mở ca</div></div>'
+      + '<div class="stat"><div class="stat-val">' + (ca.nhan_vien || []).length + '</div><div class="stat-lbl">Nhân viên</div></div>'
+    + '</div>'
+    + '<div class="actions">'
+      + '<button class="btn btn-sm" onclick="ca_openCloseModal(\'' + ca.id + '\')">🔒 Đóng ca</button>'
+      + '<button class="btn btn-sm btn-ghost" onclick="ca_openRevenueModal(\'' + ca.id + '\')">💰 DT/NV</button>'
+    + '</div>'
+    + '</div>';
+}
+
+// ─── Tab 2: Lịch sử ──────────────────────────────────────────────────
+function ca_loadHistory() {
+  var status = document.getElementById('ca-his-status').value;
+  var branch = document.getElementById('ca-his-branch').value;
+  var fromD = document.getElementById('ca-his-from').value;
+  var toD = document.getElementById('ca-his-to').value;
+  var tbody = document.getElementById('ca-his-tbody');
+  tbody.innerHTML = '<tr><td colspan="11" class="ca-empty"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="11" class="ca-empty">⚠️ ' + _caEsc(res.error) + '</td></tr>'; return; }
+      var arr = (res && res.items) || [];
+      caState.history = arr;
+      if (arr.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" class="ca-empty">— Chưa có ca nào —</td></tr>';
+        return;
+      }
+      tbody.innerHTML = arr.map(function(ca) {
+        var stCls = 'ca-status-' + ca.trang_thai;
+        var stLbl = ca.trang_thai === 'dang_mo' ? '📍 Đang mở' : ca.trang_thai === 'da_dong' ? '🔒 Đã đóng' : '✅ Đã chốt';
+        var lechCls = ca.tien_lech === 0 ? '' : (ca.tien_lech > 0 ? 'color:#66BB6A' : 'color:#EF5350');
+        return '<tr>'
+          + '<td><b>' + _caEsc(ca.id) + '</b></td>'
+          + '<td>' + _caEsc(ca.ten) + '</td>'
+          + '<td>' + _caEsc(_caBranchName(ca.branch_id)) + '</td>'
+          + '<td>' + _caEsc(ca.ngay) + '</td>'
+          + '<td>' + _caEsc(ca.gio_mo || '—') + '</td>'
+          + '<td>' + _caEsc(ca.gio_dong || '—') + '</td>'
+          + '<td>' + (ca.nhan_vien || []).length + '</td>'
+          + '<td><span class="ca-status-pill ' + stCls + '">' + stLbl + '</span></td>'
+          + '<td class="num">' + (ca.doanh_thu || 0).toLocaleString('vi-VN') + 'đ</td>'
+          + '<td class="num">' + (ca.so_don || 0) + '</td>'
+          + '<td class="num" style="' + lechCls + '">' + (ca.tien_lech ? (ca.tien_lech > 0 ? '+' : '') + ca.tien_lech.toLocaleString('vi-VN') : '0') + '</td>'
+          + '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="11" class="ca-empty">⚠️ ' + _caEsc((e && e.message) || 'Lỗi') + '</td></tr>'; })
+    .capos_list({ status: status || undefined, branchId: branch || undefined, fromDate: fromD || undefined, toDate: toD || undefined });
+}
+
+// ─── Modal Mở ca ─────────────────────────────────────────────────────
+function ca_openOpenModal() {
+  document.getElementById('ca-open-ten').value = 'Ca ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('ca-open-branch').value = '';
+  document.getElementById('ca-open-tien-mo').value = '0';
+  document.getElementById('ca-open-note').value = '';
+  _caRenderStaffPicker(document.getElementById('ca-open-staff-list'), []);
+  document.getElementById('ca-modal-open').classList.add('show');
+}
+function ca_closeOpenModal() { document.getElementById('ca-modal-open').classList.remove('show'); }
+
+function _caRenderStaffPicker(ct, selectedIds) {
+  if (!caState.staff || caState.staff.length === 0) {
+    ct.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có nhân viên. Tạo NV ở mục 👤 Người dùng.</div>';
+    return;
+  }
+  ct.innerHTML = caState.staff.map(function(nv) {
+    var id = nv.id || nv.user_id || nv.username || '';
+    var name = nv.full_name || nv.fullName || nv.ten || nv.username || id;
+    var role = nv.role_code || nv.role || '—';
+    var checked = selectedIds.indexOf(id) >= 0 ? 'checked' : '';
+    return '<label class="ca-staff-row' + (checked ? ' selected' : '') + '">'
+      + '<input type="checkbox" class="ca-staff-cb" value="' + _caEsc(id) + '" ' + checked + '>'
+      + '<span class="nv-name">' + _caEsc(name) + '</span>'
+      + '<span class="nv-role">' + _caEsc(role) + '</span>'
+      + '</label>';
+  }).join('');
+  // Toggle visual selected
+  ct.querySelectorAll('.ca-staff-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      this.closest('.ca-staff-row').classList.toggle('selected', this.checked);
+    });
+  });
+}
+
+function ca_submitOpen() {
+  var ten = document.getElementById('ca-open-ten').value.trim();
+  var branchId = document.getElementById('ca-open-branch').value;
+  var tienMo = parseFloat(document.getElementById('ca-open-tien-mo').value) || 0;
+  var note = document.getElementById('ca-open-note').value.trim();
+  var staffIds = Array.from(document.querySelectorAll('.ca-staff-cb:checked')).map(function(cb) { return cb.value; });
+
+  if (!branchId) { showBanner('warning', 'Chọn chi nhánh'); return; }
+  if (staffIds.length === 0) { showBanner('warning', 'Chọn ít nhất 1 nhân viên'); return; }
+  if (tienMo < 0) { showBanner('warning', 'Tiền mở ca phải >= 0'); return; }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '📍 Đã mở ca: ' + (res.ca && res.ca.ten || ten));
+      ca_closeOpenModal();
+      ca_loadActive();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi mở ca'); })
+    .capos_open({
+      ten: ten,
+      branch_id: branchId,
+      nhan_vien: staffIds,
+      tien_mo: tienMo,
+      ghi_chu: note
+    });
+}
+
+// ─── Modal Đóng ca ───────────────────────────────────────────────────
+function ca_openCloseModal(maCa) {
+  var ca = caState.openCa.filter(function(c) { return c.id === maCa; })[0];
+  if (!ca) { showBanner('error', 'Không tìm thấy ca'); return; }
+  document.getElementById('ca-close-id').value = maCa;
+  document.getElementById('ca-close-info').textContent = ca.ten + ' (' + maCa + ') · ' + _caBranchName(ca.branch_id);
+  document.getElementById('ca-close-tien').value = '';
+  document.getElementById('ca-close-note').value = '';
+  document.getElementById('ca-close-stats').innerHTML = 'Đang tính...';
+
+  // Realtime DT
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('ca-close-stats').textContent = '⚠️ ' + res.error; return; }
+      var html = '💰 Doanh thu: <b>' + (res.doanh_thu_ca || 0).toLocaleString('vi-VN') + 'đ</b>'
+               + ' · 🛒 Số đơn: <b>' + (res.so_don_ca || 0) + '</b>'
+               + '<br>💵 Expected két cuối ca: <b style="color:#66BB6A">' + ((ca.tien_mo || 0) + (res.doanh_thu_ca || 0)).toLocaleString('vi-VN') + 'đ</b>'
+               + ' = ' + (ca.tien_mo || 0).toLocaleString('vi-VN') + ' + ' + (res.doanh_thu_ca || 0).toLocaleString('vi-VN');
+      document.getElementById('ca-close-stats').innerHTML = html;
+      document.getElementById('ca-close-tien').value = (ca.tien_mo || 0) + (res.doanh_thu_ca || 0);
+    })
+    .withFailureHandler(function() { document.getElementById('ca-close-stats').textContent = 'Không tính được realtime — tiếp tục đóng ca thủ công.'; })
+    .capos_revenueByStaff(maCa);
+
+  document.getElementById('ca-modal-close').classList.add('show');
+}
+function ca_closeCloseModal() { document.getElementById('ca-modal-close').classList.remove('show'); }
+
+function ca_submitClose() {
+  var id = document.getElementById('ca-close-id').value;
+  var tienDong = parseFloat(document.getElementById('ca-close-tien').value);
+  var note = document.getElementById('ca-close-note').value.trim();
+  if (!id) return;
+  if (isNaN(tienDong) || tienDong < 0) { showBanner('warning', 'Nhập tiền đóng ca thực đếm (>=0)'); return; }
+  if (!confirm('Xác nhận đóng ca? Ca sẽ chuyển sang đã đóng và không bán được nữa.')) return;
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '🔒 ' + (res.message || 'Đã đóng ca'));
+      ca_closeCloseModal();
+      ca_loadActive();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi đóng ca'); })
+    .capos_close(id, { tien_dong: tienDong, ghi_chu: note });
+}
+
+// ─── Modal DT/NV ─────────────────────────────────────────────────────
+function ca_openRevenueModal(maCa) {
+  var ca = caState.openCa.concat(caState.history).filter(function(c) { return c.id === maCa; })[0];
+  document.getElementById('ca-rev-info').textContent = ca ? (ca.ten + ' · ' + _caBranchName(ca.branch_id)) : maCa;
+  document.getElementById('ca-rev-content').innerHTML = '<div class="ca-empty"><div class="spinner" style="margin:0 auto"></div></div>';
+  document.getElementById('ca-rev-note').textContent = '';
+  document.getElementById('ca-modal-revenue').classList.add('show');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { document.getElementById('ca-rev-content').innerHTML = '⚠️ ' + _caEsc(res.error); return; }
+      var rows = (res.nhan_vien || []).map(function(nv) {
+        var name = _caStaffName(nv.staff_id);
+        return '<div class="ca-revenue-row">'
+          + '<div class="nv">👤 ' + _caEsc(name) + '</div>'
+          + '<div class="dt">' + (nv.doanh_thu || 0).toLocaleString('vi-VN') + 'đ</div>'
+          + '<div class="dh">' + (nv.so_don || 0) + ' đơn</div>'
+          + '</div>';
+      }).join('');
+      var summary = '<div style="background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.2);padding:10px;border-radius:8px;margin-bottom:8px">'
+        + '<div style="color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:4px">Tổng ca</div>'
+        + '<div style="color:#fff"><b>' + (res.doanh_thu_ca || 0).toLocaleString('vi-VN') + 'đ</b> · ' + (res.so_don_ca || 0) + ' đơn · ' + (res.nhan_vien || []).length + ' NV</div>'
+        + '</div>';
+      document.getElementById('ca-rev-content').innerHTML = summary + (rows || '<div class="ca-empty">Ca chưa có nhân viên nào.</div>');
+      document.getElementById('ca-rev-note').textContent = res.note || '';
+    })
+    .withFailureHandler(function(e) { document.getElementById('ca-rev-content').innerHTML = '⚠️ ' + _caEsc((e && e.message) || 'Lỗi'); })
+    .capos_revenueByStaff(maCa);
+}
+function ca_closeRevenueModal() { document.getElementById('ca-modal-revenue').classList.remove('show'); }
+
+// ─── Helpers ─────────────────────────────────────────────────────────
+function _caBranchName(id) {
+  if (!id) return '—';
+  for (var i = 0; i < caState.branches.length; i++) {
+    if (caState.branches[i].id === id) return caState.branches[i].ten || caState.branches[i].name || id;
+  }
+  return id.slice(0, 8) + '...';
+}
+function _caStaffName(id) {
+  if (!id) return '—';
+  for (var i = 0; i < caState.staff.length; i++) {
+    var nv = caState.staff[i];
+    if ((nv.id || nv.user_id || nv.username) === id) return nv.full_name || nv.fullName || nv.ten || nv.username || id;
+  }
+  return id.slice(0, 8) + '...';
+}
+function _caEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+</script>

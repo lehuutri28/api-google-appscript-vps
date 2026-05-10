@@ -832,3 +832,346 @@ function sheet_getOrders(params) {
     return { error: e.message, orders: [] };
   }
 }
+
+// =====================================================================
+// CA POS — Wave M-7 (10/5/2026)
+// Quản lý ca làm POS theo chi nhánh, gán nhân viên, tính doanh thu / ca / nhân viên.
+// =====================================================================
+
+var CAPOS_HEADER_ = [
+  'Mã', 'Tên ca', 'Mã chi nhánh', 'Ngày', 'Giờ mở', 'Giờ đóng',
+  'Nhân viên', 'Trạng thái',
+  'Tiền mở ca', 'Tiền đóng ca', 'Tiền lệch',
+  'Doanh thu', 'Số đơn',
+  'Ghi chú', 'Tạo lúc', 'Đóng lúc', 'Người mở', 'Người đóng'
+];
+
+function _capos_ensureSheet_(ss) {
+  var sh = ss.getSheetByName('CaPos');
+  if (!sh) {
+    sh = ss.insertSheet('CaPos');
+    sh.getRange(1, 1, 1, CAPOS_HEADER_.length).setValues([CAPOS_HEADER_])
+      .setFontWeight('bold').setBackground('#4CAF50').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function _capos_buildIdx_(headerRow) {
+  var col = _buildColMap_(headerRow);
+  return {
+    id:        _col_(col, ['Mã', 'id', 'ma'], 0),
+    ten:       _col_(col, ['Tên ca', 'name'], 1),
+    branchId:  _col_(col, ['Mã chi nhánh', 'branch_id'], 2),
+    ngay:      _col_(col, ['Ngày', 'date'], 3),
+    gioMo:     _col_(col, ['Giờ mở', 'open_time'], 4),
+    gioDong:   _col_(col, ['Giờ đóng', 'close_time'], 5),
+    nhanVien:  _col_(col, ['Nhân viên', 'staff_csv', 'nhan_vien'], 6),
+    trangThai: _col_(col, ['Trạng thái', 'status'], 7),
+    tienMo:    _col_(col, ['Tiền mở ca', 'open_cash'], 8),
+    tienDong:  _col_(col, ['Tiền đóng ca', 'close_cash'], 9),
+    tienLech:  _col_(col, ['Tiền lệch', 'diff'], 10),
+    doanhThu:  _col_(col, ['Doanh thu', 'revenue'], 11),
+    soDon:     _col_(col, ['Số đơn', 'order_count'], 12),
+    note:      _col_(col, ['Ghi chú', 'note'], 13),
+    taoLuc:    _col_(col, ['Tạo lúc', 'created_at'], 14),
+    dongLuc:   _col_(col, ['Đóng lúc', 'closed_at'], 15),
+    nguoiMo:   _col_(col, ['Người mở', 'opened_by'], 16),
+    nguoiDong: _col_(col, ['Người đóng', 'closed_by'], 17)
+  };
+}
+
+function _capos_rowToObj_(row, idx) {
+  var staffRaw = String(row[idx.nhanVien] || '');
+  var taoLuc = row[idx.taoLuc] instanceof Date ? row[idx.taoLuc].toISOString() : String(row[idx.taoLuc] || '');
+  var dongLuc = row[idx.dongLuc] instanceof Date ? row[idx.dongLuc].toISOString() : String(row[idx.dongLuc] || '');
+  var ngay = row[idx.ngay] instanceof Date ? row[idx.ngay].toISOString().slice(0, 10) : String(row[idx.ngay] || '');
+  return {
+    id:         String(row[idx.id] || ''),
+    ten:        String(row[idx.ten] || ''),
+    branch_id:  String(row[idx.branchId] || ''),
+    ngay:       ngay,
+    gio_mo:     String(row[idx.gioMo] || ''),
+    gio_dong:   String(row[idx.gioDong] || ''),
+    nhan_vien:  staffRaw ? staffRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean) : [],
+    trang_thai: String(row[idx.trangThai] || 'dang_mo'),
+    tien_mo:    Number(row[idx.tienMo]) || 0,
+    tien_dong:  Number(row[idx.tienDong]) || 0,
+    tien_lech:  Number(row[idx.tienLech]) || 0,
+    doanh_thu:  Number(row[idx.doanhThu]) || 0,
+    so_don:     Number(row[idx.soDon]) || 0,
+    ghi_chu:    String(row[idx.note] || ''),
+    tao_luc:    taoLuc,
+    dong_luc:   dongLuc,
+    nguoi_mo:   String(row[idx.nguoiMo] || ''),
+    nguoi_dong: String(row[idx.nguoiDong] || '')
+  };
+}
+
+/**
+ * List ca làm.
+ * @param {Object} filter - { branchId?, status?, fromDate?, toDate?, staffId? }
+ */
+function sheet_caposList(filter) {
+  try {
+    filter = filter || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, items: [] };
+    var sh = _capos_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [], total: 0 };
+    var idx = _capos_buildIdx_(data[0]);
+
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][idx.id]) continue;
+      var ca = _capos_rowToObj_(data[i], idx);
+      if (filter.branchId && ca.branch_id !== filter.branchId) continue;
+      if (filter.status && ca.trang_thai !== filter.status) continue;
+      if (filter.fromDate && ca.ngay < filter.fromDate) continue;
+      if (filter.toDate && ca.ngay > filter.toDate) continue;
+      if (filter.staffId && ca.nhan_vien.indexOf(filter.staffId) === -1) continue;
+      items.push(ca);
+    }
+    // Sort mới nhất trước
+    items.sort(function(a, b) { return (a.tao_luc < b.tao_luc) ? 1 : -1; });
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+/**
+ * Lấy ca đang mở của 1 chi nhánh (hoặc tất cả nếu thiếu branchId).
+ * Mỗi chi nhánh CHỈ 1 ca dang_mo cùng lúc — validate khi mở ca mới.
+ */
+function sheet_caposCurrentOpen(branchId) {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _capos_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { ca: null };
+    var idx = _capos_buildIdx_(data[0]);
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][idx.id]) continue;
+      if (String(data[i][idx.trangThai] || '') !== 'dang_mo') continue;
+      if (branchId && String(data[i][idx.branchId] || '') !== branchId) continue;
+      return { ca: _capos_rowToObj_(data[i], idx) };
+    }
+    return { ca: null };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Mở ca mới.
+ * @param {Object} data - { ten, branch_id, nhan_vien:[], tien_mo, ghi_chu?, nguoi_mo? }
+ * @returns {Object} { success, ca } hoặc { error }
+ */
+function sheet_caposOpen(data) {
+  try {
+    data = data || {};
+    if (!data.branch_id) return { error: 'Thiếu mã chi nhánh' };
+    if (!data.ten) data.ten = 'Ca ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    if (!Array.isArray(data.nhan_vien) || data.nhan_vien.length === 0) {
+      return { error: 'Cần gán ít nhất 1 nhân viên vào ca' };
+    }
+
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _capos_ensureSheet_(r.ss);
+
+    // Validate: chưa có ca dang_mo cho chi nhánh
+    var current = sheet_caposCurrentOpen(data.branch_id);
+    if (current.ca) {
+      return { error: 'Chi nhánh này đã có ca đang mở: ' + current.ca.ten + ' (' + current.ca.id + ')' };
+    }
+
+    var now = new Date();
+    var yyyymmdd = now.getFullYear().toString()
+      + String(now.getMonth() + 1).padStart(2, '0')
+      + String(now.getDate()).padStart(2, '0');
+
+    // Đếm ca trong ngày để sinh seq
+    var data2 = sh.getDataRange().getValues();
+    var idx = _capos_buildIdx_(data2[0]);
+    var todaySeq = 0;
+    for (var i = 1; i < data2.length; i++) {
+      var idStr = String(data2[i][idx.id] || '');
+      if (idStr.indexOf('CA-' + yyyymmdd + '-') === 0) todaySeq++;
+    }
+    var newId = 'CA-' + yyyymmdd + '-' + String(todaySeq + 1).padStart(3, '0');
+    var hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    sh.appendRow([
+      newId,
+      data.ten,
+      data.branch_id,
+      yyyymmdd.slice(0, 4) + '-' + yyyymmdd.slice(4, 6) + '-' + yyyymmdd.slice(6),
+      hh,
+      '',                                     // Giờ đóng
+      data.nhan_vien.join(','),
+      'dang_mo',
+      Number(data.tien_mo) || 0,
+      0,                                      // Tiền đóng
+      0,                                      // Tiền lệch
+      0,                                      // Doanh thu
+      0,                                      // Số đơn
+      String(data.ghi_chu || ''),
+      now.toISOString(),
+      '',                                     // Đóng lúc
+      String(data.nguoi_mo || ''),
+      ''                                      // Người đóng
+    ]);
+
+    return { success: true, ca: { id: newId, ten: data.ten, branch_id: data.branch_id, status: 'dang_mo' } };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Đóng ca: tính doanh thu từ Sheet DonHang trong khoảng [tao_luc, NOW] cùng branch.
+ * @param {string} maCa
+ * @param {Object} data - { tien_dong, ghi_chu?, nguoi_dong? }
+ */
+function sheet_caposClose(maCa, data) {
+  try {
+    if (!maCa) return { error: 'Thiếu mã ca' };
+    data = data || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _capos_ensureSheet_(r.ss);
+    var rows = sh.getDataRange().getValues();
+    var idx = _capos_buildIdx_(rows[0]);
+
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][idx.id]) !== maCa) continue;
+      var ca = _capos_rowToObj_(rows[i], idx);
+      if (ca.trang_thai !== 'dang_mo') {
+        return { error: 'Ca không ở trạng thái đang mở (hiện: ' + ca.trang_thai + ')' };
+      }
+
+      // Tính doanh thu + số đơn từ DonHang
+      var orders = _readDonHang_(ca.tao_luc, new Date().toISOString(), ca.branch_id) || [];
+      if (orders.error) orders = [];
+      var doanhThu = 0, soDon = 0;
+      orders.forEach(function(o) {
+        if (o.status === 'cancelled' || o.status === 'huy') return;
+        doanhThu += Number(o.total || o.tong_tien || 0);
+        soDon++;
+      });
+
+      var tienDong = Number(data.tien_dong) || 0;
+      var tienLech = tienDong - ca.tien_mo - doanhThu; // chênh lệch so với expected
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+      var rn = i + 1;
+      sh.getRange(rn, idx.gioDong + 1).setValue(hh);
+      sh.getRange(rn, idx.trangThai + 1).setValue('da_dong');
+      sh.getRange(rn, idx.tienDong + 1).setValue(tienDong);
+      sh.getRange(rn, idx.tienLech + 1).setValue(tienLech);
+      sh.getRange(rn, idx.doanhThu + 1).setValue(doanhThu);
+      sh.getRange(rn, idx.soDon + 1).setValue(soDon);
+      sh.getRange(rn, idx.dongLuc + 1).setValue(now.toISOString());
+      if (data.nguoi_dong) sh.getRange(rn, idx.nguoiDong + 1).setValue(data.nguoi_dong);
+      if (data.ghi_chu) {
+        var oldNote = String(rows[i][idx.note] || '');
+        sh.getRange(rn, idx.note + 1).setValue(oldNote ? oldNote + ' | ' + data.ghi_chu : data.ghi_chu);
+      }
+
+      return {
+        success: true,
+        ca_id: maCa,
+        doanh_thu: doanhThu,
+        so_don: soDon,
+        tien_lech: tienLech,
+        message: 'Đã đóng ca ' + ca.ten + ' — DT ' + doanhThu.toLocaleString('vi-VN') + 'đ / ' + soDon + ' đơn'
+      };
+    }
+    return { error: 'Không tìm thấy ca ' + maCa };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Cập nhật danh sách nhân viên trong ca (gán/bỏ).
+ * @param {string} maCa
+ * @param {Array<string>} staffIds - mảng UUID nhân viên (replace toàn bộ)
+ */
+function sheet_caposAssignStaff(maCa, staffIds) {
+  try {
+    if (!maCa) return { error: 'Thiếu mã ca' };
+    if (!Array.isArray(staffIds)) return { error: 'staffIds phải là mảng' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _capos_ensureSheet_(r.ss);
+    var rows = sh.getDataRange().getValues();
+    var idx = _capos_buildIdx_(rows[0]);
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][idx.id]) !== maCa) continue;
+      sh.getRange(i + 1, idx.nhanVien + 1).setValue(staffIds.join(','));
+      return { success: true, count: staffIds.length };
+    }
+    return { error: 'Không tìm thấy ca ' + maCa };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Doanh thu chia đều cho nhân viên trong ca.
+ * MVP: chia đều theo số nhân viên (1 ca 2 NV → mỗi NV 50%).
+ * Wave sau: cần thêm cột nhan_vien_ban vào DonHang để tính chính xác.
+ */
+function sheet_caposRevenueByStaff(maCa) {
+  try {
+    if (!maCa) return { error: 'Thiếu mã ca' };
+    var list = sheet_caposList({});
+    if (list.error) return { error: list.error };
+    var ca = null;
+    for (var i = 0; i < list.items.length; i++) {
+      if (list.items[i].id === maCa) { ca = list.items[i]; break; }
+    }
+    if (!ca) return { error: 'Không tìm thấy ca ' + maCa };
+
+    var doanhThu = ca.doanh_thu || 0;
+    var soDon = ca.so_don || 0;
+    var nv = ca.nhan_vien || [];
+
+    // Nếu ca đang mở, recalc realtime
+    if (ca.trang_thai === 'dang_mo') {
+      var orders = _readDonHang_(ca.tao_luc, new Date().toISOString(), ca.branch_id) || [];
+      if (!orders.error) {
+        doanhThu = 0; soDon = 0;
+        orders.forEach(function(o) {
+          if (o.status === 'cancelled' || o.status === 'huy') return;
+          doanhThu += Number(o.total || o.tong_tien || 0);
+          soDon++;
+        });
+      }
+    }
+
+    var perStaff = nv.length > 0 ? Math.round(doanhThu / nv.length) : 0;
+    var perOrder = nv.length > 0 ? Math.round(soDon / nv.length) : 0;
+    return {
+      ca_id: maCa,
+      ca_ten: ca.ten,
+      branch_id: ca.branch_id,
+      trang_thai: ca.trang_thai,
+      doanh_thu_ca: doanhThu,
+      so_don_ca: soDon,
+      nhan_vien: nv.map(function(id) {
+        return { staff_id: id, doanh_thu: perStaff, so_don: perOrder };
+      }),
+      method: 'split_equal_by_staff_count',
+      note: 'MVP: chia đều theo số NV. Wave sau sẽ track NV bán từng đơn để chia chính xác.'
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}

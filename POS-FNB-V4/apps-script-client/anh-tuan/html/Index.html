@@ -138,6 +138,7 @@
   <div class="drawer-group">Bán Hàng</div>
   <a class="sidebar-item" data-route="pos" onclick="navigateAndClose('pos')"><span class="icon">🛒</span><span>Bán hàng (POS)</span></a>
   <a class="sidebar-item" data-route="donhang" onclick="navigateAndClose('donhang')"><span class="icon">📃</span><span>Đơn hàng</span></a>
+  <a class="sidebar-item" data-route="calam" onclick="navigateAndClose('calam')"><span class="icon">🕐</span><span>Ca làm POS</span></a>
 
   <div class="sidebar-sep"></div>
   <div class="drawer-group">Kho Hàng</div>
@@ -257,6 +258,11 @@
     <?!= include('html/17-PhanQuyen') ?>
   </div>
 
+  <!-- Trang 18: Ca làm POS (Wave M-7) -->
+  <div data-page="calam">
+    <?!= include('html/18-CaLam') ?>
+  </div>
+
   <!-- Trang 19: Nhà cung cấp -->
   <div data-page="nhacungcap">
     <?!= include('html/19-NhaCungCap') ?>
@@ -286,6 +292,7 @@ var ROUTES = {
   'khachhang' : 'khachhang',
   'caidat'    : 'caidat',
   'donhang'   : 'donhang',
+  'calam'     : 'calam',
   'congthuc'  : 'congthuc',
   'baocaoton' : 'baocaoton',
   'chuoi'     : 'chuoi',
