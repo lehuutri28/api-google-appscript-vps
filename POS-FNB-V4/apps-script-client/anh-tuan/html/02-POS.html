@@ -2062,13 +2062,40 @@ function doCheckout() {
   };
 
   var doApi = function(orderId) {
+    // M-17.8: snapshot đầy đủ để Apps Script ghi vào DonHang/ChiTietDon/ThanhToan/LogDiem
+    var cartSnap = {
+      branch_id: posState.branchId,
+      customer_id: posState.customer ? posState.customer.id : '',
+      customer_name: posState.customer ? (posState.customer.ten || posState.customer.name || '') : '',
+      nv_id: (posState.currentCa && posState.currentCa.nv_id) || '',
+      nv_name: (posState.currentCa && posState.currentCa.nv_name) || '',
+      ban: posState.ban || '',
+      subtotal: snapshot.subtotal,
+      discount: snapshot.discount,
+      tax: 0,
+      total: snapshot.subtotal - snapshot.discount,
+      promo_code: posState.promoCode || '',
+      diem_su_dung: posState.diemDung || 0,
+      items: (posState.cart || []).map(function(c) {
+        return {
+          menu_id: c.item.id,
+          name: c.item.ten || c.item.name || '',
+          price: c.item.gia_ban || 0,
+          cost: c.item.gia_von || 0,
+          qty: c.qty,
+          total: (c.item.gia_ban || 0) * c.qty,
+          note: c.note || ''
+        };
+      })
+    };
     GAS.checkout(orderId, {
       wallet_id:    posState.paymentMethod,
       so_tien_nhan: received || 0,
       sdt_khach:    posState.customer ? posState.customer.sdt : '',
       customer_id:  posState.customer ? posState.customer.id : null,
       ghi_chu:      note,
-      diem_su_dung: posState.diemDung || 0
+      diem_su_dung: posState.diemDung || 0,
+      _cart_snapshot: cartSnap
     }, function(r) {
       setBtnLoading(btn, false);
       // M-17.7: show invoice modal TRƯỚC khi reset
