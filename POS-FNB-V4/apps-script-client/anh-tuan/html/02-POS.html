@@ -381,6 +381,8 @@
 .menu-item-card:active { transform: scale(0.97); }
 .menu-item-card.out-of-stock { opacity: 0.5; cursor: not-allowed; }
 .menu-item-emoji { font-size: 32px; margin-bottom: 6px; line-height: 1; }
+.menu-item-img { width: 100%; aspect-ratio: 1/1; max-height: 80px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; background: rgba(0,0,0,0.2); display: block; }
+.menu-item-img.fallback { display: none; }
 .menu-item-name { font-size: 12px; font-weight: 600; color: white; margin-bottom: 4px; line-height: 1.3; }
 .menu-item-price { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--accent-light); }
 .menu-item-badge {
@@ -1696,10 +1698,26 @@ function renderMenu(items) {
     var qty = qtyMap[item.id] || 0;
     var inCartCls = qty > 0 ? ' in-cart' : '';
     var qtyBadge = qty > 0 ? '<div class="menu-item-qty-badge">' + qty + '</div>' : '';
+
+    // Wave M-16.7: render ảnh nếu có URL, fallback emoji nếu lỗi load
+    var imgRaw = String(item.anh_url || item.image_url || '').trim();
+    var isUrl = /^https?:\/\//i.test(imgRaw);
+    var emoji = item.emoji || (!isUrl && imgRaw ? imgRaw : '🍵');
+    var visualHtml;
+    if (isUrl) {
+      var safeName = String(item.ten || '').replace(/"/g, '&quot;');
+      // Image với onerror fallback emoji (set element style hide img + show fallback div)
+      visualHtml = '<img src="' + imgRaw + '" alt="' + safeName + '" class="menu-item-img" loading="lazy" '
+        + 'onerror="this.style.display=\'none\';var fb=this.nextElementSibling;if(fb)fb.style.display=\'block\';">'
+        + '<div class="menu-item-emoji menu-item-img fallback">' + emoji + '</div>';
+    } else {
+      visualHtml = '<div class="menu-item-emoji">' + emoji + '</div>';
+    }
+
     return '<div class="menu-item-card' + (outOfStock ? ' out-of-stock' : '') + inCartCls + '" data-item-id="' + item.id + '" ' +
       'onclick="' + (outOfStock ? '' : 'onMenuItemClick(\'' + item.id + '\')') + '">' +
       qtyBadge +
-      '<div class="menu-item-emoji">' + (item.emoji || '🍵') + '</div>' +
+      visualHtml +
       '<div class="menu-item-name">' + item.ten + '</div>' +
       '<div class="menu-item-price">' + fmtVND(item.gia_ban) + '</div>' +
       (outOfStock ? '<div class="menu-item-badge">Hết</div>' : '') +
