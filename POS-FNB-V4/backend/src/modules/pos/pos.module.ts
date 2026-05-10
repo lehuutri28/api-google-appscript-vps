@@ -40,6 +40,10 @@ import { ApiposPosRolePermission } from './entities/apipos-pos-role-permission.e
 import { ApiposPosUserOverride } from './entities/apipos-pos-user-override.entity';
 import { PermissionsModule } from './permissions/permissions.module';
 
+// Wave M-3 (10/5/2026) — Inventory Transfer 4 bước
+import { ApiposInvTransfer } from './entities/apipos-inv-transfer.entity';
+import { TransferModule } from './inventory/transfer/transfer.module';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -67,6 +71,7 @@ import { PermissionsModule } from './permissions/permissions.module';
       ApiposPosPermission, // Wave M-2
       ApiposPosRolePermission, // Wave M-2
       ApiposPosUserOverride, // Wave M-2
+      ApiposInvTransfer, // Wave M-3
     ]),
 
     // Feature sub-modules Sprint 3
@@ -76,9 +81,10 @@ import { PermissionsModule } from './permissions/permissions.module';
     PromotionModule,
     PosCustomerModule,
 
-    // Wave M-1, M-2
+    // Wave M-1, M-2, M-3
     StaffModule,
     PermissionsModule,
+    TransferModule,
   ],
   controllers: [CostController],
   providers: [CostService],

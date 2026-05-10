@@ -33,6 +33,7 @@
     <button class="kho-tab" data-tab="nhap" onclick="khoSwitchTab('nhap')">NHẬP KHO</button>
     <button class="kho-tab" data-tab="xuat" onclick="khoSwitchTab('xuat')">XUẤT KHO</button>
     <button class="kho-tab" data-tab="log" onclick="khoSwitchTab('log')">LOG KHO</button>
+    <button class="kho-tab" data-tab="dieuchuyen" onclick="khoSwitchTab('dieuchuyen')">ĐIỀU CHUYỂN</button>
   </div>
 
   <div class="kho-pane active" id="kho-pane-nl">
@@ -119,6 +120,78 @@
       <thead><tr><th>Ngày</th><th>Loại</th><th>Mặt hàng</th><th style="text-align:right">Tồn trước</th><th style="text-align:right">SL</th><th style="text-align:right">Tồn sau</th><th>Lý do</th></tr></thead>
       <tbody id="log-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Đang tải log... —</td></tr></tbody>
     </table></div>
+  </div>
+
+  <!-- Tab Điều Chuyển — Wave M-3 -->
+  <div class="kho-pane" id="kho-pane-dieuchuyen">
+    <div class="kho-toolbar" style="flex-wrap:wrap">
+      <select id="dc-filter-status" onchange="dc_load()">
+        <option value="">-- Tất cả trạng thái --</option>
+        <option value="cho_duyet">⏳ Chờ duyệt</option>
+        <option value="da_duyet">✅ Đã duyệt</option>
+        <option value="dang_van_chuyen">🚚 Đang vận chuyển</option>
+        <option value="da_nhan">📦 Đã nhận</option>
+        <option value="tu_choi">❌ Từ chối</option>
+      </select>
+      <button class="btn" onclick="dc_openCreate()">+ Tạo phiếu điều chuyển</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mã</th><th>Ngày tạo</th><th>Từ kho</th><th>Đến kho</th><th style="text-align:center">Items</th><th>Trạng thái</th><th style="text-align:center">Hành động</th></tr></thead>
+      <tbody id="dc-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Bấm tab để tải —</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- Modal: Tạo phiếu điều chuyển -->
+<div class="kho-modal-bg" id="dc-modal-create">
+  <div class="kho-modal" style="max-width:640px">
+    <div class="kho-modal-header">
+      <h3>🔄 Tạo phiếu điều chuyển kho</h3>
+      <button class="modal-close" onclick="dc_closeCreate()">✕</button>
+    </div>
+
+    <div class="kho-modal-row">
+      <div>
+        <label>Từ kho (nguồn)</label>
+        <select id="dc-from-branch"><option value="">— Tất cả CN —</option></select>
+      </div>
+      <div>
+        <label>Đến kho (đích) *</label>
+        <select id="dc-to-branch"><option value="">— Chọn CN đích —</option></select>
+      </div>
+    </div>
+
+    <label style="margin-top:12px">Mặt hàng điều chuyển *</label>
+    <div id="dc-items-list" style="display:grid;gap:6px;margin-top:6px"></div>
+    <button class="btn btn-ghost btn-sm" type="button" onclick="dc_addItemRow()" style="margin-top:8px">+ Thêm mặt hàng</button>
+
+    <label style="margin-top:12px">Lý do (tuỳ chọn)</label>
+    <textarea id="dc-reason" rows="2" placeholder="VD: Hết tồn CN HCM, mượn 5kg trà từ CN HN..."></textarea>
+
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-ghost flex-1" onclick="dc_closeCreate()">Huỷ</button>
+      <button class="btn flex-1" onclick="dc_submitCreate()">💾 Tạo phiếu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Từ chối phiếu (nhập lý do) -->
+<div class="kho-modal-bg" id="dc-modal-reject">
+  <div class="kho-modal" style="max-width:420px">
+    <div class="kho-modal-header">
+      <h3>❌ Từ chối phiếu điều chuyển</h3>
+      <button class="modal-close" onclick="dc_closeReject()">✕</button>
+    </div>
+    <input type="hidden" id="dc-reject-id">
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0 0 8px">
+      Phiếu: <b id="dc-reject-code" style="color:#fff"></b>
+    </p>
+    <label>Lý do từ chối *</label>
+    <textarea id="dc-reject-reason" rows="3" placeholder="VD: Sai mặt hàng, không cần điều chuyển..."></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-ghost flex-1" onclick="dc_closeReject()">Quay lại</button>
+      <button class="btn flex-1" style="background:rgba(239,83,80,0.25);color:#EF5350" onclick="dc_submitReject()">❌ Xác nhận từ chối</button>
+    </div>
   </div>
 </div>
 
@@ -290,8 +363,257 @@ function khoSwitchTab(tab) {
   else if (tab === 'nhap') khoLoadNhap();
   else if (tab === 'xuat') khoLoadXuat();
   else if (tab === 'log') khoReloadLog();
+  else if (tab === 'dieuchuyen') dc_init();
 }
 function khoReloadCurrent() { khoSwitchTab(khoState.tab); }
+
+// ─── Wave M-3: Điều chuyển kho 4 bước ──────────────────────────────────
+var dcState = { branches: [], items: { nl: [], btp: [] }, list: [] };
+
+function dc_init() {
+  // Chỉ load branches + nl + btp một lần (cache)
+  if (dcState.branches.length === 0) dc_loadBranches();
+  if (dcState.items.nl.length === 0) dc_loadInvCatalog();
+  dc_load();
+}
+
+function dc_loadBranches() {
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      var arr = Array.isArray(branches) ? branches : (branches && branches.data ? branches.data : []);
+      dcState.branches = arr;
+      _dcFillBranchSelect(document.getElementById('dc-from-branch'), arr, '— Tất cả CN —');
+      _dcFillBranchSelect(document.getElementById('dc-to-branch'), arr, '— Chọn CN đích —');
+    })
+    .withFailureHandler(function() { /* silent */ })
+    .pos_getBranches();
+}
+function _dcFillBranchSelect(sel, list, placeholder) {
+  if (!sel) return;
+  sel.innerHTML = '<option value="">' + placeholder + '</option>' + list.map(function(b) {
+    return '<option value="' + (b.id || '') + '">' + (b.ten || b.name || b.id) + '</option>';
+  }).join('');
+}
+
+function dc_loadInvCatalog() {
+  // Reuse data từ tab NL/BTP nếu đã load
+  if (khoState.nl && khoState.nl.length) dcState.items.nl = khoState.nl;
+  if (khoState.btp && khoState.btp.length) dcState.items.btp = khoState.btp;
+  // Force load nếu chưa
+  if (dcState.items.nl.length === 0) {
+    google.script.run.withSuccessHandler(function(data) {
+      var nl = (data && data.nl) || [];
+      dcState.items.nl = nl;
+    }).kho_list();
+  }
+}
+
+function dc_load() {
+  var status = document.getElementById('dc-filter-status').value;
+  var tbody = document.getElementById('dc-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="7" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + _dcEsc(res.error) + '</td></tr>'; return; }
+      var arr = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+      dcState.list = arr;
+      if (arr.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Chưa có phiếu điều chuyển. Bấm "+ Tạo phiếu". —</td></tr>';
+        return;
+      }
+      tbody.innerHTML = arr.map(dc_renderRow).join('');
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="7" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + _dcEsc((e && e.message) || 'Lỗi tải phiếu') + '</td></tr>'; })
+    .transfer_list({ status: status });
+}
+
+function dc_renderRow(t) {
+  var statusInfo = _dcStatusInfo(t.status);
+  var fromName = _dcBranchName(t.fromBranchId || t.from_branch_id);
+  var toName = _dcBranchName(t.toBranchId || t.to_branch_id);
+  var date = (t.createdAt || t.created_at || '').toString().replace('T', ' ').slice(0, 16);
+  var itemCount = Array.isArray(t.items) ? t.items.length : 0;
+  return '<tr>'
+    + '<td><b>' + _dcEsc(t.code) + '</b></td>'
+    + '<td>' + _dcEsc(date) + '</td>'
+    + '<td>' + _dcEsc(fromName) + '</td>'
+    + '<td>' + _dcEsc(toName) + '</td>'
+    + '<td style="text-align:center">' + itemCount + ' món</td>'
+    + '<td><span style="background:' + statusInfo.bg + ';color:' + statusInfo.color + ';padding:2px 10px;border-radius:999px;font-size:11px;font-weight:600">' + statusInfo.icon + ' ' + statusInfo.label + '</span></td>'
+    + '<td style="text-align:center;white-space:nowrap">' + _dcRowActions(t) + '</td>'
+    + '</tr>';
+}
+function _dcStatusInfo(status) {
+  switch (status) {
+    case 'cho_duyet':       return { icon: '⏳', label: 'Chờ duyệt',     bg: 'rgba(255,167,38,0.2)', color: '#FFA726' };
+    case 'da_duyet':        return { icon: '✅', label: 'Đã duyệt',      bg: 'rgba(33,150,243,0.2)', color: '#64B5F6' };
+    case 'dang_van_chuyen': return { icon: '🚚', label: 'Vận chuyển',    bg: 'rgba(186,104,200,0.2)', color: '#BA68C8' };
+    case 'da_nhan':         return { icon: '📦', label: 'Đã nhận',       bg: 'rgba(76,175,80,0.2)', color: '#66BB6A' };
+    case 'tu_choi':         return { icon: '❌', label: 'Từ chối',       bg: 'rgba(239,83,80,0.2)', color: '#EF5350' };
+    default:                return { icon: '?',  label: status || '',    bg: 'rgba(255,255,255,0.1)', color: '#aaa' };
+  }
+}
+function _dcRowActions(t) {
+  var id = t.id;
+  if (t.status === 'cho_duyet')
+    return '<button class="btn btn-sm" onclick="dc_approve(\'' + id + '\')">✅ Duyệt</button> '
+         + '<button class="btn btn-sm btn-ghost" onclick="dc_openReject(\'' + id + '\',\'' + _dcEsc(t.code) + '\')">❌</button>';
+  if (t.status === 'da_duyet')
+    return '<button class="btn btn-sm" onclick="dc_ship(\'' + id + '\')">🚚 Xuất kho</button> '
+         + '<button class="btn btn-sm btn-ghost" onclick="dc_openReject(\'' + id + '\',\'' + _dcEsc(t.code) + '\')">❌</button>';
+  if (t.status === 'dang_van_chuyen')
+    return '<button class="btn btn-sm" onclick="dc_receive(\'' + id + '\')">📦 Nhận hàng</button>';
+  return '<span style="color:rgba(255,255,255,0.4);font-size:12px">—</span>';
+}
+function _dcBranchName(id) {
+  if (!id) return '—';
+  for (var i = 0; i < dcState.branches.length; i++) {
+    if (dcState.branches[i].id === id) return dcState.branches[i].ten || dcState.branches[i].name || id;
+  }
+  return id.slice(0, 8) + '...';
+}
+
+// ─── Tạo phiếu ───────────────────────────────────────────────────────────
+function dc_openCreate() {
+  document.getElementById('dc-from-branch').value = '';
+  document.getElementById('dc-to-branch').value = '';
+  document.getElementById('dc-reason').value = '';
+  document.getElementById('dc-items-list').innerHTML = '';
+  dc_addItemRow(); // ít nhất 1 row
+  document.getElementById('dc-modal-create').classList.add('show');
+}
+function dc_closeCreate() { document.getElementById('dc-modal-create').classList.remove('show'); }
+
+function dc_addItemRow() {
+  var list = document.getElementById('dc-items-list');
+  var idx = list.children.length;
+  var allItems = [].concat(
+    dcState.items.nl.map(function(x) { return { type: 'nguyen_lieu', id: x.id, ten: x.ten, unit: x.don_vi }; }),
+    dcState.items.btp.map(function(x) { return { type: 'btp', id: x.id, ten: x.ten, unit: x.don_vi || 'cai' }; })
+  );
+  var options = '<option value="">— Chọn mặt hàng —</option>' + allItems.map(function(it, i) {
+    return '<option value="' + i + '">' + (it.type === 'nguyen_lieu' ? '📦 ' : '🧪 ') + _dcEsc(it.ten) + ' (' + it.unit + ')</option>';
+  }).join('');
+  var row = document.createElement('div');
+  row.className = 'dc-item-row';
+  row.style.cssText = 'display:grid;grid-template-columns:1fr 100px 36px;gap:6px;align-items:center';
+  row.innerHTML = '<select class="dc-item-pick" data-idx="' + idx + '">' + options + '</select>'
+    + '<input type="number" class="dc-item-qty" placeholder="SL" min="0.001" step="0.1">'
+    + '<button type="button" class="del-btn" onclick="this.parentNode.remove()" style="background:none;border:none;color:#EF9A9A;cursor:pointer;font-size:18px">×</button>';
+  // Lưu index → allItems map vào dataset
+  row.querySelector('.dc-item-pick')._allItems = allItems;
+  list.appendChild(row);
+}
+
+function dc_submitCreate() {
+  var to = document.getElementById('dc-to-branch').value;
+  var from = document.getElementById('dc-from-branch').value;
+  var reason = document.getElementById('dc-reason').value.trim();
+
+  if (!to) { showBanner('warning', 'Chọn kho đích'); return; }
+  if (from && from === to) { showBanner('warning', 'Kho nguồn và đích không được trùng'); return; }
+
+  var rows = document.querySelectorAll('.dc-item-row');
+  var items = [];
+  for (var i = 0; i < rows.length; i++) {
+    var sel = rows[i].querySelector('.dc-item-pick');
+    var qty = parseFloat(rows[i].querySelector('.dc-item-qty').value);
+    if (!sel.value || !qty || qty <= 0) continue;
+    var allItems = sel._allItems || [];
+    var picked = allItems[parseInt(sel.value, 10)];
+    if (!picked) continue;
+    items.push({
+      type: picked.type,
+      id: picked.id,
+      ten: picked.ten,
+      qty: qty,
+      unit: picked.unit,
+    });
+  }
+  if (items.length === 0) { showBanner('warning', 'Cần thêm ít nhất 1 mặt hàng + số lượng > 0'); return; }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      if (res && res.success === false) { showBanner('error', res.message || 'Lỗi tạo phiếu'); return; }
+      showBanner('success', '✅ Đã tạo phiếu ' + (res.code || ''));
+      dc_closeCreate();
+      dc_load();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi tạo phiếu'); })
+    .transfer_create({
+      to_branch_id: to,
+      from_branch_id: from || null,
+      items: items,
+      reason: reason || undefined,
+    });
+}
+
+// ─── Action workflow ─────────────────────────────────────────────────────
+function dc_approve(id) {
+  if (!confirm('Duyệt phiếu điều chuyển này?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '✅ Đã duyệt phiếu');
+      dc_load();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi duyệt'); })
+    .transfer_approve(id);
+}
+
+function dc_ship(id) {
+  if (!confirm('Xác nhận xuất kho cho phiếu này? (kho nguồn sẽ ghi log xuất)')) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '🚚 Đã xuất kho');
+      dc_load();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xuất kho'); })
+    .transfer_ship(id);
+}
+
+function dc_receive(id) {
+  if (!confirm('Xác nhận đã nhận đủ hàng?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '📦 Đã nhận hàng — phiếu hoàn tất');
+      dc_load();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi nhận hàng'); })
+    .transfer_receive(id);
+}
+
+function dc_openReject(id, code) {
+  document.getElementById('dc-reject-id').value = id;
+  document.getElementById('dc-reject-code').textContent = code || id;
+  document.getElementById('dc-reject-reason').value = '';
+  document.getElementById('dc-modal-reject').classList.add('show');
+}
+function dc_closeReject() { document.getElementById('dc-modal-reject').classList.remove('show'); }
+function dc_submitReject() {
+  var id = document.getElementById('dc-reject-id').value;
+  var reason = document.getElementById('dc-reject-reason').value.trim();
+  if (!reason || reason.length < 3) { showBanner('warning', 'Nhập lý do từ chối (≥ 3 ký tự)'); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '❌ Đã từ chối phiếu');
+      dc_closeReject();
+      dc_load();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi từ chối'); })
+    .transfer_reject(id, reason);
+}
+
+function _dcEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 function _khoStatusBadge(ton, nguong) {
   if (ton <= 0) return '<span style="color:#EF9A9A;font-weight:600">❌ Hết</span>';
