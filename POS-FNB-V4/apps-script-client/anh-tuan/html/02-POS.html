@@ -435,10 +435,13 @@
 .cart-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .cart-row.total { font-size: 16px; font-weight: 700; color: white; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); }
 .promo-row {
-  display: flex; gap: 8px; margin-bottom: 10px;
+  display: flex; gap: 6px; margin-bottom: 10px; align-items: stretch;
 }
+.promo-row > .btn-sm { flex-shrink: 0; min-width: 36px; }
+#btn-km-picker { background: rgba(255,193,7,0.15); border: 1px solid rgba(255,193,7,0.35); color: #FFD54F; font-size: 16px !important; padding: 0 10px !important; }
+#btn-km-picker:hover { background: rgba(255,193,7,0.28); transform: scale(1.05); }
 .promo-input {
-  flex: 1; padding: 8px 12px;
+  flex: 1; min-width: 0; padding: 8px 12px;
   background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
   border-radius: var(--radius-sm); color: white;
   font-family: var(--font-main); font-size: 12px; outline: none;
@@ -950,10 +953,26 @@ function selectPM(btn) {
 }
 
 function calcChange() {
-  var subtotal = posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0);
-  var total    = Math.max(0, subtotal - posState.discount - (posState.diemDiscount || 0));
-  var received = parseInt(document.getElementById('cash-received').value || 0, 10);
-  document.getElementById('change-amount').textContent = fmtVND(Math.max(0, received - total));
+  // Wave M-16: tính total có cộng topping per-line + discount + diem
+  function _lineTotal(c) {
+    var base = (c.unit_price || 0) * c.qty;
+    var topPerOne = (c.toppings || []).reduce(function(s, t) { return s + (t.gia || 0) * (t.qty || 1); }, 0);
+    return base + topPerOne * c.qty;
+  }
+  var subtotal = posState.cart.reduce(function(s, c) { return s + _lineTotal(c); }, 0);
+  var total    = Math.max(0, subtotal - (posState.discount || 0) - (posState.diemDiscount || 0));
+  var rcvEl = document.getElementById('cash-received');
+  if (!rcvEl) return;
+  // Cho phép nhập số có dấu phẩy/chấm — clean về số nguyên đồng
+  var raw = String(rcvEl.value || '').replace(/[^0-9]/g, '');
+  var received = parseInt(raw || '0', 10);
+  var change = Math.max(0, received - total);
+  var changeEl = document.getElementById('change-amount');
+  if (changeEl) {
+    changeEl.textContent = fmtVND(change);
+    // Đổi màu warning nếu thiếu
+    changeEl.style.color = received > 0 && received < total ? '#EF5350' : 'var(--primary-light)';
+  }
 }
 
 // ===================================================
@@ -1969,17 +1988,9 @@ function doCheckout() {
   }
 }
 
-function calcChange() {
-  var total    = posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0) - posState.discount;
-  var received = parseInt(document.getElementById('checkout-received').value || 0, 10);
-  var display  = document.getElementById('change-display');
-  if (received > 0) {
-    display.style.display = 'block';
-    document.getElementById('change-amount').textContent = fmtVND(Math.max(0, received - total));
-  } else {
-    display.style.display = 'none';
-  }
-}
+// Wave M-16: function calcChange() đã định nghĩa ở line 952 (cash-received cart panel inline).
+// Không re-define ở đây — modal #modal-checkout đã deprecated từ Wave H.
+// (function trùng tên trước đây override function đầu → tiền thừa không update từ ô Tiền khách đưa)
 
 function createOrderDraft(cb) {
   var orderData = {

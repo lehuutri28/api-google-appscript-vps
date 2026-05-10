@@ -132,7 +132,7 @@
 
     <div class="km-modal-actions">
       <button class="btn btn-ghost flex-1" onclick="kmCloseModal()">Huỷ</button>
-      <button class="btn flex-1" onclick="kmSaveForm()">💾 Lưu</button>
+      <button class="btn flex-1" id="km-save-btn" onclick="kmSaveForm()">💾 Lưu</button>
     </div>
   </div>
 </div>
@@ -249,19 +249,47 @@ function kmSaveForm() {
   if (!data.ten_km) return showBanner('warning', 'Nhập tên KM');
   var id = document.getElementById('km-form-id').value;
   var fn = id ? 'km_update' : 'km_create';
+
+  // Wave M-16: loading state để biết bấm thành công
+  var btn = document.getElementById('km-save-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.origText = btn.innerHTML;
+    btn.innerHTML = '⏳ Đang lưu...';
+  }
+
   google.script.run
     .withSuccessHandler(function(r) {
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.origText || '💾 Lưu'; }
       if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', id ? '✅ Đã cập nhật' : '✅ Đã thêm KM');
+      showBanner('success', id ? '✅ Đã cập nhật KM' : '✅ Đã thêm KM mới');
       kmCloseModal();
       kmReload();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .withFailureHandler(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.origText || '💾 Lưu'; }
+      showBanner('error', e && e.message || 'Lỗi lưu KM');
+    })
     [fn].apply(null, id ? [id, data] : [data]);
 }
 
 function kmDelete(id) {
+  // Wave M-16: thay native confirm bằng glass nếu có (fallback native nếu chưa load)
+  if (typeof posConfirm === 'function') {
+    posConfirm({
+      icon: '🗑',
+      title: 'Xoá KM?',
+      message: 'KM <b style="color:#fff">' + id + '</b> sẽ bị xoá vĩnh viễn.<br>Hành động này KHÔNG thể hoàn tác.',
+      okText: '🗑 Xoá',
+      okClass: 'btn-danger',
+      onYes: function() { _kmDoDelete(id); }
+    });
+    return;
+  }
   if (!confirm('Xoá KM ' + id + '?')) return;
+  _kmDoDelete(id);
+}
+function _kmDoDelete(id) {
   google.script.run
     .withSuccessHandler(function(r) {
       if (r && r.error) return showBanner('error', r.error);
