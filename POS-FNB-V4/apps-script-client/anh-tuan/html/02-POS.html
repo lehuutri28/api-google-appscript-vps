@@ -258,6 +258,13 @@
 .topping-qty-ctrl button:hover { background: rgba(76,175,80,0.25); }
 .topping-qty-ctrl .num { min-width: 22px; text-align: center; font-size: 13px; font-weight: 600; color: #fff; }
 .topping-picker-actions { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+/* M-17.23: section đường/đá trong topping picker */
+.opt-section { margin-bottom: 14px; }
+.opt-section-title { color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.opt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt-chip { padding: 7px 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); border-radius: 999px; font-size: 12px; cursor: pointer; transition: all .2s ease; user-select: none; }
+.opt-chip:hover { background: rgba(76,175,80,0.12); border-color: rgba(76,175,80,0.3); }
+.opt-chip.selected { background: linear-gradient(135deg, rgba(76,175,80,0.85), rgba(76,175,80,0.65)); border-color: rgba(76,175,80,0.6); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(76,175,80,0.3); }
 
 /* Wave M-13: KM hint banner sticky trong cart */
 .km-hint-banner { background: linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,152,0,0.10)); border: 1px solid rgba(255,193,7,0.4); border-radius: 10px; padding: 10px 12px; margin: 10px 0 6px; animation: kmh-pulse 0.4s ease-out; }
@@ -1865,6 +1872,16 @@ function addToCart(item, selectedOptions, unitPrice) {
     if (toast) { toast.classList.add('show'); setTimeout(function() { toast.classList.remove('show'); }, 8000); }
     posState.pendingWarnedThisSession = true;
   }
+  // M-17.23: nếu chưa có options đường/đá → preset default (70% đường, đá bình thường)
+  // CHỈ áp default cho món Nhóm khác Topping (topping không có đường/đá)
+  if ((!selectedOptions || selectedOptions.length === 0) && String(item.nhom || '').toLowerCase() !== 'topping') {
+    var defSugar = (POS_SUGAR_OPTIONS.filter(function(o){return o.is_default;})[0]) || POS_SUGAR_OPTIONS[0];
+    var defIce   = (POS_ICE_OPTIONS.filter(function(o){return o.is_default;})[0])   || POS_ICE_OPTIONS[0];
+    selectedOptions = [
+      { id: defSugar.id, label: defSugar.label, type: 'sugar' },
+      { id: defIce.id,   label: defIce.label,   type: 'ice'   }
+    ];
+  }
   var existIdx = posState.cart.findIndex(function(c) {
     return c.item.id === item.id && JSON.stringify(c.options) === JSON.stringify(selectedOptions);
   });
@@ -2005,7 +2022,8 @@ function renderCart() {
       }).join('') + '</div>';
     }
     var hasTopping = toppings.length > 0 ? ' has-topping' : '';
-    var toppingBtnLbl = toppings.length > 0 ? '🧋 ' + toppings.length + ' topping' : '🧋+ Topping';
+    // M-17.23: label gộp đường/đá/topping vì popup giờ có cả 3
+    var toppingBtnLbl = toppings.length > 0 ? '⚙️ ' + toppings.length + ' topping + đường/đá' : '⚙️ Đường / Đá / Topping';
     return '<div class="cart-item">' +
       '<div class="cart-item-info">' +
         '<div class="cart-item-name">' + _esc(c.item.ten) + '</div>' +
@@ -3170,9 +3188,15 @@ function posOpenToppingPicker(cartIdx) {
   var line = posState.cart[cartIdx];
   if (!line) return;
   document.getElementById('topping-for-item').textContent = 'Cho món: ' + (line.item.ten || '');
-  // Init draft từ topping hiện có
+  // Init draft topping
   posState.toppingDraft = {};
   (line.toppings || []).forEach(function(t) { posState.toppingDraft[t.id] = t.qty || 1; });
+  // M-17.23: init draft đường/đá từ line.options (nếu có), không thì lấy default
+  var existingOpts = line.options || [];
+  var sugarChosen = existingOpts.filter(function(o){ return o.id && o.id.indexOf('sugar_')===0; })[0];
+  var iceChosen   = existingOpts.filter(function(o){ return o.id && o.id.indexOf('ice_')===0; })[0];
+  posState.sugarDraft = sugarChosen ? sugarChosen.id : (POS_SUGAR_OPTIONS.filter(function(o){return o.is_default;})[0] || POS_SUGAR_OPTIONS[0]).id;
+  posState.iceDraft   = iceChosen   ? iceChosen.id   : (POS_ICE_OPTIONS.filter(function(o){return o.is_default;})[0] || POS_ICE_OPTIONS[0]).id;
   posRenderToppingList();
   document.getElementById('topping-picker-bg').classList.add('show');
 }
@@ -3182,37 +3206,81 @@ function posCloseToppingPicker() {
   posState.toppingDraft = {};
 }
 function _posGetToppings() {
-  // Filter từ menu items: category có 'topping' (case-insensitive) hoặc tên có 'Topping'
+  // M-17.23: CHỈ lấy món có cột Nhóm (sheet Menu) = 'Topping' (case-insensitive)
   var menuItems = posState.menuItems || [];
-  var categories = posState.categories || [];
-  // Map category id → name
-  var catMap = {};
-  categories.forEach(function(c) { catMap[c.id || c.category_id] = String(c.name || c.ten_danh_muc || '').toLowerCase(); });
   return menuItems.filter(function(m) {
-    var catName = catMap[m.category_id] || '';
-    var itemName = String(m.ten_mon || m.ten || '').toLowerCase();
-    return catName.indexOf('topping') !== -1 || itemName.indexOf('topping') !== -1;
+    var nhom = String(m.nhom || '').toLowerCase().trim();
+    return nhom === 'topping';
   });
 }
+
+// M-17.23: Preset đường/đá (frontend, không cần backend)
+var POS_SUGAR_OPTIONS = [
+  { id: 'sugar_100', label: '100% Đường', is_default: false },
+  { id: 'sugar_70',  label: '70% Đường',  is_default: true  },
+  { id: 'sugar_50',  label: '50% Đường',  is_default: false },
+  { id: 'sugar_30',  label: '30% Đường',  is_default: false },
+  { id: 'sugar_0',   label: 'Không đường', is_default: false }
+];
+var POS_ICE_OPTIONS = [
+  { id: 'ice_full',   label: 'Đá bình thường', is_default: true  },
+  { id: 'ice_less',   label: 'Đá ít',          is_default: false },
+  { id: 'ice_none',   label: 'Không đá',       is_default: false }
+];
 function posRenderToppingList() {
   var listEl = document.getElementById('topping-list');
   var toppings = _posGetToppings();
-  if (toppings.length === 0) {
-    listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có topping. Vào <a onclick="navigateTo(\'menu\')" style="color:#64B5F6;cursor:pointer;text-decoration:underline">Thực đơn</a> tạo món thuộc danh mục "Topping" hoặc tên có "Topping".</div>';
-    return;
-  }
-  listEl.innerHTML = toppings.map(function(t) {
-    var qty = posState.toppingDraft[t.id] || 0;
-    return '<div class="topping-row" data-tid="' + t.id + '">'
-      + '<div class="ten">' + _esc(t.ten_mon || t.ten || t.name || '') + '</div>'
-      + '<div class="gia">+' + fmtVND(Number(t.gia_ban || t.price || 0)) + '</div>'
-      + '<div class="topping-qty-ctrl">'
-        + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',-1)">−</button>'
-        + '<span class="num" id="tqty-' + _esc(t.id) + '">' + qty + '</span>'
-        + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',1)">+</button>'
-      + '</div>'
-      + '</div>';
+  // M-17.23: thêm section Đường + Đá ở đầu
+  var sugarChips = POS_SUGAR_OPTIONS.map(function(o) {
+    var sel = posState.sugarDraft === o.id ? ' selected' : '';
+    return '<div class="opt-chip' + sel + '" data-id="' + o.id + '" onclick="posPickSugar(\'' + o.id + '\')">' + o.label + '</div>';
   }).join('');
+  var iceChips = POS_ICE_OPTIONS.map(function(o) {
+    var sel = posState.iceDraft === o.id ? ' selected' : '';
+    return '<div class="opt-chip' + sel + '" data-id="' + o.id + '" onclick="posPickIce(\'' + o.id + '\')">' + o.label + '</div>';
+  }).join('');
+
+  var toppingHtml = toppings.length === 0
+    ? '<div style="text-align:center;padding:18px;color:rgba(255,255,255,0.5);font-size:12px">⚠️ Sheet Menu chưa có món Nhóm = "Topping". Thêm món topping qua <a onclick="navigateTo(\'menu\')" style="color:#64B5F6;cursor:pointer;text-decoration:underline">Thực đơn</a>.</div>'
+    : toppings.map(function(t) {
+        var qty = posState.toppingDraft[t.id] || 0;
+        return '<div class="topping-row" data-tid="' + t.id + '">'
+          + '<div class="ten">' + _esc(t.ten || t.name || '') + '</div>'
+          + '<div class="gia">+' + fmtVND(Number(t.gia_ban || t.price || 0)) + '</div>'
+          + '<div class="topping-qty-ctrl">'
+            + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',-1)">−</button>'
+            + '<span class="num" id="tqty-' + _esc(t.id) + '">' + qty + '</span>'
+            + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',1)">+</button>'
+          + '</div>'
+        + '</div>';
+      }).join('');
+
+  listEl.innerHTML = ''
+    + '<div class="opt-section">'
+    + '  <div class="opt-section-title">🍯 Đường</div>'
+    + '  <div class="opt-chips">' + sugarChips + '</div>'
+    + '</div>'
+    + '<div class="opt-section">'
+    + '  <div class="opt-section-title">🧊 Đá</div>'
+    + '  <div class="opt-chips">' + iceChips + '</div>'
+    + '</div>'
+    + '<div class="opt-section">'
+    + '  <div class="opt-section-title">🧋 Topping (mỗi loại tính tiền riêng)</div>'
+    + '  <div>' + toppingHtml + '</div>'
+    + '</div>';
+}
+
+function posPickSugar(id) {
+  posState.sugarDraft = id;
+  document.querySelectorAll('#topping-list .opt-chip[data-id^="sugar_"]').forEach(function(c) {
+    c.classList.toggle('selected', c.dataset.id === id);
+  });
+}
+function posPickIce(id) {
+  posState.iceDraft = id;
+  document.querySelectorAll('#topping-list .opt-chip[data-id^="ice_"]').forEach(function(c) {
+    c.classList.toggle('selected', c.dataset.id === id);
+  });
 }
 function posToppingQtyChange(toppingId, delta) {
   var curr = posState.toppingDraft[toppingId] || 0;
@@ -3235,12 +3303,19 @@ function posSaveTopping() {
     if (!t) return;
     newToppings.push({
       id: t.id,
-      ten: t.ten_mon || t.ten || t.name || '',
+      ten: t.ten || t.name || '',
       gia: Number(t.gia_ban || t.price || 0),
       qty: qty
     });
   });
   posState.cart[idx].toppings = newToppings;
+  // M-17.23: lưu options đường + đá vào line.options (giữ topping bên trên thành toppings riêng)
+  var sugarOpt = POS_SUGAR_OPTIONS.filter(function(o){ return o.id === posState.sugarDraft; })[0];
+  var iceOpt   = POS_ICE_OPTIONS.filter(function(o){ return o.id === posState.iceDraft; })[0];
+  posState.cart[idx].options = [
+    sugarOpt ? { id: sugarOpt.id, label: sugarOpt.label, type: 'sugar' } : null,
+    iceOpt   ? { id: iceOpt.id,   label: iceOpt.label,   type: 'ice'   } : null
+  ].filter(Boolean);
   posCloseToppingPicker();
   renderCart();
   if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
