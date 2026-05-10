@@ -410,20 +410,48 @@ function pos_deleteMenuItem(menuItemId) {
  * @returns {Object} { order_id, total, discount, final_total, items, gifts }
  */
 function pos_createOrder(orderData) {
+  // M-17.17: ghi sheet trực tiếp, KHÔNG qua backend (Sheet=SoT, bypass network error)
+  // Backend sync best-effort sau (không block)
   try {
     if (!orderData.items || orderData.items.length === 0) {
       return { error: 'Giỏ hàng trống. Thêm món trước khi thanh toán.' };
     }
     orderData.branch_id = orderData.branch_id || getActiveBranch();
-    Logger.log('[DEBUG-CREATE-ORDER] payload: ' + JSON.stringify(orderData));
-    var res = apiPost('/v1/pos/orders', orderData);
-    Logger.log('[DEBUG-CREATE-ORDER] response: ' + JSON.stringify(res));
-    return res;
+    var draft = sheet_orderDraftCreate({
+      branch_id: orderData.branch_id,
+      customer_id: orderData.customer_id || '',
+      customer_name: orderData.customer_name || '',
+      nv_id: orderData.nv_id || '',
+      nv_name: orderData.nv_name || '',
+      note: orderData.note || ''
+    });
+    if (draft.error) return draft;
+    var orderId = draft.order_id;
+    var lineMap = {};
+    (orderData.items || []).forEach(function(it) {
+      var r = sheet_orderDraftAddItem(orderId, {
+        menu_id: it.menu_item_id || it.menu_id,
+        name: it.name || '',
+        price: it.price || it.gia_ban || 0,
+        cost: it.cost || 0,
+        qty: it.qty || 1,
+        branch_id: orderData.branch_id
+      });
+      if (r && r.ct_id && it.menu_item_id) lineMap[it.menu_item_id] = r.ct_id;
+    });
+    return { order_id: orderId, ma_don: orderId, line_map: lineMap, source: 'sheet' };
   } catch (e) {
-    Logger.log('[DEBUG-CREATE-ORDER] EXCEPTION: ' + e.message + ' | code: ' + (e.code || 'n/a') + ' | stack: ' + (e.stack || 'n/a'));
-    return { error: e.message, _debug: { code: e.code, isNetwork: e.isNetworkError } };
+    return { error: e.message };
   }
 }
+
+// === Draft order wrappers (M-17.17) ===
+function pos_draftCreate(payload) { return sheet_orderDraftCreate(payload || {}); }
+function pos_draftAddItem(orderId, item) { return sheet_orderDraftAddItem(orderId, item || {}); }
+function pos_draftUpdateItem(orderId, ctId, qty) { return sheet_orderDraftUpdateItem(orderId, ctId, qty); }
+function pos_draftRemoveItem(orderId, ctId) { return sheet_orderDraftRemoveItem(orderId, ctId); }
+function pos_draftCancel(orderId) { return sheet_orderDraftCancel(orderId); }
+function pos_orderFinalize(orderId, payment) { return sheet_orderFinalize(orderId, payment || {}); }
 
 /**
  * Kiểm tra & áp dụng mã khuyến mãi
@@ -448,35 +476,24 @@ function pos_applyPromo(orderId, promoCode) {
  * @returns {Object} { success, tien_thua, invoice_url }
  */
 function pos_checkout(orderId, paymentData) {
+  // M-17.17: Finalize qua sheet_orderFinalize (Sheet=SoT, không gọi backend)
+  // Backend sync sau (best-effort)
   try {
-    var snap = paymentData && paymentData._cart_snapshot ? paymentData._cart_snapshot : null;
-    var sendPayload = {};
-    Object.keys(paymentData || {}).forEach(function(k) { if (k !== '_cart_snapshot') sendPayload[k] = paymentData[k]; });
-
-    var res = null, backendErr = null;
-    try {
-      res = apiPost('/v1/pos/orders/' + orderId + '/checkout', sendPayload);
-    } catch (e) {
-      backendErr = e.message;
-    }
-
-    // M-17.8: Ghi Sheet (DonHang + ChiTietDon + ThanhToan + LogDiem)
-    // Sheet = source of truth → luôn ghi kể cả khi backend fail (offline-friendly)
-    if (snap) {
-      try {
-        _writeCheckoutToSheets_(orderId, snap, paymentData, res || {});
-      } catch (sheetErr) {
-        Logger.log('pos_checkout sheet write err: ' + sheetErr.message);
-      }
-    }
-
-    if (backendErr && !snap) return { error: backendErr };
-    if (backendErr && snap) {
-      // Backend fail nhưng đã ghi sheet → trả tien_thua tính từ snapshot
-      var thua = Math.max(0, (paymentData.so_tien_nhan || 0) - (snap.total || 0));
-      return { success: true, tien_thua: thua, tong_tien: snap.total, ma_don: orderId, _offline: true };
-    }
-    return res;
+    paymentData = paymentData || {};
+    var snap = paymentData._cart_snapshot || {};
+    var res = sheet_orderFinalize(orderId, {
+      wallet_id: paymentData.wallet_id,
+      so_tien_nhan: paymentData.so_tien_nhan || 0,
+      ghi_chu: paymentData.ghi_chu || '',
+      diem_su_dung: paymentData.diem_su_dung || 0,
+      promo_code: snap.promo_code || '',
+      discount: snap.discount || 0,
+      nv_name: snap.nv_name || ''
+    });
+    if (res.error) return res;
+    // Best-effort backend sync (không block UX)
+    try { apiPost('/v1/pos/orders/' + orderId + '/checkout', paymentData); } catch (e) {}
+    return { success: true, ma_don: res.ma_don, tong_tien: res.tong_tien, tien_thua: res.tien_thua };
   } catch (e) {
     return { error: e.message };
   }

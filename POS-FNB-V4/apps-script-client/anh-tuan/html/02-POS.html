@@ -1809,48 +1809,91 @@ function onMenuItemClick(itemId) {
   addToCart(item, [], price);
 }
 
+// M-17.17: ensure draft order tồn tại trước khi add item
+function _ensureDraft(cb) {
+  if (posState.currentOrderId) { cb(posState.currentOrderId); return; }
+  GAS.draftCreate({
+    branch_id: posState.branchId,
+    customer_id: posState.customer ? posState.customer.id : '',
+    customer_name: posState.customer ? (posState.customer.ten || posState.customer.name || '') : '',
+    nv_id: (posState.currentCa && posState.currentCa.nv_id) || '',
+    nv_name: (posState.currentCa && posState.currentCa.nv_name) || ''
+  }, function(r) {
+    if (r && r.order_id) { posState.currentOrderId = r.order_id; cb(r.order_id); }
+    else showBanner('error', 'Không tạo được đơn tạm: ' + ((r && r.error) || 'Lỗi không rõ'));
+  }, function(err) {
+    showBanner('error', 'Không tạo được đơn tạm: ' + (err && err.message || 'Lỗi'));
+  });
+}
+
 function addToCart(item, selectedOptions, unitPrice) {
-  // Wave M-8: cảnh báo nếu cart đang trống mà có đơn lưu tạm chưa thanh toán
   if (posState.cart.length === 0 && posState.pendingCount > 0 && !posState.pendingWarnedThisSession) {
     var toast = document.getElementById('pending-warn-toast');
-    if (toast) {
-      toast.classList.add('show');
-      setTimeout(function() { toast.classList.remove('show'); }, 8000);
-    }
-    posState.pendingWarnedThisSession = true; // chỉ warn 1 lần/session
+    if (toast) { toast.classList.add('show'); setTimeout(function() { toast.classList.remove('show'); }, 8000); }
+    posState.pendingWarnedThisSession = true;
   }
-  // Tìm item giống hệt trong cart (cùng options)
   var existIdx = posState.cart.findIndex(function(c) {
     return c.item.id === item.id && JSON.stringify(c.options) === JSON.stringify(selectedOptions);
   });
-  if (existIdx >= 0) {
-    posState.cart[existIdx].qty += 1;
-  } else {
-    posState.cart.push({ item: item, qty: 1, options: selectedOptions, unit_price: unitPrice });
-  }
-  renderCart();
-  _updateItemBadge(item.id); // port POS cũ — badge số ly hiện ngay trên card
-  // Wave M-8: nếu CK đang chọn → refresh QR theo total mới
-  if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
-  // Wave M-13: recheck KM eligible mỗi lần thêm món
-  posUpdateKMHints();
+  // M-17.17: ghi sheet ngay sau khi update UI
+  _ensureDraft(function(orderId) {
+    if (existIdx >= 0) {
+      posState.cart[existIdx].qty += 1;
+      var line = posState.cart[existIdx];
+      renderCart();
+      _updateItemBadge(item.id);
+      if (line.ct_id) {
+        GAS.draftUpdateItem(orderId, line.ct_id, line.qty, function(){}, function(){});
+      }
+    } else {
+      var newLine = { item: item, qty: 1, options: selectedOptions, unit_price: unitPrice, ct_id: null };
+      posState.cart.push(newLine);
+      renderCart();
+      _updateItemBadge(item.id);
+      GAS.draftAddItem(orderId, {
+        menu_id: item.id,
+        name: item.ten || item.name || '',
+        price: unitPrice || item.gia_ban || 0,
+        cost: item.gia_von || 0,
+        qty: 1,
+        branch_id: posState.branchId
+      }, function(r) {
+        if (r && r.ct_id) newLine.ct_id = r.ct_id;
+      }, function(){});
+    }
+    if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
+    posUpdateKMHints();
+  });
 }
 
 function changeQty(idx, delta) {
   var line = posState.cart[idx];
   if (!line) return;
   var itemId = line.item && line.item.id;
+  var ctId = line.ct_id;
+  var orderId = posState.currentOrderId;
   posState.cart[idx].qty += delta;
-  if (posState.cart[idx].qty <= 0) posState.cart.splice(idx, 1);
+  var willRemove = posState.cart[idx].qty <= 0;
+  if (willRemove) posState.cart.splice(idx, 1);
   renderCart();
   if (itemId) _updateItemBadge(itemId);
-  // Reset order nếu đã tạo
-  posState.currentOrderId = null;
-  posState.discount = 0;
-  document.getElementById('discount-row').style.display = 'none';
-  // Wave M-8: refresh QR khi đổi số lượng nếu CK đang chọn
+  // M-17.17: ghi sheet theo thao tác
+  if (orderId && ctId) {
+    if (willRemove) {
+      GAS.draftRemoveItem(orderId, ctId, function(){}, function(){});
+    } else {
+      GAS.draftUpdateItem(orderId, ctId, posState.cart[idx] ? posState.cart[idx].qty : 0, function(){}, function(){});
+    }
+  }
+  // Nếu cart hết sạch → cancel đơn tạm
+  if (posState.cart.length === 0 && orderId) {
+    GAS.draftCancel(orderId, function(){}, function(){});
+    posState.currentOrderId = null;
+    posState.discount = 0;
+    var dr = document.getElementById('discount-row');
+    if (dr) dr.style.display = 'none';
+  }
   if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
-  // Wave M-13: recheck KM eligible
   posUpdateKMHints();
 }
 
@@ -2123,15 +2166,13 @@ function doCheckout() {
     });
   };
 
+  // M-17.17: orderId luôn có (được tạo từ lần addToCart đầu tiên qua _ensureDraft)
   if (!posState.currentOrderId) {
-    createOrderDraft(function() { doApi(posState.currentOrderId); }, function(err) {
-      // M-17.7 fix stuck: createOrderDraft fail → reset btn, show error
-      setBtnLoading(btn, false);
-      showBanner('error', '❌ Không tạo được đơn nháp: ' + (err && err.message || 'Lỗi không xác định'));
-    });
-  } else {
-    doApi(posState.currentOrderId);
+    setBtnLoading(btn, false);
+    showBanner('warning', 'Giỏ hàng trống — thêm món trước khi thanh toán');
+    return;
   }
+  doApi(posState.currentOrderId);
 }
 
 // M-17.7: Modal hoá đơn sau khi thanh toán

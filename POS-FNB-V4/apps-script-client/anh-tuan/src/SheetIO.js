@@ -1905,6 +1905,389 @@ function sheet_caposRevenueByStaff(maCa) {
 }
 
 // =====================================================================
+// DRAFT ORDER (M-17.17) — Click món = ghi DonHang + ChiTietDon NGAY
+// Apps Script ghi sheet trực tiếp, KHÔNG gọi backend (Sheet=SoT, bypass lỗi mã 0)
+// Backend NestJS chỉ là cache (best-effort sync sau).
+//
+// Lifecycle:
+//  1. Click món lần đầu → sheet_orderDraftCreate → tạo Mã đơn + insert DonHang status='cho_thanh_toan'
+//  2. Click thêm món → sheet_orderDraftAddItem → insert ChiTietDon + update DonHang.tổng
+//  3. Tăng/giảm qty → sheet_orderDraftUpdateItem
+//  4. Xoá item → sheet_orderDraftRemoveItem
+//  5. Clear cart → sheet_orderDraftCancel (xoá đơn + chi tiết)
+//  6. Bấm Thanh toán → sheet_orderFinalize → update status + ghi ThuChi + LogDiem
+// =====================================================================
+
+/**
+ * Sinh Mã đơn mới: DH + YYYYMMDD + 4-digit seq trong ngày.
+ */
+function _orderGenCode_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName('DonHang');
+  var d = new Date();
+  var pad = function(n){ return n<10?'0'+n:''+n; };
+  var prefix = 'DH' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
+  if (!sh) return prefix + '0001';
+  var data = sh.getDataRange().getValues();
+  var seq = 1;
+  for (var i = 1; i < data.length; i++) {
+    var id = String(data[i][0] || '');
+    if (id.indexOf(prefix) === 0) {
+      var n = parseInt(id.replace(prefix, ''), 10);
+      if (!isNaN(n) && n >= seq) seq = n + 1;
+    }
+  }
+  return prefix + ('000' + seq).slice(-4);
+}
+
+/**
+ * Tạo đơn tạm mới (status='cho_thanh_toan'). Trả Mã đơn.
+ */
+function sheet_orderDraftCreate(payload) {
+  try {
+    payload = payload || {};
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('DonHang');
+    if (!sh) return { error: 'Sheet DonHang chưa khởi tạo' };
+    var orderId = _orderGenCode_();
+    var now = new Date();
+    var hS = sh.getDataRange().getValues()[0] || [];
+    var rm = {
+      'Mã đơn': orderId, 'order_id': orderId, 'Mã': orderId,
+      'Ngày giờ': now, 'Ngày tạo': now, 'created_at': now.toISOString(),
+      'Khách': payload.customer_name || '', 'customer_name': payload.customer_name || '',
+      'Bàn/Phòng': payload.ban || '',
+      'Tổng tiền (đ)': 0, 'Tổng tiền': 0, 'total': 0,
+      'Giảm': 0, 'Giảm giá (đ)': 0, 'discount': 0,
+      'Thanh toán': '', 'Hình thức TT': '', 'phuong_thuc_tt': '',
+      'Trạng thái': 'cho_thanh_toan', 'status': 'cho_thanh_toan',
+      'Nhân viên': payload.nv_name || '',
+      'Mã chi nhánh': payload.branch_id || '', 'branch_id': payload.branch_id || '',
+      'Mã khách': payload.customer_id || '', 'customer_id': payload.customer_id || '',
+      'Mã người dùng': payload.nv_id || '',
+      'Tạm tính (đ)': 0, 'Tạm tính': 0, 'subtotal': 0,
+      'Thuế (đ)': 0,
+      'Mã khuyến mãi': '',
+      'Điểm dùng': 0,
+      'Ghi chú': payload.note || '',
+      'Kênh bán': 'POS'
+    };
+    var row = hS.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    sh.appendRow(row);
+    lock.releaseLock();
+    return { order_id: orderId, ma_don: orderId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Add 1 line ChiTietDon + update Tổng tiền DonHang.
+ */
+function sheet_orderDraftAddItem(orderId, item) {
+  try {
+    if (!orderId || !item) return { error: 'Thiếu orderId/item' };
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (!shCT) { lock.releaseLock(); return { error: 'Sheet ChiTietDon chưa khởi tạo' }; }
+    var hCT = shCT.getDataRange().getValues()[0] || [];
+    var ctId = orderId + '-' + Utilities.getUuid().slice(0, 6);
+    var price = Number(item.price || item.gia_ban) || 0;
+    var qty = Number(item.qty) || 1;
+    var lineTotal = price * qty;
+    var now = new Date();
+    var rm = {
+      'Mã': ctId, 'id': ctId,
+      'Mã đơn': orderId, 'order_id': orderId,
+      'Mã chi nhánh': item.branch_id || '',
+      'Mã món': item.menu_id || item.id || '',
+      'Tên món': item.name || item.ten || '',
+      'Giá bán (đ)': price,
+      'Giá vốn (đ)': Number(item.cost) || 0,
+      'Số lượng': qty,
+      'Tạm tính (đ)': lineTotal,
+      'Trạng thái': 'cho_thanh_toan',
+      'Ghi chú': item.note || '',
+      'Ngày tạo': now
+    };
+    var row = hCT.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    shCT.appendRow(row);
+    _orderRecalcTotal_(orderId);
+    lock.releaseLock();
+    return { ct_id: ctId, line_total: lineTotal };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Update qty + tạm tính của 1 ChiTietDon row.
+ */
+function sheet_orderDraftUpdateItem(orderId, ctId, newQty) {
+  try {
+    if (!orderId || !ctId) return { error: 'Thiếu orderId/ctId' };
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (!shCT) { lock.releaseLock(); return { error: 'Sheet ChiTietDon chưa khởi tạo' }; }
+    var data = shCT.getDataRange().getValues();
+    var col = _buildColMap_(data[0] || []);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var iPrice = _col_(col, ['Giá bán (đ)', 'price'], 5);
+    var iQty = _col_(col, ['Số lượng', 'quantity'], 7);
+    var iSub = _col_(col, ['Tạm tính (đ)', 'subtotal'], 8);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]) === String(ctId)) {
+        var price = Number(data[i][iPrice]) || 0;
+        var qty = Number(newQty) || 1;
+        var lineTotal = price * qty;
+        shCT.getRange(i + 1, iQty + 1).setValue(qty);
+        shCT.getRange(i + 1, iSub + 1).setValue(lineTotal);
+        _orderRecalcTotal_(orderId);
+        lock.releaseLock();
+        return { ct_id: ctId, qty: qty, line_total: lineTotal };
+      }
+    }
+    lock.releaseLock();
+    return { error: 'Không tìm thấy ' + ctId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Xoá 1 ChiTietDon row + recompute total.
+ */
+function sheet_orderDraftRemoveItem(orderId, ctId) {
+  try {
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (!shCT) { lock.releaseLock(); return { error: 'Sheet ChiTietDon chưa khởi tạo' }; }
+    var data = shCT.getDataRange().getValues();
+    var col = _buildColMap_(data[0] || []);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    for (var i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][iId]) === String(ctId)) {
+        shCT.deleteRow(i + 1);
+        break;
+      }
+    }
+    _orderRecalcTotal_(orderId);
+    lock.releaseLock();
+    return { ok: true };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Cancel cả đơn — xoá DonHang row + tất cả ChiTietDon.
+ */
+function sheet_orderDraftCancel(orderId) {
+  try {
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var shO = ss.getSheetByName('DonHang');
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      var cCT = _buildColMap_(dCT[0] || []);
+      var iCTOrd = _col_(cCT, ['Mã đơn', 'order_id'], 1);
+      for (var i = dCT.length - 1; i >= 1; i--) {
+        if (String(dCT[i][iCTOrd]) === String(orderId)) shCT.deleteRow(i + 1);
+      }
+    }
+    if (shO) {
+      var dO = shO.getDataRange().getValues();
+      var cO = _buildColMap_(dO[0] || []);
+      var iOId = _col_(cO, ['Mã đơn', 'order_id', 'Mã'], 0);
+      for (var j = dO.length - 1; j >= 1; j--) {
+        if (String(dO[j][iOId]) === String(orderId)) shO.deleteRow(j + 1);
+      }
+    }
+    lock.releaseLock();
+    return { ok: true };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * Recompute Tổng tiền + Tạm tính cho DonHang dựa trên ChiTietDon hiện tại.
+ */
+function _orderRecalcTotal_(orderId) {
+  var ss = SpreadsheetApp.getActive();
+  var shCT = ss.getSheetByName('ChiTietDon');
+  var shO = ss.getSheetByName('DonHang');
+  if (!shCT || !shO) return;
+  var dCT = shCT.getDataRange().getValues();
+  var cCT = _buildColMap_(dCT[0] || []);
+  var iOrd = _col_(cCT, ['Mã đơn', 'order_id'], 1);
+  var iSub = _col_(cCT, ['Tạm tính (đ)', 'subtotal'], 8);
+  var subtotal = 0;
+  for (var i = 1; i < dCT.length; i++) {
+    if (String(dCT[i][iOrd]) === String(orderId)) {
+      subtotal += Number(dCT[i][iSub]) || 0;
+    }
+  }
+  var dO = shO.getDataRange().getValues();
+  var cO = _buildColMap_(dO[0] || []);
+  var iOId = _col_(cO, ['Mã đơn', 'order_id', 'Mã'], 0);
+  var iOSub = _col_(cO, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], -1);
+  var iOTotal = _col_(cO, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+  var iODisc = _col_(cO, ['Giảm giá (đ)', 'Giảm', 'Giảm giá', 'discount'], -1);
+  for (var j = 1; j < dO.length; j++) {
+    if (String(dO[j][iOId]) === String(orderId)) {
+      var disc = iODisc >= 0 ? (Number(dO[j][iODisc]) || 0) : 0;
+      var total = subtotal - disc;
+      if (iOSub >= 0) shO.getRange(j + 1, iOSub + 1).setValue(subtotal);
+      shO.getRange(j + 1, iOTotal + 1).setValue(total);
+      break;
+    }
+  }
+}
+
+/**
+ * Finalize đơn — update status='hoan_thanh', set hình thức TT, ghi ThuChi + LogDiem.
+ */
+function sheet_orderFinalize(orderId, payment) {
+  try {
+    payment = payment || {};
+    var lock = LockService.getDocumentLock();
+    lock.tryLock(10000);
+    var ss = SpreadsheetApp.getActive();
+    var shO = ss.getSheetByName('DonHang');
+    if (!shO) { lock.releaseLock(); return { error: 'Sheet DonHang chưa khởi tạo' }; }
+    var dO = shO.getDataRange().getValues();
+    var cO = _buildColMap_(dO[0] || []);
+    var iId = _col_(cO, ['Mã đơn', 'order_id', 'Mã'], 0);
+    var iStatus = _col_(cO, ['Trạng thái', 'status'], 7);
+    var iPm = _col_(cO, ['Hình thức TT', 'Thanh toán', 'phuong_thuc_tt'], -1);
+    var iTotal = _col_(cO, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+    var iCust = _col_(cO, ['Mã khách', 'customer_id'], -1);
+    var iBranch = _col_(cO, ['Mã chi nhánh', 'branch_id'], -1);
+    var iCustName = _col_(cO, ['Khách', 'customer_name'], -1);
+    var iDisc = _col_(cO, ['Giảm giá (đ)', 'Giảm', 'discount'], -1);
+    var iDiem = _col_(cO, ['Điểm dùng', 'diem_su_dung'], -1);
+    var iPromo = _col_(cO, ['Mã khuyến mãi', 'promo_code'], -1);
+
+    var now = new Date();
+    var pmMap = { tien_mat:'Tiền mặt', chuyen_khoan:'Chuyển khoản', momo:'Momo', vnpay:'VNPay' };
+    var hinhThuc = payment.wallet_id || 'tien_mat';
+    var hinhThucVN = pmMap[hinhThuc] || hinhThuc;
+
+    var orderRow = null, rowIdx = -1;
+    for (var i = 1; i < dO.length; i++) {
+      if (String(dO[i][iId]) === String(orderId)) { orderRow = dO[i]; rowIdx = i; break; }
+    }
+    if (!orderRow) { lock.releaseLock(); return { error: 'Không tìm thấy đơn ' + orderId }; }
+
+    shO.getRange(rowIdx + 1, iStatus + 1).setValue('hoan_thanh');
+    if (iPm >= 0) shO.getRange(rowIdx + 1, iPm + 1).setValue(hinhThucVN);
+    if (iDiem >= 0 && payment.diem_su_dung) shO.getRange(rowIdx + 1, iDiem + 1).setValue(payment.diem_su_dung);
+    if (iPromo >= 0 && payment.promo_code) shO.getRange(rowIdx + 1, iPromo + 1).setValue(payment.promo_code);
+    if (iDisc >= 0 && payment.discount) {
+      shO.getRange(rowIdx + 1, iDisc + 1).setValue(payment.discount);
+      _orderRecalcTotal_(orderId);
+    }
+
+    var total = Number(orderRow[iTotal]) || 0;
+    if (payment.discount) total -= payment.discount;
+    var customerId = iCust >= 0 ? String(orderRow[iCust] || '') : '';
+    var branchId = iBranch >= 0 ? String(orderRow[iBranch] || '') : '';
+    var customerName = iCustName >= 0 ? String(orderRow[iCustName] || '') : '';
+
+    // ChiTietDon — update status='hoan_thanh'
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      var cCT = _buildColMap_(dCT[0] || []);
+      var iCTOrd = _col_(cCT, ['Mã đơn', 'order_id'], 1);
+      var iCTSt = _col_(cCT, ['Trạng thái', 'status'], -1);
+      if (iCTSt >= 0) {
+        for (var k = 1; k < dCT.length; k++) {
+          if (String(dCT[k][iCTOrd]) === String(orderId)) {
+            shCT.getRange(k + 1, iCTSt + 1).setValue('hoan_thanh');
+          }
+        }
+      }
+    }
+
+    // ThuChi — ghi 1 dòng Thu
+    var shTC = ss.getSheetByName('ThuChi');
+    if (shTC) {
+      var hTC = shTC.getDataRange().getValues()[0] || [];
+      var tcId = 'TC-' + orderId;
+      var rmTC = {
+        'Mã': tcId, 'id': tcId,
+        'Ngày': now.toISOString().slice(0, 10), 'ngay': now.toISOString().slice(0, 10),
+        'Loại': 'Thu', 'loai': 'Thu',
+        'Danh mục': 'Bán hàng POS', 'Hạng mục': 'Bán hàng POS', 'danh_muc': 'Bán hàng POS',
+        'Số tiền (đ)': total, 'so_tien': total,
+        'Hình thức': hinhThucVN, 'Phương thức': hinhThucVN, 'phuong_thuc': hinhThucVN,
+        'Mô tả': 'Đơn POS ' + orderId + (customerName ? ' — ' + customerName : ''),
+        'Ghi chú': 'Đơn POS ' + orderId,
+        'Mã chi nhánh': branchId, 'branch_id': branchId,
+        'Người tạo': payment.nv_name || 'POS', 'Người thực hiện': payment.nv_name || 'POS',
+        'Ngày tạo': now, 'created_at': now.toISOString(),
+        'Chứng từ': orderId
+      };
+      shTC.appendRow(hTC.map(function(h){ return rmTC[String(h).trim()] != null ? rmTC[String(h).trim()] : ''; }));
+    }
+
+    // LogDiem
+    if (customerId) {
+      var shLD = ss.getSheetByName('LogDiem');
+      if (shLD) {
+        var hLD = shLD.getDataRange().getValues()[0] || [];
+        var diemTich = Math.floor(total / 100);
+        var diemDung = payment.diem_su_dung || 0;
+        if (diemTich > 0) {
+          var ldId1 = orderId + '-DT';
+          var rmLD1 = {
+            'Mã': ldId1, 'id': ldId1,
+            'Mã khách': customerId, 'customer_id': customerId,
+            'Mã đơn': orderId, 'order_id': orderId,
+            'Loại': 'tich', 'type': 'tich',
+            'Điểm': diemTich, 'points': diemTich,
+            'Mô tả': 'Tích điểm đơn ' + orderId,
+            'Ngày': now, 'created_at': now.toISOString()
+          };
+          shLD.appendRow(hLD.map(function(h){ return rmLD1[String(h).trim()] != null ? rmLD1[String(h).trim()] : ''; }));
+        }
+        if (diemDung > 0) {
+          var ldId2 = orderId + '-DD';
+          var rmLD2 = {
+            'Mã': ldId2, 'id': ldId2,
+            'Mã khách': customerId, 'customer_id': customerId,
+            'Mã đơn': orderId, 'order_id': orderId,
+            'Loại': 'dung', 'type': 'dung',
+            'Điểm': -diemDung, 'points': -diemDung,
+            'Mô tả': 'Dùng điểm đơn ' + orderId,
+            'Ngày': now, 'created_at': now.toISOString()
+          };
+          shLD.appendRow(hLD.map(function(h){ return rmLD2[String(h).trim()] != null ? rmLD2[String(h).trim()] : ''; }));
+        }
+      }
+    }
+
+    lock.releaseLock();
+    var thua = Math.max(0, (payment.so_tien_nhan || 0) - total);
+    return { ok: true, ma_don: orderId, tong_tien: total, tien_thua: thua };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// =====================================================================
 // SESSIONS (M-17.14 REVERT) — Đã migrate logic auth về backend NestJS VPS.
 // Apps Script KHÔNG còn compare password / sinh JWT trong client.
 // Chỉ giữ cache snapshot token vào sheet Sessions để khách xem lịch sử login (audit).

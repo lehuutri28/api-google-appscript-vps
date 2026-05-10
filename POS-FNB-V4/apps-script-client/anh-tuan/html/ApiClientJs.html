@@ -138,6 +138,22 @@ var GAS = (function() {
     cancelOrder: function(orderId, lyDo, ok, err) {
       call('pos_cancelOrder', [orderId, lyDo], ok, err);
     },
+    // Draft order live-write (M-17.17)
+    draftCreate: function(payload, ok, err) {
+      call('pos_draftCreate', [payload], ok, err);
+    },
+    draftAddItem: function(orderId, item, ok, err) {
+      call('pos_draftAddItem', [orderId, item], ok, err);
+    },
+    draftUpdateItem: function(orderId, ctId, qty, ok, err) {
+      call('pos_draftUpdateItem', [orderId, ctId, qty], ok, err);
+    },
+    draftRemoveItem: function(orderId, ctId, ok, err) {
+      call('pos_draftRemoveItem', [orderId, ctId], ok, err);
+    },
+    draftCancel: function(orderId, ok, err) {
+      call('pos_draftCancel', [orderId], ok, err);
+    },
     getOrders: function(params, ok, err) {
       call('pos_getOrders', [params], ok, err);
     },
