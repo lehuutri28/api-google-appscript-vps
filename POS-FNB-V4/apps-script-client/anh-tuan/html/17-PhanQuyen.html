@@ -1,84 +1,399 @@
 <!--
-  17-PhanQuyen.html — RBAC roles + permissions
-  Backend: cần endpoint /v1/admin/roles + /v1/admin/permissions (em sẽ build sau).
-  Hiện tại hiển thị 3 vai trò mặc định + permission matrix preview.
+  17-PhanQuyen.html — Wave M-2: ma trận role × permission đầy đủ.
+  Backend: GET /v1/admin/permissions/matrix · PUT /v1/admin/permissions/role/:role
+  Logic ẨN VPS NestJS: DENY-by-default, role default + user override.
 -->
 <style>
-.pq-shell { padding: 56px 16px 24px; max-width: 1000px; margin: 0 auto; }
-.pq-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.pq-shell { padding: 56px 16px 24px; max-width: 1280px; margin: 0 auto; }
+.pq-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
 .pq-header h2 { color: #fff; margin: 0; font-size: 20px; font-weight: 700; }
-.pq-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.pq-role-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 16px; border-radius: 12px; }
-.pq-role-card h3 { color: #fff; margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-.pq-role-card .desc { color: rgba(255,255,255,0.6); font-size: 12px; margin-bottom: 12px; }
-.pq-role-card ul { list-style: none; padding: 0; margin: 0; }
-.pq-role-card li { padding: 4px 0; font-size: 13px; color: rgba(255,255,255,0.85); }
-.pq-role-card li.no { color: rgba(255,255,255,0.3); text-decoration: line-through; }
+.pq-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pq-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; }
+.pq-tab { padding: 8px 14px; color: rgba(255,255,255,0.7); border-radius: 8px; cursor: pointer; font-size: 14px; white-space: nowrap; border: none; background: transparent; }
+.pq-tab.active { background: var(--primary, #4CAF50); color: #fff; font-weight: 600; }
+.pq-status { color: rgba(255,255,255,0.7); font-size: 12px; margin-left: 8px; }
+.pq-status.dirty { color: #FFA726; font-weight: 600; }
+
+/* Matrix table */
+.pq-matrix-wrap { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pq-group-title { color: var(--accent, #D4A373); font-size: 13px; font-weight: 700; padding: 12px 8px 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.pq-matrix { width: 100%; border-collapse: collapse; min-width: 700px; }
+.pq-matrix th, .pq-matrix td { padding: 8px 6px; text-align: center; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.pq-matrix th { color: rgba(255,255,255,0.85); font-weight: 600; position: sticky; top: 0; background: rgba(20,30,20,0.95); backdrop-filter: blur(20px); z-index: 5; }
+.pq-matrix th:first-child, .pq-matrix td:first-child { text-align: left; padding-left: 12px; min-width: 200px; max-width: 280px; color: rgba(255,255,255,0.85); }
+.pq-matrix .pq-row-label { font-weight: 500; }
+.pq-matrix .pq-key { color: rgba(255,255,255,0.4); font-size: 11px; margin-top: 2px; font-family: 'SF Mono', Consolas, monospace; }
+.pq-cell-cb { width: 100%; height: 32px; cursor: pointer; }
+.pq-role-owner { color: #D4A373; }
+.pq-role-manager { color: #4CAF50; }
+.pq-role-cashier { color: #64B5F6; }
+.pq-role-barista { color: #BA68C8; }
+.pq-role-warehouse { color: #FFB74D; }
+.pq-role-accountant { color: #4DD0E1; }
+.pq-role-staff { color: rgba(255,255,255,0.7); }
+
+/* Override per user */
+.pq-override-card { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px; }
+.pq-override-empty { padding: 40px; text-align: center; color: rgba(255,255,255,0.5); }
+.pq-override-list { display: grid; gap: 6px; }
+.pq-override-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.04); border-radius: 8px; }
+.pq-override-row .perm-label { font-size: 13px; color: rgba(255,255,255,0.85); }
+.pq-override-row .perm-key  { font-size: 11px; color: rgba(255,255,255,0.4); font-family: 'SF Mono', monospace; }
+.pq-pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.pq-pill.role { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); }
+.pq-pill.allow { background: rgba(76,175,80,0.25); color: #66BB6A; }
+.pq-pill.deny { background: rgba(239,83,80,0.25); color: #EF5350; }
+.pq-pill.active { outline: 2px solid currentColor; }
+
+@media (max-width: 768px) {
+  .pq-shell { padding: 56px 8px 24px; }
+  .pq-matrix { min-width: 560px; }
+  .pq-matrix th, .pq-matrix td { padding: 6px 4px; font-size: 12px; }
+  .pq-matrix th:first-child, .pq-matrix td:first-child { min-width: 140px; max-width: 180px; padding-left: 6px; }
+  .pq-cell-cb { height: 36px; }  /* tap target ≥ 40px gồm padding */
+}
+@media (max-width: 480px) {
+  .pq-tabs { font-size: 12px; }
+}
 </style>
 
 <div class="pq-shell">
   <header class="pq-header">
     <h2>🔑 Phân quyền</h2>
-    <button class="btn btn-sm" disabled style="opacity:0.5;cursor:not-allowed">➕ Tạo vai trò mới (đang phát triển)</button>
+    <div class="pq-toolbar">
+      <span class="pq-status" id="pq-status">Sẵn sàng</span>
+      <button class="btn btn-ghost" onclick="pq_reload()">🔄 Tải lại</button>
+      <button class="btn" id="pq-save-btn" onclick="pq_saveAll()" disabled>💾 Lưu thay đổi</button>
+    </div>
   </header>
 
-  <div class="pq-roles">
-    <div class="pq-role-card">
-      <h3>🛡️ Quản lý (admin)</h3>
-      <div class="desc">Toàn quyền — chủ quán hoặc người được uỷ quyền</div>
-      <ul>
-        <li>✅ Bán hàng + huỷ đơn</li>
-        <li>✅ Quản lý menu + công thức</li>
-        <li>✅ Nhập/xuất kho</li>
-        <li>✅ Quản lý khuyến mãi</li>
-        <li>✅ Xem báo cáo doanh thu + thuế</li>
-        <li>✅ Thu chi + ví</li>
-        <li>✅ Quản lý nhân viên + chi nhánh</li>
-        <li>✅ Cài đặt hệ thống</li>
-      </ul>
-    </div>
+  <div class="pq-tabs">
+    <button class="pq-tab active" data-tab="matrix" onclick="pq_switchTab('matrix')">Ma trận role × quyền</button>
+    <button class="pq-tab" data-tab="override" onclick="pq_switchTab('override')">Override theo nhân viên</button>
+  </div>
 
-    <div class="pq-role-card">
-      <h3>💰 Thu ngân (cashier)</h3>
-      <div class="desc">Bán hàng + xem lịch sử đơn — không động đến menu/kho</div>
-      <ul>
-        <li>✅ Bán hàng</li>
-        <li>✅ Xem đơn hàng (chỉ đơn hôm nay)</li>
-        <li>✅ Áp khuyến mãi</li>
-        <li>✅ Tích điểm khách</li>
-        <li class="no">❌ Sửa menu / công thức</li>
-        <li class="no">❌ Nhập / xuất kho</li>
-        <li class="no">❌ Xem báo cáo doanh thu</li>
-        <li class="no">❌ Quản lý nhân viên</li>
-      </ul>
-    </div>
-
-    <div class="pq-role-card">
-      <h3>👤 Nhân viên (staff)</h3>
-      <div class="desc">Quyền hạn chế — phục vụ + xem menu</div>
-      <ul>
-        <li>✅ Bán hàng</li>
-        <li>✅ Xem menu</li>
-        <li>✅ Xem khách hàng</li>
-        <li class="no">❌ Huỷ đơn</li>
-        <li class="no">❌ Sửa menu</li>
-        <li class="no">❌ Quản lý kho</li>
-        <li class="no">❌ Xem báo cáo</li>
-        <li class="no">❌ Cài đặt</li>
-      </ul>
+  <!-- Tab 1: Matrix -->
+  <div id="pq-tab-matrix">
+    <div class="pq-matrix-wrap" id="pq-matrix-content">
+      <div style="padding:40px;text-align:center;color:rgba(255,255,255,0.5)">
+        <div class="spinner" style="margin:0 auto 12px"></div>
+        Đang tải ma trận phân quyền...
+      </div>
     </div>
   </div>
 
-  <div style="background:rgba(0,0,0,0.3);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);padding:16px;border-radius:12px">
-    <h3 style="color:#fff;margin:0 0 8px;font-size:14px">ℹ️ Lưu ý</h3>
-    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0;line-height:1.6">
-      • 3 vai trò trên đang là mặc định cứng. Tính năng <b>tạo vai trò tuỳ chỉnh</b> + <b>matrix permission</b> sẽ có trong bản kế tiếp.<br>
-      • Hiện tại assign vai trò khi tạo nhân viên ở mục <a onclick="navigateTo('nguoidung')" style="color:var(--primary-light);cursor:pointer;text-decoration:underline">👤 Người dùng</a>.<br>
-      • Backend đang xử lý quyền qua JWT + license HMAC — đối thủ KHÔNG đọc được logic phân quyền.
-    </p>
+  <!-- Tab 2: Override per user -->
+  <div id="pq-tab-override" style="display:none">
+    <div class="pq-override-card">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <select id="pq-override-user" onchange="pq_loadUserOverrides()" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:8px 12px;border-radius:8px;flex:1;min-width:200px">
+          <option value="">— Chọn nhân viên —</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="pq_loadUserOverrides()">🔄</button>
+      </div>
+      <div id="pq-override-content" class="pq-override-empty">
+        Chọn nhân viên để xem và chỉnh override quyền.
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
-window.onMount_phanquyen = function() {};
+// ─── State ─────────────────────────────────────────────────────────────
+var pqState = {
+  matrix: null,           // Response từ rbac_getMatrix
+  dirtyRoles: {},         // role → true nếu có thay đổi
+  staffList: [],
+  currentUserId: null,
+  userPermsRaw: null,
+};
+
+window.onMount_phanquyen = function() {
+  pq_loadMatrix();
+  pq_loadStaffList();
+};
+
+// ─── Tab switch ────────────────────────────────────────────────────────
+function pq_switchTab(tab) {
+  var tabs = document.querySelectorAll('.pq-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
+  }
+  document.getElementById('pq-tab-matrix').style.display = tab === 'matrix' ? '' : 'none';
+  document.getElementById('pq-tab-override').style.display = tab === 'override' ? '' : 'none';
+}
+
+function pq_setStatus(text, dirty) {
+  var el = document.getElementById('pq-status');
+  el.textContent = text;
+  el.classList.toggle('dirty', !!dirty);
+  document.getElementById('pq-save-btn').disabled = !dirty;
+}
+
+function pq_reload() {
+  pqState.dirtyRoles = {};
+  pq_loadMatrix();
+  pq_loadStaffList();
+}
+
+// ─── Matrix load ───────────────────────────────────────────────────────
+function pq_loadMatrix() {
+  pq_setStatus('Đang tải...', false);
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { pq_renderError(res.error); return; }
+      if (!res || !res.permissions || !res.roles) {
+        pq_renderError('Backend chưa wire /v1/admin/permissions/matrix');
+        return;
+      }
+      pqState.matrix = res;
+      pqState.dirtyRoles = {};
+      pq_renderMatrix();
+      pq_setStatus('Sẵn sàng', false);
+    })
+    .withFailureHandler(function(e) {
+      pq_renderError((e && e.message) || 'Lỗi tải ma trận');
+    })
+    .rbac_getMatrix();
+}
+
+function pq_renderError(msg) {
+  document.getElementById('pq-matrix-content').innerHTML =
+    '<div style="padding:40px;text-align:center;color:#EF9A9A">⚠️ ' + _esc(msg) + '</div>';
+  pq_setStatus('Lỗi', false);
+}
+
+function pq_renderMatrix() {
+  var m = pqState.matrix;
+  var roles = m.roles.map(function(r) { return r.role; });
+
+  // Group permissions theo group_code
+  var groups = {};
+  for (var i = 0; i < m.permissions.length; i++) {
+    var p = m.permissions[i];
+    if (!groups[p.group]) groups[p.group] = [];
+    groups[p.group].push(p);
+  }
+  var groupOrder = m.groups || Object.keys(groups);
+
+  var html = '<table class="pq-matrix">';
+
+  // Header
+  html += '<thead><tr><th style="text-align:left">Quyền</th>';
+  for (var r = 0; r < roles.length; r++) {
+    html += '<th><span class="pq-role-' + roles[r].toLowerCase() + '">' + roles[r] + '</span></th>';
+  }
+  html += '</tr></thead>';
+
+  html += '<tbody>';
+  for (var g = 0; g < groupOrder.length; g++) {
+    var groupCode = groupOrder[g];
+    var perms = groups[groupCode] || [];
+    if (perms.length === 0) continue;
+
+    html += '<tr><td colspan="' + (roles.length + 1) + '" class="pq-group-title">' + _esc(groupCode) + '</td></tr>';
+    for (var p = 0; p < perms.length; p++) {
+      var perm = perms[p];
+      html += '<tr>';
+      html += '<td>'
+        + '<div class="pq-row-label">' + _esc(perm.label) + '</div>'
+        + '<div class="pq-key">' + _esc(perm.key) + '</div>'
+        + '</td>';
+      for (var r = 0; r < roles.length; r++) {
+        var role = roles[r];
+        var allowed = !!(m.roles[r] && m.roles[r].permissions && m.roles[r].permissions[perm.key]);
+        html += '<td>'
+          + '<input type="checkbox" class="pq-cell-cb" data-role="' + role + '" data-key="' + _esc(perm.key) + '"'
+          + (allowed ? ' checked' : '')
+          + ' onchange="pq_toggleCell(this)">'
+          + '</td>';
+      }
+      html += '</tr>';
+    }
+  }
+  html += '</tbody></table>';
+
+  document.getElementById('pq-matrix-content').innerHTML = html;
+}
+
+function pq_toggleCell(input) {
+  var role = input.getAttribute('data-role');
+  var key = input.getAttribute('data-key');
+  if (!role || !key) return;
+
+  // Update state
+  for (var i = 0; i < pqState.matrix.roles.length; i++) {
+    if (pqState.matrix.roles[i].role === role) {
+      pqState.matrix.roles[i].permissions[key] = input.checked;
+      break;
+    }
+  }
+  pqState.dirtyRoles[role] = true;
+  var dirtyCount = Object.keys(pqState.dirtyRoles).length;
+  pq_setStatus('Đã thay đổi ' + dirtyCount + ' role', true);
+}
+
+function pq_saveAll() {
+  var dirtyRoles = Object.keys(pqState.dirtyRoles);
+  if (dirtyRoles.length === 0) { showBanner('info', 'Không có thay đổi'); return; }
+
+  pq_setStatus('Đang lưu...', false);
+  document.getElementById('pq-save-btn').disabled = true;
+
+  var done = 0;
+  var errors = [];
+  dirtyRoles.forEach(function(role) {
+    var roleData = null;
+    for (var i = 0; i < pqState.matrix.roles.length; i++) {
+      if (pqState.matrix.roles[i].role === role) { roleData = pqState.matrix.roles[i]; break; }
+    }
+    if (!roleData) { done++; return; }
+
+    var allowedKeys = Object.keys(roleData.permissions).filter(function(k) {
+      return roleData.permissions[k] === true;
+    });
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) errors.push(role + ': ' + res.error);
+        else if (res && res.success === false) errors.push(role + ': ' + (res.message || 'lỗi'));
+        done++;
+        if (done === dirtyRoles.length) pq_finishSave(errors);
+      })
+      .withFailureHandler(function(e) {
+        errors.push(role + ': ' + (e && e.message || 'unknown'));
+        done++;
+        if (done === dirtyRoles.length) pq_finishSave(errors);
+      })
+      .rbac_saveRolePermissions(role, allowedKeys);
+  });
+}
+
+function pq_finishSave(errors) {
+  if (errors.length > 0) {
+    showBanner('error', 'Lỗi lưu ' + errors.length + ' role: ' + errors.join('; '));
+    pq_setStatus('Có lỗi — kiểm tra log', false);
+  } else {
+    pqState.dirtyRoles = {};
+    showBanner('success', '✅ Đã lưu thay đổi phân quyền');
+    pq_setStatus('Sẵn sàng', false);
+  }
+}
+
+// ─── Override per user ─────────────────────────────────────────────────
+function pq_loadStaffList() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var staff = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+      pqState.staffList = staff;
+      var sel = document.getElementById('pq-override-user');
+      sel.innerHTML = '<option value="">— Chọn nhân viên —</option>' + staff.map(function(s) {
+        return '<option value="' + (s.id || '') + '">' + _esc((s.full_name || s.fullName || s.ten || s.username) + ' (' + (s.role_code || s.role || '?') + ')') + '</option>';
+      }).join('');
+    })
+    .withFailureHandler(function() { /* silent — chưa có staff list endpoint là OK */ })
+    .staff_list();
+}
+
+function pq_loadUserOverrides() {
+  var sel = document.getElementById('pq-override-user');
+  var userId = sel.value;
+  pqState.currentUserId = userId;
+  var ct = document.getElementById('pq-override-content');
+  if (!userId) {
+    ct.className = 'pq-override-empty';
+    ct.innerHTML = 'Chọn nhân viên để xem và chỉnh override quyền.';
+    return;
+  }
+  ct.className = 'pq-override-empty';
+  ct.innerHTML = '<div class="spinner" style="margin:0 auto"></div>';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { ct.innerHTML = '⚠️ ' + _esc(res.error); return; }
+      if (!res || !res.permissions) { ct.innerHTML = '⚠️ Không có dữ liệu user'; return; }
+      pqState.userPermsRaw = res;
+      pq_renderUserOverrides();
+    })
+    .withFailureHandler(function(e) { ct.innerHTML = '⚠️ ' + _esc((e && e.message) || 'Lỗi'); })
+    .rbac_getUserPermissions(userId);
+}
+
+function pq_renderUserOverrides() {
+  var data = pqState.userPermsRaw;
+  if (!pqState.matrix) { document.getElementById('pq-override-content').innerHTML = '⚠️ Tải ma trận trước'; return; }
+  var perms = pqState.matrix.permissions;
+
+  var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">'
+    + '<div><b>' + _esc(data.username) + '</b> · <span class="pq-pill role">role: ' + _esc(data.roleCode) + '</span></div>'
+    + '<button class="btn btn-sm" onclick="pq_saveOverrides()">💾 Lưu override</button>'
+    + '</div>';
+  html += '<div class="pq-override-list">';
+  for (var i = 0; i < perms.length; i++) {
+    var p = perms[i];
+    var override = (data.overrides || {}).hasOwnProperty(p.key) ? data.overrides[p.key] : null;
+    var resolvedAllowed = data.permissions[p.key] === true;
+    html += '<div class="pq-override-row" data-key="' + _esc(p.key) + '">'
+      + '<div>'
+        + '<div class="perm-label">' + _esc(p.label) + '</div>'
+        + '<div class="perm-key">' + _esc(p.key) + ' · ' + _esc(p.group) + '</div>'
+      + '</div>'
+      + '<span class="pq-pill role" title="Quyền theo role mặc định">' + (resolvedAllowed && override === null ? '✓' : '·') + '</span>'
+      + '<span class="pq-pill role' + (override === null ? ' active' : '') + '" onclick="pq_setOverride(\'' + _esc(p.key) + '\',null)" title="Theo role mặc định">Mặc định</span>'
+      + '<span>'
+        + '<span class="pq-pill allow' + (override === true ? ' active' : '') + '" onclick="pq_setOverride(\'' + _esc(p.key) + '\',true)" style="margin-right:4px">Cho</span>'
+        + '<span class="pq-pill deny' + (override === false ? ' active' : '') + '" onclick="pq_setOverride(\'' + _esc(p.key) + '\',false)">Cấm</span>'
+      + '</span>'
+      + '</div>';
+  }
+  html += '</div>';
+  var ct = document.getElementById('pq-override-content');
+  ct.className = '';
+  ct.innerHTML = html;
+}
+
+function pq_setOverride(key, allowed) {
+  if (!pqState.userPermsRaw) return;
+  var ovr = pqState.userPermsRaw.overrides = pqState.userPermsRaw.overrides || {};
+  if (allowed === null) delete ovr[key];
+  else ovr[key] = allowed;
+
+  // Re-resolve permissions để hiển thị
+  var role = pqState.userPermsRaw.roleCode;
+  var roleData = null;
+  for (var i = 0; i < pqState.matrix.roles.length; i++) {
+    if (pqState.matrix.roles[i].role === role) { roleData = pqState.matrix.roles[i]; break; }
+  }
+  if (roleData) {
+    var resolved = {};
+    Object.keys(roleData.permissions).forEach(function(k) { resolved[k] = roleData.permissions[k]; });
+    Object.keys(ovr).forEach(function(k) { resolved[k] = ovr[k]; });
+    pqState.userPermsRaw.permissions = resolved;
+  }
+
+  pq_renderUserOverrides();
+}
+
+function pq_saveOverrides() {
+  var data = pqState.userPermsRaw;
+  if (!data || !pqState.currentUserId) return;
+  var overrides = Object.keys(data.overrides || {}).map(function(k) {
+    return { permission_key: k, allowed: !!data.overrides[k] };
+  });
+  showBanner('info', 'Đang lưu override...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '✅ Đã lưu ' + (res.count || overrides.length) + ' override');
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu override'); })
+    .rbac_saveUserOverrides(pqState.currentUserId, overrides);
+}
+
+// ─── Helpers ───────────────────────────────────────────────────────────
+function _esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 </script>

@@ -34,6 +34,12 @@ import { PosCustomerModule } from './customer/pos-customer.module';
 import { ApiposPosStaff } from './entities/apipos-pos-staff.entity';
 import { StaffModule } from './staff/staff.module';
 
+// Wave M-2 (10/5/2026) — RBAC Matrix
+import { ApiposPosPermission } from './entities/apipos-pos-permission.entity';
+import { ApiposPosRolePermission } from './entities/apipos-pos-role-permission.entity';
+import { ApiposPosUserOverride } from './entities/apipos-pos-user-override.entity';
+import { PermissionsModule } from './permissions/permissions.module';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -58,6 +64,9 @@ import { StaffModule } from './staff/staff.module';
       ApiposCostRecipeMon,
       ApiposCostMonCache,
       ApiposPosStaff, // Wave M-1
+      ApiposPosPermission, // Wave M-2
+      ApiposPosRolePermission, // Wave M-2
+      ApiposPosUserOverride, // Wave M-2
     ]),
 
     // Feature sub-modules Sprint 3
@@ -67,8 +76,9 @@ import { StaffModule } from './staff/staff.module';
     PromotionModule,
     PosCustomerModule,
 
-    // Wave M-1
+    // Wave M-1, M-2
     StaffModule,
+    PermissionsModule,
   ],
   controllers: [CostController],
   providers: [CostService],
