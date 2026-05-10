@@ -2269,34 +2269,56 @@ function addToCartWithOptions() {
 // ===================================================
 function doApplyPromo() {
   var code = document.getElementById('promo-code').value.trim();
-  if (!code) return;
-  if (!posState.currentOrderId) {
-    // Tạo order draft trước
-    createOrderDraft(function() { applyPromoToOrder(code); });
-  } else {
+  if (!code) { showBanner('warning', 'Nhập mã khuyến mãi trước'); return; }
+  if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống — thêm món trước khi áp KM'); return; }
+  // M-17.28: ensure draft order tồn tại (giống addToCart)
+  _ensureDraft(function(orderId) {
     applyPromoToOrder(code);
-  }
+  });
 }
 
 function applyPromoToOrder(code) {
+  _setSheetStatus('saving', 'Đang áp KM ' + code + '...');
   GAS.applyPromo(posState.currentOrderId, code, function(r) {
-    if (!r) return;
+    if (!r || r.error) {
+      var msg = (r && r.error) || 'Mã KM không hợp lệ';
+      _setSheetStatus('error', msg);
+      showBanner('error', '❌ ' + msg);
+      var pr = document.getElementById('promo-result');
+      if (pr) { pr.style.display = 'block'; pr.style.color = '#EF5350'; pr.textContent = '❌ ' + msg; }
+      return;
+    }
     posState.discount = r.discount || 0;
-    posState.appliedKMId = code; // Wave M-13: track KM đã áp
+    posState.appliedKMId = r.promo_id || code;
+    posState.promoCode = r.promo_id || code;
+    posState.promoLabel = r.promo_name || code;
     var discRow = document.getElementById('discount-row');
-    discRow.style.display = posState.discount > 0 ? 'flex' : 'none';
-    document.getElementById('cart-discount').textContent = '-' + fmtVND(posState.discount);
-    document.getElementById('cart-total').textContent = fmtVND(
-      posState.cart.reduce(function(s,c){ return s + c.unit_price*c.qty; },0) - posState.discount
-    );
+    if (discRow) discRow.style.display = posState.discount > 0 ? 'flex' : 'none';
+    var dEl = document.getElementById('cart-discount');
+    if (dEl) dEl.textContent = '-' + fmtVND(posState.discount);
+    // Recompute total từ cart hiện tại + discount
+    function _lt(c){ var b=(c.unit_price||0)*c.qty; var t=(c.toppings||[]).reduce(function(s,x){return s+(x.gia||0)*(x.qty||1);},0); return b+t*c.qty; }
+    var subtotal = posState.cart.reduce(function(s,c){return s+_lt(c);},0);
+    var total = Math.max(0, subtotal - posState.discount - (posState.diemDiscount || 0));
+    var tEl = document.getElementById('cart-total');
+    if (tEl) tEl.textContent = fmtVND(total);
     var promoResult = document.getElementById('promo-result');
-    promoResult.style.display = 'block';
-    promoResult.textContent = '✅ Áp dụng: ' + (r.promo_name || code) + ' — Giảm ' + fmtVND(posState.discount);
-    // Wave M-13: refresh banner sang state "đã áp"
+    if (promoResult) {
+      promoResult.style.display = 'block';
+      promoResult.style.color = 'var(--success)';
+      promoResult.textContent = '✅ ' + (r.promo_name || code) + ' — Giảm ' + fmtVND(posState.discount);
+    }
+    _setSheetStatus('saved', 'Đã áp KM, giảm ' + fmtVND(posState.discount));
+    showBanner('success', '✅ Đã áp KM ' + (r.promo_name || code) + ' — giảm ' + fmtVND(posState.discount));
     posUpdateKMHints();
+    if (typeof posUpdateAccSummary === 'function') posUpdateAccSummary();
     if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
+    // Recompute change + checkout button state vì total đổi
+    if (typeof calcChange === 'function') calcChange();
   }, function(err) {
-    showBanner('error', err.message);
+    var msg = (err && err.message) || 'Lỗi áp KM';
+    _setSheetStatus('error', msg);
+    showBanner('error', '❌ ' + msg);
   });
 }
 

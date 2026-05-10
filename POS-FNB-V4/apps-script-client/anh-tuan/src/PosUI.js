@@ -460,10 +460,11 @@ function pos_orderFinalize(orderId, payment) { return sheet_orderFinalize(orderI
  * @returns {Object} { discount, final_total, promo_name, gifts }
  */
 function pos_applyPromo(orderId, promoCode) {
+  // M-17.28: validate + áp KM trực tiếp Sheet (Sheet=SoT)
+  // Backend NestJS chưa wire endpoint apply-promo → đọc KhuyenMai sheet
   try {
-    return apiPost('/v1/pos/orders/' + orderId + '/apply-promo', {
-      promo_code: promoCode
-    });
+    if (!promoCode) return { error: 'Thiếu mã khuyến mãi' };
+    return sheet_applyPromoFromKM(orderId, promoCode);
   } catch (e) {
     return { error: e.message };
   }

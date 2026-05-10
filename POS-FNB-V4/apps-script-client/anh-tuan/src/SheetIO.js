@@ -2461,6 +2461,140 @@ function sheet_orderFinalize(orderId, payment) {
 }
 
 // =====================================================================
+// APPLY PROMO (M-17.28) — đọc KhuyenMai validate + cập nhật DonHang.Giảm giá
+// =====================================================================
+
+/**
+ * Áp mã KM vào đơn: validate code, tính discount, update DonHang.
+ * @param {string} orderId
+ * @param {string} code
+ * @returns {Object} { discount, final_total, promo_name, promo_id } | { error }
+ */
+function sheet_applyPromoFromKM(orderId, code) {
+  try {
+    if (!orderId || !code) return { error: 'Thiếu orderId hoặc mã KM' };
+    var ss = SpreadsheetApp.getActive();
+
+    // 1. Tìm mã KM trong sheet KhuyenMai
+    var shKM = ss.getSheetByName('KhuyenMai');
+    if (!shKM) return { error: 'Sheet KhuyenMai chưa khởi tạo' };
+    var dKM = shKM.getDataRange().getValues();
+    if (dKM.length < 2) return { error: 'Chưa có khuyến mãi nào' };
+    var cKM = _buildColMap_(dKM[0]);
+    var iId    = _col_(cKM, ['Mã', 'id'], 0);
+    var iTen   = _col_(cKM, ['Tên khuyến mãi', 'Tên KM', 'ten_km'], 1);
+    var iLoai  = _col_(cKM, ['Loại', 'loai'], 2);
+    var iGT    = _col_(cKM, ['Giá trị', 'gia_tri'], 3);
+    var iMin   = _col_(cKM, ['Đơn tối thiểu (đ)', 'Đơn tối thiểu', 'min_order'], 4);
+    var iMax   = _col_(cKM, ['Giảm tối đa (đ)', 'Giảm tối đa', 'max_discount'], 5);
+    var iAct   = _col_(cKM, ['Hoạt động', 'is_active'], 6);
+    var iStart = _col_(cKM, ['Ngày bắt đầu', 'ngay_bat_dau'], 7);
+    var iEnd   = _col_(cKM, ['Ngày kết thúc', 'ngay_ket_thuc'], 8);
+    var iLuotMax = _col_(cKM, ['Lượt tối đa', 'so_lan_toi_da'], 10);
+    var iDaDung  = _col_(cKM, ['Đã dùng', 'da_su_dung'], 11);
+    var iSt    = _col_(cKM, ['Trạng thái', 'trang_thai'], 12);
+
+    var km = null, kmRow = -1;
+    var codeUpper = String(code).trim().toUpperCase();
+    for (var i = 1; i < dKM.length; i++) {
+      if (String(dKM[i][iId] || '').trim().toUpperCase() === codeUpper) {
+        km = dKM[i]; kmRow = i; break;
+      }
+    }
+    if (!km) return { error: 'Mã KM không tồn tại: ' + code };
+
+    // 2. Validate active + status + ngày + lượt
+    if (_isFalsyKM_(km[iAct])) return { error: 'Mã KM đã tắt' };
+    var status = String(km[iSt] || 'active').toLowerCase();
+    if (status && status !== 'active') return { error: 'Mã KM trạng thái: ' + status };
+    var now = new Date();
+    if (km[iStart] && km[iStart] instanceof Date && km[iStart] > now) return { error: 'Mã KM chưa đến ngày bắt đầu' };
+    if (km[iEnd]   && km[iEnd]   instanceof Date && km[iEnd]   < now) return { error: 'Mã KM đã hết hạn' };
+    var luotMax = Number(km[iLuotMax]) || 0;
+    var daDung  = Number(km[iDaDung])  || 0;
+    if (luotMax > 0 && daDung >= luotMax) return { error: 'Mã KM đã hết lượt sử dụng' };
+
+    // 3. Lấy subtotal từ ChiTietDon (sum tạm tính các item của orderId)
+    var subtotal = 0;
+    var shCT = ss.getSheetByName('ChiTietDon');
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      var cCT = _buildColMap_(dCT[0] || []);
+      var iCOrd = _col_(cCT, ['Mã đơn', 'order_id'], 1);
+      var iCSub = _col_(cCT, ['Tạm tính (đ)', 'subtotal'], 8);
+      for (var k = 1; k < dCT.length; k++) {
+        if (String(dCT[k][iCOrd]) === String(orderId)) {
+          subtotal += Number(dCT[k][iCSub]) || 0;
+        }
+      }
+    }
+    if (subtotal <= 0) return { error: 'Đơn trống — chưa thể áp KM' };
+
+    // 4. Validate min order
+    var minOrder = Number(km[iMin]) || 0;
+    if (subtotal < minOrder) {
+      return { error: 'Đơn chưa đạt tối thiểu ' + (minOrder.toLocaleString('vi-VN')) + 'đ để áp KM (đơn hiện ' + subtotal.toLocaleString('vi-VN') + 'đ)' };
+    }
+
+    // 5. Compute discount theo loại
+    var loai = String(km[iLoai] || '').toLowerCase();
+    var giaTri = Number(km[iGT]) || 0;
+    var discount = 0;
+    if (loai === 'percent' || loai === '%') {
+      discount = Math.floor(subtotal * giaTri / 100);
+    } else if (loai === 'amount' || loai === 'fixed' || loai === 'vnd') {
+      discount = giaTri;
+    } else if (loai === 'combo' || loai === 'gift') {
+      // Tạm tính như amount; logic tặng món xử lý sau
+      discount = giaTri;
+    } else {
+      // Default: nếu giá trị < 100 → coi là percent, >= 100 → amount
+      discount = giaTri < 100 ? Math.floor(subtotal * giaTri / 100) : giaTri;
+    }
+    var maxDisc = Number(km[iMax]) || 0;
+    if (maxDisc > 0 && discount > maxDisc) discount = maxDisc;
+    if (discount > subtotal) discount = subtotal;
+    if (discount < 0) discount = 0;
+
+    // 6. Update DonHang: Giảm giá + Mã khuyến mãi + recompute Tổng
+    var shO = ss.getSheetByName('DonHang');
+    if (shO) {
+      var dO = shO.getDataRange().getValues();
+      var cO = _buildColMap_(dO[0] || []);
+      var iOId   = _col_(cO, ['Mã đơn', 'order_id'], 0);
+      var iODisc = _col_(cO, ['Giảm giá (đ)', 'Giảm', 'Giảm giá', 'discount'], -1);
+      var iOPromo= _col_(cO, ['Mã khuyến mãi', 'promo_code'], -1);
+      for (var j = 1; j < dO.length; j++) {
+        if (String(dO[j][iOId]) === String(orderId)) {
+          if (iODisc >= 0) shO.getRange(j + 1, iODisc + 1).setValue(discount);
+          if (iOPromo >= 0) shO.getRange(j + 1, iOPromo + 1).setValue(String(km[iId]));
+          break;
+        }
+      }
+      _orderRecalcTotal_(orderId);
+    }
+
+    return {
+      discount: discount,
+      final_total: subtotal - discount,
+      promo_name: String(km[iTen] || code),
+      promo_id: String(km[iId] || code),
+      subtotal: subtotal,
+      loai: loai,
+      gia_tri: giaTri
+    };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function _isFalsyKM_(v) {
+  if (v === false || v === 0 || v === '0' || v == null) return true;
+  var s = String(v).toLowerCase().trim();
+  return s === 'false' || s === 'no' || s === 'không' || s === 'tắt' || s === 'inactive';
+}
+
+// =====================================================================
 // SESSIONS (M-17.14 REVERT) — Đã migrate logic auth về backend NestJS VPS.
 // Apps Script KHÔNG còn compare password / sinh JWT trong client.
 // Chỉ giữ cache snapshot token vào sheet Sessions để khách xem lịch sử login (audit).
