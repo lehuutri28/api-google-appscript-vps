@@ -21,6 +21,10 @@ fi
 echo "🛠  Build (strip comments) → $DIST"
 node "$ROOT/_tools/strip-comments.js" "$CUSTOMER"
 
+# Copy hidden config files (.clasp.json, .claspignore) — strip-comments skip dotfiles
+[ -f "$SRC/.clasp.json" ] && cp "$SRC/.clasp.json" "$DIST/.clasp.json"
+[ -f "$SRC/.claspignore" ] && cp "$SRC/.claspignore" "$DIST/.claspignore"
+
 echo "📤 clasp push from $DIST"
 cd "$DIST"
 clasp push -f
