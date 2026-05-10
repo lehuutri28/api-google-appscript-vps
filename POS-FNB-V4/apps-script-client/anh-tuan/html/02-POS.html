@@ -153,6 +153,9 @@
 .cust-picker > input:focus { border-color: rgba(76,175,80,0.6); box-shadow: 0 0 0 3px rgba(76,175,80,0.15); }
 .cust-picker-list { overflow-y: auto; flex: 1; min-height: 100px; }
 
+/* Wave M-9: pane secondary cho tab "Đơn hôm nay" / "Đơn tạm" — share grid-area:main với pos-main-order */
+.pos-main-secondary { grid-area: main; flex-direction: column; overflow: hidden; }
+
 /* QR section (Wave M-8) */
 .qr-section { padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.08); }
 .qr-section img { max-width: 220px; width: 100%; height: auto; border-radius: 8px; background: #fff; padding: 4px; }
@@ -369,8 +372,9 @@
       <option>Đang tải...</option>
     </select>
     <div class="header-tabs" id="pos-tabs">
-      <button class="header-tab active" onclick="switchPosTab('order')">🛒 Bán hàng</button>
-      <button class="header-tab" onclick="switchPosTab('history')">📋 Đơn hôm nay</button>
+      <button class="header-tab active" data-tab="order" onclick="switchPosTab('order', this)">🛒 Bán hàng</button>
+      <button class="header-tab" data-tab="history" onclick="switchPosTab('history', this)">📋 Đơn hôm nay</button>
+      <button class="header-tab" data-tab="pending" onclick="switchPosTab('pending', this)">📝 Đơn tạm <span id="pos-tab-pending-count" style="display:none;background:#FFA726;color:#000;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;margin-left:4px"></span></button>
     </div>
     <div class="pos-today-summary" id="pos-today-summary">
       <div class="pos-stat">
@@ -396,12 +400,44 @@
     <div class="pos-category-bar" id="pos-categories">
       <button class="cat-btn active" data-cat="" onclick="filterCategory(this, '')">Tất cả</button>
     </div>
+    <!-- Wave M-8: nút làm mới + filter ngày — chỉ hiện khi switch tab history -->
     <div class="pos-search-bar">
       <input class="pos-search-input" type="text" placeholder="🔍 Tìm món..." id="pos-search"
         oninput="onSearchMenu(this.value)">
     </div>
     <div class="pos-menu-grid" id="pos-menu-grid">
       <div class="loading-state"><div class="spinner"></div><span>Đang tải menu...</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN: Đơn hôm nay (Wave M-9) -->
+  <div class="pos-main pos-main-secondary" id="pos-main-history" style="display:none">
+    <div style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.08)">
+      <h3 style="color:#fff;margin:0;font-size:16px">📋 Đơn hôm nay</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="pos-history-status" onchange="posLoadHistoryToday()" style="height:32px;padding:0 8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px">
+          <option value="">Tất cả</option>
+          <option value="completed">✅ Hoàn tất</option>
+          <option value="pending">⏳ Chờ TT</option>
+          <option value="cancelled">❌ Đã huỷ</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="posLoadHistoryToday()">🔄 Tải lại</button>
+      </div>
+    </div>
+    <div id="pos-history-stats" style="padding:10px 16px;display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,0.7);border-bottom:1px solid rgba(255,255,255,0.06)"></div>
+    <div id="pos-history-list" style="overflow-y:auto;flex:1;padding:8px">
+      <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
+  </div>
+
+  <!-- MAIN: Đơn tạm (Wave M-9) — đã port logic từ pending popup -->
+  <div class="pos-main pos-main-secondary" id="pos-main-pending" style="display:none">
+    <div style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.08)">
+      <h3 style="color:#fff;margin:0;font-size:16px">📝 Đơn tạm chưa thanh toán</h3>
+      <button class="btn btn-ghost btn-sm" onclick="posLoadPendingTab()">🔄 Tải lại</button>
+    </div>
+    <div id="pos-pending-list-tab" style="overflow-y:auto;flex:1;padding:12px">
+      <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
     </div>
   </div>
 
@@ -696,7 +732,7 @@ function loadPendingOrders() {
       if (res && res.error) return;
       var pending = (res && res.items) || [];
       _pendingCache = pending;
-      // Wave M-8: cập nhật count cho cảnh báo
+      // Wave M-8: cập nhật count cho cảnh báo + Wave M-9 badge tab
       posState.pendingCount = pending.length;
       var toast = document.getElementById('pending-warn-toast');
       var pwc = document.getElementById('pwt-count');
@@ -709,6 +745,7 @@ function loadPendingOrders() {
           toast.classList.remove('show');
         }
       }
+      if (typeof _posUpdatePendingBadge === 'function') _posUpdatePendingBadge(pending.length);
       if (pending.length === 0) return;
       var list = document.getElementById('pending-list');
       list.innerHTML = pending.map(function(o) {
@@ -1679,10 +1716,156 @@ function confirmCheckout() {
   }
 }
 
-function switchPosTab(tab) {
+function switchPosTab(tab, btnEl) {
   document.querySelectorAll('#pos-tabs .header-tab').forEach(function(b) { b.classList.remove('active'); });
-  event.target.classList.add('active');
-  // TODO Sprint 4: render order history
+  if (btnEl) btnEl.classList.add('active');
+  else {
+    var t = document.querySelector('#pos-tabs .header-tab[data-tab="' + tab + '"]');
+    if (t) t.classList.add('active');
+  }
+  // Hiện/ẩn 3 pane chính
+  var orderEl = document.getElementById('pos-main-order');
+  var historyEl = document.getElementById('pos-main-history');
+  var pendingEl = document.getElementById('pos-main-pending');
+  if (orderEl) orderEl.style.display = (tab === 'order') ? '' : 'none';
+  if (historyEl) historyEl.style.display = (tab === 'history') ? 'flex' : 'none';
+  if (pendingEl) pendingEl.style.display = (tab === 'pending') ? 'flex' : 'none';
+  // Load data theo tab
+  if (tab === 'history') posLoadHistoryToday();
+  else if (tab === 'pending') posLoadPendingTab();
+}
+
+// ─── Wave M-9: Tab "Đơn hôm nay" ──────────────────────────────────
+function posLoadHistoryToday() {
+  var listEl = document.getElementById('pos-history-list');
+  var statsEl = document.getElementById('pos-history-stats');
+  if (!listEl) return;
+  listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>';
+  if (statsEl) statsEl.innerHTML = '';
+
+  var status = document.getElementById('pos-history-status').value || '';
+  var today = new Date();
+  var yyyymmdd = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) {
+        listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc(res.error) + '</div>';
+        return;
+      }
+      var orders = (res && res.orders) || [];
+      if (status) orders = orders.filter(function(o) { return (o.status || o.trang_thai) === status; });
+      // Stats
+      if (statsEl) {
+        var totalRev = orders.reduce(function(s, o) { return s + Number(o.total || o.tong_tien || 0); }, 0);
+        var doneCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'completed'; }).length;
+        var pendCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'pending'; }).length;
+        var cancCount = orders.filter(function(o) { return (o.status || o.trang_thai) === 'cancelled'; }).length;
+        statsEl.innerHTML = '<span>📋 <b style="color:#fff">' + orders.length + '</b> đơn</span>'
+          + '<span>💰 <b style="color:#66BB6A">' + fmtVND(totalRev) + '</b></span>'
+          + '<span>✅ ' + doneCount + ' hoàn tất</span>'
+          + '<span>⏳ ' + pendCount + ' chờ TT</span>'
+          + '<span>❌ ' + cancCount + ' huỷ</span>';
+      }
+      if (orders.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">— Chưa có đơn nào hôm nay —</div>';
+        return;
+      }
+      // Sort mới nhất trước
+      orders.sort(function(a, b) {
+        var ta = a.created_at || a.tao_luc || '';
+        var tb = b.created_at || b.tao_luc || '';
+        return ta < tb ? 1 : -1;
+      });
+      listEl.innerHTML = orders.map(function(o) {
+        var st = String(o.status || o.trang_thai || 'completed');
+        var stInfo = _posOrderStatusInfo(st);
+        var time = (o.created_at || o.tao_luc || '').toString();
+        var hhmm = '';
+        try { hhmm = new Date(time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); } catch(e) {}
+        var khLabel = o.customer_name || o.customer_ten || o.ten_khach || 'Khách lẻ';
+        var khSdt = o.customer_phone || o.customer_sdt || o.sdt_khach || '';
+        return '<div style="padding:12px 14px;margin-bottom:8px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">'
+          + '<div>'
+            + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+              + '<b style="color:#fff">' + _esc(o.code || o.ma_don || o.id) + '</b>'
+              + '<span style="background:' + stInfo.bg + ';color:' + stInfo.color + ';padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600">' + stInfo.icon + ' ' + stInfo.label + '</span>'
+              + '<span style="font-size:11px;color:rgba(255,255,255,0.5)">⏰ ' + hhmm + '</span>'
+            + '</div>'
+            + '<div style="margin-top:4px;font-size:12px;color:rgba(255,255,255,0.7)">👤 ' + _esc(khLabel) + (khSdt ? ' · ' + _esc(khSdt) : '') + ' · ' + (o.line_count || o.so_mon || 0) + ' món</div>'
+          + '</div>'
+          + '<div style="text-align:right">'
+            + '<div style="font-weight:700;color:#66BB6A;font-size:15px">' + fmtVND(o.total || o.tong_tien || 0) + '</div>'
+          + '</div>'
+        + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc((e && e.message) || 'Lỗi tải đơn') + '</div>';
+    })
+    .pos_getOrders({ from: yyyymmdd, to: yyyymmdd, branch_id: posState.branchId });
+}
+
+function _posOrderStatusInfo(status) {
+  switch (status) {
+    case 'completed': return { icon: '✅', label: 'Hoàn tất', bg: 'rgba(76,175,80,0.2)', color: '#66BB6A' };
+    case 'pending':   return { icon: '⏳', label: 'Chờ TT',   bg: 'rgba(255,167,38,0.2)', color: '#FFA726' };
+    case 'cancelled': return { icon: '❌', label: 'Đã huỷ',   bg: 'rgba(239,83,80,0.2)', color: '#EF5350' };
+    default:          return { icon: '•',  label: status,      bg: 'rgba(255,255,255,0.1)', color: '#aaa' };
+  }
+}
+
+// ─── Wave M-9: Tab "Đơn tạm" — render inline trong main pane ─────
+function posLoadPendingTab() {
+  var listEl = document.getElementById('pos-pending-list-tab');
+  if (!listEl) return;
+  listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) {
+        listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc(res.error) + '</div>';
+        return;
+      }
+      var pending = (res && res.items) || [];
+      _pendingCache = pending;
+      posState.pendingCount = pending.length;
+      _posUpdatePendingBadge(pending.length);
+      if (pending.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">✓ Không có đơn nào đang lưu tạm</div>';
+        return;
+      }
+      listEl.innerHTML = pending.map(function(o) {
+        var khLabel = o.customer_ten ? (o.customer_ten + (o.customer_sdt ? ' · ' + o.customer_sdt : '')) : 'Khách lẻ';
+        var itemsLabel = (o.cart || []).slice(0, 3).map(function(c) { return _esc((c.item && c.item.ten) || c.ten || '?') + ' x' + c.qty; }).join(' · ');
+        if ((o.cart || []).length > 3) itemsLabel += ' · ...';
+        var time = '';
+        try { time = new Date(o.created_at).toLocaleString('vi-VN'); } catch(e) {}
+        return '<div style="padding:14px 16px;margin-bottom:10px;border-radius:12px;background:rgba(255,167,38,0.06);border:1px solid rgba(255,167,38,0.25)">'
+          + '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">'
+            + '<div><b style="color:#fff;font-size:15px">' + _esc(o.ma_don || o.id) + '</b> '
+              + '<span style="background:rgba(255,167,38,0.25);color:#FFA726;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;margin-left:4px">⏳ Chờ thanh toán</span></div>'
+            + '<div style="font-weight:700;color:#66BB6A;font-size:16px">' + fmtVND(o.total || 0) + '</div>'
+          + '</div>'
+          + '<div style="font-size:12px;color:rgba(255,255,255,0.7)">📅 ' + _esc(time) + ' · 👤 ' + _esc(khLabel) + ' · ' + (o.so_mon || (o.cart || []).length) + ' món</div>'
+          + (itemsLabel ? '<div style="margin-top:4px;font-size:11px;color:rgba(255,255,255,0.55)">' + itemsLabel + '</div>' : '')
+          + '<div style="display:flex;gap:8px;margin-top:10px">'
+            + '<button class="btn" style="flex:1" onclick="continuePendingOrder(\'' + _esc(o.id || o.ma_don) + '\')">▶ Tiếp tục đơn này</button>'
+            + '<button class="btn btn-ghost" style="color:#EF9A9A" onclick="cancelPendingOrder(\'' + _esc(o.id || o.ma_don) + '\')">🗑 Xoá</button>'
+          + '</div>'
+        + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc((e && e.message) || 'Lỗi tải đơn tạm') + '</div>';
+    })
+    .sheet_getPendingOrders();
+}
+
+function _posUpdatePendingBadge(count) {
+  var badge = document.getElementById('pos-tab-pending-count');
+  if (!badge) return;
+  if (count > 0) { badge.textContent = count; badge.style.display = 'inline-block'; }
+  else badge.style.display = 'none';
 }
 
 // ===================================================
