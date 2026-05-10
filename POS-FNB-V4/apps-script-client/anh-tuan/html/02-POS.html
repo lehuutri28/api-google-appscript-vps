@@ -152,6 +152,35 @@
 .cust-picker > input { width: 100%; padding: 12px 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(76,175,80,0.3); color: #fff; border-radius: 10px; margin-bottom: 12px; font-size: 14px; outline: none; }
 .cust-picker > input:focus { border-color: rgba(76,175,80,0.6); box-shadow: 0 0 0 3px rgba(76,175,80,0.15); }
 .cust-picker-list { overflow-y: auto; flex: 1; min-height: 100px; }
+
+/* QR section (Wave M-8) */
+.qr-section { padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.08); }
+.qr-section img { max-width: 220px; width: 100%; height: auto; border-radius: 8px; background: #fff; padding: 4px; }
+@media (max-width: 480px) { .qr-section img { max-width: 180px; } }
+
+/* KM Picker card (Wave M-8) */
+.km-card { padding: 12px 14px; margin-bottom: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); cursor: pointer; transition: var(--transition); display: flex; flex-direction: column; gap: 6px; }
+.km-card.eligible { border-color: rgba(76,175,80,0.3); background: rgba(76,175,80,0.06); }
+.km-card.eligible:hover { background: rgba(76,175,80,0.14); }
+.km-card.warn { opacity: 0.85; }
+.km-card.warn:hover { background: rgba(255,255,255,0.06); }
+.km-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.km-card-name { font-weight: 700; font-size: 14px; color: #fff; }
+.km-card.warn .km-card-name { color: #aaa; }
+.km-card-desc { font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+.km-card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 11px; }
+.km-pill { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+.km-pill-loai { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); }
+.km-pill-eligible { background: rgba(76,175,80,0.25); color: #66BB6A; }
+.km-pill-warn { background: rgba(255,167,38,0.2); color: #FFA726; }
+.km-cond { color: rgba(255,255,255,0.6); font-size: 11px; }
+.km-discount { font-size: 13px; font-weight: 700; color: #66BB6A; margin-left: auto; }
+.km-id { font-size: 10px; color: rgba(255,255,255,0.3); }
+
+/* Pending warning toast riêng — fixed top-right */
+.pending-warn-toast { position: fixed; top: 80px; right: 16px; z-index: 250; background: rgba(255,167,38,0.18); border: 1px solid rgba(255,167,38,0.4); color: #FFA726; padding: 10px 14px; border-radius: 10px; cursor: pointer; max-width: 320px; font-size: 13px; backdrop-filter: blur(20px); animation: pwt-slide 0.3s ease-out; display: none; }
+.pending-warn-toast.show { display: block; }
+@keyframes pwt-slide { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 .cust-picker-item { padding: 12px; border-radius: 8px; cursor: pointer; transition: var(--transition); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; }
 .cust-picker-item:hover { background: rgba(76,175,80,0.10); border-color: rgba(76,175,80,0.25); transform: translateX(2px); }
 .cust-picker-item .left { flex: 1; min-width: 0; }
@@ -411,6 +440,7 @@
       <!-- Mã khuyến mãi -->
       <div class="promo-row">
         <input class="promo-input" type="text" id="promo-code" placeholder="Mã khuyến mãi (nếu có)">
+        <button class="btn btn-sm btn-ghost" id="btn-km-picker" onclick="posOpenKMPicker()" title="Chọn chương trình khuyến mãi" style="padding:0 10px;font-size:16px">🎫</button>
         <button class="btn btn-sm btn-ghost" onclick="doApplyPromo()">Áp</button>
       </div>
       <div id="promo-result" style="font-size:12px;color:var(--success);margin-bottom:8px;display:none"></div>
@@ -452,6 +482,12 @@
             <span id="change-amount" style="color:var(--primary-light);font-weight:700">0đ</span>
           </div>
         </div>
+        <!-- VietQR khi chọn CK — Wave M-8 -->
+        <div id="qr-section" class="qr-section" style="display:none">
+          <div style="font-size:12px;color:rgba(255,255,255,0.6);text-align:center;margin-bottom:8px">Quét VietQR để chuyển khoản</div>
+          <div id="qr-image-wrap" style="text-align:center"><div class="spinner" style="margin:8px auto"></div></div>
+          <div id="qr-bank-info" style="font-size:12px;color:rgba(255,255,255,0.7);text-align:center;margin-top:8px"></div>
+        </div>
       </div>
 
       <!-- Ghi chú đơn hàng -->
@@ -490,6 +526,27 @@
     <h3>📝 Đơn chưa hoàn thành</h3>
     <div id="pending-list"></div>
     <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="closePendingPopup()">Đóng</button>
+  </div>
+</div>
+
+<!-- Toast cảnh báo đơn lưu tạm chưa thanh toán — Wave M-8 -->
+<div class="pending-warn-toast" id="pending-warn-toast" onclick="posReopenPendingPopup()">
+  <div style="font-weight:700;margin-bottom:2px">📝 <span id="pwt-count">0</span> đơn chưa thanh toán</div>
+  <div style="font-size:11px;opacity:0.9">Click để xem + tiếp tục đơn cũ</div>
+</div>
+
+<!-- Popup CHỌN KHUYẾN MÃI — Wave M-8 (port POS cũ với gợi ý realtime) -->
+<div class="cust-picker-bg" id="km-picker-bg">
+  <div class="cust-picker" style="max-width:600px">
+    <div class="cust-picker-header">
+      <h3>🎫 Chọn Khuyến Mãi</h3>
+      <button class="modal-close" onclick="posCloseKMPicker()">✕</button>
+    </div>
+    <input type="text" id="km-picker-search" placeholder="Tìm chương trình..." oninput="posFilterKMPicker(this.value)">
+    <div id="km-picker-summary" style="font-size:12px;color:rgba(255,255,255,0.65);padding:6px 0 10px;display:flex;gap:14px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:8px"></div>
+    <div class="cust-picker-list" id="km-picker-list">
+      <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
   </div>
 </div>
 
@@ -596,7 +653,12 @@ var posState = {
   customer:    null,        // { id, ten, sdt, diem, tong_chi_tieu, hang_vip }
   diemDung:    0,           // Số điểm KH dùng cho đơn này
   diemDiscount: 0,          // VND giảm từ điểm (1 điểm = 1.000đ default)
-  paymentMethod: 'tien_mat' // tien_mat | chuyen_khoan | momo | vnpay
+  paymentMethod: 'tien_mat', // tien_mat | chuyen_khoan | momo | vnpay
+  // Wave M-8 (10/5/2026)
+  allPromotions: [],         // cache toàn bộ KM active từ Sheet
+  caidatBank: null,          // { bank_id, bank_account, account_name } cache
+  pendingCount: 0,           // số đơn lưu tạm chưa thanh toán
+  pendingWarnedThisSession: false
 };
 
 // ===================================================
@@ -608,6 +670,11 @@ function selectPM(btn) {
   posState.paymentMethod = btn.dataset.pm;
   // Chỉ tiền mặt mới hiện ô tiền khách đưa + tiền thừa
   document.getElementById('cash-input-section').classList.toggle('hidden', posState.paymentMethod !== 'tien_mat');
+  // Wave M-8: hiện QR khi chọn CK
+  var isCk = posState.paymentMethod === 'chuyen_khoan';
+  var qrSec = document.getElementById('qr-section');
+  if (qrSec) qrSec.style.display = isCk ? 'block' : 'none';
+  if (isCk) posRefreshQR();
 }
 
 function calcChange() {
@@ -629,6 +696,19 @@ function loadPendingOrders() {
       if (res && res.error) return;
       var pending = (res && res.items) || [];
       _pendingCache = pending;
+      // Wave M-8: cập nhật count cho cảnh báo
+      posState.pendingCount = pending.length;
+      var toast = document.getElementById('pending-warn-toast');
+      var pwc = document.getElementById('pwt-count');
+      if (toast && pwc) {
+        if (pending.length > 0) {
+          pwc.textContent = pending.length;
+          // Ẩn toast — sẽ hiện khi user bắt đầu đơn mới (addToCart cart trống → có món)
+          toast.classList.remove('show');
+        } else {
+          toast.classList.remove('show');
+        }
+      }
       if (pending.length === 0) return;
       var list = document.getElementById('pending-list');
       list.innerHTML = pending.map(function(o) {
@@ -1284,6 +1364,15 @@ function onMenuItemClick(itemId) {
 }
 
 function addToCart(item, selectedOptions, unitPrice) {
+  // Wave M-8: cảnh báo nếu cart đang trống mà có đơn lưu tạm chưa thanh toán
+  if (posState.cart.length === 0 && posState.pendingCount > 0 && !posState.pendingWarnedThisSession) {
+    var toast = document.getElementById('pending-warn-toast');
+    if (toast) {
+      toast.classList.add('show');
+      setTimeout(function() { toast.classList.remove('show'); }, 8000);
+    }
+    posState.pendingWarnedThisSession = true; // chỉ warn 1 lần/session
+  }
   // Tìm item giống hệt trong cart (cùng options)
   var existIdx = posState.cart.findIndex(function(c) {
     return c.item.id === item.id && JSON.stringify(c.options) === JSON.stringify(selectedOptions);
@@ -1295,6 +1384,8 @@ function addToCart(item, selectedOptions, unitPrice) {
   }
   renderCart();
   _updateItemBadge(item.id); // port POS cũ — badge số ly hiện ngay trên card
+  // Wave M-8: nếu CK đang chọn → refresh QR theo total mới
+  if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
 }
 
 function changeQty(idx, delta) {
@@ -1309,6 +1400,8 @@ function changeQty(idx, delta) {
   posState.currentOrderId = null;
   posState.discount = 0;
   document.getElementById('discount-row').style.display = 'none';
+  // Wave M-8: refresh QR khi đổi số lượng nếu CK đang chọn
+  if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
 }
 
 function renderCart() {
@@ -1661,5 +1754,279 @@ function doRedeemPoints() {
   }, function(err) {
     showBanner('error', err.message);
   });
+}
+
+// ============================================================
+// Wave M-8 (10/5/2026): KM Picker + VietQR + Pending warn
+// ============================================================
+
+// ─── KM PICKER ─────────────────────────────────────────────────────
+function posOpenKMPicker() {
+  document.getElementById('km-picker-bg').classList.add('show');
+  document.getElementById('km-picker-search').value = '';
+  setTimeout(function() { var s = document.getElementById('km-picker-search'); if (s) s.focus(); }, 80);
+  if (!posState.allPromotions || posState.allPromotions.length === 0) {
+    posLoadPromotionsForPicker();
+  } else {
+    posRenderKMPicker(posState.allPromotions);
+  }
+}
+
+function posCloseKMPicker() {
+  document.getElementById('km-picker-bg').classList.remove('show');
+}
+
+function posLoadPromotionsForPicker() {
+  var listEl = document.getElementById('km-picker-list');
+  listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div>Đang tải chương trình...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) {
+        listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + res.error + '</div>';
+        return;
+      }
+      // Filter chỉ KM is_active=true và còn hạn
+      var now = new Date();
+      var arr = ((res && res.data) || []).filter(function(km) {
+        if (!km.is_active) return false;
+        if (km.ngay_ket_thuc) {
+          var d = new Date(km.ngay_ket_thuc);
+          if (!isNaN(d.getTime()) && now > d) return false;
+        }
+        if (km.ngay_bat_dau) {
+          var s = new Date(km.ngay_bat_dau);
+          if (!isNaN(s.getTime()) && now < s) return false;
+        }
+        var maxU = Number(km.so_lan_toi_da) || 0;
+        if (maxU > 0 && Number(km.da_su_dung || 0) >= maxU) return false;
+        return true;
+      });
+      posState.allPromotions = arr;
+      posRenderKMPicker(arr);
+    })
+    .withFailureHandler(function(e) {
+      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + (e && e.message || 'Lỗi tải KM') + '</div>';
+    })
+    .km_list();
+}
+
+function posRenderKMPicker(list) {
+  var container = document.getElementById('km-picker-list');
+  var summary = document.getElementById('km-picker-summary');
+  var subtotal = posState.cart.reduce(function(s, c) { return s + (c.unit_price || 0) * c.qty; }, 0);
+  var totalQty = posState.cart.reduce(function(s, c) { return s + c.qty; }, 0);
+  var customerPoints = posState.customer ? Number(posState.customer.diem || posState.customer.points || 0) : 0;
+
+  var sumParts = [];
+  sumParts.push('Đơn hiện tại: <b style="color:#fff">' + fmtVND(subtotal) + '</b>');
+  sumParts.push('Tổng số ly: <b style="color:#fff">' + totalQty + '</b>');
+  if (posState.customer) sumParts.push('Điểm KH: <b style="color:#64B5F6">' + customerPoints + '</b>');
+  summary.innerHTML = sumParts.join('<span style="color:rgba(255,255,255,0.2);margin:0 4px">|</span>');
+
+  if (!list || list.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Không có chương trình KM nào đang hoạt động</div>';
+    return;
+  }
+
+  var typeLbl = { phan_tram: '% Giảm', so_tien: 'Giảm tiền', so_luong: 'Giảm theo số ly', mua_x_tang_y: 'Mua tặng', tang_mon: 'Tặng món', diem: 'Đổi điểm' };
+
+  container.innerHTML = list.map(function(km) {
+    var check = posCheckKMEligibility(km, subtotal, totalQty, posState.customer);
+    var loai = String(km.loai || '').toLowerCase();
+    var loaiLbl = typeLbl[loai] || loai;
+    var maxDisc = Number(km.max_discount) || 0;
+    var minBill = Number(km.min_order) || 0;
+    var kmValue = Number(km.gia_tri) || 0;
+
+    var cardCls = check.eligible ? 'km-card eligible' : 'km-card warn';
+    var pillCls = check.eligible ? 'km-pill-eligible' : 'km-pill-warn';
+    var pillText = check.eligible ? '✓ Đủ điều kiện' : ('⚠ ' + check.reason);
+
+    // Cond info
+    var conds = [];
+    if (loai === 'so_luong' && kmValue > 0) {
+      conds.push('🥤 ' + totalQty + '/' + kmValue + ' ly' + (totalQty >= kmValue ? ' ✓' : ''));
+    }
+    if (loai === 'mua_x_tang_y' && kmValue > 0) {
+      conds.push('🛒 Mua ' + kmValue + ' món' + (totalQty >= kmValue ? ' ✓' : ''));
+    }
+    if (minBill > 0) {
+      conds.push('💰 ' + (subtotal >= minBill ? fmtVND(minBill) + ' ✓' : 'cần ' + fmtVND(minBill)));
+    }
+    if (maxDisc > 0) {
+      conds.push('<span style="color:#a78bfa">Giảm tối đa ' + fmtVND(maxDisc) + '</span>');
+    }
+    var condHtml = conds.length ? conds.join(' · ') : '';
+
+    var discHtml = check.eligible && check.previewDiscount > 0
+      ? '<span class="km-discount">− ' + fmtVND(check.previewDiscount) + '</span>'
+      : '';
+
+    var safeName = String(km.ten_km || '').replace(/'/g, "\\'");
+    return '<div class="' + cardCls + '" onclick="posPickKM(\'' + km.id + '\',\'' + safeName + '\')">'
+      + '<div class="km-card-head">'
+        + '<div style="flex:1;min-width:0">'
+          + '<div class="km-card-name">' + _esc(km.ten_km || '') + '</div>'
+          + (km.description ? '<div class="km-card-desc">' + _esc(km.description) + '</div>' : '')
+        + '</div>'
+        + '<span class="km-pill ' + pillCls + '">' + pillText + '</span>'
+      + '</div>'
+      + '<div class="km-card-meta">'
+        + '<span class="km-pill km-pill-loai">' + loaiLbl + '</span>'
+        + '<span class="km-cond">' + condHtml + '</span>'
+        + discHtml
+        + '<span class="km-id" style="margin-left:auto">ID: ' + _esc(km.id) + '</span>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function posCheckKMEligibility(km, subtotal, totalQty, customer) {
+  var loai = String(km.loai || '').toLowerCase();
+  var minBill = Number(km.min_order) || 0;
+  var kmValue = Number(km.gia_tri) || 0;
+  var maxDisc = Number(km.max_discount) || 0;
+  var customerPoints = customer ? Number(customer.diem || customer.points || 0) : 0;
+
+  var reasons = [];
+  var eligible = true;
+
+  if (loai === 'so_luong') {
+    if (kmValue > 0 && totalQty < kmValue) {
+      eligible = false;
+      reasons.push('Cần ít nhất ' + kmValue + ' ly (hiện: ' + totalQty + ')');
+    }
+    if (minBill > 0 && subtotal < minBill) {
+      eligible = false;
+      reasons.push('Cần thêm ' + fmtVND(minBill - subtotal));
+    }
+  } else if (loai === 'mua_x_tang_y') {
+    var buyQty = kmValue || 2;
+    if (totalQty < buyQty) {
+      eligible = false;
+      reasons.push('Cần ít nhất ' + buyQty + ' món (hiện: ' + totalQty + ')');
+    }
+  } else if (loai === 'diem') {
+    if (!customer) { eligible = false; reasons.push('Chọn khách hàng (nút 👥)'); }
+    else if (customerPoints < kmValue) {
+      eligible = false;
+      reasons.push('KH có ' + customerPoints + ' điểm, cần ' + kmValue);
+    }
+  } else {
+    if (minBill > 0 && subtotal < minBill) {
+      eligible = false;
+      reasons.push('Cần thêm ' + fmtVND(minBill - subtotal) + ' (tối thiểu ' + fmtVND(minBill) + ')');
+    }
+  }
+
+  // Preview discount
+  var previewDiscount = 0;
+  if (eligible) {
+    if (loai === 'phan_tram') {
+      previewDiscount = Math.round(subtotal * kmValue / 100);
+      if (maxDisc > 0 && previewDiscount > maxDisc) previewDiscount = maxDisc;
+    } else if (loai === 'so_tien') {
+      previewDiscount = Math.min(kmValue, subtotal);
+    } else if (loai === 'so_luong') {
+      previewDiscount = maxDisc > 0 ? maxDisc : 0;
+    } else if (loai === 'diem') {
+      previewDiscount = Math.min(customerPoints, kmValue) * 1000;
+    } else if (loai === 'mua_x_tang_y' || loai === 'tang_mon') {
+      previewDiscount = maxDisc > 0 ? maxDisc : 0;
+    }
+  }
+
+  return { eligible: eligible, reason: reasons.join(' & '), previewDiscount: previewDiscount };
+}
+
+function posPickKM(kmId, kmName) {
+  var inputEl = document.getElementById('promo-code');
+  if (inputEl) {
+    inputEl.value = kmId;
+    inputEl.dataset.kmId = kmId;
+  }
+  posCloseKMPicker();
+  showBanner('info', 'Đã chọn KM: ' + (kmName || kmId) + ' — bấm "Áp" để áp dụng');
+  setTimeout(function() {
+    if (typeof doApplyPromo === 'function') doApplyPromo();
+  }, 100);
+}
+
+function posFilterKMPicker(query) {
+  var q = (query || '').trim().toLowerCase();
+  if (!q) { posRenderKMPicker(posState.allPromotions); return; }
+  var filtered = posState.allPromotions.filter(function(km) {
+    return String(km.ten_km || '').toLowerCase().indexOf(q) !== -1
+      || String(km.description || '').toLowerCase().indexOf(q) !== -1
+      || String(km.id || '').toLowerCase().indexOf(q) !== -1;
+  });
+  posRenderKMPicker(filtered);
+}
+
+// ─── VIETQR (load CaiDat → render QR động theo total) ─────────────
+function posLoadCaidatBank(callback) {
+  if (posState.caidatBank) { callback && callback(posState.caidatBank); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var cd = res || {};
+      // Hỗ trợ nhiều key naming (UPPERCASE / snake_case)
+      var bankId = cd.BANK_ID || cd.bank_id || cd.NGAN_HANG || '';
+      var account = cd.BANK_ACCOUNT || cd.bank_account || cd.SO_TAI_KHOAN || cd.STK || '';
+      var accountName = cd.BANK_ACCOUNT_NAME || cd.bank_account_name || cd.TEN_TAI_KHOAN || cd.SHOP_NAME || cd.shop_name || cd.BUSINESS_NAME || '';
+      posState.caidatBank = { bank_id: bankId, bank_account: account, account_name: accountName };
+      callback && callback(posState.caidatBank);
+    })
+    .withFailureHandler(function() {
+      posState.caidatBank = { bank_id: '', bank_account: '', account_name: '' };
+      callback && callback(posState.caidatBank);
+    })
+    .caiDat_getAll();
+}
+
+function posRefreshQR() {
+  var wrap = document.getElementById('qr-image-wrap');
+  var info = document.getElementById('qr-bank-info');
+  if (!wrap || !info) return;
+  posLoadCaidatBank(function(bank) {
+    if (!bank.bank_id || !bank.bank_account) {
+      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:#FFA726;font-size:13px">⚠️ Chưa cấu hình ngân hàng<br><a onclick="navigateTo(\'caidat\')" style="color:#64B5F6;cursor:pointer;text-decoration:underline;font-size:12px">Vào Cài đặt → Ngân hàng</a></div>';
+      info.innerHTML = '';
+      return;
+    }
+    var subtotal = posState.cart.reduce(function(s, c) { return s + (c.unit_price || 0) * c.qty; }, 0);
+    var total = Math.max(0, subtotal - (posState.discount || 0) - (posState.diemDiscount || 0));
+    var addInfo = posState.currentOrderId || 'POS-' + new Date().getTime().toString().slice(-6);
+    var qrUrl = 'https://img.vietqr.io/image/' + encodeURIComponent(bank.bank_id) + '-'
+              + encodeURIComponent(bank.bank_account) + '-compact2.png'
+              + '?amount=' + total
+              + '&addInfo=' + encodeURIComponent(addInfo)
+              + '&accountName=' + encodeURIComponent(bank.account_name || '');
+    wrap.innerHTML = '<img src="' + qrUrl + '" alt="VietQR" loading="lazy" '
+      + 'onerror="this.outerHTML=\'<div style=&quot;color:#EF9A9A;padding:16px;font-size:12px&quot;>⚠️ Không tải được QR. Kiểm tra Mã ngân hàng + Số TK trong Cài đặt.</div>\'">';
+    info.innerHTML = '<b style="color:#fff">' + _esc(bank.bank_id) + '</b> · ' + _esc(bank.bank_account)
+                   + (bank.account_name ? '<br><span style="font-size:11px;color:rgba(255,255,255,0.55);text-transform:uppercase">' + _esc(bank.account_name) + '</span>' : '')
+                   + '<br><span style="font-size:11px;color:rgba(255,255,255,0.55)">Số tiền: ' + fmtVND(total) + ' · Nội dung: ' + _esc(addInfo) + '</span>';
+  });
+}
+
+// ─── PENDING WARN — re-open popup khi click toast ──────────────────
+function posReopenPendingPopup() {
+  var toast = document.getElementById('pending-warn-toast');
+  if (toast) toast.classList.remove('show');
+  // Nếu đã có cache _pendingCache → mở popup lại; nếu không reload
+  if (typeof _pendingCache !== 'undefined' && _pendingCache && _pendingCache.length > 0) {
+    document.getElementById('pending-popup').classList.add('show');
+  } else {
+    loadPendingOrders();
+  }
+}
+
+// Helper escape (reuse từ existing _esc nếu có, define fallback)
+if (typeof _esc !== 'function') {
+  window._esc = function(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
 }
 </script>
