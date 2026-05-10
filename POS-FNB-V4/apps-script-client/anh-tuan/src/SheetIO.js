@@ -898,6 +898,185 @@ function sheet_getOrders(params) {
   }
 }
 
+// =====================================================================
+// NHÂN VIÊN (Wave M-16.5) — Sheet "NguoiDung" auto-init + CRUD thuần
+// Backend /v1/admin/staff chưa wire → Apps Script đọc/ghi Sheet trực tiếp.
+// =====================================================================
+
+var NV_HEADER_ = ['Mã', 'Họ tên', 'Số điện thoại', 'Vai trò', 'Mã chi nhánh',
+                  'Email', 'Mật khẩu (hash)', 'Trạng thái', 'Ngày tạo', 'Ghi chú'];
+
+function _nv_ensureSheet_(ss) {
+  var sh = ss.getSheetByName('NguoiDung');
+  if (!sh) {
+    sh = ss.insertSheet('NguoiDung');
+    sh.getRange(1, 1, 1, NV_HEADER_.length).setValues([NV_HEADER_])
+      .setFontWeight('bold').setBackground('#4CAF50').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function _nv_idx_(headerRow) {
+  var col = _buildColMap_(headerRow);
+  return {
+    id:       _col_(col, ['Mã', 'id'], 0),
+    ten:      _col_(col, ['Họ tên', 'Tên', 'name', 'full_name'], 1),
+    sdt:      _col_(col, ['Số điện thoại', 'SĐT', 'phone'], 2),
+    role:     _col_(col, ['Vai trò', 'role', 'role_code'], 3),
+    branch:   _col_(col, ['Mã chi nhánh', 'branch_id'], 4),
+    email:    _col_(col, ['Email', 'email'], 5),
+    pwHash:   _col_(col, ['Mật khẩu (hash)', 'password_hash'], 6),
+    active:   _col_(col, ['Trạng thái', 'is_active'], 7),
+    cre:      _col_(col, ['Ngày tạo', 'created_at'], 8),
+    note:     _col_(col, ['Ghi chú', 'note'], 9)
+  };
+}
+
+function _nv_rowToObj_(row, idx) {
+  var act = row[idx.active];
+  var isActive = act === '' || act === null || act === undefined ? true : !_isFalsy_(act);
+  if (typeof act === 'string') {
+    var s = String(act).trim().toLowerCase();
+    if (s === 'tắt' || s === 'off' || s === 'inactive' || s === 'false' || s === '0' || s === 'da_khoa') isActive = false;
+    if (s === 'đang làm' || s === 'on' || s === 'active' || s === 'true' || s === '1' || s === 'lam_viec') isActive = true;
+  }
+  var cre = row[idx.cre];
+  return {
+    id:        String(row[idx.id] || ''),
+    ten:       String(row[idx.ten] || ''),
+    full_name: String(row[idx.ten] || ''),
+    sdt:       String(row[idx.sdt] || ''),
+    phone:     String(row[idx.sdt] || ''),
+    role:      String(row[idx.role] || 'staff'),
+    role_code: String(row[idx.role] || 'staff'),
+    chi_nhanh_id: String(row[idx.branch] || ''),
+    branch_id: String(row[idx.branch] || ''),
+    email:     String(row[idx.email] || ''),
+    is_active: isActive,
+    created_at: cre instanceof Date ? cre.toISOString() : String(cre || ''),
+    ghi_chu:   String(row[idx.note] || '')
+  };
+}
+
+function sheet_getStaff() {
+  try {
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error, items: [] };
+    var sh = _nv_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [], total: 0, data: [] };
+    var idx = _nv_idx_(data[0]);
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][idx.id] && !data[i][idx.ten]) continue;
+      items.push(_nv_rowToObj_(data[i], idx));
+    }
+    return { items: items, data: items, total: items.length, success: true };
+  } catch (e) {
+    return { error: e.message, items: [], data: [] };
+  }
+}
+
+function sheet_createStaff(data) {
+  try {
+    data = data || {};
+    if (!data.ten) return { error: 'Thiếu họ tên' };
+    if (!data.sdt) return { error: 'Thiếu SĐT' };
+    var sdtClean = String(data.sdt).replace(/[^0-9]/g, '');
+    if (sdtClean.length < 9 || sdtClean.length > 11) return { error: 'SĐT phải 9-11 số' };
+
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _nv_ensureSheet_(r.ss);
+    var data0 = sh.getDataRange().getValues();
+    var idx = _nv_idx_(data0[0]);
+
+    // Check trùng SĐT
+    for (var i = 1; i < data0.length; i++) {
+      var sExist = String(data0[i][idx.sdt] || '').replace(/[^0-9]/g, '');
+      if (sExist && sExist === sdtClean) {
+        return { error: 'SĐT ' + sdtClean + ' đã có: ' + data0[i][idx.ten] };
+      }
+    }
+
+    var newId = 'NV' + Date.now().toString().slice(-8);
+    var role = data.role || data.role_code || 'staff';
+    var totalCols = sh.getLastColumn();
+    var rowArr = new Array(totalCols).fill('');
+    rowArr[idx.id]     = newId;
+    rowArr[idx.ten]    = data.ten;
+    rowArr[idx.sdt]    = sdtClean;
+    rowArr[idx.role]   = role;
+    rowArr[idx.branch] = data.chi_nhanh_id || data.branch_id || '';
+    rowArr[idx.email]  = data.email || '';
+    rowArr[idx.pwHash] = ''; // Set qua endpoint /reset-password riêng
+    rowArr[idx.active] = data.is_active === false ? 'Tắt' : 'Đang làm';
+    rowArr[idx.cre]    = new Date().toISOString();
+    rowArr[idx.note]   = data.ghi_chu || data.note || '';
+    sh.appendRow(rowArr);
+    return { success: true, id: newId, ten: data.ten, role: role };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function sheet_updateStaff(staffId, updates) {
+  try {
+    if (!staffId) return { error: 'Thiếu staffId' };
+    updates = updates || {};
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _nv_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    var idx = _nv_idx_(data[0]);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][idx.id]) === String(staffId)) {
+        var rn = i + 1;
+        if (updates.ten !== undefined) sh.getRange(rn, idx.ten + 1).setValue(updates.ten);
+        if (updates.sdt !== undefined) {
+          var sdtClean = String(updates.sdt).replace(/[^0-9]/g, '');
+          sh.getRange(rn, idx.sdt + 1).setValue(sdtClean);
+        }
+        if (updates.role !== undefined || updates.role_code !== undefined) {
+          sh.getRange(rn, idx.role + 1).setValue(updates.role || updates.role_code);
+        }
+        if (updates.chi_nhanh_id !== undefined || updates.branch_id !== undefined) {
+          sh.getRange(rn, idx.branch + 1).setValue(updates.chi_nhanh_id || updates.branch_id || '');
+        }
+        if (updates.email !== undefined) sh.getRange(rn, idx.email + 1).setValue(updates.email);
+        if (updates.is_active !== undefined) sh.getRange(rn, idx.active + 1).setValue(updates.is_active ? 'Đang làm' : 'Tắt');
+        if (updates.ghi_chu !== undefined) sh.getRange(rn, idx.note + 1).setValue(updates.ghi_chu);
+        return { success: true, id: staffId };
+      }
+    }
+    return { error: 'Không tìm thấy NV ' + staffId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function sheet_deleteStaff(staffId) {
+  try {
+    if (!staffId) return { error: 'Thiếu staffId' };
+    var r = _openSheetForReading_();
+    if (r.error) return { error: r.error };
+    var sh = _nv_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    var idx = _nv_idx_(data[0]);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][idx.id]) === String(staffId)) {
+        // Soft delete: set is_active = Tắt thay vì xoá row (giữ lịch sử)
+        sh.getRange(i + 1, idx.active + 1).setValue('Tắt');
+        return { success: true, id: staffId, deleted: true };
+      }
+    }
+    return { error: 'Không tìm thấy NV ' + staffId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 /**
  * Wave M-15: chi tiết 1 đơn — items + KM + customer + tổng tiền cụ thể.
  * Đọc Sheet DonHang + ChiTietDon, gộp thông tin để render popup chi tiết đơn.

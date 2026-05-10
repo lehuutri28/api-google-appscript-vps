@@ -27,47 +27,35 @@ var STAFF_ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'BARISTA', 'WAREHOUSE', 'ACCOU
 var STAFF_SHEET_COLS = ['id', 'username', 'full_name', 'role_code', 'branch_id', 'phone', 'email', 'is_active', 'created_at'];
 
 /**
- * Lấy danh sách nhân viên.
- * @return {Object} { success, data: [...staff] }
+ * Wave M-16.5: backend /v1/admin/staff CRUD chưa wire → fallback Sheet I/O
+ * (đọc/ghi Sheet "NguoiDung" trực tiếp, không qua HMAC).
+ * Khi backend ready, swap về callApi.
  */
+
 function staff_list() {
-  return callApi('GET', '/v1/admin/staff');
+  // Sheet I/O thuần để work ngay (backend chưa wire CRUD đầy đủ)
+  try { return sheet_getStaff(); }
+  catch (e) { return { error: e.message, items: [] }; }
 }
 
-/**
- * Tạo nhân viên mới.
- * @param {Object} data - { username, password, full_name, role_code, branch_id?, phone?, email? }
- * @return {Object} { success, id, username, ... }
- */
 function staff_create(data) {
-  if (!data || !data.username || !data.password || !data.full_name || !data.role_code) {
-    return { success: false, message: 'Thiếu thông tin bắt buộc: username, password, full_name, role_code' };
+  if (!data || !data.ten || !data.sdt) {
+    return { error: 'Thiếu họ tên hoặc SĐT.' };
   }
-  if (STAFF_ROLES.indexOf(data.role_code) === -1) {
-    return { success: false, message: 'role_code không hợp lệ. Hợp lệ: ' + STAFF_ROLES.join(', ') };
-  }
-  return callApi('POST', '/v1/admin/staff', data);
+  try { return sheet_createStaff(data); }
+  catch (e) { return { error: e.message }; }
 }
 
-/**
- * Cập nhật nhân viên.
- * @param {string} staffId - UUID nhân viên
- * @param {Object} updates - { full_name?, role_code?, branch_id?, phone?, email?, is_active?, new_password? }
- * @return {Object} { success, ... }
- */
 function staff_update(staffId, updates) {
-  if (!staffId) return { success: false, message: 'Thiếu staffId' };
-  return callApi('PATCH', '/v1/admin/staff/' + staffId, updates);
+  if (!staffId) return { error: 'Thiếu staffId' };
+  try { return sheet_updateStaff(staffId, updates); }
+  catch (e) { return { error: e.message }; }
 }
 
-/**
- * Xoá mềm nhân viên.
- * @param {string} staffId - UUID nhân viên
- * @return {Object} { success, deleted }
- */
 function staff_delete(staffId) {
-  if (!staffId) return { success: false, message: 'Thiếu staffId' };
-  return callApi('DELETE', '/v1/admin/staff/' + staffId);
+  if (!staffId) return { error: 'Thiếu staffId' };
+  try { return sheet_deleteStaff(staffId); }
+  catch (e) { return { error: e.message }; }
 }
 
 /**

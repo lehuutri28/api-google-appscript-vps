@@ -90,29 +90,51 @@
 <script>
 window.onMount_nguoidung = function() { nd_loadList(); nd_loadBranches(); };
 
+// Wave M-16.5: helper convert object error → string đúng cách (tránh [object Object])
+function _ndErrMsg(e) {
+  if (!e) return '';
+  if (typeof e === 'string') return e;
+  if (typeof e === 'object') {
+    if (e.message) return String(e.message);
+    if (e.error) return _ndErrMsg(e.error);
+    try { return JSON.stringify(e); } catch (_) { return 'Lỗi không xác định'; }
+  }
+  return String(e);
+}
+
 function nd_loadList() {
   var tbody = document.getElementById('nd-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div>Đang tải...</td></tr>';
   google.script.run
     .withSuccessHandler(function(staff) {
-      if (staff && staff.error) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + staff.error + '</td></tr>'; return; }
-      var arr = Array.isArray(staff) ? staff : (staff && staff.data ? staff.data : []);
+      if (staff && staff.error) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + _ndErrMsg(staff.error) + '</td></tr>'; return; }
+      // Hỗ trợ nhiều shape: array | { items: [] } | { data: [] }
+      var arr = Array.isArray(staff) ? staff : ((staff && staff.items) ? staff.items : ((staff && staff.data) ? staff.data : []));
       if (arr.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có nhân viên nào. Bấm "Thêm nhân viên".</td></tr>'; return; }
       tbody.innerHTML = arr.map(function(s) {
-        var role = s.role || s.vai_tro || 'staff';
+        var role = String(s.role || s.role_code || s.vai_tro || 'staff').toLowerCase();
+        var roleLabel = role === 'admin' || role === 'manager' ? 'Quản lý'
+                      : role === 'cashier' ? 'Thu ngân'
+                      : role === 'barista' ? 'Pha chế'
+                      : role === 'warehouse' ? 'Kho'
+                      : role === 'accountant' ? 'Kế toán'
+                      : role === 'owner' ? 'Chủ' : 'Nhân viên';
+        var roleClass = (role === 'admin' || role === 'manager' || role === 'owner') ? 'role-admin'
+                      : role === 'cashier' ? 'role-cashier' : 'role-staff';
         return '<tr>'
-          + '<td><b>' + (s.ten || s.name || '') + '</b></td>'
+          + '<td><b>' + (s.ten || s.full_name || s.name || '') + '</b></td>'
           + '<td>' + (s.sdt || s.phone || '') + '</td>'
-          + '<td><span class="role-badge role-' + role + '">' + (role === 'admin' ? 'Quản lý' : role === 'cashier' ? 'Thu ngân' : 'Nhân viên') + '</span></td>'
-          + '<td>' + (s.chi_nhanh_ten || s.branch_name || 'Tất cả') + '</td>'
+          + '<td><span class="role-badge ' + roleClass + '">' + roleLabel + '</span></td>'
+          + '<td>' + (s.chi_nhanh_ten || s.branch_name || s.branch_id || s.chi_nhanh_id || 'Tất cả') + '</td>'
           + '<td>' + (s.is_active === false ? '🔴 Tắt' : '🟢 Đang làm') + '</td>'
           + '<td><div class="nd-row-actions">'
             + '<button class="btn btn-sm btn-ghost" title="Sửa" onclick="nd_edit(\'' + s.id + '\')">✏️</button>'
-            + '<button class="btn btn-sm btn-ghost" title="Reset mật khẩu" onclick="nd_openResetPw(\'' + s.id + '\',\'' + (s.username || s.ten || '') + '\')">🔑</button>'
+            + '<button class="btn btn-sm btn-ghost" title="Reset mật khẩu" onclick="nd_openResetPw(\'' + s.id + '\',\'' + (s.username || s.ten || s.full_name || '') + '\')">🔑</button>'
           + '</div></td>'
           + '</tr>';
       }).join('');
     })
-    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e && e.message || 'Backend chưa wire user CRUD') + '</td></tr>'; })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + _ndErrMsg(e) + '</td></tr>'; })
     .staff_list();
 }
 
@@ -152,14 +174,28 @@ function nd_save() {
   if (!data.ten || !data.sdt) { showBanner('warning', 'Nhập đủ tên + SĐT'); return; }
   var fn = id ? 'staff_update' : 'staff_create';
   var args = id ? [id, data] : [data];
+
+  // Wave M-16.5: loading state
+  var btns = document.querySelectorAll('#nd-modal button');
+  btns.forEach(function(b) { b.disabled = true; });
+  var saveBtn = document.querySelector('#nd-modal button.btn:not(.btn-ghost)');
+  var origText = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) saveBtn.innerHTML = '⏳ Đang lưu...';
+
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', id ? 'Đã cập nhật.' : 'Đã thêm: ' + data.ten);
+      btns.forEach(function(b) { b.disabled = false; });
+      if (saveBtn) saveBtn.innerHTML = origText;
+      if (res && res.error) { showBanner('error', _ndErrMsg(res.error)); return; }
+      showBanner('success', '✅ ' + (id ? 'Đã cập nhật' : 'Đã thêm: ' + data.ten));
       nd_closeModal();
       nd_loadList();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu nhân viên'); })
+    .withFailureHandler(function(e) {
+      btns.forEach(function(b) { b.disabled = false; });
+      if (saveBtn) saveBtn.innerHTML = origText;
+      showBanner('error', _ndErrMsg(e) || 'Lỗi lưu nhân viên');
+    })
     [fn].apply(null, args);
 }
 
