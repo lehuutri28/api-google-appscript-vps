@@ -128,9 +128,34 @@ function pos_getMenu(params) {
 
     var search = (params.search || '').toString().toLowerCase().trim();
     var categoryId = params.category_id || null;
+    var branchId = params.branch_id || params.branchId || '';
 
     var menuData = menuSheet.getDataRange().getValues();
     if (menuData.length === 0) return { items: [], categories: [], total: 0, sheet_id: ss.getId(), source: 'sheet' };
+
+    // M-17.9: Build map giá CN override từ sheet GiaBanCN
+    var priceOverride = {}; // { menu_id: gia_ban_cn }
+    if (branchId) {
+      var gbcnSheet = ss.getSheetByName('GiaBanCN');
+      if (gbcnSheet) {
+        var gbcnData = gbcnSheet.getDataRange().getValues();
+        if (gbcnData.length > 1) {
+          var gbcnCol = _buildColMap_(gbcnData[0]);
+          var iGMid    = _col_(gbcnCol, ['Mã món', 'menu_id'], 1);
+          var iGBranch = _col_(gbcnCol, ['Mã chi nhánh', 'branch_id'], 2);
+          var iGGia    = _col_(gbcnCol, ['Giá bán (đ)', 'Giá bán', 'price'], 3);
+          var iGAct    = _col_(gbcnCol, ['Hoạt động', 'Active'], 4);
+          for (var g = 1; g < gbcnData.length; g++) {
+            var gr = gbcnData[g];
+            if (_isFalsy_(gr[iGAct])) continue;
+            if (String(gr[iGBranch]) !== String(branchId)) continue;
+            var gid = String(gr[iGMid] || '');
+            if (!gid) continue;
+            priceOverride[gid] = Number(gr[iGGia]) || 0;
+          }
+        }
+      }
+    }
 
     var col = _buildColMap_(menuData[0]);
     var iId    = _col_(col, ['SKU', 'Mã', 'ID', 'id'], 0);
@@ -155,15 +180,21 @@ function pos_getMenu(params) {
       // Nếu khách chưa điền "Mã danh mục" → dùng "Nhóm" làm category_id để filter UI vẫn work
       var maDm = row[iMaDm] ? String(row[iMaDm]) : nhomText;
 
+      var menuId = String(row[iId]);
+      var giaMaster = Number(row[iGia]) || 0;
+      // M-17.9: nếu có override theo CN → dùng giá CN; không → giá master
+      var giaFinal = priceOverride[menuId] != null ? priceOverride[menuId] : giaMaster;
       var item = {
-        id:           String(row[iId]),
+        id:           menuId,
         ten:          String(row[iTen] || ''),
         name:         String(row[iTen] || ''),
         nhom:         nhomText,
         ma_danh_muc:  maDm,
         category_id:  maDm,
-        gia_ban:      Number(row[iGia]) || 0,
-        price:        Number(row[iGia]) || 0,
+        gia_ban:      giaFinal,
+        price:        giaFinal,
+        gia_ban_master: giaMaster,
+        gia_theo_cn:  priceOverride[menuId] != null,
         gia_von:      Number(row[iCost]) || 0,
         cost:         Number(row[iCost]) || 0,
         dvt:          String(row[iDvt] || ''),
