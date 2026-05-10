@@ -71,6 +71,27 @@ function staff_delete(staffId) {
 }
 
 /**
+ * Reset mật khẩu nhân viên (Wave M-1, 10/5/2026).
+ * Hash bcrypt cost 12 server-side. Mật khẩu plain CHỈ truyền qua HMAC + HTTPS.
+ *
+ * @param {string} staffId - UUID nhân viên
+ * @param {string} newPassword - Mật khẩu mới (6-128 ký tự)
+ * @return {Object} { success, message }
+ */
+function staff_resetPassword(staffId, newPassword) {
+  if (!staffId) return { success: false, message: 'Thiếu staffId' };
+  if (!newPassword || String(newPassword).length < 6) {
+    return { success: false, message: 'Mật khẩu mới phải tối thiểu 6 ký tự' };
+  }
+  if (String(newPassword).length > 128) {
+    return { success: false, message: 'Mật khẩu quá dài (tối đa 128 ký tự)' };
+  }
+  return callApi('POST', '/v1/admin/staff/' + staffId + '/reset-password', {
+    new_password: String(newPassword)
+  });
+}
+
+/**
  * Đồng bộ dữ liệu nhân viên từ backend vào sheet NguoiDung.
  * Overwrite toàn bộ — đơn giản nhất cho admin review.
  *

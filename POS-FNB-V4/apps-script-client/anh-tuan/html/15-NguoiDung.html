@@ -17,6 +17,13 @@
 .role-admin { background: rgba(212,163,115,0.2); color: var(--accent); }
 .role-staff { background: rgba(76,175,80,0.2); color: var(--primary-light); }
 .role-cashier { background: rgba(33,150,243,0.2); color: #64B5F6; }
+.nd-row-actions { display: inline-flex; gap: 6px; }
+.nd-pw-hint { color: rgba(255,255,255,0.55); font-size: 12px; margin-top: 6px; }
+.nd-pw-strength { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); margin-top: 6px; overflow: hidden; }
+.nd-pw-strength > span { display: block; height: 100%; transition: width 0.2s; }
+@media (max-width: 480px) {
+  .nd-modal-card { padding: 16px; }
+}
 </style>
 
 <div class="nd-shell">
@@ -56,6 +63,30 @@
   </div>
 </div>
 
+<!-- Modal Reset Password (Wave M-1) -->
+<div class="nd-modal" id="nd-pw-modal">
+  <div class="nd-modal-card" style="max-width:420px">
+    <h3>🔑 Đặt lại mật khẩu</h3>
+    <p style="color:rgba(255,255,255,0.7);font-size:13px;margin:0 0 12px">
+      Nhân viên: <b id="nd-pw-username" style="color:#fff"></b>
+    </p>
+    <input type="hidden" id="nd-pw-staff-id">
+
+    <label>Mật khẩu mới *</label>
+    <input id="nd-pw-new" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự">
+    <div class="nd-pw-strength"><span id="nd-pw-bar" style="width:0%;background:#EF5350"></span></div>
+    <div class="nd-pw-hint" id="nd-pw-hint">Tối thiểu 6 ký tự (khuyến nghị 8+ chữ cái + số)</div>
+
+    <label>Xác nhận mật khẩu *</label>
+    <input id="nd-pw-confirm" type="password" autocomplete="new-password">
+
+    <div class="row">
+      <button class="btn btn-ghost flex-1" onclick="nd_closeResetPw()">Huỷ</button>
+      <button class="btn flex-1" onclick="nd_resetPw()">🔑 Đặt lại</button>
+    </div>
+  </div>
+</div>
+
 <script>
 window.onMount_nguoidung = function() { nd_loadList(); nd_loadBranches(); };
 
@@ -74,7 +105,10 @@ function nd_loadList() {
           + '<td><span class="role-badge role-' + role + '">' + (role === 'admin' ? 'Quản lý' : role === 'cashier' ? 'Thu ngân' : 'Nhân viên') + '</span></td>'
           + '<td>' + (s.chi_nhanh_ten || s.branch_name || 'Tất cả') + '</td>'
           + '<td>' + (s.is_active === false ? '🔴 Tắt' : '🟢 Đang làm') + '</td>'
-          + '<td><button class="btn btn-sm btn-ghost" onclick="nd_edit(\'' + s.id + '\')">✏️</button></td>'
+          + '<td><div class="nd-row-actions">'
+            + '<button class="btn btn-sm btn-ghost" title="Sửa" onclick="nd_edit(\'' + s.id + '\')">✏️</button>'
+            + '<button class="btn btn-sm btn-ghost" title="Reset mật khẩu" onclick="nd_openResetPw(\'' + s.id + '\',\'' + (s.username || s.ten || '') + '\')">🔑</button>'
+          + '</div></td>'
           + '</tr>';
       }).join('');
     })
@@ -127,5 +161,67 @@ function nd_save() {
     })
     .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi lưu nhân viên'); })
     [fn].apply(null, args);
+}
+
+// ─── Reset Password (Wave M-1) ──────────────────────────────────────────
+function nd_openResetPw(staffId, username) {
+  document.getElementById('nd-pw-staff-id').value = staffId;
+  document.getElementById('nd-pw-username').textContent = username || staffId;
+  document.getElementById('nd-pw-new').value = '';
+  document.getElementById('nd-pw-confirm').value = '';
+  nd_updatePwStrength();
+  document.getElementById('nd-pw-modal').classList.add('show');
+  setTimeout(function() {
+    var inp = document.getElementById('nd-pw-new');
+    if (inp) inp.focus();
+  }, 50);
+}
+
+function nd_closeResetPw() {
+  document.getElementById('nd-pw-modal').classList.remove('show');
+  // Auto-clear inputs sau khi đóng (Letri rule: clear inputs sau success/cancel)
+  document.getElementById('nd-pw-new').value = '';
+  document.getElementById('nd-pw-confirm').value = '';
+}
+
+function nd_updatePwStrength() {
+  var pw = document.getElementById('nd-pw-new').value || '';
+  var bar = document.getElementById('nd-pw-bar');
+  var hint = document.getElementById('nd-pw-hint');
+  var score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^a-zA-Z0-9]/.test(pw)) score++;
+  var pct = (score / 5) * 100;
+  var color = score < 2 ? '#EF5350' : score < 4 ? '#FFA726' : '#66BB6A';
+  bar.style.width = pct + '%';
+  bar.style.background = color;
+  hint.textContent = pw.length === 0 ? 'Tối thiểu 6 ký tự (khuyến nghị 8+ chữ cái + số)'
+    : score < 2 ? 'Mật khẩu yếu — nên thêm ký tự' : score < 4 ? 'Mật khẩu trung bình' : 'Mật khẩu mạnh';
+}
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.id === 'nd-pw-new') nd_updatePwStrength();
+});
+
+function nd_resetPw() {
+  var id = document.getElementById('nd-pw-staff-id').value;
+  var pw = document.getElementById('nd-pw-new').value;
+  var confirm = document.getElementById('nd-pw-confirm').value;
+  if (!id) { showBanner('error', 'Thiếu ID nhân viên'); return; }
+  if (!pw || pw.length < 6) { showBanner('warning', 'Mật khẩu tối thiểu 6 ký tự'); return; }
+  if (pw.length > 128) { showBanner('warning', 'Mật khẩu quá dài (tối đa 128 ký tự)'); return; }
+  if (pw !== confirm) { showBanner('warning', 'Mật khẩu xác nhận không khớp'); return; }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      if (res && res.success === false) { showBanner('error', res.message || 'Reset thất bại'); return; }
+      showBanner('success', '✅ ' + (res && res.message || 'Đã đặt lại mật khẩu'));
+      nd_closeResetPw();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi reset mật khẩu'); })
+    .staff_resetPassword(id, pw);
 }
 </script>

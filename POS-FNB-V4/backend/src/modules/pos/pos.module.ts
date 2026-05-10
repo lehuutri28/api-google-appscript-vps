@@ -30,6 +30,10 @@ import { MenuModule } from './menu/menu.module';
 import { PromotionModule } from './promotion/promotion.module';
 import { PosCustomerModule } from './customer/pos-customer.module';
 
+// Wave M-1 (10/5/2026)
+import { ApiposPosStaff } from './entities/apipos-pos-staff.entity';
+import { StaffModule } from './staff/staff.module';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -53,6 +57,7 @@ import { PosCustomerModule } from './customer/pos-customer.module';
       ApiposCostRecipeBtp,
       ApiposCostRecipeMon,
       ApiposCostMonCache,
+      ApiposPosStaff, // Wave M-1
     ]),
 
     // Feature sub-modules Sprint 3
@@ -61,6 +66,9 @@ import { PosCustomerModule } from './customer/pos-customer.module';
     MenuModule,
     PromotionModule,
     PosCustomerModule,
+
+    // Wave M-1
+    StaffModule,
   ],
   controllers: [CostController],
   providers: [CostService],
