@@ -156,6 +156,24 @@
 /* Wave M-9: pane secondary cho tab "Đơn hôm nay" / "Đơn tạm" — share grid-area:main với pos-main-order */
 .pos-main-secondary { grid-area: main; flex-direction: column; overflow: hidden; }
 
+/* Wave M-13: KM hint banner sticky trong cart */
+.km-hint-banner { background: linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,152,0,0.10)); border: 1px solid rgba(255,193,7,0.4); border-radius: 10px; padding: 10px 12px; margin: 10px 0 6px; animation: kmh-pulse 0.4s ease-out; }
+@keyframes kmh-pulse { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.km-hint-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.km-hint-icon { font-size: 16px; }
+.km-hint-title { flex: 1; color: #FFD54F; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+.km-hint-close { background: none; border: none; color: rgba(255,213,79,0.7); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 6px; border-radius: 4px; }
+.km-hint-close:hover { background: rgba(255,193,7,0.15); color: #FFD54F; }
+.km-hint-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.km-hint-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,193,7,0.2); border-radius: 8px; cursor: pointer; transition: var(--transition); }
+.km-hint-item:hover { background: rgba(255,193,7,0.12); border-color: rgba(255,193,7,0.45); }
+.km-hint-item .ten { font-size: 12px; color: #fff; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-hint-item .disc { font-size: 13px; font-weight: 700; color: #66BB6A; flex-shrink: 0; }
+.km-hint-open-all { width: 100%; padding: 8px 10px; background: rgba(255,193,7,0.18); border: 1px solid rgba(255,193,7,0.35); color: #FFD54F; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: var(--transition); }
+.km-hint-open-all:hover { background: rgba(255,193,7,0.3); }
+.km-hint-applied { background: linear-gradient(135deg, rgba(76,175,80,0.18), rgba(76,175,80,0.08)); border-color: rgba(76,175,80,0.4); }
+.km-hint-applied .km-hint-title { color: #66BB6A; }
+
 /* QR section (Wave M-8) */
 .qr-section { padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.08); }
 .qr-section img { max-width: 220px; width: 100%; height: auto; border-radius: 8px; background: #fff; padding: 4px; }
@@ -499,6 +517,17 @@
       </div>
       <div class="cart-row total"><span>Tổng thanh toán</span><span id="cart-total">0đ</span></div>
 
+      <!-- Banner gợi ý KM eligible (Wave M-13) -->
+      <div id="km-hint-banner" class="km-hint-banner" style="display:none">
+        <div class="km-hint-head">
+          <span class="km-hint-icon">💡</span>
+          <span class="km-hint-title">Đơn này đủ điều kiện áp KM</span>
+          <button class="km-hint-close" onclick="posDismissKMHint()" title="Tạm ẩn">×</button>
+        </div>
+        <div id="km-hint-list" class="km-hint-list"></div>
+        <button class="km-hint-open-all" onclick="posOpenKMPicker()">🎫 Xem tất cả KM phù hợp</button>
+      </div>
+
       <!-- PHƯƠNG THỨC THANH TOÁN — 4 tab inline (port POS cũ) -->
       <div class="pm-section">
         <div class="cart-section-label" style="margin:8px 0 6px">PHƯƠNG THỨC THANH TOÁN</div>
@@ -726,7 +755,10 @@ var posState = {
   allPromotions: [],         // cache toàn bộ KM active từ Sheet
   caidatBank: null,          // { bank_id, bank_account, account_name } cache
   pendingCount: 0,           // số đơn lưu tạm chưa thanh toán
-  pendingWarnedThisSession: false
+  pendingWarnedThisSession: false,
+  // Wave M-13
+  appliedKMId: null,         // ID KM đã áp (để show banner "đã áp")
+  kmHintDismissed: false     // user dismiss banner session này
 };
 
 // ===================================================
@@ -999,6 +1031,8 @@ function posSetCustomer(kh) {
   posState.diemDung = 0;
   posState.diemDiscount = 0;
   renderCart();
+  // Wave M-13: chọn KH có thể mở khoá KM hạng/điểm → recheck
+  posUpdateKMHints();
 }
 
 function posClearCustomer() {
@@ -1006,6 +1040,8 @@ function posClearCustomer() {
   posState.diemDung = 0;
   posState.diemDiscount = 0;
   document.getElementById('diem-section').style.display = 'none';
+  // Wave M-13: bỏ KH có thể khoá lại KM diem → recheck
+  if (typeof posUpdateKMHints === 'function') posUpdateKMHints();
 }
 
 function posClearCustomerUI() {
@@ -1229,6 +1265,8 @@ window.onMount_pos = function() {
   setTimeout(posLoadBirthdayBanner, 800);
   // Wave M-7: load ca đang mở của CN current
   setTimeout(function() { posLoadCurrentCa(posState.branchId); }, 600);
+  // Wave M-13: auto-load KM ngay từ mount để hint banner work realtime
+  setTimeout(posLoadPromotionsForPicker, 700);
 };
 
 // ─── Wave M-7: Ca làm POS — load + render badge + check trước thanh toán ─
@@ -1470,6 +1508,8 @@ function addToCart(item, selectedOptions, unitPrice) {
   _updateItemBadge(item.id); // port POS cũ — badge số ly hiện ngay trên card
   // Wave M-8: nếu CK đang chọn → refresh QR theo total mới
   if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
+  // Wave M-13: recheck KM eligible mỗi lần thêm món
+  posUpdateKMHints();
 }
 
 function changeQty(idx, delta) {
@@ -1486,6 +1526,8 @@ function changeQty(idx, delta) {
   document.getElementById('discount-row').style.display = 'none';
   // Wave M-8: refresh QR khi đổi số lượng nếu CK đang chọn
   if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
+  // Wave M-13: recheck KM eligible
+  posUpdateKMHints();
 }
 
 function renderCart() {
@@ -1611,6 +1653,7 @@ function applyPromoToOrder(code) {
   GAS.applyPromo(posState.currentOrderId, code, function(r) {
     if (!r) return;
     posState.discount = r.discount || 0;
+    posState.appliedKMId = code; // Wave M-13: track KM đã áp
     var discRow = document.getElementById('discount-row');
     discRow.style.display = posState.discount > 0 ? 'flex' : 'none';
     document.getElementById('cart-discount').textContent = '-' + fmtVND(posState.discount);
@@ -1620,6 +1663,9 @@ function applyPromoToOrder(code) {
     var promoResult = document.getElementById('promo-result');
     promoResult.style.display = 'block';
     promoResult.textContent = '✅ Áp dụng: ' + (r.promo_name || code) + ' — Giảm ' + fmtVND(posState.discount);
+    // Wave M-13: refresh banner sang state "đã áp"
+    posUpdateKMHints();
+    if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
   }, function(err) {
     showBanner('error', err.message);
   });
@@ -2237,6 +2283,69 @@ function posRefreshQR() {
                    + (bank.account_name ? '<br><span style="font-size:11px;color:rgba(255,255,255,0.55);text-transform:uppercase">' + _esc(bank.account_name) + '</span>' : '')
                    + '<br><span style="font-size:11px;color:rgba(255,255,255,0.55)">Số tiền: ' + fmtVND(total) + ' · Nội dung: ' + _esc(addInfo) + '</span>';
   });
+}
+
+// ─── Wave M-13: KM HINT BANNER trong cart — recheck eligible realtime ───
+function posUpdateKMHints() {
+  var banner = document.getElementById('km-hint-banner');
+  var listEl = document.getElementById('km-hint-list');
+  if (!banner || !listEl) return;
+
+  // Nếu user đã dismiss session này → không show
+  if (posState.kmHintDismissed) { banner.style.display = 'none'; return; }
+
+  // Nếu đã áp KM (có discount > 0) → show "applied" state
+  if (posState.discount > 0 && posState.appliedKMId) {
+    banner.style.display = 'block';
+    banner.classList.add('km-hint-applied');
+    var titleEl = banner.querySelector('.km-hint-title');
+    if (titleEl) titleEl.textContent = '✓ Đã áp KM — Giảm ' + fmtVND(posState.discount);
+    listEl.innerHTML = '';
+    return;
+  } else {
+    banner.classList.remove('km-hint-applied');
+    var titleEl2 = banner.querySelector('.km-hint-title');
+    if (titleEl2) titleEl2.textContent = 'Đơn này đủ điều kiện áp KM';
+  }
+
+  // Cart trống → ẩn
+  if (!posState.cart || posState.cart.length === 0) { banner.style.display = 'none'; return; }
+  // Chưa load KM → ẩn (sẽ retry sau)
+  if (!posState.allPromotions || posState.allPromotions.length === 0) { banner.style.display = 'none'; return; }
+
+  var subtotal = posState.cart.reduce(function(s, c) { return s + (c.unit_price || 0) * c.qty; }, 0);
+  var totalQty = posState.cart.reduce(function(s, c) { return s + c.qty; }, 0);
+
+  // Check eligibility cho mỗi KM, lấy top 3 eligible với discount cao nhất
+  var eligible = [];
+  posState.allPromotions.forEach(function(km) {
+    var check = posCheckKMEligibility(km, subtotal, totalQty, posState.customer);
+    if (check.eligible && check.previewDiscount > 0) {
+      eligible.push({ km: km, discount: check.previewDiscount });
+    }
+  });
+  eligible.sort(function(a, b) { return b.discount - a.discount; });
+  eligible = eligible.slice(0, 3);
+
+  if (eligible.length === 0) {
+    banner.style.display = 'none';
+    return;
+  }
+
+  banner.style.display = 'block';
+  listEl.innerHTML = eligible.map(function(e) {
+    var safeName = String(e.km.ten_km || '').replace(/'/g, "\\'");
+    return '<div class="km-hint-item" onclick="posPickKM(\'' + e.km.id + '\',\'' + safeName + '\')" title="Click áp KM này">'
+      + '<span class="ten">' + _esc(e.km.ten_km || e.km.id) + '</span>'
+      + '<span class="disc">− ' + fmtVND(e.discount) + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function posDismissKMHint() {
+  posState.kmHintDismissed = true;
+  var banner = document.getElementById('km-hint-banner');
+  if (banner) banner.style.display = 'none';
 }
 
 // ─── PENDING WARN — re-open popup khi click toast ──────────────────

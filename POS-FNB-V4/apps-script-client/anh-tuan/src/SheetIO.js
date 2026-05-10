@@ -28,18 +28,37 @@ function sheet_getCustomers(params) {
     var data = sh.getDataRange().getValues();
     if (data.length < 2) return { items: [], total: 0, new_this_month: 0, total_points_issued: 0, total_vip_revenue: 0 };
     var col = _buildColMap_(data[0]);
-    var iId    = _col_(col, ['Mã', 'id'], 0);
-    var iTen   = _col_(col, ['Tên', 'name'], 1);
-    var iSdt   = _col_(col, ['Số điện thoại', 'phone', 'SĐT'], 2);
+    // Resilient với schema CŨ (Mã KH/Họ tên/SĐT/Hạng/Sinh nhật) — chưa chạy KhoiTao migrate
+    var iId    = _col_(col, ['Mã', 'Mã KH', 'id'], 0);
+    var iTen   = _col_(col, ['Tên', 'Họ tên', 'name'], 1);
+    var iSdt   = _col_(col, ['Số điện thoại', 'SĐT', 'phone'], 2);
     var iEmail = _col_(col, ['Email', 'email'], 3);
     var iDiem  = _col_(col, ['Điểm tích luỹ', 'Điểm', 'points'], 4);
     var iSpent = _col_(col, ['Tổng chi tiêu (đ)', 'Tổng chi tiêu', 'total_spent'], 5);
-    var iHang  = _col_(col, ['Hạng VIP', 'hang'], 6);
+    var iHang  = _col_(col, ['Hạng VIP', 'Hạng', 'hang'], 6);
     var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 8);
     var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 9);
     var iBranch= _col_(col, ['Mã chi nhánh', 'branch_id'], 7);
-    var iBday  = _col_(col, ['Ngày sinh', 'birthday', 'ngay_sinh'], -1);
-    var iAddr  = _col_(col, ['Địa chỉ', 'address', 'dia_chi'], -1);
+    var iBday  = _col_(col, ['Ngày sinh', 'Sinh nhật', 'birthday', 'ngay_sinh'], -1);
+    var iAddr  = _col_(col, ['Địa chỉ', 'Address', 'address', 'dia_chi'], -1);
+
+    // Edge case schema gộp 15 cột (Mã KH ở col 0, Mã ở col 8) → ưu tiên cột có data
+    // Detect: nếu cột "Mã" tìm được khác 0 và cột 0 cũng là "Mã KH" có data → giữ col 0 (Mã KH)
+    if (data.length > 1 && data[1]) {
+      var row1 = data[1];
+      // Nếu iId trỏ đến cột rỗng còn col 0 có data dạng "KH..." → fallback col 0
+      if (iId > 0 && (!row1[iId] || String(row1[iId]).trim() === '') && row1[0] && /^KH/i.test(String(row1[0]))) {
+        iId = 0;
+      }
+      // Nếu iTen trỏ cột rỗng còn col 1 có text → fallback
+      if (iTen > 1 && (!row1[iTen] || String(row1[iTen]).trim() === '') && row1[1]) {
+        iTen = 1;
+      }
+      // Nếu iSdt trỏ cột rỗng còn col 2 có số → fallback
+      if (iSdt > 2 && (!row1[iSdt] || String(row1[iSdt]).trim() === '') && row1[2]) {
+        iSdt = 2;
+      }
+    }
 
     // Map hạng → tier slug
     function _tier(hang) {
