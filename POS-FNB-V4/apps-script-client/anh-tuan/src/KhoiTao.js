@@ -370,16 +370,40 @@ var SHEET_SCHEMAS = {
   // ── Tài chính ────────────────────────────────────────────────────────
 
   ThuChi: {
-    headers: ['Mã', 'Ngày', 'Loại', 'Danh mục', 'Mô tả', 'Số tiền (đ)',
-              'Hình thức', 'Mã chi nhánh', 'Người tạo', 'Ngày tạo'],
-    keys:    ['id', 'ngay', 'loai', 'danh_muc', 'mo_ta', 'so_tien',
-              'phuong_thuc', 'branch_id', 'created_by', 'created_at'],
+    // M-17.11: Thứ tự chuẩn 10 cột (UX-friendly tiếng Việt)
+    headers: ['Mã', 'Ngày', 'Loại', 'Danh mục', 'Số tiền (đ)',
+              'Hình thức', 'Mô tả', 'Mã chi nhánh', 'Người tạo', 'Ngày tạo'],
+    keys:    ['id', 'ngay', 'loai', 'danh_muc', 'so_tien',
+              'phuong_thuc', 'mo_ta', 'branch_id', 'created_by', 'created_at'],
     uniqueColumn: 0,
     uniqueKey: 'id',
+    // Alias để migrate sheet cũ split-schema (Hạng mục/Phương thức/Người thực hiện/Ghi chú/Chứng từ)
+    aliases: {
+      'Hạng mục':         'Danh mục',
+      'Phương thức':      'Hình thức',
+      'Người thực hiện':  'Người tạo',
+      'Ghi chú':          'Mô tả',
+      'Chứng từ':         'Mô tả'  // gộp Chứng từ vào Mô tả nếu trùng
+    },
+    valueMaps: {
+      'Hình thức': {
+        'cash':         'Tiền mặt',
+        'transfer':     'Chuyển khoản',
+        'tien_mat':     'Tiền mặt',
+        'chuyen_khoan': 'Chuyển khoản'
+      },
+      'Loại': {
+        'thu':     'Thu',
+        'chi':     'Chi',
+        'income':  'Thu',
+        'expense': 'Chi'
+      }
+    },
+    // seedRows: 10 cột match headers
     seedRows: [
-      ['TC001', new Date().toISOString().slice(0, 10), 'thu', 'Vốn ban đầu',  'Vốn góp khai trương quán',  10000000, 'cash',     'BR001', 'U001', new Date().toISOString()],
-      ['TC002', new Date().toISOString().slice(0, 10), 'chi', 'Mua nguyên liệu','Mua trà ô long + sữa đặc', 1500000,  'transfer', 'BR001', 'U001', new Date().toISOString()],
-      ['TC003', new Date().toISOString().slice(0, 10), 'chi', 'Tiền thuê',     'Thuê mặt bằng tháng',       5000000,  'transfer', 'BR001', 'U001', new Date().toISOString()]
+      ['TC001', new Date().toISOString().slice(0, 10), 'Thu', 'Vốn ban đầu',     10000000, 'Tiền mặt',     'Vốn góp khai trương quán',  'BR001', 'U001', new Date().toISOString()],
+      ['TC002', new Date().toISOString().slice(0, 10), 'Chi', 'Mua nguyên liệu', 1500000,  'Chuyển khoản', 'Mua trà ô long + sữa đặc',   'BR001', 'U001', new Date().toISOString()],
+      ['TC003', new Date().toISOString().slice(0, 10), 'Chi', 'Tiền thuê',       5000000,  'Chuyển khoản', 'Thuê mặt bằng tháng',        'BR001', 'U001', new Date().toISOString()]
     ]
   },
 

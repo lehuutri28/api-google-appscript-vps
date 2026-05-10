@@ -567,7 +567,38 @@ function _writeCheckoutToSheets_(orderId, snap, payment, result) {
     sh3.appendRow(rr3);
   }
 
-  // 4) LogDiem — chỉ khi có khách + có điểm tích/dùng
+  // 4) ThuChi — ghi 1 dòng "Thu" cho mỗi đơn POS
+  var shTC = ss.getSheetByName('ThuChi');
+  if (shTC) {
+    var dTC = shTC.getDataRange().getValues();
+    var hTC = dTC[0] || [];
+    var tcId = 'TC-' + orderId;
+    var pmMap = { tien_mat:'Tiền mặt', chuyen_khoan:'Chuyển khoản', momo:'Momo', vnpay:'VNPay' };
+    var rmTC = {
+      'Mã': tcId, 'id': tcId,
+      'Ngày': now.toISOString().slice(0, 10), 'ngay': now.toISOString().slice(0, 10),
+      'Loại': 'Thu', 'loai': 'Thu',
+      'Danh mục': 'Bán hàng POS', 'Hạng mục': 'Bán hàng POS', 'danh_muc': 'Bán hàng POS',
+      'Số tiền (đ)': total, 'so_tien': total,
+      'Hình thức': pmMap[hinhThuc] || hinhThuc, 'Phương thức': pmMap[hinhThuc] || hinhThuc, 'phuong_thuc': pmMap[hinhThuc] || hinhThuc,
+      'Mô tả': 'Đơn POS ' + orderId + (snap.customer_name ? ' — ' + snap.customer_name : ''),
+      'Ghi chú': 'Đơn POS ' + orderId,
+      'Mã chi nhánh': branchId, 'branch_id': branchId,
+      'Người tạo': snap.nv_name || snap.nv_id || 'POS', 'Người thực hiện': snap.nv_name || snap.nv_id || 'POS', 'created_by': snap.nv_id || '',
+      'Ngày tạo': now, 'created_at': nowIso,
+      'Chứng từ': orderId
+    };
+    var rrTC = hTC.map(function(h) { return rmTC[String(h).trim()] != null ? rmTC[String(h).trim()] : ''; });
+    // Idempotent: skip nếu đã có Mã = tcId
+    var dupTC = false;
+    var iTcId = _col_(_buildColMap_(hTC), ['Mã', 'id'], 0);
+    for (var t = 1; t < dTC.length; t++) {
+      if (String(dTC[t][iTcId]) === tcId) { dupTC = true; break; }
+    }
+    if (!dupTC) shTC.appendRow(rrTC);
+  }
+
+  // 5) LogDiem — chỉ khi có khách + có điểm tích/dùng
   if (customerId) {
     var sh4 = ss.getSheetByName('LogDiem');
     if (sh4) {
