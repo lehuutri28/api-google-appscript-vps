@@ -166,6 +166,9 @@
         <h3 style="font-size:14px">🧪 Công thức pha chế</h3>
         <button class="btn btn-sm btn-ghost" onclick="addRecipeLine()">+ Thêm NL</button>
       </div>
+      <small style="display:block;color:rgba(255,193,7,0.85);font-size:11px;margin-bottom:8px;padding:8px 10px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.2);border-radius:6px;line-height:1.45">
+        ⚠️ <b>Chuẩn pha chế per-ly:</b> nhập định lượng theo <b>ml</b> (thể tích lỏng: trà, sữa, syrup) hoặc <b>gram</b> (trọng lượng khô: trân châu, đường). KHÔNG dùng kg/lít/gói/cái — sai số khi nhân số ly.
+      </small>
       <div id="recipe-lines">
         <div style="font-size:12px;color:var(--text-muted);padding:12px 0;text-align:center">
           Thêm nguyên liệu để tính giá vốn tự động
@@ -358,17 +361,21 @@ function renderRecipeLines(lines) {
     return;
   }
   el.innerHTML = lines.map(function(line, idx) {
-    return '<div class="recipe-item">' +
-      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;calcRecipeCost()" style="flex:1;padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
-        '<option value="">— Chọn NL —</option>' +
+    var nlSelected = menuState.nlList.find(function(n) { return n.id === line.nl_id; });
+    var unit = nlSelected ? (nlSelected.don_vi || 'g') : '';
+    var unitWarn = (unit && unit !== 'g' && unit !== 'ml') ? ' ⚠️' : '';
+    return '<div class="recipe-item" style="display:grid;grid-template-columns:1fr 100px 56px 32px;gap:6px;align-items:center;margin-bottom:6px">' +
+      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;renderRecipeLines(recipeLines);calcRecipeCost()" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
+        '<option value="">— Chọn nguyên liệu —</option>' +
         menuState.nlList.map(function(nl) {
-          return '<option value="' + nl.id + '" ' + (nl.id === line.nl_id ? 'selected' : '') + '>' + nl.ten + '</option>';
+          return '<option value="' + nl.id + '" ' + (nl.id === line.nl_id ? 'selected' : '') + '>' + nl.ten + ' (' + (nl.don_vi || 'g') + ')</option>';
         }).join('') +
       '</select>' +
-      '<input type="number" value="' + (line.qty||'') + '" placeholder="Qty" min="0" step="0.01"' +
+      '<input type="number" value="' + (line.qty||'') + '" placeholder="Định lượng" min="0" step="0.01"' +
         ' onchange="recipeLines[' + idx + '].qty=parseFloat(this.value||0);calcRecipeCost()"' +
-        ' style="width:70px;padding:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;text-align:center">' +
-      '<button class="btn-icon" style="padding:4px 8px;font-size:12px" onclick="recipeLines.splice(' + idx + ',1);renderRecipeLines(recipeLines)">✕</button>' +
+        ' style="padding:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;text-align:right">' +
+      '<div style="text-align:center;font-size:12px;color:' + (unitWarn ? '#FFA726' : 'rgba(255,255,255,0.65)') + ';font-weight:600;padding:6px 4px;background:rgba(255,255,255,0.04);border-radius:4px">' + (unit || '—') + unitWarn + '</div>' +
+      '<button class="btn-icon" style="padding:4px 8px;font-size:14px" title="Xoá NL khỏi công thức" onclick="recipeLines.splice(' + idx + ',1);renderRecipeLines(recipeLines);calcRecipeCost()">✕</button>' +
     '</div>';
   }).join('');
 }

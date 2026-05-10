@@ -209,15 +209,10 @@
       <div>
         <label>Đơn vị *</label>
         <select id="nl-form-donvi">
-          <option value="g">g (gram)</option>
-          <option value="kg">kg</option>
-          <option value="ml">ml</option>
-          <option value="lit">lít</option>
-          <option value="goi">gói</option>
-          <option value="cai">cái</option>
-          <option value="hu">hũ</option>
-          <option value="bich">bịch</option>
+          <option value="g" selected>g (gram — trọng lượng)</option>
+          <option value="ml">ml (mililít — thể tích)</option>
         </select>
+        <small style="color:rgba(255,193,7,0.85);font-size:11px;display:block;margin-top:4px">⚠️ Pha chế chuẩn: chỉ dùng <b>g</b> hoặc <b>ml</b>. KHÔNG dùng kg/lít/gói/cái — quy đổi 1 ly thành sai lệch định lượng.</small>
       </div>
       <div>
         <label>Chi nhánh</label>
@@ -226,7 +221,7 @@
     </div>
     <div class="kho-modal-row">
       <div>
-        <label>Tồn kho ban đầu</label>
+        <label>Tồn kho ban đầu (theo đơn vị nhỏ nhất)</label>
         <input type="number" id="nl-form-ton" min="0" step="0.01" value="0">
       </div>
       <div>
@@ -265,10 +260,8 @@
         <select id="btp-form-donvi">
           <option value="g">g (trọng lượng)</option>
           <option value="ml" selected>ml (thể tích)</option>
-          <option value="kg">kg</option>
-          <option value="lit">lít</option>
         </select>
-        <small style="color:rgba(255,255,255,0.5);font-size:11px;display:block;margin-top:2px">g = trọng lượng • ml = thể tích</small>
+        <small style="color:rgba(255,193,7,0.85);font-size:11px;display:block;margin-top:4px">⚠️ Chỉ dùng <b>g</b> hoặc <b>ml</b> — chuẩn pha chế per-ly chính xác. KHÔNG dùng kg/lít.</small>
       </div>
       <div>
         <label>Chi nhánh</label>
