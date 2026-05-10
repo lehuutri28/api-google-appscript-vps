@@ -1035,10 +1035,11 @@ function selectPM(btn) {
   if (isCk) posRefreshQR();
   // M-17.25: cập nhật summary header accordion
   if (typeof posUpdateAccSummary === 'function') posUpdateAccSummary();
+  // M-17.26: PM khác Tiền mặt → enable nút Thanh toán ngay
+  if (typeof posUpdateCheckoutBtnState === 'function') posUpdateCheckoutBtnState();
 }
 
 function calcChange() {
-  // Wave M-16: tính total có cộng topping per-line + discount + diem
   function _lineTotal(c) {
     var base = (c.unit_price || 0) * c.qty;
     var topPerOne = (c.toppings || []).reduce(function(s, t) { return s + (t.gia || 0) * (t.qty || 1); }, 0);
@@ -1048,16 +1049,48 @@ function calcChange() {
   var total    = Math.max(0, subtotal - (posState.discount || 0) - (posState.diemDiscount || 0));
   var rcvEl = document.getElementById('cash-received');
   if (!rcvEl) return;
-  // Cho phép nhập số có dấu phẩy/chấm — clean về số nguyên đồng
   var raw = String(rcvEl.value || '').replace(/[^0-9]/g, '');
   var received = parseInt(raw || '0', 10);
-  var change = Math.max(0, received - total);
   var changeEl = document.getElementById('change-amount');
+  // M-17.26: UX hiển thị 3 trạng thái rõ ràng
   if (changeEl) {
-    changeEl.textContent = fmtVND(change);
-    // Đổi màu warning nếu thiếu
-    changeEl.style.color = received > 0 && received < total ? '#EF5350' : 'var(--primary-light)';
+    if (received <= 0) {
+      changeEl.textContent = '— Cần nhập tiền —';
+      changeEl.style.color = 'rgba(255,255,255,0.5)';
+    } else if (received < total) {
+      changeEl.textContent = 'Thiếu ' + fmtVND(total - received);
+      changeEl.style.color = '#EF5350';
+    } else {
+      changeEl.textContent = fmtVND(received - total);
+      changeEl.style.color = 'var(--primary-light)';
+    }
   }
+  // Update enable/disable nút Thanh toán
+  posUpdateCheckoutBtnState();
+}
+
+// M-17.26: enable/disable nút THANH TOÁN
+function posUpdateCheckoutBtnState() {
+  var btn = document.getElementById('btn-checkout');
+  if (!btn) return;
+  if (!posState.cart || posState.cart.length === 0) {
+    btn.disabled = true; btn.title = 'Giỏ hàng trống'; return;
+  }
+  // Tiền mặt: BẮT BUỘC nhập tiền khách đưa >= tổng
+  if (posState.paymentMethod === 'tien_mat') {
+    var rcvEl = document.getElementById('cash-received');
+    var rcv = rcvEl ? parseInt(String(rcvEl.value || '').replace(/[^0-9]/g, '') || '0', 10) : 0;
+    function _lt(c){ var b=(c.unit_price||0)*c.qty; var t=(c.toppings||[]).reduce(function(s,x){return s+(x.gia||0)*(x.qty||1);},0); return b+t*c.qty; }
+    var sub = posState.cart.reduce(function(s,c){return s+_lt(c);},0);
+    var tot = Math.max(0, sub - (posState.discount||0) - (posState.diemDiscount||0));
+    if (rcv < tot) {
+      btn.disabled = true;
+      btn.title = 'Tiền mặt: cần nhập tiền khách đưa ≥ ' + fmtVND(tot);
+      return;
+    }
+  }
+  btn.disabled = false;
+  btn.title = '';
 }
 
 // ===================================================
@@ -2127,6 +2160,8 @@ function renderCart() {
     '</div>';
   }).join('');
   _posUpdatePendingFAB();
+  // M-17.26: cart thay đổi → recheck nút Thanh toán
+  if (typeof posUpdateCheckoutBtnState === 'function') posUpdateCheckoutBtnState();
 }
 
 // ===================================================
@@ -2433,9 +2468,35 @@ function posShowInvoiceModal(result, snap, orderId) {
     + (thua>0 ? '    <div><span>Tiền thừa:</span><b>'+fmtVND(thua)+'</b></div>' : '')
     + '  </div>'
     + '  <div class="pos-inv-thanks">Cảm ơn quý khách!</div>'
+    + (snap.paymentMethod === 'chuyen_khoan' ? '<div id="pos-inv-qr-slot" style="margin-top:14px;padding-top:14px;border-top:1px dashed rgba(255,255,255,0.15);text-align:center"><div style="color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:8px">Quét VietQR để chuyển khoản</div><div id="pos-inv-qr-img" style="text-align:center"><div class="spinner" style="margin:8px auto"></div></div><div id="pos-inv-qr-info" style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:8px"></div></div>' : '')
     + '</div>';
   document.getElementById('pos-inv-body').innerHTML = html;
   modal.classList.add('show');
+
+  // M-17.26: Render QR trong invoice modal nếu CK
+  if (snap.paymentMethod === 'chuyen_khoan' && typeof posLoadCaidatBank === 'function') {
+    posLoadCaidatBank(function(bank) {
+      var qrImg = document.getElementById('pos-inv-qr-img');
+      var qrInfo = document.getElementById('pos-inv-qr-info');
+      if (!qrImg) return;
+      if (!bank.bank_id || !bank.bank_account) {
+        qrImg.innerHTML = '<div style="color:#FFA726;font-size:12px;padding:12px">⚠️ Chưa cấu hình ngân hàng (Cài đặt → Ngân hàng)</div>';
+        return;
+      }
+      var qrUrl = 'https://img.vietqr.io/image/' + encodeURIComponent(bank.bank_id) + '-'
+                + encodeURIComponent(bank.bank_account) + '-compact2.png'
+                + '?amount=' + total
+                + '&addInfo=' + encodeURIComponent(orderCode)
+                + '&accountName=' + encodeURIComponent(bank.account_name || '');
+      qrImg.innerHTML = '<img src="' + qrUrl + '" alt="VietQR" style="max-width:240px;border-radius:8px" '
+        + 'onerror="this.outerHTML=\'<div style=&quot;color:#EF9A9A;font-size:12px&quot;>⚠️ Không tải được QR&quot;</div>\'">';
+      if (qrInfo) {
+        qrInfo.innerHTML = '<b style="color:#fff">' + _esc(bank.bank_id) + '</b> · ' + _esc(bank.bank_account)
+          + (bank.account_name ? '<br><span style="text-transform:uppercase">' + _esc(bank.account_name) + '</span>' : '')
+          + '<br>Số tiền: <b style="color:var(--accent-light)">' + fmtVND(total) + '</b> · ND: <b>' + _esc(orderCode) + '</b>';
+      }
+    });
+  }
 }
 function posCloseInvoiceModal() {
   var m = document.getElementById('pos-invoice-modal');
