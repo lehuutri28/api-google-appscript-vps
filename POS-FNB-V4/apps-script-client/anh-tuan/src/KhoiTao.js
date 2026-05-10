@@ -309,15 +309,34 @@ var SHEET_SCHEMAS = {
 
   KhachHang: {
     headers: ['Mã', 'Tên', 'Số điện thoại', 'Email', 'Điểm tích luỹ',
-              'Tổng chi tiêu (đ)', 'Hạng VIP', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú'],
+              'Tổng chi tiêu (đ)', 'Hạng VIP', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú',
+              'Ngày sinh', 'Địa chỉ'],
     keys:    ['id', 'name', 'phone', 'email', 'points',
-              'total_spent', 'hang', 'branch_id', 'created_at', 'ghi_chu'],
+              'total_spent', 'hang', 'branch_id', 'created_at', 'ghi_chu',
+              'ngay_sinh', 'dia_chi'],
     uniqueColumn: 2,   // Số điện thoại (chống trùng SĐT)
     uniqueKey: 'phone',
+    // Alias header tiếng Việt CŨ → MỚI (rename in-place khi migrate)
+    aliases: {
+      'Mã KH':   'Mã',
+      'Họ tên':  'Tên',
+      'SĐT':     'Số điện thoại',
+      'Hạng':    'Hạng VIP',
+      'Sinh nhật':'Ngày sinh',
+      'Address': 'Địa chỉ',
+      'address': 'Địa chỉ'
+    },
+    // Map giá trị cũ → mới cho cột Hạng VIP (normal/silver/gold/platinum → Thường/Bạc/Vàng/Bạch Kim)
+    valueMaps: {
+      'Hạng VIP': {
+        'normal': 'Thường', 'silver': 'Bạc', 'gold': 'Vàng', 'platinum': 'Bạch Kim',
+        'dong': 'Thường', 'bac': 'Bạc', 'vang': 'Vàng', 'bachkim': 'Bạch Kim'
+      }
+    },
     seedRows: [
-      ['KH001', 'Khách lẻ',          '0000000000', '',                  0, 0,      'normal', 'BR001', new Date().toISOString(), 'Khách không lưu thông tin'],
-      ['KH002', 'Nguyễn Văn A',      '0901234567', 'a@example.com',     50, 250000, 'silver', 'BR001', new Date().toISOString(), 'Khách quen'],
-      ['KH003', 'Trần Thị B',        '0907654321', 'b@example.com',     120, 800000,'gold',   'BR001', new Date().toISOString(), 'VIP — sinh nhật 15/06']
+      ['KH001', 'Khách lẻ',          '0000000000', '',                  0,   0,      'Thường',  'BR001', new Date().toISOString(), 'Khách không lưu thông tin', '', ''],
+      ['KH002', 'Nguyễn Văn A',      '0901234567', 'a@example.com',     50,  250000, 'Bạc',     'BR001', new Date().toISOString(), 'Khách quen',               '', ''],
+      ['KH003', 'Trần Thị B',        '0907654321', 'b@example.com',     120, 800000, 'Vàng',    'BR001', new Date().toISOString(), 'VIP — sinh nhật 15/06',    '1990-06-15', '']
     ]
   },
 
@@ -460,6 +479,18 @@ function khoiTao_initAllSheets() {
         if (migrate.renamed > 0 || migrate.deleted > 0) {
           migratedReport.push(sheetName + ' (rename ' + migrate.renamed + ', xoá ' + migrate.deleted + ' cột)');
         }
+        // ⭐ MIGRATE alias tiếng Việt cũ → mới (vd "Mã KH" → "Mã", "SĐT" → "Số điện thoại")
+        if (schema.aliases) {
+          var aliasMig = _migrateAliasHeaders(sheet, schema);
+          if (aliasMig.renamed > 0 || aliasMig.merged > 0 || aliasMig.deleted > 0) {
+            migratedReport.push(sheetName + ' (alias rename ' + aliasMig.renamed + ', merge ' + aliasMig.merged + ', xoá ' + aliasMig.deleted + ' cột thừa)');
+          }
+        }
+        // ⭐ MIGRATE valueMaps cho 1 số cột enum (vd Hạng VIP normal→Thường)
+        if (schema.valueMaps) {
+          var valMig = _migrateColumnValues(sheet, schema);
+          if (valMig.updated > 0) migratedReport.push(sheetName + ' (chuẩn hoá ' + valMig.updated + ' giá trị)');
+        }
         var added = _ensureHeaders(sheet, schema);
         if (added > 0) report.headers_extended.push(sheetName + ' (+' + added + ' cột)');
       }
@@ -484,6 +515,144 @@ function khoiTao_initAllSheets() {
   } catch (e) {
     return { success: false, message: 'Lỗi khởi tạo sheet: ' + e.message };
   }
+}
+
+// =====================================================================
+// MIGRATE alias header tiếng Việt CŨ → MỚI (rename + merge data)
+// =====================================================================
+
+/**
+ * Sheet cũ có header tiếng Việt khác (vd "Mã KH" thay vì "Mã", "SĐT" thay vì
+ * "Số điện thoại") + sheet ALSO đã được _ensureHeaders thêm header MỚI ở cuối
+ * → kết quả là 2 schema gộp song song, data NẰM Ở CỘT CŨ, cột mới rỗng.
+ *
+ * Function này:
+ * 1. Rename header cũ → mới (vd "Mã KH" → "Mã").
+ * 2. Detect duplicate sau rename: nếu cột mới rỗng còn cột cũ (đã rename) có
+ *    data → đó là cột chuẩn, xoá cột mới rỗng.
+ * 3. Nếu cột mới có data, cột cũ (sau rename) cũng có data → MERGE: copy giá
+ *    trị cột cũ sang cột mới khi cột mới empty, sau đó xoá cột cũ.
+ *
+ * @returns {{ renamed: number, merged: number, deleted: number }}
+ */
+function _migrateAliasHeaders(sheet, schema) {
+  var aliases = schema.aliases || {};
+  var aliasKeys = Object.keys(aliases);
+  if (aliasKeys.length === 0) return { renamed: 0, merged: 0, deleted: 0 };
+
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return { renamed: 0, merged: 0, deleted: 0 };
+
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var renamed = 0;
+
+  // Bước 1: rename in-place các header cũ → mới
+  for (var i = 0; i < existing.length; i++) {
+    var hStr = String(existing[i] || '').trim();
+    if (aliases[hStr]) {
+      existing[i] = aliases[hStr];
+      sheet.getRange(1, i + 1).setValue(aliases[hStr])
+        .setFontWeight('bold').setBackground('#4CAF50').setFontColor('white').setHorizontalAlignment('center');
+      renamed++;
+    }
+  }
+  if (renamed === 0) return { renamed: 0, merged: 0, deleted: 0 };
+
+  // Bước 2: tìm header trùng (sau rename) → merge data + xoá cột rỗng
+  var lastRow = sheet.getLastRow();
+  var seen = {};
+  var toMerge = [];   // [{ keepCol, dropCol }]
+  var toDelete = [];  // 1-based
+
+  existing.forEach(function (h, idx) {
+    var hStr = String(h || '').trim();
+    if (!hStr) return;
+    if (seen[hStr] !== undefined) {
+      // Duplicate phát hiện — quyết định cột nào keep
+      var prev = seen[hStr] + 1;
+      var curr = idx + 1;
+      var prevHasData = false, currHasData = false;
+      if (lastRow >= 2) {
+        var prevCol = sheet.getRange(2, prev, lastRow - 1, 1).getValues();
+        var currCol = sheet.getRange(2, curr, lastRow - 1, 1).getValues();
+        prevHasData = prevCol.some(function (r) { return r[0] !== '' && r[0] !== null && r[0] !== undefined; });
+        currHasData = currCol.some(function (r) { return r[0] !== '' && r[0] !== null && r[0] !== undefined; });
+      }
+      if (prevHasData && currHasData) {
+        // Cả 2 đều có data → merge: cột prev (cũ-renamed) sang curr (đã có nhưng có thể empty cell)
+        toMerge.push({ keepCol: prev, dropCol: curr, keepData: 'prev' });
+        toDelete.push(curr);
+      } else if (prevHasData && !currHasData) {
+        toDelete.push(curr);  // Xoá cột mới rỗng, giữ cột cũ-renamed
+      } else if (!prevHasData && currHasData) {
+        toDelete.push(prev);  // Xoá cột cũ rỗng, giữ cột mới
+        seen[hStr] = idx;
+      } else {
+        toDelete.push(curr);  // Cả 2 rỗng → xoá 1
+      }
+    } else {
+      seen[hStr] = idx;
+    }
+  });
+
+  // Bước 3: thực hiện merge data trước khi xoá cột
+  var merged = 0;
+  toMerge.forEach(function (m) {
+    if (lastRow < 2) return;
+    var keepRange = sheet.getRange(2, m.keepCol, lastRow - 1, 1);
+    var dropRange = sheet.getRange(2, m.dropCol, lastRow - 1, 1);
+    var keepVals = keepRange.getValues();
+    var dropVals = dropRange.getValues();
+    for (var r = 0; r < keepVals.length; r++) {
+      var k = keepVals[r][0], d = dropVals[r][0];
+      var kEmpty = (k === '' || k === null || k === undefined);
+      var dEmpty = (d === '' || d === null || d === undefined);
+      if (kEmpty && !dEmpty) { keepVals[r][0] = d; merged++; }
+    }
+    keepRange.setValues(keepVals);
+  });
+
+  // Bước 4: xoá cột (từ phải sang trái để index không thay đổi)
+  toDelete.sort(function (a, b) { return b - a; });
+  toDelete.forEach(function (col) { sheet.deleteColumn(col); });
+
+  return { renamed: renamed, merged: merged, deleted: toDelete.length };
+}
+
+/**
+ * Map giá trị cột enum cũ → mới (vd Hạng VIP: normal → Thường).
+ * @returns {{ updated: number }}
+ */
+function _migrateColumnValues(sheet, schema) {
+  var valueMaps = schema.valueMaps || {};
+  var lastCol = sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  if (lastCol === 0 || lastRow < 2) return { updated: 0 };
+
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
+  var updated = 0;
+
+  Object.keys(valueMaps).forEach(function (colName) {
+    var idx = headers.indexOf(colName);
+    if (idx < 0) return;
+    var range = sheet.getRange(2, idx + 1, lastRow - 1, 1);
+    var vals = range.getValues();
+    var changed = false;
+    var map = valueMaps[colName];
+    for (var r = 0; r < vals.length; r++) {
+      var v = String(vals[r][0] || '').trim();
+      if (map[v] !== undefined && map[v] !== v) {
+        vals[r][0] = map[v];
+        changed = true;
+        updated++;
+      }
+    }
+    if (changed) range.setValues(vals);
+  });
+
+  return { updated: updated };
 }
 
 // =====================================================================
