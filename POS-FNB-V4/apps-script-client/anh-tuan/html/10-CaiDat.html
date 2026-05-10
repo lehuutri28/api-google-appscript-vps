@@ -39,6 +39,20 @@
   border:1px solid rgba(76,175,80,0.25);
 }
 .license-plan { font-family:var(--font-display); font-size:24px; font-weight:800; color:var(--primary-light); }
+
+/* Wave M-17.6: Glass modal cho Thêm ví (thay native prompt) */
+.cd-modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 220; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+.cd-modal-bg.show { display: flex; animation: cd-fade 0.2s ease-out; }
+@keyframes cd-fade { from { opacity: 0; } to { opacity: 1; } }
+.cd-modal-card { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 22px; border-radius: 16px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: cd-slide 0.25s ease-out; }
+@keyframes cd-slide { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.cd-modal-card h3 { color: #fff; margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+.cd-modal-card label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin: 10px 0 4px; font-weight: 600; }
+.cd-modal-card input[type="text"] { width: 100%; padding: 10px 12px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box; }
+.cd-modal-card input[type="text"]:focus { border-color: rgba(76,175,80,0.5); box-shadow: 0 0 0 3px rgba(76,175,80,0.18); }
+.cd-emoji-btn { width: 40px; height: 40px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; font-size: 18px; cursor: pointer; transition: var(--transition); }
+.cd-emoji-btn:hover { background: rgba(76,175,80,0.18); border-color: rgba(76,175,80,0.4); transform: scale(1.05); }
+.cd-modal-actions { display: flex; gap: 8px; margin-top: 18px; }
 </style>
 
 <div class="cd-layout" id="caidat-page">
@@ -353,18 +367,72 @@ function saveNewBranch() {
     });
 }
 
+// Wave M-17.6: glass modal thay native prompt() cho UX nhất quán brand
 function caidatAddWallet() {
-  var ten = prompt('Tên ví (vd: Tiền mặt, Ngân hàng Vietcombank, Momo XYZ):');
-  if (!ten) return;
-  var icon = prompt('Icon (1 emoji ngắn — vd: 💵, 🏦, 📱):') || '💼';
+  // Lazy create modal HTML lần đầu
+  var modal = document.getElementById('cd-wallet-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'cd-wallet-modal';
+    modal.className = 'cd-modal-bg';
+    modal.innerHTML =
+      '<div class="cd-modal-card">' +
+        '<h3>💼 Thêm ví tiền mới</h3>' +
+        '<label>Tên ví *</label>' +
+        '<input type="text" id="cd-wallet-ten" placeholder="VD: Tiền mặt, Vietcombank, Momo XYZ..." maxlength="60">' +
+        '<label>Icon (emoji)</label>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          '<button type="button" class="cd-emoji-btn" data-icon="💵">💵</button>' +
+          '<button type="button" class="cd-emoji-btn" data-icon="🏦">🏦</button>' +
+          '<button type="button" class="cd-emoji-btn" data-icon="📱">📱</button>' +
+          '<button type="button" class="cd-emoji-btn" data-icon="💳">💳</button>' +
+          '<button type="button" class="cd-emoji-btn" data-icon="💰">💰</button>' +
+          '<button type="button" class="cd-emoji-btn" data-icon="🪙">🪙</button>' +
+        '</div>' +
+        '<input type="text" id="cd-wallet-icon" placeholder="hoặc gõ emoji khác" maxlength="4" value="💼">' +
+        '<small style="display:block;color:rgba(255,255,255,0.5);font-size:11px;margin-top:4px">Click 1 nút trên để chọn nhanh, hoặc paste emoji bất kỳ.</small>' +
+        '<div class="cd-modal-actions">' +
+          '<button class="btn btn-ghost flex-1" onclick="caidatCloseWalletModal()">Huỷ</button>' +
+          '<button class="btn flex-1" id="cd-wallet-save" onclick="caidatSubmitWallet()">💾 Lưu ví</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e) { if (e.target === modal) caidatCloseWalletModal(); });
+    modal.querySelectorAll('.cd-emoji-btn').forEach(function(b) {
+      b.addEventListener('click', function() {
+        document.getElementById('cd-wallet-icon').value = this.getAttribute('data-icon');
+      });
+    });
+  }
+  // Reset + show
+  document.getElementById('cd-wallet-ten').value = '';
+  document.getElementById('cd-wallet-icon').value = '💼';
+  modal.classList.add('show');
+  setTimeout(function() { var i = document.getElementById('cd-wallet-ten'); if (i) i.focus(); }, 80);
+}
+function caidatCloseWalletModal() {
+  var m = document.getElementById('cd-wallet-modal');
+  if (m) m.classList.remove('show');
+}
+function caidatSubmitWallet() {
+  var ten = document.getElementById('cd-wallet-ten').value.trim();
+  var icon = (document.getElementById('cd-wallet-icon').value || '').trim() || '💼';
+  if (!ten) { showBanner('warning', 'Nhập tên ví'); return; }
+  var btn = document.getElementById('cd-wallet-save');
+  if (btn) { btn.disabled = true; btn.dataset.orig = btn.innerHTML; btn.innerHTML = '⏳ Đang lưu...'; }
   google.script.run
     .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.orig || '💾 Lưu ví'; }
+      if (r && r.error) return showBanner('error', typeof r.error === 'string' ? r.error : (r.error.message || 'Lỗi'));
       showBanner('success', '✅ Đã thêm ví: ' + ten);
+      caidatCloseWalletModal();
       loadWalletsSettings();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi (backend chưa wire endpoint Wallet — sẽ làm khi Letri xác nhận)'); })
-    .apiPost('/v1/finance/wallets', { name: ten.trim(), icon: icon.trim(), is_active: true });
+    .withFailureHandler(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.orig || '💾 Lưu ví'; }
+      showBanner('error', (e && e.message) || 'Lỗi backend (endpoint /v1/finance/wallets POST chưa wire — em đã ghi backlog Wave M-2 phần admin/finance).');
+    })
+    .apiPost('/v1/finance/wallets', { name: ten, icon: icon, is_active: true });
 }
 
 function loadWalletsSettings() {
