@@ -894,6 +894,20 @@ function _renderCustomerPicker(items) {
     if (!a.is_birthday_today && b.is_birthday_today) return 1;
     return 0;
   });
+  // Pattern detect Date.toString() — vd "Sat Oct 28 1989 00:00:00 GMT+0700"
+  var DATE_LIKE_RE = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} \d{1,2} \d{4}|GMT[+-]\d{4}/;
+  // Pattern ISO datetime — vd "2026-05-09T14:36:51.280Z"
+  var ISO_LIKE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+  function _displayName(kh) {
+    var n = String(kh.ten || '').trim();
+    if (n && !DATE_LIKE_RE.test(n)) return n;
+    // Fallback: "Khách <4 số cuối SĐT>" hoặc "Khách lẻ"
+    var sdt = String(kh.sdt || '').replace(/[^0-9]/g, '');
+    if (sdt.length >= 4) return 'Khách ' + sdt.slice(-4);
+    return 'Khách lẻ';
+  }
+
   listEl.innerHTML = items.map(function(kh) {
     var tier = kh.hang_vip || 'dong';
     var tierLbl = TIER_LBL[tier] || (kh.hang || 'Thường');
@@ -905,12 +919,25 @@ function _renderCustomerPicker(items) {
       bdayHtml = ' · 🎂 ' + bdayDisp;
     }
     var bdayBadge = kh.is_birthday_today ? '<span style="background:linear-gradient(135deg,#FFD54F,#FF9800);color:#000;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;margin-left:6px">🎂 SINH NHẬT HÔM NAY</span>' : '';
+
+    // Meta: ưu tiên SĐT + ngày sinh. Bỏ id ISO. Nếu thiếu cả 2 → ghi rõ "Chưa có liên hệ".
+    var sdtRaw = String(kh.sdt || '').trim();
+    var sdtClean = ISO_LIKE_RE.test(sdtRaw) ? '' : sdtRaw;
+    var metaHtml;
+    if (sdtClean) {
+      metaHtml = '📱 ' + sdtClean + bdayHtml;
+    } else if (bdayHtml) {
+      metaHtml = '<span style="color:rgba(255,255,255,0.4)">Chưa có SĐT</span>' + bdayHtml;
+    } else {
+      metaHtml = '<span style="color:rgba(255,255,255,0.4)">— Chưa có thông tin liên hệ —</span>';
+    }
+
     return '<div class="cust-picker-item' + (kh.is_birthday_today ? ' birthday-today' : '') + '" onclick="_pickCustomer(\'' + kh.id + '\')">'
       + '<div class="left">'
-      +   '<div class="name">' + (kh.ten || 'Khách') + ' <span class="tier-pill ' + tier + '">' + tierLbl + '</span>' + bdayBadge + '</div>'
-      +   '<div class="meta">📱 ' + (kh.sdt || '—') + ' · ' + kh.id + bdayHtml + '</div>'
+      +   '<div class="name">' + _displayName(kh) + ' <span class="tier-pill ' + tier + '">' + tierLbl + '</span>' + bdayBadge + '</div>'
+      +   '<div class="meta">' + metaHtml + '</div>'
       + '</div>'
-      + '<div class="right"><div class="points-val">' + diem.toLocaleString('vi-VN') + ' đ</div><div class="points-lbl">điểm</div></div>'
+      + '<div class="right"><div class="points-val">' + diem.toLocaleString('vi-VN') + '</div><div class="points-lbl">điểm</div></div>'
       + '</div>';
   }).join('');
 }
