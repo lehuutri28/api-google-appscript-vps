@@ -415,9 +415,13 @@ function pos_createOrder(orderData) {
       return { error: 'Giỏ hàng trống. Thêm món trước khi thanh toán.' };
     }
     orderData.branch_id = orderData.branch_id || getActiveBranch();
-    return apiPost('/v1/pos/orders', orderData);
+    Logger.log('[DEBUG-CREATE-ORDER] payload: ' + JSON.stringify(orderData));
+    var res = apiPost('/v1/pos/orders', orderData);
+    Logger.log('[DEBUG-CREATE-ORDER] response: ' + JSON.stringify(res));
+    return res;
   } catch (e) {
-    return { error: e.message };
+    Logger.log('[DEBUG-CREATE-ORDER] EXCEPTION: ' + e.message + ' | code: ' + (e.code || 'n/a') + ' | stack: ' + (e.stack || 'n/a'));
+    return { error: e.message, _debug: { code: e.code, isNetwork: e.isNetworkError } };
   }
 }
 
