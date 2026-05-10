@@ -308,12 +308,14 @@ var SHEET_SCHEMAS = {
   // ── Khách hàng + KM + điểm ──────────────────────────────────────────
 
   KhachHang: {
-    headers: ['Mã', 'Tên', 'Số điện thoại', 'Email', 'Điểm tích luỹ',
-              'Tổng chi tiêu (đ)', 'Hạng VIP', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú',
-              'Ngày sinh', 'Địa chỉ'],
-    keys:    ['id', 'name', 'phone', 'email', 'points',
-              'total_spent', 'hang', 'branch_id', 'created_at', 'ghi_chu',
-              'ngay_sinh', 'dia_chi'],
+    // Thứ tự cột chuẩn (M-17.10): khớp sheet thực tế Letri đang dùng
+    // Mã | Tên | SĐT | Email | Hạng VIP | Điểm | Ngày sinh | Ghi chú | Tổng chi tiêu | Mã CN | Ngày tạo | Địa chỉ
+    headers: ['Mã', 'Tên', 'Số điện thoại', 'Email', 'Hạng VIP',
+              'Điểm tích luỹ', 'Ngày sinh', 'Ghi chú', 'Tổng chi tiêu (đ)',
+              'Mã chi nhánh', 'Ngày tạo', 'Địa chỉ'],
+    keys:    ['id', 'name', 'phone', 'email', 'hang',
+              'points', 'ngay_sinh', 'ghi_chu', 'total_spent',
+              'branch_id', 'created_at', 'dia_chi'],
     uniqueColumn: 2,   // Số điện thoại (chống trùng SĐT)
     uniqueKey: 'phone',
     // Alias header tiếng Việt CŨ → MỚI (rename in-place khi migrate)
@@ -333,10 +335,11 @@ var SHEET_SCHEMAS = {
         'dong': 'Thường', 'bac': 'Bạc', 'vang': 'Vàng', 'bachkim': 'Bạch Kim'
       }
     },
+    // seedRows match đúng thứ tự headers ở trên
     seedRows: [
-      ['KH001', 'Khách lẻ',          '0000000000', '',                  0,   0,      'Thường',  'BR001', new Date().toISOString(), 'Khách không lưu thông tin', '', ''],
-      ['KH002', 'Nguyễn Văn A',      '0901234567', 'a@example.com',     50,  250000, 'Bạc',     'BR001', new Date().toISOString(), 'Khách quen',               '', ''],
-      ['KH003', 'Trần Thị B',        '0907654321', 'b@example.com',     120, 800000, 'Vàng',    'BR001', new Date().toISOString(), 'VIP — sinh nhật 15/06',    '1990-06-15', '']
+      ['KH001', 'Khách lẻ',     '0000000000', '',              'Thường', 0,   '',           'Khách không lưu thông tin', 0,      'BR001', new Date().toISOString(), ''],
+      ['KH002', 'Nguyễn Văn A', '0901234567', 'a@example.com', 'Bạc',    50,  '',           'Khách quen',                250000, 'BR001', new Date().toISOString(), ''],
+      ['KH003', 'Trần Thị B',   '0907654321', 'b@example.com', 'Vàng',   120, '1990-06-15', 'VIP — sinh nhật 15/06',     800000, 'BR001', new Date().toISOString(), '']
     ]
   },
 
