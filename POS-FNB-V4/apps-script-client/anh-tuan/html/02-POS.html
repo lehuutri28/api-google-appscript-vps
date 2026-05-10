@@ -156,6 +156,62 @@
 /* Wave M-9: pane secondary cho tab "Đơn hôm nay" / "Đơn tạm" — share grid-area:main với pos-main-order */
 .pos-main-secondary { grid-area: main; flex-direction: column; overflow: hidden; }
 
+/* Wave M-14: Gate overlay — bắt buộc chọn CN + ca trước khi bán */
+.pos-gate-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(12px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.pos-gate-card { max-width: 480px; width: 100%; background: rgba(20,30,20,0.95); border: 1px solid rgba(255,193,7,0.3); border-radius: 16px; padding: 28px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: gate-slide 0.3s ease-out; }
+@keyframes gate-slide { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.pos-gate-icon { font-size: 48px; margin-bottom: 8px; }
+.pos-gate-title { color: #fff; margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+.pos-gate-desc { color: rgba(255,255,255,0.65); font-size: 13px; margin: 0 0 20px; line-height: 1.5; }
+.pos-gate-checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; text-align: left; }
+.pos-gate-check { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(255,193,7,0.08); border: 1px solid rgba(255,193,7,0.2); border-radius: 10px; font-size: 13px; color: rgba(255,255,255,0.85); }
+.pos-gate-check.done { background: rgba(76,175,80,0.12); border-color: rgba(76,175,80,0.3); color: #66BB6A; }
+.gate-step-icon { font-size: 16px; flex-shrink: 0; }
+.pos-gate-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pos-gate-actions .btn { flex: 1; min-width: 140px; min-height: 44px; }
+.pos-gate-btn-ca { background: linear-gradient(135deg, #4CAF50, #43A047); }
+@media (max-width: 480px) {
+  .pos-gate-card { padding: 20px 16px; }
+  .pos-gate-title { font-size: 17px; }
+  .pos-gate-actions { flex-direction: column; }
+}
+
+/* Wave M-14: Floating pending button — luôn visible khi cart trống và có đơn tạm */
+.pos-pending-fab { position: fixed; left: 20px; bottom: 20px; z-index: 40; background: linear-gradient(135deg, rgba(255,167,38,0.95), rgba(255,152,0,0.95)); color: #fff; padding: 12px 18px; border-radius: 999px; cursor: pointer; box-shadow: 0 8px 24px rgba(255,152,0,0.4); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; border: none; animation: fab-pulse 2s infinite; transition: var(--transition); }
+.pos-pending-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255,152,0,0.55); }
+@keyframes fab-pulse { 0%, 100% { box-shadow: 0 8px 24px rgba(255,152,0,0.4); } 50% { box-shadow: 0 8px 32px rgba(255,152,0,0.7); } }
+.pos-pending-fab .fab-count { background: rgba(255,255,255,0.25); padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+@media (max-width: 768px) {
+  .pos-pending-fab { left: 12px; bottom: 12px; padding: 10px 14px; font-size: 12px; }
+}
+
+/* Wave M-14: Topping per-line + nút action trong cart */
+.cart-item-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.cart-item-action-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; transition: var(--transition); display: inline-flex; align-items: center; gap: 4px; }
+.cart-item-action-btn:hover { background: rgba(76,175,80,0.18); border-color: rgba(76,175,80,0.35); color: #fff; }
+.cart-item-action-btn.has-topping { background: rgba(76,175,80,0.18); border-color: rgba(76,175,80,0.35); color: #66BB6A; }
+.cart-line-toppings { margin-top: 4px; padding: 6px 8px; background: rgba(76,175,80,0.06); border-left: 2px solid rgba(76,175,80,0.4); border-radius: 0 6px 6px 0; }
+.cart-topping-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: rgba(255,255,255,0.75); padding: 2px 0; }
+.cart-topping-row .ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-topping-row .qty { color: rgba(255,255,255,0.5); margin-right: 8px; }
+.cart-topping-row .gia { color: var(--accent-light); font-weight: 600; }
+
+/* Modal Topping picker */
+.topping-picker-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 220; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
+.topping-picker-bg.show { display: flex; }
+.topping-picker { background: rgba(20,30,20,0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 18px; width: 100%; max-width: 480px; max-height: 85vh; display: flex; flex-direction: column; }
+.topping-picker h3 { color: #fff; margin: 0 0 12px; font-size: 16px; }
+.topping-picker .for-item { color: rgba(255,255,255,0.6); font-size: 12px; margin: 0 0 12px; }
+.topping-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; padding-right: 4px; }
+.topping-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+.topping-row .ten { flex: 1; font-size: 13px; color: #fff; min-width: 0; }
+.topping-row .gia { font-size: 12px; color: var(--accent-light); font-weight: 600; }
+.topping-qty-ctrl { display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.3); border-radius: 999px; padding: 2px; }
+.topping-qty-ctrl button { width: 26px; height: 26px; border: none; background: rgba(255,255,255,0.06); color: #fff; border-radius: 50%; cursor: pointer; font-size: 14px; }
+.topping-qty-ctrl button:hover { background: rgba(76,175,80,0.25); }
+.topping-qty-ctrl .num { min-width: 22px; text-align: center; font-size: 13px; font-weight: 600; color: #fff; }
+.topping-picker-actions { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+
 /* Wave M-13: KM hint banner sticky trong cart */
 .km-hint-banner { background: linear-gradient(135deg, rgba(255,193,7,0.18), rgba(255,152,0,0.10)); border: 1px solid rgba(255,193,7,0.4); border-radius: 10px; padding: 10px 12px; margin: 10px 0 6px; animation: kmh-pulse 0.4s ease-out; }
 @keyframes kmh-pulse { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -410,6 +466,29 @@
 
   <!-- MAIN: Menu grid -->
   <div class="pos-main" id="pos-main-order">
+    <!-- Wave M-14: Gate overlay — bắt buộc chọn CN + mở ca làm trước khi lên đơn -->
+    <div class="pos-gate-overlay" id="pos-gate-overlay" style="display:none">
+      <div class="pos-gate-card">
+        <div class="pos-gate-icon">🛒</div>
+        <h2 class="pos-gate-title">Cần thiết lập trước khi bán hàng</h2>
+        <p class="pos-gate-desc">POS bán hàng yêu cầu chọn chi nhánh cụ thể + có ca làm đang mở để tracking doanh thu chính xác theo CN và nhân viên.</p>
+        <div class="pos-gate-checks">
+          <div class="pos-gate-check" id="gate-check-branch">
+            <span class="gate-step-icon">⏳</span>
+            <span class="gate-step-text">Chọn chi nhánh cụ thể (không phải "Tất cả")</span>
+          </div>
+          <div class="pos-gate-check" id="gate-check-ca">
+            <span class="gate-step-icon">⏳</span>
+            <span class="gate-step-text">Mở ca làm cho chi nhánh này</span>
+          </div>
+        </div>
+        <div class="pos-gate-actions">
+          <button class="btn pos-gate-btn-branch" onclick="posGateFocusBranch()">🏢 Chọn chi nhánh</button>
+          <button class="btn pos-gate-btn-ca" onclick="navigateTo('calam')">🕐 Mở ca làm</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Banner chúc mừng sinh nhật khách HÔM NAY (port POS cũ — auto load khi mount) -->
     <div class="birthday-banner" id="birthday-banner" onclick="posOpenCustomerPicker()">
       <span class="icon">🎂</span>
@@ -594,6 +673,29 @@
   </div>
 </div>
 
+<!-- Wave M-14: Floating pending button — luôn hiển thị khi cart trống và có pending -->
+<button class="pos-pending-fab" id="pos-pending-fab" style="display:none" onclick="switchPosTab('pending', document.querySelector('#pos-tabs .header-tab[data-tab=\'pending\']'))">
+  <span>📝</span>
+  <span>Đơn tạm</span>
+  <span class="fab-count" id="fab-count">0</span>
+  <span style="font-size:11px;opacity:0.85">→ click xem</span>
+</button>
+
+<!-- Wave M-14: Modal Topping Picker cho từng line trong cart -->
+<div class="topping-picker-bg" id="topping-picker-bg" onclick="if(event.target===this)posCloseToppingPicker()">
+  <div class="topping-picker">
+    <h3>🧋 Thêm topping</h3>
+    <div class="for-item" id="topping-for-item"></div>
+    <div class="topping-list" id="topping-list">
+      <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
+    <div class="topping-picker-actions">
+      <button class="btn btn-ghost flex-1" onclick="posCloseToppingPicker()">Huỷ</button>
+      <button class="btn flex-1" onclick="posSaveTopping()">💾 Áp dụng</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast cảnh báo đơn lưu tạm chưa thanh toán — Wave M-8 -->
 <div class="pending-warn-toast" id="pending-warn-toast" onclick="posReopenPendingPopup()">
   <div style="font-weight:700;margin-bottom:2px">📝 <span id="pwt-count">0</span> đơn chưa thanh toán</div>
@@ -758,7 +860,11 @@ var posState = {
   pendingWarnedThisSession: false,
   // Wave M-13
   appliedKMId: null,         // ID KM đã áp (để show banner "đã áp")
-  kmHintDismissed: false     // user dismiss banner session này
+  kmHintDismissed: false,    // user dismiss banner session này
+  // Wave M-14
+  gateOK: false,             // true = đủ điều kiện bán (CN cụ thể + ca đang mở)
+  toppingPickingIdx: -1,     // index cart line đang sửa topping
+  toppingDraft: {}           // { topping_id: qty } đang edit trong modal
 };
 
 // ===================================================
@@ -810,6 +916,8 @@ function loadPendingOrders() {
         }
       }
       if (typeof _posUpdatePendingBadge === 'function') _posUpdatePendingBadge(pending.length);
+      // Wave M-14: floating FAB hiện khi cart trống mà có pending
+      _posUpdatePendingFAB();
       if (pending.length === 0) return;
       var list = document.getElementById('pending-list');
       list.innerHTML = pending.map(function(o) {
@@ -1267,6 +1375,9 @@ window.onMount_pos = function() {
   setTimeout(function() { posLoadCurrentCa(posState.branchId); }, 600);
   // Wave M-13: auto-load KM ngay từ mount để hint banner work realtime
   setTimeout(posLoadPromotionsForPicker, 700);
+  // Wave M-14: check gate ngay sau mount + sau khi load branches/ca xong
+  setTimeout(posCheckGate, 100);
+  setTimeout(posCheckGate, 1200);
 };
 
 // ─── Wave M-7: Ca làm POS — load + render badge + check trước thanh toán ─
@@ -1277,6 +1388,7 @@ function posLoadCurrentCa(branchId) {
     badge.className = 'pos-ca-badge closed';
     badge.innerHTML = '🕐 Chọn CN';
     posState.currentCa = null;
+    posCheckGate();
     return;
   }
   google.script.run
@@ -1285,6 +1397,7 @@ function posLoadCurrentCa(branchId) {
         badge.className = 'pos-ca-badge closed';
         badge.innerHTML = '🕐 Lỗi tải ca';
         posState.currentCa = null;
+        posCheckGate();
         return;
       }
       var ca = res && res.ca;
@@ -1299,11 +1412,13 @@ function posLoadCurrentCa(branchId) {
         badge.innerHTML = '❌ Chưa mở ca';
         badge.title = 'Chưa mở ca cho chi nhánh này — click để mở ca';
       }
+      posCheckGate();
     })
     .withFailureHandler(function() {
       badge.className = 'pos-ca-badge closed';
       badge.innerHTML = '🕐 ?';
       posState.currentCa = null;
+      posCheckGate();
     })
     .capos_currentOpen(branchId);
 }
@@ -1350,6 +1465,7 @@ function onBranchChange(branchId) {
   loadMenu();
   loadTodaySummary();
   posLoadCurrentCa(branchId);
+  posCheckGate();
 }
 
 function loadMenu() {
@@ -1537,8 +1653,14 @@ function renderCart() {
   var totalEl    = document.getElementById('cart-total');
   var checkoutBtn = document.getElementById('btn-checkout');
 
+  // Wave M-14: tổng = base item + topping + qty
+  function _lineTotal(c) {
+    var base = (c.unit_price || 0) * c.qty;
+    var toppingPerOne = (c.toppings || []).reduce(function(s, t) { return s + (t.gia || 0) * (t.qty || 1); }, 0);
+    return base + toppingPerOne * c.qty;
+  }
   var totalQty    = posState.cart.reduce(function(s, c) { return s + c.qty; }, 0);
-  var subtotal    = posState.cart.reduce(function(s, c) { return s + c.unit_price * c.qty; }, 0);
+  var subtotal    = posState.cart.reduce(function(s, c) { return s + _lineTotal(c); }, 0);
   var diemDiscount = posState.diemDiscount || 0;
   var total       = Math.max(0, subtotal - posState.discount - diemDiscount);
 
@@ -1557,24 +1679,43 @@ function renderCart() {
 
   if (posState.cart.length === 0) {
     items.innerHTML = '<div class="cart-empty"><div class="icon">🛒</div><div>Chưa có món nào</div><div style="font-size:12px">Chọn món từ menu →</div></div>';
+    _posUpdatePendingFAB();
     return;
   }
 
   items.innerHTML = posState.cart.map(function(c, idx) {
-    var optsText = c.options.map(function(o) { return o.label; }).join(', ');
+    var optsText = (c.options || []).map(function(o) { return o.label; }).join(', ');
+    var toppings = c.toppings || [];
+    var toppingHtml = '';
+    if (toppings.length > 0) {
+      toppingHtml = '<div class="cart-line-toppings">' + toppings.map(function(t) {
+        return '<div class="cart-topping-row">'
+          + '<span class="ten">+ ' + _esc(t.ten) + '</span>'
+          + '<span class="qty">×' + (t.qty || 1) + '</span>'
+          + '<span class="gia">+' + fmtVND((t.gia || 0) * (t.qty || 1)) + '</span>'
+          + '</div>';
+      }).join('') + '</div>';
+    }
+    var hasTopping = toppings.length > 0 ? ' has-topping' : '';
+    var toppingBtnLbl = toppings.length > 0 ? '🧋 ' + toppings.length + ' topping' : '🧋+ Topping';
     return '<div class="cart-item">' +
       '<div class="cart-item-info">' +
-        '<div class="cart-item-name">' + c.item.ten + '</div>' +
-        (optsText ? '<div class="cart-item-opts">' + optsText + '</div>' : '') +
+        '<div class="cart-item-name">' + _esc(c.item.ten) + '</div>' +
+        (optsText ? '<div class="cart-item-opts">' + _esc(optsText) + '</div>' : '') +
+        toppingHtml +
         '<div class="cart-qty-ctrl">' +
           '<button class="qty-btn" onclick="changeQty(' + idx + ',-1)">−</button>' +
           '<span class="qty-num">' + c.qty + '</span>' +
           '<button class="qty-btn" onclick="changeQty(' + idx + ',1)">+</button>' +
         '</div>' +
+        '<div class="cart-item-actions">' +
+          '<button class="cart-item-action-btn' + hasTopping + '" onclick="posOpenToppingPicker(' + idx + ')">' + toppingBtnLbl + '</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="cart-item-price">' + fmtVND(c.unit_price * c.qty) + '</div>' +
+      '<div class="cart-item-price">' + fmtVND(_lineTotal(c)) + '</div>' +
     '</div>';
   }).join('');
+  _posUpdatePendingFAB();
 }
 
 // ===================================================
@@ -1676,6 +1817,12 @@ function applyPromoToOrder(code) {
 // ===================================================
 function doCheckout() {
   if (posState.cart.length === 0) { showBanner('warning', 'Giỏ trống'); return; }
+  // Wave M-14: gate check (CN + ca)
+  if (!posState.gateOK) {
+    posCheckGate();
+    showBanner('warning', 'Cần chọn chi nhánh + mở ca làm trước khi thanh toán');
+    return;
+  }
   // Wave M-7: bắt buộc có ca đang mở
   if (!posState.currentCa) {
     if (confirm('❌ Chưa mở ca POS cho chi nhánh này.\n\nMở ca trước để tracking doanh thu theo ca + nhân viên?')) {
@@ -2283,6 +2430,150 @@ function posRefreshQR() {
                    + (bank.account_name ? '<br><span style="font-size:11px;color:rgba(255,255,255,0.55);text-transform:uppercase">' + _esc(bank.account_name) + '</span>' : '')
                    + '<br><span style="font-size:11px;color:rgba(255,255,255,0.55)">Số tiền: ' + fmtVND(total) + ' · Nội dung: ' + _esc(addInfo) + '</span>';
   });
+}
+
+// ─── Wave M-14: GATE — bắt buộc chọn CN + ca làm trước khi bán ────────
+function posCheckGate() {
+  var overlay = document.getElementById('pos-gate-overlay');
+  var checkBranch = document.getElementById('gate-check-branch');
+  var checkCa = document.getElementById('gate-check-ca');
+  if (!overlay) return;
+
+  var hasBranch = !!(posState.branchId && posState.branchId !== '' && posState.branchId !== 'ALL' && posState.branchId !== 'all');
+  var hasCa = !!(posState.currentCa && posState.currentCa.id);
+
+  // Update step icons
+  if (checkBranch) {
+    checkBranch.classList.toggle('done', hasBranch);
+    var icon1 = checkBranch.querySelector('.gate-step-icon');
+    if (icon1) icon1.textContent = hasBranch ? '✅' : '⏳';
+    var text1 = checkBranch.querySelector('.gate-step-text');
+    if (text1) text1.textContent = hasBranch
+      ? 'Chi nhánh: ' + _posGetBranchName(posState.branchId)
+      : 'Chọn chi nhánh cụ thể (không phải "Tất cả")';
+  }
+  if (checkCa) {
+    checkCa.classList.toggle('done', hasCa);
+    var icon2 = checkCa.querySelector('.gate-step-icon');
+    if (icon2) icon2.textContent = hasCa ? '✅' : (hasBranch ? '⏳' : '⏸');
+    var text2 = checkCa.querySelector('.gate-step-text');
+    if (text2) text2.textContent = hasCa
+      ? 'Ca đang mở: ' + (posState.currentCa.ten || posState.currentCa.id)
+      : (hasBranch ? 'Mở ca làm cho chi nhánh này' : 'Chọn chi nhánh trước rồi mở ca');
+  }
+
+  posState.gateOK = hasBranch && hasCa;
+  overlay.style.display = posState.gateOK ? 'none' : 'flex';
+}
+function posGateFocusBranch() {
+  var sel = document.getElementById('pos-branch-select');
+  if (sel) {
+    sel.focus();
+    sel.style.boxShadow = '0 0 0 4px rgba(255,193,7,0.5)';
+    setTimeout(function() { sel.style.boxShadow = ''; }, 1500);
+  }
+}
+function _posGetBranchName(id) {
+  if (!id) return '—';
+  var sel = document.getElementById('pos-branch-select');
+  if (!sel) return id;
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === id) return sel.options[i].text;
+  }
+  return id;
+}
+
+// ─── Wave M-14: Floating Pending FAB ─────────────────────────────────
+function _posUpdatePendingFAB() {
+  var fab = document.getElementById('pos-pending-fab');
+  var cnt = document.getElementById('fab-count');
+  if (!fab || !cnt) return;
+  var show = (posState.pendingCount > 0) && (posState.cart.length === 0);
+  fab.style.display = show ? 'inline-flex' : 'none';
+  cnt.textContent = posState.pendingCount;
+}
+
+// ─── Wave M-14: Topping Picker per-line ───────────────────────────────
+function posOpenToppingPicker(cartIdx) {
+  posState.toppingPickingIdx = cartIdx;
+  var line = posState.cart[cartIdx];
+  if (!line) return;
+  document.getElementById('topping-for-item').textContent = 'Cho món: ' + (line.item.ten || '');
+  // Init draft từ topping hiện có
+  posState.toppingDraft = {};
+  (line.toppings || []).forEach(function(t) { posState.toppingDraft[t.id] = t.qty || 1; });
+  posRenderToppingList();
+  document.getElementById('topping-picker-bg').classList.add('show');
+}
+function posCloseToppingPicker() {
+  document.getElementById('topping-picker-bg').classList.remove('show');
+  posState.toppingPickingIdx = -1;
+  posState.toppingDraft = {};
+}
+function _posGetToppings() {
+  // Filter từ menu items: category có 'topping' (case-insensitive) hoặc tên có 'Topping'
+  var menuItems = posState.menuItems || [];
+  var categories = posState.categories || [];
+  // Map category id → name
+  var catMap = {};
+  categories.forEach(function(c) { catMap[c.id || c.category_id] = String(c.name || c.ten_danh_muc || '').toLowerCase(); });
+  return menuItems.filter(function(m) {
+    var catName = catMap[m.category_id] || '';
+    var itemName = String(m.ten_mon || m.ten || '').toLowerCase();
+    return catName.indexOf('topping') !== -1 || itemName.indexOf('topping') !== -1;
+  });
+}
+function posRenderToppingList() {
+  var listEl = document.getElementById('topping-list');
+  var toppings = _posGetToppings();
+  if (toppings.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có topping. Vào <a onclick="navigateTo(\'menu\')" style="color:#64B5F6;cursor:pointer;text-decoration:underline">Thực đơn</a> tạo món thuộc danh mục "Topping" hoặc tên có "Topping".</div>';
+    return;
+  }
+  listEl.innerHTML = toppings.map(function(t) {
+    var qty = posState.toppingDraft[t.id] || 0;
+    return '<div class="topping-row" data-tid="' + t.id + '">'
+      + '<div class="ten">' + _esc(t.ten_mon || t.ten || t.name || '') + '</div>'
+      + '<div class="gia">+' + fmtVND(Number(t.gia_ban || t.price || 0)) + '</div>'
+      + '<div class="topping-qty-ctrl">'
+        + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',-1)">−</button>'
+        + '<span class="num" id="tqty-' + _esc(t.id) + '">' + qty + '</span>'
+        + '<button onclick="posToppingQtyChange(\'' + _esc(t.id) + '\',1)">+</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+function posToppingQtyChange(toppingId, delta) {
+  var curr = posState.toppingDraft[toppingId] || 0;
+  var next = Math.max(0, curr + delta);
+  if (next === 0) delete posState.toppingDraft[toppingId];
+  else posState.toppingDraft[toppingId] = next;
+  var el = document.getElementById('tqty-' + toppingId);
+  if (el) el.textContent = next;
+}
+function posSaveTopping() {
+  var idx = posState.toppingPickingIdx;
+  var line = posState.cart[idx];
+  if (!line) { posCloseToppingPicker(); return; }
+  var toppings = _posGetToppings();
+  var newToppings = [];
+  Object.keys(posState.toppingDraft).forEach(function(tid) {
+    var qty = posState.toppingDraft[tid];
+    if (qty <= 0) return;
+    var t = toppings.filter(function(x) { return String(x.id) === String(tid); })[0];
+    if (!t) return;
+    newToppings.push({
+      id: t.id,
+      ten: t.ten_mon || t.ten || t.name || '',
+      gia: Number(t.gia_ban || t.price || 0),
+      qty: qty
+    });
+  });
+  posState.cart[idx].toppings = newToppings;
+  posCloseToppingPicker();
+  renderCart();
+  if (posState.paymentMethod === 'chuyen_khoan') posRefreshQR();
+  posUpdateKMHints();
 }
 
 // ─── Wave M-13: KM HINT BANNER trong cart — recheck eligible realtime ───
