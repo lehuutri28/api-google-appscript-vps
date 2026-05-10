@@ -468,6 +468,37 @@
 .btn-checkout:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(58,143,0,0.45); }
 .btn-checkout:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
+/* M-17.7: Invoice modal glass */
+.pos-inv-bg { display:none; position:fixed; inset:0; background:rgba(10,15,12,0.6); z-index:300; align-items:center; justify-content:center; backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%); animation:pos-inv-fade .25s ease; padding:16px; }
+.pos-inv-bg.show { display:flex; }
+@keyframes pos-inv-fade { from{opacity:0} to{opacity:1} }
+@keyframes pos-inv-slide { from{opacity:0;transform:translateY(12px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
+.pos-inv-card { background:linear-gradient(135deg,rgba(30,40,32,0.92),rgba(20,28,22,0.95)); backdrop-filter:blur(48px) saturate(180%); -webkit-backdrop-filter:blur(48px) saturate(180%); border:1px solid rgba(255,255,255,0.14); border-radius:20px; width:100%; max-width:480px; max-height:92vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 64px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08); animation:pos-inv-slide .3s ease; }
+.pos-inv-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.08); }
+.pos-inv-head h3 { color:#fff; margin:0; font-size:18px; }
+.pos-inv-x { background:none; border:none; color:rgba(255,255,255,0.6); font-size:24px; cursor:pointer; padding:0 6px; line-height:1; }
+.pos-inv-x:hover { color:#fff; }
+.pos-inv-body { padding:18px 20px; overflow-y:auto; color:#fff; }
+.pos-inv-shop { text-align:center; margin-bottom:14px; }
+.pos-inv-shop-name { font-weight:700; font-size:18px; color:#fff; }
+.pos-inv-shop-addr { font-size:12px; color:rgba(255,255,255,0.6); margin-top:4px; }
+.pos-inv-meta { margin:10px 0; padding:10px 0; border-top:1px dashed rgba(255,255,255,0.12); border-bottom:1px dashed rgba(255,255,255,0.12); font-size:13px; }
+.pos-inv-meta div { display:flex; justify-content:space-between; padding:2px 0; color:rgba(255,255,255,0.85); }
+.pos-inv-meta div span { color:rgba(255,255,255,0.55); }
+.pos-inv-tbl { width:100%; border-collapse:collapse; margin:10px 0; font-size:13px; }
+.pos-inv-tbl th { color:rgba(255,255,255,0.6); font-weight:600; text-align:left; padding:6px 4px; border-bottom:1px solid rgba(255,255,255,0.1); }
+.pos-inv-tbl td { padding:7px 4px; border-bottom:1px dotted rgba(255,255,255,0.08); color:#fff; }
+.pos-inv-tbl .c { text-align:center; }
+.pos-inv-tbl .r { text-align:right; }
+.pos-inv-sum { margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.15); font-size:13px; }
+.pos-inv-sum div { display:flex; justify-content:space-between; padding:3px 0; color:rgba(255,255,255,0.85); }
+.pos-inv-sum div span { color:rgba(255,255,255,0.6); }
+.pos-inv-total { font-size:17px !important; font-weight:700; color:#fff !important; border-top:1px solid rgba(255,255,255,0.2); border-bottom:1px solid rgba(255,255,255,0.2); padding:8px 0 !important; margin:6px 0; }
+.pos-inv-total span, .pos-inv-total b { color:#fff !important; }
+.pos-inv-thanks { text-align:center; margin-top:14px; font-style:italic; color:rgba(255,255,255,0.6); font-size:12px; }
+.pos-inv-actions { display:flex; gap:10px; padding:14px 20px; border-top:1px solid rgba(255,255,255,0.08); }
+.pos-inv-actions .btn { flex:1; }
+
 /* Modal tuỳ chỉnh món */
 .option-group { margin-bottom: 16px; }
 .option-group-title {
@@ -2018,6 +2049,18 @@ function doCheckout() {
   var received = parseInt(document.getElementById('cash-received').value || 0, 10);
   var note     = document.getElementById('order-note').value.trim();
 
+  // M-17.7: snapshot trước khi reset để show invoice modal
+  var snapshot = {
+    items: posState.cart.map(function(c){ return { name: c.item.ten, qty: c.qty, total: (c.item.gia_ban||0) * c.qty }; }),
+    subtotal: posState.cart.reduce(function(s,c){ return s + (c.item.gia_ban||0)*c.qty; }, 0),
+    discount: (posState.discount||0) + (posState.diemDiscount||0),
+    discountLabel: posState.promoLabel || '',
+    customer: posState.customer ? (posState.customer.ten || posState.customer.sdt) : '',
+    paymentMethod: posState.paymentMethod,
+    received: received || 0,
+    note: note
+  };
+
   var doApi = function(orderId) {
     GAS.checkout(orderId, {
       wallet_id:    posState.paymentMethod,
@@ -2028,25 +2071,25 @@ function doCheckout() {
       diem_su_dung: posState.diemDung || 0
     }, function(r) {
       setBtnLoading(btn, false);
+      // M-17.7: show invoice modal TRƯỚC khi reset
+      posShowInvoiceModal(r || {}, snapshot, orderId);
       // Reset toàn bộ
       posState.cart = [];
       posState.currentOrderId = null;
       posState.discount = 0;
       posState.diemDung = 0;
       posState.diemDiscount = 0;
+      posState.promoLabel = '';
       posClearCustomer();
-      document.getElementById('cust-sdt').value = '';
-      document.getElementById('cust-info').style.display = 'none';
-      document.getElementById('promo-code').value = '';
-      document.getElementById('promo-result').style.display = 'none';
-      document.getElementById('cash-received').value = '';
-      document.getElementById('order-note').value = '';
-      document.getElementById('change-amount').textContent = '0đ';
+      var f1 = document.getElementById('cust-sdt'); if (f1) f1.value = '';
+      var f2 = document.getElementById('cust-info'); if (f2) f2.style.display = 'none';
+      var f3 = document.getElementById('promo-code'); if (f3) f3.value = '';
+      var f4 = document.getElementById('promo-result'); if (f4) f4.style.display = 'none';
+      var f5 = document.getElementById('cash-received'); if (f5) f5.value = '';
+      var f6 = document.getElementById('order-note'); if (f6) f6.value = '';
+      var f7 = document.getElementById('change-amount'); if (f7) f7.textContent = '0đ';
       renderCart();
       loadTodaySummary();
-      var msg = '✅ Thanh toán thành công!';
-      if (r && r.tien_thua > 0) msg += ' Tiền thừa: ' + fmtVND(r.tien_thua);
-      showBanner('success', msg);
     }, function(err) {
       setBtnLoading(btn, false);
       showBanner('error', err && err.message || 'Lỗi thanh toán');
@@ -2054,17 +2097,110 @@ function doCheckout() {
   };
 
   if (!posState.currentOrderId) {
-    createOrderDraft(function() { doApi(posState.currentOrderId); });
+    createOrderDraft(function() { doApi(posState.currentOrderId); }, function(err) {
+      // M-17.7 fix stuck: createOrderDraft fail → reset btn, show error
+      setBtnLoading(btn, false);
+      showBanner('error', '❌ Không tạo được đơn nháp: ' + (err && err.message || 'Lỗi không xác định'));
+    });
   } else {
     doApi(posState.currentOrderId);
   }
+}
+
+// M-17.7: Modal hoá đơn sau khi thanh toán
+function posShowInvoiceModal(result, snap, orderId) {
+  var modal = document.getElementById('pos-invoice-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'pos-invoice-modal';
+    modal.className = 'pos-inv-bg';
+    modal.innerHTML = ''
+      + '<div class="pos-inv-card">'
+      + '  <div class="pos-inv-head">'
+      + '    <h3>🧾 Hoá đơn</h3>'
+      + '    <button class="pos-inv-x" onclick="posCloseInvoiceModal()" aria-label="Đóng">×</button>'
+      + '  </div>'
+      + '  <div id="pos-inv-body" class="pos-inv-body"></div>'
+      + '  <div class="pos-inv-actions">'
+      + '    <button class="btn btn-ghost" onclick="posCloseInvoiceModal()">Đơn mới</button>'
+      + '    <button class="btn" onclick="posPrintInvoice()">🖨️ In hoá đơn</button>'
+      + '  </div>'
+      + '</div>';
+    document.body.appendChild(modal);
+  }
+  var pmLabel = ({ tien_mat:'Tiền mặt', chuyen_khoan:'CK', momo:'Momo', vnpay:'VNPay' })[snap.paymentMethod] || snap.paymentMethod;
+  var total = (result.tong_tien != null) ? result.tong_tien : (snap.subtotal - snap.discount);
+  var thua = result.tien_thua || Math.max(0, (snap.received||0) - total);
+  var shopName = (window.posShopName) || 'WECHA';
+  var shopAddr = (window.posShopAddr) || '';
+  var orderCode = result.ma_don || result.don_id || orderId || '';
+  var dt = new Date();
+  var pad = function(n){ return n<10?'0'+n:''+n; };
+  var dtStr = pad(dt.getDate())+'/'+pad(dt.getMonth()+1)+'/'+dt.getFullYear()+' '+pad(dt.getHours())+':'+pad(dt.getMinutes());
+
+  var rows = snap.items.map(function(it){
+    return '<tr><td>'+(it.name||'')+'</td><td class="c">'+it.qty+'</td><td class="r">'+fmtVND(it.total)+'</td></tr>';
+  }).join('');
+
+  var html = ''
+    + '<div class="pos-inv-print" id="pos-inv-print">'
+    + '  <div class="pos-inv-shop">'
+    + '    <div class="pos-inv-shop-name">'+shopName+'</div>'
+    + (shopAddr ? '    <div class="pos-inv-shop-addr">'+shopAddr+'</div>' : '')
+    + '  </div>'
+    + '  <div class="pos-inv-meta">'
+    + '    <div><span>Mã đơn:</span><b>'+orderCode+'</b></div>'
+    + '    <div><span>Ngày:</span><b>'+dtStr+'</b></div>'
+    + (snap.customer ? '    <div><span>Khách:</span><b>'+snap.customer+'</b></div>' : '')
+    + '  </div>'
+    + '  <table class="pos-inv-tbl">'
+    + '    <thead><tr><th>Món</th><th class="c">SL</th><th class="r">T.Tiền</th></tr></thead>'
+    + '    <tbody>'+rows+'</tbody>'
+    + '  </table>'
+    + '  <div class="pos-inv-sum">'
+    + '    <div><span>Tổng hàng:</span><b>'+fmtVND(snap.subtotal)+'</b></div>'
+    + (snap.discount>0 ? '    <div><span>Khuyến mãi'+(snap.discountLabel?' ('+snap.discountLabel+')':'')+':</span><b style="color:#66BB6A">-'+fmtVND(snap.discount)+'</b></div>' : '')
+    + '    <div class="pos-inv-total"><span>THANH TOÁN:</span><b>'+fmtVND(total)+'</b></div>'
+    + '    <div><span>'+pmLabel+':</span><b>'+fmtVND(snap.received||total)+'</b></div>'
+    + (thua>0 ? '    <div><span>Tiền thừa:</span><b>'+fmtVND(thua)+'</b></div>' : '')
+    + '  </div>'
+    + '  <div class="pos-inv-thanks">Cảm ơn quý khách!</div>'
+    + '</div>';
+  document.getElementById('pos-inv-body').innerHTML = html;
+  modal.classList.add('show');
+}
+function posCloseInvoiceModal() {
+  var m = document.getElementById('pos-invoice-modal');
+  if (m) m.classList.remove('show');
+}
+function posPrintInvoice() {
+  var node = document.getElementById('pos-inv-print');
+  if (!node) return;
+  var w = window.open('', '_blank', 'width=380,height=720');
+  w.document.write('<html><head><title>Hoá đơn</title><meta charset="utf-8"><style>'
+    + 'body{font-family:Arial,sans-serif;margin:8px;color:#000;font-size:13px}'
+    + '.pos-inv-shop{text-align:center;margin-bottom:8px}'
+    + '.pos-inv-shop-name{font-weight:700;font-size:16px}'
+    + '.pos-inv-shop-addr{font-size:11px;color:#444}'
+    + '.pos-inv-meta{margin:8px 0;font-size:12px;border-top:1px dashed #999;border-bottom:1px dashed #999;padding:6px 0}'
+    + '.pos-inv-meta div{display:flex;justify-content:space-between}'
+    + '.pos-inv-tbl{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}'
+    + '.pos-inv-tbl th,.pos-inv-tbl td{padding:3px 2px;border-bottom:1px dotted #ccc;text-align:left}'
+    + '.pos-inv-tbl .c{text-align:center}.pos-inv-tbl .r{text-align:right}'
+    + '.pos-inv-sum{margin-top:6px;font-size:13px;border-top:1px dashed #999;padding-top:6px}'
+    + '.pos-inv-sum div{display:flex;justify-content:space-between;padding:2px 0}'
+    + '.pos-inv-total{font-weight:700;font-size:15px;border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0!important;margin:4px 0}'
+    + '.pos-inv-thanks{text-align:center;margin-top:10px;font-style:italic;font-size:12px}'
+    + '</style></head><body>'+node.outerHTML+'</body></html>');
+  w.document.close();
+  setTimeout(function(){ try { w.print(); } catch(e){} }, 250);
 }
 
 // Wave M-16: function calcChange() đã định nghĩa ở line 952 (cash-received cart panel inline).
 // Không re-define ở đây — modal #modal-checkout đã deprecated từ Wave H.
 // (function trùng tên trước đây override function đầu → tiền thừa không update từ ô Tiền khách đưa)
 
-function createOrderDraft(cb) {
+function createOrderDraft(cb, errCb) {
   var orderData = {
     branch_id: posState.branchId,
     items: posState.cart.map(function(c) {
@@ -2079,7 +2215,13 @@ function createOrderDraft(cb) {
     if (r && r.order_id) {
       posState.currentOrderId = r.order_id;
       if (cb) cb();
+    } else {
+      // M-17.7: server không trả order_id → fail
+      if (errCb) errCb({ message: 'Server không trả order_id (response rỗng)' });
     }
+  }, function(err) {
+    // M-17.7: lỗi network/server → reset btn để không stuck
+    if (errCb) errCb(err || { message: 'Lỗi kết nối khi tạo đơn nháp' });
   });
 }
 
