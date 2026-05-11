@@ -1785,6 +1785,13 @@ function _capos_rowToObj_(row, idx) {
 function sheet_caposList(filter) {
   try {
     filter = filter || {};
+    // M-17.35: accept cả branchId (camel) và branch_id (snake)
+    var fBranch = filter.branchId || filter.branch_id || '';
+    var fStatus = filter.status || filter.trang_thai || '';
+    var fFrom = filter.fromDate || filter.from || '';
+    var fTo = filter.toDate || filter.to || '';
+    var fStaff = filter.staffId || filter.staff_id || '';
+
     var r = _openSheetForReading_();
     if (r.error) return { error: r.error, items: [] };
     var sh = _capos_ensureSheet_(r.ss);
@@ -1796,14 +1803,13 @@ function sheet_caposList(filter) {
     for (var i = 1; i < data.length; i++) {
       if (!data[i][idx.id]) continue;
       var ca = _capos_rowToObj_(data[i], idx);
-      if (filter.branchId && ca.branch_id !== filter.branchId) continue;
-      if (filter.status && ca.trang_thai !== filter.status) continue;
-      if (filter.fromDate && ca.ngay < filter.fromDate) continue;
-      if (filter.toDate && ca.ngay > filter.toDate) continue;
-      if (filter.staffId && ca.nhan_vien.indexOf(filter.staffId) === -1) continue;
+      if (fBranch && ca.branch_id !== fBranch) continue;
+      if (fStatus && ca.trang_thai !== fStatus) continue;
+      if (fFrom && ca.ngay < fFrom) continue;
+      if (fTo && ca.ngay > fTo) continue;
+      if (fStaff && ca.nhan_vien.indexOf(fStaff) === -1) continue;
       items.push(ca);
     }
-    // Sort mới nhất trước
     items.sort(function(a, b) { return (a.tao_luc < b.tao_luc) ? 1 : -1; });
     return { items: items, total: items.length };
   } catch (e) {

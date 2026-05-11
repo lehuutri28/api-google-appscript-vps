@@ -3614,6 +3614,36 @@ function posGateSaveBranch() {
 // M-17.29: + Thêm ca nhanh
 function posGateOpenAddCa() {
   if (!posState.branchId) { showBanner('warning', 'Chọn chi nhánh trước'); return; }
+  // M-17.35: Nếu CN đã có ca đang mở → KHÔNG cho mở thêm, tự pick ca có sẵn
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.ca) {
+        showBanner('warning', '⚠️ CN đang có ca mở: ' + res.ca.ten + '. Tự chọn ca này.');
+        // Force populate dropdown + select
+        var sel = document.getElementById('pos-gate-ca-select');
+        if (sel) {
+          var hasOpt = Array.prototype.some.call(sel.options, function(o){ return o.value === res.ca.id; });
+          if (!hasOpt) {
+            var opt = document.createElement('option');
+            opt.value = res.ca.id;
+            opt.textContent = '🕐 ' + res.ca.ten + ' · ' + (res.ca.nhan_vien || []).length + ' NV';
+            sel.appendChild(opt);
+          }
+          sel.value = res.ca.id;
+        }
+        posState.currentCa = res.ca;
+        var st = document.getElementById('pos-gate-ca-status');
+        if (st) st.innerHTML = '✅ Đã chọn ca: <b style="color:#81C784">' + (res.ca.ten || res.ca.id) + '</b>';
+        posCheckGate();
+        return;
+      }
+      _posGateShowAddCaModal();
+    })
+    .withFailureHandler(function() { _posGateShowAddCaModal(); })
+    .capos_currentOpen(posState.branchId);
+}
+
+function _posGateShowAddCaModal() {
   document.getElementById('gate-new-ca-ten').value = 'Ca ' + new Date().getHours() + 'h';
   document.getElementById('gate-new-ca-tien').value = 0;
   // Load NV vào checkbox list
