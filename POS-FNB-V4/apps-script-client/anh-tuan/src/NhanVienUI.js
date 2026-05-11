@@ -74,9 +74,53 @@ function staff_resetPassword(staffId, newPassword) {
   if (String(newPassword).length > 128) {
     return { success: false, message: 'Mật khẩu quá dài (tối đa 128 ký tự)' };
   }
-  return callApi('POST', '/v1/admin/staff/' + staffId + '/reset-password', {
-    new_password: String(newPassword)
-  });
+  // M-17.36: Backend NestJS /v1/admin/staff/:id/reset-password chưa wire → fallback sheet
+  try {
+    var res = callApi('POST', '/v1/admin/staff/' + staffId + '/reset-password', {
+      new_password: String(newPassword)
+    });
+    if (res && (res.success || res.message)) return res;
+  } catch (e) {
+    // Backend fail → fallback sheet
+  }
+  return _staffResetPasswordSheet_(staffId, newPassword);
+}
+
+/**
+ * M-17.36 Fallback: reset password trong sheet NguoiDung trực tiếp.
+ * Lưu plain password vào cột 'Mật khẩu (đã mã)' (sheet riêng của khách, accept trade-off).
+ */
+function _staffResetPasswordSheet_(staffId, newPassword) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('NguoiDung');
+    if (!sh) return { success: false, message: 'Sheet NguoiDung chưa khởi tạo' };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { success: false, message: 'Sheet NguoiDung trống' };
+    var col = (function(){ var m={}; data[0].forEach(function(h,i){m[String(h).trim()]=i;}); return m; })();
+    var c = function(names, fb) {
+      for (var i = 0; i < names.length; i++) if (col[names[i]] != null) return col[names[i]];
+      return fb;
+    };
+    var iId   = c(['Mã', 'id'], 0);
+    var iUser = c(['Tên đăng nhập', 'username'], 1);
+    var iPwd  = c(['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
+    if (iPwd < 0) return { success: false, message: 'Sheet NguoiDung thiếu cột Mật khẩu' };
+    for (var i = 1; i < data.length; i++) {
+      var rowId = String(data[i][iId] || '');
+      var rowUser = String(data[i][iUser] || '');
+      // Cho phép match theo Mã hoặc Tên đăng nhập
+      if (rowId === String(staffId) || rowUser === String(staffId)) {
+        sh.getRange(i + 1, iPwd + 1).setValue(String(newPassword));
+        Logger.log('[STAFF-RESET-PWD] Updated password for ' + rowId + '/' + rowUser);
+        return { success: true, message: 'Đã đặt lại mật khẩu cho ' + (rowUser || rowId) };
+      }
+    }
+    return { success: false, message: 'Không tìm thấy NV ' + staffId };
+  } catch (e) {
+    Logger.log('[STAFF-RESET-PWD] ERROR: ' + e.message);
+    return { success: false, message: e.message };
+  }
 }
 
 /**

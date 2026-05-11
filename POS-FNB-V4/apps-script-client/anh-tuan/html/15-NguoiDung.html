@@ -250,14 +250,20 @@ function nd_resetPw() {
   if (pw.length > 128) { showBanner('warning', 'Mật khẩu quá dài (tối đa 128 ký tự)'); return; }
   if (pw !== confirm) { showBanner('warning', 'Mật khẩu xác nhận không khớp'); return; }
 
+  var btn = document.querySelector('#nd-reset-pw .btn:not(.btn-ghost)');
+  if (btn) { btn.disabled = true; btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Đang lưu...'; }
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      if (res && res.success === false) { showBanner('error', res.message || 'Reset thất bại'); return; }
+      if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+      if (res && res.error) { showBanner('error', _ndErrMsg(res.error)); return; }
+      if (res && res.success === false) { showBanner('error', _ndErrMsg(res.message) || 'Reset thất bại'); return; }
       showBanner('success', '✅ ' + (res && res.message || 'Đã đặt lại mật khẩu'));
       nd_closeResetPw();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi reset mật khẩu'); })
+    .withFailureHandler(function(e) {
+      if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+      showBanner('error', _ndErrMsg(e) || 'Lỗi reset mật khẩu');
+    })
     .staff_resetPassword(id, pw);
 }
 </script>
