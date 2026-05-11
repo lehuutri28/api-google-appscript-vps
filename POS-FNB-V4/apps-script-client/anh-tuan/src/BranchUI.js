@@ -15,6 +15,31 @@
  * @param {Object} data - { id, ten, dia_chi, sdt }
  * @returns {Object} { success, id } hoặc { error }
  */
+/**
+ * M-17.29: Auto-gen Mã CN BRxxx rồi tạo. Dùng cho gate POS quick-add.
+ * @param {Object} data - { ten, dia_chi, phone }
+ */
+function sheet_branchCreate(data) {
+  try {
+    data = data || {};
+    if (!data.ten) return { error: 'Cần điền tên chi nhánh' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('ChiNhanh');
+    if (!sh) return { error: 'Sheet ChiNhanh chưa khởi tạo' };
+    var existing = sh.getDataRange().getValues();
+    var maxN = 0;
+    for (var i = 1; i < existing.length; i++) {
+      var m = /^BR(\d+)$/.exec(String(existing[i][0] || ''));
+      if (m) { var n = parseInt(m[1], 10); if (n > maxN) maxN = n; }
+    }
+    var newId = 'BR' + ('00' + (maxN + 1)).slice(-3);
+    sh.appendRow([newId, data.ten, data.dia_chi || '', data.phone || data.sdt || '', true, new Date().toISOString()]);
+    return { success: true, id: newId, ten: data.ten };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 function branch_create(_id, data) {
   try {
     data = data || {};

@@ -585,20 +585,82 @@
           </div>
         </div>
 
-        <!-- Wave M-16: Dropdown CN inline ngay trong gate (thay vì focus header bị overlay che) -->
+        <!-- M-17.29: Section Chi nhánh inline với nút + Thêm CN -->
         <div class="pos-gate-branch-section" id="gate-branch-section">
-          <label class="pos-gate-label">🏢 Chọn chi nhánh cần bán:</label>
-          <select class="pos-gate-branch-select" id="pos-gate-branch-select" onchange="posGateOnBranchChange(this.value)">
-            <option value="">— Đang tải danh sách CN... —</option>
-          </select>
+          <label class="pos-gate-label">🏢 Chi nhánh cần bán:</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select class="pos-gate-branch-select" id="pos-gate-branch-select" onchange="posGateOnBranchChange(this.value)" style="flex:1">
+              <option value="">— Đang tải... —</option>
+            </select>
+            <button type="button" class="btn btn-sm" onclick="posGateOpenAddBranch()" style="padding:8px 12px;white-space:nowrap;font-size:12px" title="Thêm chi nhánh mới">+ CN</button>
+          </div>
           <div class="pos-gate-branch-status" id="pos-gate-branch-status"></div>
         </div>
 
+        <!-- M-17.29: Section Ca làm inline với nút + Thêm ca -->
+        <div class="pos-gate-branch-section" id="gate-ca-section" style="background:rgba(76,175,80,0.06);border-color:rgba(76,175,80,0.25)">
+          <label class="pos-gate-label" style="color:#81C784">🕐 Ca đang mở:</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select class="pos-gate-branch-select" id="pos-gate-ca-select" onchange="posGateOnCaChange(this.value)" style="flex:1;border-color:rgba(76,175,80,0.4)">
+              <option value="">— Chọn chi nhánh trước —</option>
+            </select>
+            <button type="button" class="btn btn-sm" onclick="posGateOpenAddCa()" style="padding:8px 12px;white-space:nowrap;font-size:12px;background:rgba(76,175,80,0.15);border-color:rgba(76,175,80,0.4)" title="Mở ca mới">+ Ca</button>
+          </div>
+          <div id="pos-gate-ca-status" style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:6px"></div>
+        </div>
+
         <div class="pos-gate-actions">
-          <button class="btn pos-gate-btn-ca" onclick="navigateTo('calam')">🕐 Sang trang Ca làm</button>
-          <button class="btn pos-gate-btn-pos" id="pos-gate-btn-into-pos" onclick="posGateEnterPOS()" style="display:none;background:linear-gradient(135deg,#4CAF50,#388E3C)">🛒 Vào POS bán hàng</button>
+          <button class="btn pos-gate-btn-pos" id="pos-gate-btn-into-pos" onclick="posGateEnterPOS()" disabled style="background:linear-gradient(135deg,#4CAF50,#388E3C);width:100%;padding:14px;font-size:15px;font-weight:700">🛒 Vào POS bán hàng</button>
         </div>
       </div>
+    </div>
+
+    <!-- M-17.29: Modal "+ Thêm chi nhánh nhanh" -->
+    <div class="cust-picker-bg" id="gate-add-branch-bg" onclick="if(event.target===this)posGateCloseAddBranch()">
+      <div class="cust-picker" style="max-width:420px">
+        <h3 style="color:#fff;margin:0 0 12px">🏢 Thêm chi nhánh mới</h3>
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:8px 0 4px;display:block">Tên chi nhánh *</label>
+        <input id="gate-new-branch-name" type="text" placeholder="VD: Chi nhánh quận 1" maxlength="100"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Địa chỉ</label>
+        <input id="gate-new-branch-addr" type="text" placeholder="Tuỳ chọn" maxlength="200"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">SĐT</label>
+        <input id="gate-new-branch-phone" type="tel" placeholder="Tuỳ chọn" maxlength="11"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-ghost flex-1" onclick="posGateCloseAddBranch()">Huỷ</button>
+          <button class="btn flex-1" id="gate-add-branch-save" onclick="posGateSaveBranch()">💾 Lưu CN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- M-17.29: Modal "+ Mở ca nhanh" -->
+    <div class="cust-picker-bg" id="gate-add-ca-bg" onclick="if(event.target===this)posGateCloseAddCa()">
+      <div class="cust-picker" style="max-width:440px">
+        <h3 style="color:#fff;margin:0 0 12px">🕐 Mở ca mới</h3>
+        <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0 0 12px">Mở ca làm cho chi nhánh đang chọn để bắt đầu bán hàng.</p>
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:4px 0 4px;display:block">Tên ca</label>
+        <input id="gate-new-ca-ten" type="text" placeholder="VD: Ca sáng / Ca chiều / Ca tối" maxlength="60"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Tiền mở ca (đ)</label>
+        <input id="gate-new-ca-tien" type="number" placeholder="0" min="0" step="1000"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Nhân viên trong ca *</label>
+        <div id="gate-new-ca-staff" style="max-height:160px;overflow-y:auto;padding:6px;background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.1);border-radius:8px">
+          <div style="padding:12px;text-align:center;color:rgba(255,255,255,0.5);font-size:12px">Đang tải NV...</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-ghost flex-1" onclick="posGateCloseAddCa()">Huỷ</button>
+          <button class="btn flex-1" id="gate-add-ca-save" onclick="posGateSaveCa()">📍 Mở ca</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- M-17.29: Spinner overlay "Đang vào POS" -->
+    <div id="pos-gate-spinner" style="display:none;position:fixed;inset:0;background:rgba(10,15,12,0.7);backdrop-filter:blur(14px);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:14px">
+      <div class="spinner" style="width:48px;height:48px;border-width:4px"></div>
+      <div id="pos-gate-spinner-msg">⏳ Đang load chi nhánh + ca làm...</div>
     </div>
 
     <!-- Banner chúc mừng sinh nhật khách HÔM NAY (port POS cũ — auto load khi mount) -->
@@ -1699,7 +1761,7 @@ function loadBranches() {
   });
 }
 
-// Wave M-16: handler khi user chọn CN trong gate overlay
+// Wave M-16 + M-17.29: handler khi user chọn CN trong gate overlay
 function posGateOnBranchChange(branchId) {
   if (!branchId) return;
   var headerSel = document.getElementById('pos-branch-select');
@@ -1707,9 +1769,11 @@ function posGateOnBranchChange(branchId) {
   var status = document.getElementById('pos-gate-branch-status');
   if (status) {
     status.className = 'pos-gate-branch-status loading';
-    status.innerHTML = '<span class="spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;vertical-align:middle;margin-right:6px"></span>Đang kiểm tra ca làm cho CN này...';
+    status.innerHTML = '<span class="spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;vertical-align:middle;margin-right:6px"></span>Đang load ca làm của CN...';
   }
-  // Trigger flow chính
+  // M-17.29: load list ca đang mở của CN này vào dropdown gate
+  posGateLoadCaList(branchId);
+  // Trigger flow chính (load ca mới nhất + menu)
   onBranchChange(branchId);
   // Sau 600ms, update status theo kết quả
   setTimeout(function() {
@@ -3355,14 +3419,209 @@ function posCheckGate() {
   if (btnIntoPos) btnIntoPos.style.display = (hasBranch && hasCa) ? '' : 'none';
 }
 
-// M-17.19: bấm nút "Vào POS bán hàng" → hide gate, refresh ca + menu
+// M-17.29: spinner overlay control
+function _gateSpinnerShow(msg) {
+  var el = document.getElementById('pos-gate-spinner');
+  if (!el) return;
+  el.style.display = 'flex';
+  var m = document.getElementById('pos-gate-spinner-msg');
+  if (m) m.textContent = msg || '⏳ Đang load...';
+}
+function _gateSpinnerHide() {
+  var el = document.getElementById('pos-gate-spinner');
+  if (el) el.style.display = 'none';
+}
+
+// M-17.29: bấm "Vào POS bán hàng" → spinner load → refresh ca/menu → close gate
 function posGateEnterPOS() {
-  var overlay = document.getElementById('pos-gate-overlay');
-  if (overlay) overlay.style.display = 'none';
-  posState.gateOK = true;
-  if (posState.branchId && typeof posLoadCurrentCa === 'function') posLoadCurrentCa(posState.branchId);
-  if (typeof loadMenu === 'function') loadMenu();
-  showBanner('success', '✅ Sẵn sàng bán hàng — chi nhánh + ca đã OK');
+  var btn = document.getElementById('pos-gate-btn-into-pos');
+  if (btn && btn.disabled) {
+    showBanner('warning', 'Cần chọn chi nhánh + có ca đang mở mới vào POS được');
+    return;
+  }
+  _gateSpinnerShow('⏳ Đang load chi nhánh + ca làm + menu...');
+  // Reload sequence: branches → menu → ca → close
+  setTimeout(function() {
+    try {
+      if (posState.branchId && typeof posLoadCurrentCa === 'function') posLoadCurrentCa(posState.branchId);
+      if (typeof loadMenu === 'function') loadMenu();
+      setTimeout(function() {
+        var overlay = document.getElementById('pos-gate-overlay');
+        if (overlay) overlay.style.display = 'none';
+        posState.gateOK = true;
+        _gateSpinnerHide();
+        showBanner('success', '✅ Sẵn sàng bán hàng');
+      }, 700);
+    } catch (e) {
+      _gateSpinnerHide();
+      showBanner('error', 'Lỗi load: ' + (e && e.message || ''));
+    }
+  }, 100);
+}
+
+// M-17.29: load list ca đang mở của branchId vào dropdown gate
+function posGateLoadCaList(branchId) {
+  var sel = document.getElementById('pos-gate-ca-select');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">— Đang tải ca... —</option>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      var openItems = items.filter(function(c) {
+        return String(c.trang_thai || c.status || '').toLowerCase() === 'dang_mo'
+          && String(c.branch_id || '') === String(branchId);
+      });
+      if (openItems.length === 0) {
+        sel.innerHTML = '<option value="">— Chưa có ca đang mở. Bấm "+ Ca" để mở mới —</option>';
+        var st = document.getElementById('pos-gate-ca-status');
+        if (st) st.innerHTML = '⚠️ Chưa có ca → bấm <b style="color:#FFD54F">+ Ca</b> bên phải';
+        posState.currentCa = null;
+        posCheckGate();
+        return;
+      }
+      sel.innerHTML = '<option value="">— Chọn ca —</option>'
+        + openItems.map(function(c) {
+            var nv = (c.nhan_vien || []).length;
+            return '<option value="' + c.id + '">🕐 ' + (c.ten || c.id) + ' · ' + nv + ' NV</option>';
+          }).join('');
+      // Auto-pick ca đầu nếu chỉ 1 ca
+      if (openItems.length === 1) {
+        sel.value = openItems[0].id;
+        posGateOnCaChange(openItems[0].id);
+      }
+    })
+    .withFailureHandler(function(e) {
+      sel.innerHTML = '<option value="">— Lỗi tải ca —</option>';
+    })
+    .capos_list({ branch_id: branchId });
+}
+
+// M-17.29: chọn ca trong gate → set posState.currentCa + check gate
+function posGateOnCaChange(caId) {
+  if (!caId) { posState.currentCa = null; posCheckGate(); return; }
+  // Tìm ca trong list đã load
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      var ca = items.filter(function(c) { return String(c.id) === String(caId); })[0];
+      if (ca) {
+        posState.currentCa = ca;
+        var st = document.getElementById('pos-gate-ca-status');
+        if (st) st.innerHTML = '✅ Đã chọn ca: <b style="color:#81C784">' + (ca.ten || ca.id) + '</b>';
+      }
+      posCheckGate();
+    })
+    .withFailureHandler(function(){})
+    .capos_list({ branch_id: posState.branchId });
+}
+
+// M-17.29: + Thêm CN nhanh
+function posGateOpenAddBranch() {
+  document.getElementById('gate-new-branch-name').value = '';
+  document.getElementById('gate-new-branch-addr').value = '';
+  document.getElementById('gate-new-branch-phone').value = '';
+  document.getElementById('gate-add-branch-bg').classList.add('show');
+  setTimeout(function(){ document.getElementById('gate-new-branch-name').focus(); }, 100);
+}
+function posGateCloseAddBranch() {
+  document.getElementById('gate-add-branch-bg').classList.remove('show');
+}
+function posGateSaveBranch() {
+  var name = document.getElementById('gate-new-branch-name').value.trim();
+  if (!name) { showBanner('warning', 'Cần điền tên chi nhánh'); return; }
+  var addr = document.getElementById('gate-new-branch-addr').value.trim();
+  var phone = document.getElementById('gate-new-branch-phone').value.trim();
+  var btn = document.getElementById('gate-add-branch-save');
+  setBtnLoading(btn, true, 'Đang lưu...');
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setBtnLoading(btn, false);
+      if (r && r.error) { showBanner('error', r.error); return; }
+      showBanner('success', '✅ Đã thêm chi nhánh ' + name);
+      posGateCloseAddBranch();
+      // Reload branches → dropdown gate update
+      loadBranches();
+      setTimeout(function() {
+        var sel = document.getElementById('pos-gate-branch-select');
+        if (sel && r.id) { sel.value = r.id; posGateOnBranchChange(r.id); }
+      }, 500);
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading(btn, false);
+      showBanner('error', e && e.message || 'Lỗi thêm CN');
+    })
+    .sheet_branchCreate({ ten: name, dia_chi: addr, phone: phone });
+}
+
+// M-17.29: + Thêm ca nhanh
+function posGateOpenAddCa() {
+  if (!posState.branchId) { showBanner('warning', 'Chọn chi nhánh trước'); return; }
+  document.getElementById('gate-new-ca-ten').value = 'Ca ' + new Date().getHours() + 'h';
+  document.getElementById('gate-new-ca-tien').value = 0;
+  // Load NV vào checkbox list
+  var staffEl = document.getElementById('gate-new-ca-staff');
+  staffEl.innerHTML = '<div style="padding:12px;text-align:center;color:rgba(255,255,255,0.5);font-size:12px">Đang tải NV...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var staff = (res && res.items) || [];
+      if (staff.length === 0) {
+        staffEl.innerHTML = '<div style="padding:12px;text-align:center;color:#FFA726;font-size:12px">⚠️ Chưa có nhân viên. Vào trang Người dùng tạo NV trước.</div>';
+        return;
+      }
+      staffEl.innerHTML = staff.map(function(s) {
+        return '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;border-radius:6px" onmouseover="this.style.background=\'rgba(255,255,255,0.04)\'" onmouseout="this.style.background=\'\'">'
+          + '<input type="checkbox" class="gate-ca-nv-cb" value="' + (s.id || s.ma) + '">'
+          + '<span style="color:#fff;font-size:13px">' + _esc(s.ho_ten || s.ten || s.id) + '</span>'
+          + '<span style="color:rgba(255,255,255,0.5);font-size:11px;margin-left:auto">' + _esc(s.chuc_vu || '') + '</span>'
+          + '</label>';
+      }).join('');
+    })
+    .withFailureHandler(function(){
+      staffEl.innerHTML = '<div style="padding:12px;text-align:center;color:#EF9A9A;font-size:12px">❌ Lỗi tải NV</div>';
+    })
+    .staff_list();
+  document.getElementById('gate-add-ca-bg').classList.add('show');
+}
+function posGateCloseAddCa() {
+  document.getElementById('gate-add-ca-bg').classList.remove('show');
+}
+function posGateSaveCa() {
+  var ten = document.getElementById('gate-new-ca-ten').value.trim();
+  var tienMo = parseFloat(document.getElementById('gate-new-ca-tien').value) || 0;
+  var staffIds = Array.from(document.querySelectorAll('.gate-ca-nv-cb:checked')).map(function(cb){ return cb.value; });
+  if (!ten) { showBanner('warning', 'Cần điền tên ca'); return; }
+  if (staffIds.length === 0) { showBanner('warning', 'Chọn ít nhất 1 nhân viên'); return; }
+  if (!posState.branchId) { showBanner('warning', 'Chọn chi nhánh trước'); return; }
+  var btn = document.getElementById('gate-add-ca-save');
+  setBtnLoading(btn, true, 'Đang mở ca...');
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setBtnLoading(btn, false);
+      if (r && r.error) { showBanner('error', r.error); return; }
+      showBanner('success', '📍 Đã mở ca: ' + ten);
+      posGateCloseAddCa();
+      // Reload danh sách ca gate + set currentCa
+      posGateLoadCaList(posState.branchId);
+      if (r.ca) {
+        posState.currentCa = r.ca;
+        setTimeout(function() {
+          var sel = document.getElementById('pos-gate-ca-select');
+          if (sel && r.ca.id) sel.value = r.ca.id;
+          posCheckGate();
+        }, 400);
+      }
+    })
+    .withFailureHandler(function(e) {
+      setBtnLoading(btn, false);
+      showBanner('error', e && e.message || 'Lỗi mở ca');
+    })
+    .capos_open({
+      ten: ten,
+      branch_id: posState.branchId,
+      nhan_vien: staffIds,
+      tien_mo: tienMo,
+      ghi_chu: ''
+    });
 }
 function posGateFocusBranch() {
   var sel = document.getElementById('pos-branch-select');
