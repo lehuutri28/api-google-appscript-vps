@@ -361,8 +361,92 @@ function dh_showDetail(orderId) {
 
 function dh_closeDetail() { document.getElementById('dh-detail-bg').classList.remove('show'); }
 
+// M-17.39: In lại hoá đơn — gọi backend get DonHang + ChiTietDon → render print window
 function dh_printReceipt(orderId) {
-  showBanner('info', 'Tính năng in hoá đơn ' + orderId + ' đang hoàn thiện. Tạm thời chụp màn hình modal.');
+  if (!orderId) return;
+  showBanner('info', '⏳ Đang tải đơn ' + orderId + '...');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', '❌ ' + res.error); return; }
+      if (!res || !res.id) { showBanner('error', '❌ Không tìm thấy đơn ' + orderId); return; }
+      _dhRenderPrintWindow(res);
+    })
+    .withFailureHandler(function(e) {
+      showBanner('error', '❌ ' + ((e && e.message) || 'Lỗi tải đơn'));
+    })
+    .sheet_getOrderDetail(orderId);
+}
+
+function _dhRenderPrintWindow(order) {
+  var fmt = function(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; };
+  var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+  var dt = order.created_at ? new Date(order.created_at) : new Date();
+  var dtStr = pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + '/' + dt.getFullYear()
+            + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+  var items = order.items || order.lines || [];
+  var rowsHtml = items.map(function(it) {
+    var nm = it.menu_name || it.name || it.ten || '';
+    var qty = it.quantity || it.qty || 1;
+    var sub = Number(it.subtotal || it.line_total || (it.price || 0) * qty);
+    return '<tr><td>' + nm + '</td><td class="c">' + qty + '</td><td class="r">' + fmt(sub) + '</td></tr>';
+  }).join('');
+
+  var qrSection = '';
+  if (order.qr_url) {
+    qrSection = '<div class="qr-block"><div class="qr-label">Quét VietQR thanh toán:</div>'
+      + '<img src="' + order.qr_url + '" alt="VietQR" style="max-width:200px;border-radius:6px">'
+      + '<div class="qr-info">Số tiền: <b>' + fmt(order.total) + '</b><br>ND: <b>' + order.id + '</b></div></div>';
+  }
+
+  var statusMap = { hoan_thanh: '✅ Đã hoàn thành', cho_thanh_toan: '⏳ Chờ thanh toán', huy: '❌ Đã huỷ' };
+  var statusLbl = statusMap[order.status] || order.status;
+
+  var shopName = (window.posShopName) || 'WECHA';
+  var shopAddr = (window.posShopAddr) || '';
+
+  var w = window.open('', '_blank', 'width=400,height=720');
+  w.document.write('<html><head><title>Hoá đơn ' + order.id + '</title><meta charset="utf-8"><style>'
+    + 'body{font-family:Arial,sans-serif;margin:8px;color:#000;font-size:13px;max-width:380px}'
+    + '.shop{text-align:center;margin-bottom:8px}'
+    + '.shop-name{font-weight:700;font-size:16px}'
+    + '.shop-addr{font-size:11px;color:#444}'
+    + '.meta{margin:8px 0;font-size:12px;border-top:1px dashed #999;border-bottom:1px dashed #999;padding:6px 0}'
+    + '.meta div{display:flex;justify-content:space-between;padding:1px 0}'
+    + 'table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}'
+    + 'th,td{padding:3px 2px;border-bottom:1px dotted #ccc;text-align:left}'
+    + '.c{text-align:center}.r{text-align:right}'
+    + '.sum{margin-top:6px;font-size:13px;border-top:1px dashed #999;padding-top:6px}'
+    + '.sum div{display:flex;justify-content:space-between;padding:2px 0}'
+    + '.total{font-weight:700;font-size:15px;border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0!important;margin:4px 0}'
+    + '.thanks{text-align:center;margin-top:10px;font-style:italic;font-size:12px}'
+    + '.qr-block{text-align:center;margin-top:12px;padding-top:10px;border-top:1px dashed #999}'
+    + '.qr-label{font-size:11px;color:#666;margin-bottom:6px}'
+    + '.qr-info{font-size:11px;color:#444;margin-top:6px}'
+    + '@media print{body{margin:0}}'
+    + '</style></head><body>'
+    + '<div class="shop"><div class="shop-name">' + shopName + '</div>'
+    + (shopAddr ? '<div class="shop-addr">' + shopAddr + '</div>' : '')
+    + '</div>'
+    + '<div class="meta">'
+    + '<div><span>Mã đơn:</span><b>' + order.id + '</b></div>'
+    + '<div><span>Ngày:</span><b>' + dtStr + '</b></div>'
+    + (order.customer_name ? '<div><span>Khách:</span><b>' + order.customer_name + '</b></div>' : '')
+    + (order.staff_name ? '<div><span>NV:</span><b>' + order.staff_name + '</b></div>' : '')
+    + '<div><span>TT:</span><b>' + statusLbl + '</b></div>'
+    + '</div>'
+    + (rowsHtml ? '<table><thead><tr><th>Món</th><th class="c">SL</th><th class="r">T.Tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' : '<div style="text-align:center;color:#999;padding:8px;font-size:11px">Không có chi tiết món</div>')
+    + '<div class="sum">'
+    + '<div><span>Tổng hàng:</span><b>' + fmt(order.subtotal) + '</b></div>'
+    + (order.discount > 0 ? '<div><span>Khuyến mãi' + (order.promo_code ? ' (' + order.promo_code + ')' : '') + ':</span><b>-' + fmt(order.discount) + '</b></div>' : '')
+    + (order.diem_discount > 0 ? '<div><span>Giảm điểm:</span><b>-' + fmt(order.diem_discount) + '</b></div>' : '')
+    + '<div class="total"><span>THANH TOÁN:</span><b>' + fmt(order.total) + '</b></div>'
+    + '<div><span>' + (order.payment_method || 'Tiền mặt') + '</span><b></b></div>'
+    + '</div>'
+    + qrSection
+    + '<div class="thanks">Cảm ơn quý khách!</div>'
+    + '</body></html>');
+  w.document.close();
+  setTimeout(function() { try { w.print(); } catch (e) {} }, 300);
 }
 
 function dh_cancelOrder(orderId) {

@@ -1612,24 +1612,28 @@ function sheet_getOrderDetail(orderId) {
     var data = sh.getDataRange().getValues();
     if (data.length < 2) return { error: 'Sheet DonHang trống' };
     var col = _buildColMap_(data[0]);
-    var iId     = _col_(col, ['Mã đơn', 'order_id', 'Mã'], 1);
-    var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], 2);
-    var iCust   = _col_(col, ['Mã khách', 'customer_id'], 3);
-    var iCustNm = _col_(col, ['Tên khách', 'customer_name'], -1);
-    var iCustSdt= _col_(col, ['SĐT khách', 'customer_phone'], -1);
-    var iSub    = _col_(col, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], 5);
-    var iDisc   = _col_(col, ['Giảm giá (đ)', 'Giảm giá', 'discount'], 6);
-    var iDiem   = _col_(col, ['Giảm điểm (đ)', 'diem_discount'], -1);
-    var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 8);
-    var iStatus = _col_(col, ['Trạng thái', 'status'], 10);
-    var iPM     = _col_(col, ['Phương thức', 'payment_method', 'PM'], -1);
-    var iNote   = _col_(col, ['Ghi chú', 'note'], -1);
-    var iKM     = _col_(col, ['Mã KM', 'promo_code'], -1);
+    // M-17.39: resolve theo header thực tế (23 cột Letri's sheet)
+    var iId     = _col_(col, ['Mã đơn', 'order_id'], 0);
+    var iCre    = _col_(col, ['Ngày giờ', 'Ngày tạo', 'created_at'], 1);
+    var iCustNm = _col_(col, ['Khách', 'customer_name'], -1);
+    var iBan    = _col_(col, ['Bàn/Phòng'], -1);
+    var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+    var iDisc   = _col_(col, ['Giảm', 'Giảm giá (đ)', 'discount'], -1);
+    var iPM     = _col_(col, ['Thanh toán', 'Hình thức TT', 'payment_method'], -1);
+    var iStatus = _col_(col, ['Trạng thái', 'status'], 7);
+    var iNVNm   = _col_(col, ['Nhân viên', 'staff_name'], -1);
+    var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], -1);
+    var iCust   = _col_(col, ['Mã khách', 'customer_id'], -1);
+    var iNV     = _col_(col, ['Mã người dùng', 'Mã nhân viên', 'staff_id'], -1);
+    var iSub    = _col_(col, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], -1);
+    var iKM     = _col_(col, ['Mã khuyến mãi', 'Mã KM', 'promo_code'], -1);
     var iKMName = _col_(col, ['Tên KM', 'promo_name'], -1);
-    var iCre    = _col_(col, ['Ngày tạo', 'created_at'], 15);
-    var iNV     = _col_(col, ['Mã nhân viên', 'staff_id', 'NV'], -1);
-    var iNVNm   = _col_(col, ['Tên nhân viên', 'staff_name'], -1);
+    var iDiem   = _col_(col, ['Điểm dùng', 'Giảm điểm (đ)', 'diem_discount'], -1);
+    var iNote   = _col_(col, ['Ghi chú', 'note'], -1);
+    var iKenh   = _col_(col, ['Kênh bán', 'channel'], -1);
+    var iCustSdt= _col_(col, ['SĐT khách', 'customer_phone'], -1);
     var iCa     = _col_(col, ['Mã ca', 'ca_id'], -1);
+    var iQR     = _col_(col, ['Link VietQR', 'qr_url'], -1);
 
     var orderRow = null;
     for (var i = 1; i < data.length; i++) {
@@ -1642,12 +1646,13 @@ function sheet_getOrderDetail(orderId) {
 
     var order = {
       id:          String(orderRow[iId]),
-      branch_id:   String(orderRow[iBranch] || ''),
-      customer_id: String(orderRow[iCust] || ''),
+      branch_id:   iBranch >= 0 ? String(orderRow[iBranch] || '') : '',
+      customer_id: iCust >= 0 ? String(orderRow[iCust] || '') : '',
       customer_name: iCustNm >= 0 ? String(orderRow[iCustNm] || '') : '',
       customer_phone:iCustSdt>= 0 ? String(orderRow[iCustSdt] || '') : '',
-      subtotal:    Number(orderRow[iSub]) || 0,
-      discount:    Number(orderRow[iDisc]) || 0,
+      ban:         iBan >= 0 ? String(orderRow[iBan] || '') : '',
+      subtotal:    iSub >= 0 ? (Number(orderRow[iSub]) || 0) : 0,
+      discount:    iDisc >= 0 ? (Number(orderRow[iDisc]) || 0) : 0,
       diem_discount: iDiem >= 0 ? (Number(orderRow[iDiem]) || 0) : 0,
       total:       Number(orderRow[iTotal]) || 0,
       status:      String(orderRow[iStatus] || ''),
@@ -1658,8 +1663,12 @@ function sheet_getOrderDetail(orderId) {
       staff_id:    iNV >= 0 ? String(orderRow[iNV] || '') : '',
       staff_name:  iNVNm >= 0 ? String(orderRow[iNVNm] || '') : '',
       ca_id:       iCa >= 0 ? String(orderRow[iCa] || '') : '',
+      channel:     iKenh >= 0 ? String(orderRow[iKenh] || 'POS') : 'POS',
+      qr_url:      iQR >= 0 ? String(orderRow[iQR] || '') : '',
       created_at:  dIso
     };
+    // Subtotal fallback nếu cột rỗng
+    if (!order.subtotal) order.subtotal = order.total + order.discount;
 
     // Lookup tên khách từ Sheet KhachHang nếu chưa có
     if (!order.customer_name && order.customer_id) {
