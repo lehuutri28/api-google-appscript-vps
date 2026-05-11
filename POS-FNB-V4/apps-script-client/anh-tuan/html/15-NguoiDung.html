@@ -82,7 +82,7 @@
 
     <div class="row">
       <button class="btn btn-ghost flex-1" onclick="nd_closeResetPw()">Huỷ</button>
-      <button class="btn flex-1" onclick="nd_resetPw()">🔑 Đặt lại</button>
+      <button class="btn flex-1" id="nd-pw-save-btn" onclick="nd_resetPw()">🔑 Đặt lại</button>
     </div>
   </div>
 </div>
@@ -250,18 +250,34 @@ function nd_resetPw() {
   if (pw.length > 128) { showBanner('warning', 'Mật khẩu quá dài (tối đa 128 ký tự)'); return; }
   if (pw !== confirm) { showBanner('warning', 'Mật khẩu xác nhận không khớp'); return; }
 
-  var btn = document.querySelector('#nd-reset-pw .btn:not(.btn-ghost)');
-  if (btn) { btn.disabled = true; btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Đang lưu...'; }
+  // M-17.42: dùng id chính xác + loading state có animation spinner
+  var btn = document.getElementById('nd-pw-save-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.origText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner" style="display:inline-block;width:14px;height:14px;border-width:2px;vertical-align:middle;margin-right:6px"></span> Đang cập nhật mật khẩu...';
+    btn.style.opacity = '0.85';
+  }
   google.script.run
     .withSuccessHandler(function(res) {
-      if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.origText || '🔑 Đặt lại';
+        btn.style.opacity = '1';
+      }
       if (res && res.error) { showBanner('error', _ndErrMsg(res.error)); return; }
       if (res && res.success === false) { showBanner('error', _ndErrMsg(res.message) || 'Reset thất bại'); return; }
+      // Show success state ngắn trước khi đóng modal
+      if (btn) { btn.innerHTML = '✅ Đã đổi mật khẩu'; btn.style.background = 'rgba(76,175,80,0.4)'; }
       showBanner('success', '✅ ' + (res && res.message || 'Đã đặt lại mật khẩu'));
-      nd_closeResetPw();
+      setTimeout(function(){ nd_closeResetPw(); if(btn){btn.style.background='';} }, 800);
     })
     .withFailureHandler(function(e) {
-      if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.origText || '🔑 Đặt lại';
+        btn.style.opacity = '1';
+      }
       showBanner('error', _ndErrMsg(e) || 'Lỗi reset mật khẩu');
     })
     .staff_resetPassword(id, pw);
