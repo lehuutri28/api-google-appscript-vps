@@ -1701,20 +1701,21 @@ function onDiemChange() {
 // onMount — gọi khi vào trang POS
 // ===================================================
 window.onMount_pos = function() {
+  // M-17.44: spinner overlay đầu trang trong khi load CN/menu/ca
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow('⏳ Đang load chi nhánh + ca + menu...');
   loadBranches();
   loadTodaySummary();
   loadWallets();
-  // Pending Order popup (port POS cũ): nếu có đơn chờ thanh toán → hỏi khách
   setTimeout(loadPendingOrders, 500);
-  // Banner sinh nhật KH HÔM NAY (port POS cũ)
   setTimeout(posLoadBirthdayBanner, 800);
-  // Wave M-7: load ca đang mở của CN current
   setTimeout(function() { posLoadCurrentCa(posState.branchId); }, 600);
-  // Wave M-13: auto-load KM ngay từ mount để hint banner work realtime
   setTimeout(posLoadPromotionsForPicker, 700);
-  // Wave M-14: check gate ngay sau mount + sau khi load branches/ca xong
   setTimeout(posCheckGate, 100);
-  setTimeout(posCheckGate, 1200);
+  setTimeout(function() {
+    posCheckGate();
+    // M-17.44: hide spinner sau khi load gate ổn (1.5s đủ time cho load + ca)
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+  }, 1500);
 };
 
 // ─── Wave M-7: Ca làm POS — load + render badge + check trước thanh toán ─
@@ -1805,6 +1806,10 @@ function loadBranches() {
     if (sel) sel.value = branches[0].id;
     loadMenu();
     posCheckGate();
+    // M-17.44: trigger load ca cho gate (auto select ca đang mở nếu có)
+    if (typeof posGateOnBranchChange === 'function') {
+      posGateOnBranchChange(branches[0].id);
+    }
   }, function(err) {
     showBanner('error', (err && err.message) ? err.message : 'Không tải được chi nhánh.');
   });
@@ -3517,41 +3522,65 @@ function posGateEnterPOS() {
   }, 100);
 }
 
-// M-17.29: load list ca đang mở của branchId vào dropdown gate
+// M-17.29 + M-17.44: load list ca đang mở của branchId vào dropdown gate
 function posGateLoadCaList(branchId) {
   var sel = document.getElementById('pos-gate-ca-select');
   if (!sel) return;
+  if (!branchId) {
+    sel.innerHTML = '<option value="">— Chọn chi nhánh trước —</option>';
+    return;
+  }
   sel.innerHTML = '<option value="">— Đang tải ca... —</option>';
+  // M-17.44: dùng cả 2 endpoint song song để chắc chắn fetch được ca đang mở
   google.script.run
     .withSuccessHandler(function(res) {
       var items = (res && res.items) || [];
+      // M-17.44: backend đã filter theo branch_id (M-17.35 fix camelCase/snake), nhưng
+      // dù sao vẫn lọc thêm để chắc
       var openItems = items.filter(function(c) {
-        return String(c.trang_thai || c.status || '').toLowerCase() === 'dang_mo'
-          && String(c.branch_id || '') === String(branchId);
+        var st = String(c.trang_thai || c.status || '').toLowerCase();
+        return st === 'dang_mo' && String(c.branch_id || '') === String(branchId);
       });
-      if (openItems.length === 0) {
-        sel.innerHTML = '<option value="">— Chưa có ca đang mở. Bấm "+ Ca" để mở mới —</option>';
-        var st = document.getElementById('pos-gate-ca-status');
-        if (st) st.innerHTML = '⚠️ Chưa có ca → bấm <b style="color:#FFD54F">+ Ca</b> bên phải';
-        posState.currentCa = null;
-        posCheckGate();
-        return;
-      }
-      sel.innerHTML = '<option value="">— Chọn ca —</option>'
-        + openItems.map(function(c) {
-            var nv = (c.nhan_vien || []).length;
-            return '<option value="' + c.id + '">🕐 ' + (c.ten || c.id) + ' · ' + nv + ' NV</option>';
-          }).join('');
-      // Auto-pick ca đầu nếu chỉ 1 ca
-      if (openItems.length === 1) {
-        sel.value = openItems[0].id;
-        posGateOnCaChange(openItems[0].id);
-      }
+      _posGateRenderCaOptions(openItems, branchId);
     })
-    .withFailureHandler(function(e) {
-      sel.innerHTML = '<option value="">— Lỗi tải ca —</option>';
+    .withFailureHandler(function() {
+      // Fallback: gọi capos_currentOpen lấy 1 ca duy nhất
+      google.script.run
+        .withSuccessHandler(function(res2) {
+          if (res2 && res2.ca) {
+            _posGateRenderCaOptions([res2.ca], branchId);
+          } else {
+            _posGateRenderCaOptions([], branchId);
+          }
+        })
+        .withFailureHandler(function() { _posGateRenderCaOptions([], branchId); })
+        .capos_currentOpen(branchId);
     })
-    .capos_list({ branch_id: branchId });
+    .capos_list({ branch_id: branchId, status: 'dang_mo' });
+}
+
+function _posGateRenderCaOptions(openItems, branchId) {
+  var sel = document.getElementById('pos-gate-ca-select');
+  if (!sel) return;
+  if (!openItems || openItems.length === 0) {
+    sel.innerHTML = '<option value="">— Chưa có ca đang mở. Bấm "+ Ca" để mở mới —</option>';
+    var st = document.getElementById('pos-gate-ca-status');
+    if (st) st.innerHTML = '⚠️ Chưa có ca → bấm <b style="color:#FFD54F">+ Ca</b> bên phải';
+    posState.currentCa = null;
+    posCheckGate();
+    return;
+  }
+  sel.innerHTML = '<option value="">— Chọn ca —</option>'
+    + openItems.map(function(c) {
+        var nv = (c.nhan_vien || []).length;
+        return '<option value="' + c.id + '">🕐 ' + (c.ten || c.id) + ' · ' + nv + ' NV</option>';
+      }).join('');
+  // Auto-pick ca đầu (thường chỉ 1 ca đang mở mỗi CN)
+  sel.value = openItems[0].id;
+  posState.currentCa = openItems[0];
+  var st2 = document.getElementById('pos-gate-ca-status');
+  if (st2) st2.innerHTML = '✅ Đã chọn ca: <b style="color:#81C784">' + (openItems[0].ten || openItems[0].id) + '</b>';
+  posCheckGate();
 }
 
 // M-17.29: chọn ca trong gate → set posState.currentCa + check gate
