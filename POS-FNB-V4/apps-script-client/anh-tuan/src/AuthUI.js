@@ -57,7 +57,17 @@ function auth_login(payload) {
 
     if (!sessionInfo) return { error: 'Đăng nhập thất bại' };
 
-    try { sheet_sessionAuditLog(sessionInfo); } catch (e) {}
+    // M-17.33: KHÔNG nuốt error — log đầy đủ để debug
+    try {
+      var auditRes = sheet_sessionAuditLog(sessionInfo);
+      Logger.log('[AUTH-LOGIN] audit result: ' + JSON.stringify(auditRes));
+      if (auditRes && auditRes.error) {
+        sessionInfo._audit_warning = auditRes.error;
+      }
+    } catch (e) {
+      Logger.log('[AUTH-LOGIN] audit exception: ' + e.message);
+      sessionInfo._audit_warning = e.message;
+    }
     return sessionInfo;
   } catch (e) {
     return { error: e.message || 'Lỗi đăng nhập' };

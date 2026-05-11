@@ -2623,10 +2623,26 @@ function _isFalsyKM_(v) {
 function sheet_sessionAuditLog(payload) {
   try {
     payload = payload || {};
+    Logger.log('[SESSION-AUDIT] payload: ' + JSON.stringify(payload));
     var ss = SpreadsheetApp.getActive();
     var shS = ss.getSheetByName('Sessions');
-    if (!shS) return { ok: false, error: 'Sheet Sessions chưa khởi tạo' };
+    // M-17.33: auto-create sheet Sessions nếu chưa có (chống case khách chưa chạy KhoiTao)
+    if (!shS) {
+      Logger.log('[SESSION-AUDIT] Sessions sheet not found, creating...');
+      shS = ss.insertSheet('Sessions');
+      shS.appendRow(['Token đăng nhập', 'Mã người dùng', 'Tên đăng nhập',
+                     'Mã chức vụ', 'Mã chi nhánh', 'Ngày tạo', 'Hết hạn']);
+      shS.setFrozenRows(1);
+    }
     var hS = shS.getDataRange().getValues()[0] || [];
+    // Nếu header trống → set default
+    if (!hS.length || !hS[0]) {
+      var defaultHeaders = ['Token đăng nhập', 'Mã người dùng', 'Tên đăng nhập',
+                            'Mã chức vụ', 'Mã chi nhánh', 'Ngày tạo', 'Hết hạn'];
+      shS.getRange(1, 1, 1, defaultHeaders.length).setValues([defaultHeaders]);
+      shS.setFrozenRows(1);
+      hS = defaultHeaders;
+    }
     var now = new Date();
     var rm = {
       'Token đăng nhập': payload.token || '', 'token': payload.token || '',
@@ -2638,9 +2654,12 @@ function sheet_sessionAuditLog(payload) {
       'Hết hạn':         payload.expires_at || '', 'expires_at': payload.expires_at || ''
     };
     var rr = hS.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    Logger.log('[SESSION-AUDIT] row to append: ' + JSON.stringify(rr));
     shS.appendRow(rr);
+    Logger.log('[SESSION-AUDIT] ✓ appended row to Sessions');
     return { ok: true };
   } catch (e) {
+    Logger.log('[SESSION-AUDIT] ERROR: ' + e.message + ' | stack: ' + (e.stack || ''));
     return { ok: false, error: e.message };
   }
 }
