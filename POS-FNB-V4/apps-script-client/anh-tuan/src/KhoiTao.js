@@ -122,14 +122,27 @@ var SHEET_SCHEMAS = {
   // ── Chi nhánh + danh mục ────────────────────────────────────────────
 
   ChiNhanh: {
+    // M-17.31: thêm 4 cột ngân hàng + email + chủ quán + zalo
     headers: ['Mã', 'Tên chi nhánh', 'Địa chỉ', 'Số điện thoại',
-              'Hoạt động', 'Ngày tạo'],
+              'Hoạt động', 'Ngày tạo',
+              'Tên ngân hàng', 'Mã ngân hàng', 'Số tài khoản', 'Chủ tài khoản'],
     keys:    ['id', 'branch_name', 'address', 'phone',
-              'is_active', 'created_at'],
+              'is_active', 'created_at',
+              'bank_name', 'bank_id', 'bank_account', 'account_name'],
     uniqueColumn: 0,
     uniqueKey: 'id',
+    aliases: {
+      // Trùng tên header POS cũ
+      'Mã CN': 'Mã',
+      'Tên': 'Tên chi nhánh',
+      'SĐT': 'Số điện thoại',
+      'Bank': 'Tên ngân hàng',
+      'Mã NH': 'Mã ngân hàng',
+      'STK': 'Số tài khoản',
+      'Chủ TK': 'Chủ tài khoản'
+    },
     seedRows: [
-      ['BR001', 'Chi nhánh chính', 'Địa chỉ quán (cập nhật trong Cài đặt)', '0900000000', true, new Date().toISOString()]
+      ['BR001', 'Chi nhánh chính', 'Địa chỉ quán (cập nhật trong Cài đặt)', '0900000000', true, new Date().toISOString(), '', '', '', '']
     ]
   },
 
@@ -275,14 +288,15 @@ var SHEET_SCHEMAS = {
   // ── Đơn hàng ────────────────────────────────────────────────────────
 
   DonHang: {
+    // M-17.31: thêm cột Link VietQR (lưu URL QR khi PM=CK để load lại in)
     headers: ['Mã', 'Mã đơn', 'Mã chi nhánh', 'Mã khách', 'Mã người dùng',
               'Tạm tính (đ)', 'Giảm giá (đ)', 'Thuế (đ)', 'Tổng tiền (đ)',
               'Hình thức TT', 'Trạng thái', 'Mã khuyến mãi', 'Điểm dùng',
-              'Ghi chú', 'Kênh bán', 'Ngày tạo'],
+              'Ghi chú', 'Kênh bán', 'Ngày tạo', 'Link VietQR'],
     keys:    ['id', 'order_id', 'branch_id', 'customer_id', 'user_id',
               'subtotal', 'discount', 'tax', 'total',
               'payment_method', 'status', 'promo_id', 'points_used',
-              'note', 'channel', 'created_at'],
+              'note', 'channel', 'created_at', 'qr_url'],
     uniqueColumn: 1,   // Mã đơn
     uniqueKey: 'order_id'
   },

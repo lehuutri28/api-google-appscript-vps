@@ -3267,24 +3267,38 @@ function posFilterKMPicker(query) {
   posRenderKMPicker(filtered);
 }
 
-// ─── VIETQR (load CaiDat → render QR động theo total) ─────────────
+// ─── VIETQR (M-17.31: load bank theo CN từ sheet ChiNhanh) ─────────────
 function posLoadCaidatBank(callback) {
-  if (posState.caidatBank) { callback && callback(posState.caidatBank); return; }
+  // Cache theo CN
+  if (posState.caidatBank && posState.caidatBank._for === posState.branchId) {
+    callback && callback(posState.caidatBank);
+    return;
+  }
+  if (!posState.branchId) {
+    posState.caidatBank = { bank_id: '', bank_account: '', account_name: '', _for: '' };
+    callback && callback(posState.caidatBank);
+    return;
+  }
   google.script.run
-    .withSuccessHandler(function(res) {
-      var cd = res || {};
-      // Hỗ trợ nhiều key naming (UPPERCASE / snake_case)
-      var bankId = cd.BANK_ID || cd.bank_id || cd.NGAN_HANG || '';
-      var account = cd.BANK_ACCOUNT || cd.bank_account || cd.SO_TAI_KHOAN || cd.STK || '';
-      var accountName = cd.BANK_ACCOUNT_NAME || cd.bank_account_name || cd.TEN_TAI_KHOAN || cd.SHOP_NAME || cd.shop_name || cd.BUSINESS_NAME || '';
-      posState.caidatBank = { bank_id: bankId, bank_account: account, account_name: accountName };
+    .withSuccessHandler(function(b) {
+      b = b || {};
+      posState.caidatBank = {
+        bank_id:      b.bank_id || '',
+        bank_account: b.bank_account || '',
+        account_name: b.account_name || '',
+        bank_name:    b.bank_name || '',
+        _for:         posState.branchId
+      };
+      // Cập nhật shop info window cho invoice modal
+      window.posShopName = b.ten || window.posShopName || 'WECHA';
+      window.posShopAddr = b.dia_chi || window.posShopAddr || '';
       callback && callback(posState.caidatBank);
     })
     .withFailureHandler(function() {
-      posState.caidatBank = { bank_id: '', bank_account: '', account_name: '' };
+      posState.caidatBank = { bank_id: '', bank_account: '', account_name: '', _for: posState.branchId };
       callback && callback(posState.caidatBank);
     })
-    .caiDat_getAll();
+    .sheet_branchGet(posState.branchId);
 }
 
 function posRefreshQR() {

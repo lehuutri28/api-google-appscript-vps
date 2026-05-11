@@ -19,6 +19,113 @@
  * M-17.29: Auto-gen Mã CN BRxxx rồi tạo. Dùng cho gate POS quick-add.
  * @param {Object} data - { ten, dia_chi, phone }
  */
+/**
+ * M-17.31: Đọc thông tin ngân hàng của 1 CN.
+ */
+function _getBranchBankInfo_(branchId) {
+  try {
+    if (!branchId) return {};
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('ChiNhanh');
+    if (!sh) return {};
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return {};
+    var col = _buildColMap_(data[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var iBN = _col_(col, ['Tên ngân hàng', 'Bank', 'bank_name'], -1);
+    var iBC = _col_(col, ['Mã ngân hàng', 'bank_id'], -1);
+    var iBA = _col_(col, ['Số tài khoản', 'STK', 'bank_account'], -1);
+    var iAN = _col_(col, ['Chủ tài khoản', 'account_name'], -1);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]) === String(branchId)) {
+        return {
+          bank_name:    iBN >= 0 ? String(data[i][iBN] || '') : '',
+          bank_id:      iBC >= 0 ? String(data[i][iBC] || '') : '',
+          bank_account: iBA >= 0 ? String(data[i][iBA] || '') : '',
+          account_name: iAN >= 0 ? String(data[i][iAN] || '') : ''
+        };
+      }
+    }
+    return {};
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.31: Get thông tin 1 CN đầy đủ (cho UI Cài đặt).
+ */
+function sheet_branchGet(branchId) {
+  try {
+    if (!branchId) return { error: 'Thiếu Mã CN' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('ChiNhanh');
+    if (!sh) return { error: 'Sheet ChiNhanh chưa có' };
+    var data = sh.getDataRange().getValues();
+    var col = _buildColMap_(data[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var iTen= _col_(col, ['Tên chi nhánh', 'Tên', 'branch_name'], 1);
+    var iAddr= _col_(col, ['Địa chỉ', 'address'], 2);
+    var iSdt = _col_(col, ['Số điện thoại', 'SĐT', 'phone'], 3);
+    var iAct = _col_(col, ['Hoạt động', 'is_active'], 4);
+    var iBN = _col_(col, ['Tên ngân hàng', 'bank_name'], -1);
+    var iBC = _col_(col, ['Mã ngân hàng', 'bank_id'], -1);
+    var iBA = _col_(col, ['Số tài khoản', 'bank_account'], -1);
+    var iAN = _col_(col, ['Chủ tài khoản', 'account_name'], -1);
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iId]) === String(branchId)) {
+        return {
+          id:           String(data[i][iId]),
+          ten:          String(data[i][iTen] || ''),
+          dia_chi:      String(data[i][iAddr] || ''),
+          phone:        String(data[i][iSdt] || ''),
+          is_active:    data[i][iAct],
+          bank_name:    iBN >= 0 ? String(data[i][iBN] || '') : '',
+          bank_id:      iBC >= 0 ? String(data[i][iBC] || '') : '',
+          bank_account: iBA >= 0 ? String(data[i][iBA] || '') : '',
+          account_name: iAN >= 0 ? String(data[i][iAN] || '') : ''
+        };
+      }
+    }
+    return { error: 'Không tìm thấy CN ' + branchId };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.31: Update CN (bao gồm thông tin ngân hàng).
+ */
+function sheet_branchUpdateBank(branchId, data) {
+  try {
+    if (!branchId) return { error: 'Thiếu Mã CN' };
+    data = data || {};
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('ChiNhanh');
+    if (!sh) return { error: 'Sheet ChiNhanh chưa có' };
+    var rng = sh.getDataRange();
+    var rows = rng.getValues();
+    var col = _buildColMap_(rows[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var map = {
+      ten:          _col_(col, ['Tên chi nhánh', 'branch_name'], -1),
+      dia_chi:      _col_(col, ['Địa chỉ', 'address'], -1),
+      phone:        _col_(col, ['Số điện thoại', 'phone'], -1),
+      bank_name:    _col_(col, ['Tên ngân hàng', 'bank_name'], -1),
+      bank_id:      _col_(col, ['Mã ngân hàng', 'bank_id'], -1),
+      bank_account: _col_(col, ['Số tài khoản', 'bank_account'], -1),
+      account_name: _col_(col, ['Chủ tài khoản', 'account_name'], -1)
+    };
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][iId]) === String(branchId)) {
+        Object.keys(map).forEach(function(k) {
+          if (data[k] != null && map[k] >= 0) {
+            sh.getRange(i + 1, map[k] + 1).setValue(data[k]);
+          }
+        });
+        return { success: true, id: branchId };
+      }
+    }
+    return { error: 'Không tìm thấy CN ' + branchId };
+  } catch (e) { return { error: e.message }; }
+}
+
 function sheet_branchCreate(data) {
   try {
     data = data || {};

@@ -2344,6 +2344,21 @@ function sheet_orderFinalize(orderId, payment) {
       shO.getRange(rowIdx + 1, iDisc + 1).setValue(payment.discount);
       _orderRecalcTotal_(orderId);
     }
+    // M-17.31: nếu PM=CK → build URL VietQR + ghi cột Link VietQR
+    var iQR = _col_(cO, ['Link VietQR', 'qr_url'], -1);
+    if (iQR >= 0 && hinhThuc === 'chuyen_khoan') {
+      var totalForQR = Number(orderRow[iTotal]) || 0;
+      if (payment.discount) totalForQR -= payment.discount;
+      var bank = _getBranchBankInfo_(branchId);
+      if (bank.bank_id && bank.bank_account) {
+        var qrUrl = 'https://img.vietqr.io/image/' + encodeURIComponent(bank.bank_id) + '-'
+                  + encodeURIComponent(bank.bank_account) + '-compact2.png'
+                  + '?amount=' + totalForQR
+                  + '&addInfo=' + encodeURIComponent(orderId)
+                  + '&accountName=' + encodeURIComponent(bank.account_name || '');
+        shO.getRange(rowIdx + 1, iQR + 1).setValue(qrUrl);
+      }
+    }
 
     var total = Number(orderRow[iTotal]) || 0;
     if (payment.discount) total -= payment.discount;

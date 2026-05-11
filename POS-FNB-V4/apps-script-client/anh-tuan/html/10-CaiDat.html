@@ -68,6 +68,7 @@
     <div class="cd-sidebar">
       <div class="sidebar-item active" onclick="switchCdSection('shop')">🏪 Thông tin quán</div>
       <div class="sidebar-item" onclick="switchCdSection('branches')">🏢 Chi nhánh</div>
+      <div class="sidebar-item" onclick="switchCdSection('bank')">🏦 Ngân hàng theo CN</div>
       <div class="sidebar-item" onclick="switchCdSection('wallets')">💼 Ví tiền</div>
       <div class="sidebar-item" onclick="switchCdSection('vip')">🏅 Chương trình VIP</div>
       <div class="sidebar-item" onclick="switchCdSection('tax')">🧾 Cài đặt thuế</div>
@@ -121,6 +122,58 @@
           </div>
           <div id="branches-list">
             <div class="loading-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-17.31: Section Ngân hàng theo CN -->
+      <div id="sec-bank" class="hidden">
+        <div class="setting-section">
+          <h3>🏦 Tài khoản ngân hàng theo chi nhánh</h3>
+          <p style="color:rgba(255,255,255,0.6);font-size:13px;margin-bottom:14px">Mỗi chi nhánh có 1 tài khoản ngân hàng riêng. POS dùng để build VietQR khi khách thanh toán CK.</p>
+          <div class="field">
+            <label>🏢 Chọn chi nhánh</label>
+            <select id="bank-branch-select" onchange="bankLoadByBranch(this.value)" style="width:100%;padding:10px 14px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              <option value="">— Đang tải danh sách CN... —</option>
+            </select>
+          </div>
+          <div id="bank-form" style="display:none;margin-top:12px">
+            <div class="field-row">
+              <div class="field">
+                <label>Tên ngân hàng</label>
+                <input type="text" id="bank-name" placeholder="VD: Vietcombank, BIDV, Techcombank..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+              <div class="field">
+                <label>Mã ngân hàng (BIN code) <a href="https://api.vietqr.io/v2/banks" target="_blank" style="font-size:11px;color:#64B5F6">📖 tra mã</a></label>
+                <input type="text" id="bank-id" placeholder="VD: VCB, BIDV, TCB, MB, STB..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Số tài khoản</label>
+                <input type="text" id="bank-account" placeholder="Số TK nhận chuyển khoản" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+              <div class="field">
+                <label>Chủ tài khoản</label>
+                <input type="text" id="bank-account-name" placeholder="Tên chủ TK (viết hoa không dấu)" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Tên hiển thị CN trên hoá đơn</label>
+                <input type="text" id="bank-branch-name" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+              <div class="field">
+                <label>SĐT CN</label>
+                <input type="tel" id="bank-branch-phone" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+              </div>
+            </div>
+            <div class="field">
+              <label>Địa chỉ CN</label>
+              <input type="text" id="bank-branch-addr" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-size:14px;outline:none">
+            </div>
+            <div id="bank-qr-preview" style="margin-top:14px;text-align:center"></div>
+            <button class="btn" id="btn-save-bank" onclick="bankSave()" style="margin-top:12px">💾 Lưu thông tin chi nhánh + ngân hàng</button>
           </div>
         </div>
       </div>
@@ -264,8 +317,9 @@ window.onMount_caidat = function() {
 };
 
 function switchCdSection(sec) {
-  ['shop','branches','wallets','vip','tax','system','license'].forEach(function(s) {
-    document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec);
+  ['shop','branches','bank','wallets','vip','tax','system','license'].forEach(function(s) {
+    var el = document.getElementById('sec-' + s);
+    if (el) el.classList.toggle('hidden', s !== sec);
   });
   document.querySelectorAll('.cd-sidebar .sidebar-item').forEach(function(el) {
     el.classList.remove('active');
@@ -274,6 +328,101 @@ function switchCdSection(sec) {
   // Lazy load per section
   if (sec === 'branches') loadBranchesList();
   if (sec === 'wallets')  loadWalletsSettings();
+  if (sec === 'bank')     bankLoadBranchList();
+}
+
+// M-17.31: Ngân hàng theo chi nhánh
+function bankLoadBranchList() {
+  var sel = document.getElementById('bank-branch-select');
+  if (!sel) return;
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      branches = branches || [];
+      if (branches.length === 0) {
+        sel.innerHTML = '<option value="">— Chưa có CN. Vào tab Chi nhánh thêm —</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">— Chọn chi nhánh —</option>'
+        + branches.map(function(b) {
+            return '<option value="' + b.id + '">🏢 ' + (b.ten || b.branch_name || b.id) + '</option>';
+          }).join('');
+      // Auto-load CN đầu nếu chỉ 1
+      if (branches.length === 1) {
+        sel.value = branches[0].id;
+        bankLoadByBranch(branches[0].id);
+      }
+    })
+    .withFailureHandler(function(){
+      sel.innerHTML = '<option value="">— Lỗi tải CN —</option>';
+    })
+    .pos_getBranches();
+}
+
+function bankLoadByBranch(branchId) {
+  if (!branchId) { document.getElementById('bank-form').style.display = 'none'; return; }
+  var form = document.getElementById('bank-form');
+  form.style.display = 'block';
+  google.script.run
+    .withSuccessHandler(function(b) {
+      if (!b || b.error) {
+        showBanner('error', (b && b.error) || 'Lỗi tải CN');
+        return;
+      }
+      document.getElementById('bank-name').value = b.bank_name || '';
+      document.getElementById('bank-id').value = b.bank_id || '';
+      document.getElementById('bank-account').value = b.bank_account || '';
+      document.getElementById('bank-account-name').value = b.account_name || '';
+      document.getElementById('bank-branch-name').value = b.ten || '';
+      document.getElementById('bank-branch-phone').value = b.phone || '';
+      document.getElementById('bank-branch-addr').value = b.dia_chi || '';
+      bankRenderQRPreview();
+    })
+    .withFailureHandler(function(e){ showBanner('error', e && e.message || 'Lỗi tải CN'); })
+    .sheet_branchGet(branchId);
+}
+
+function bankRenderQRPreview() {
+  var bankId = document.getElementById('bank-id').value.trim();
+  var bankAcct = document.getElementById('bank-account').value.trim();
+  var acctName = document.getElementById('bank-account-name').value.trim();
+  var preview = document.getElementById('bank-qr-preview');
+  if (!preview) return;
+  if (!bankId || !bankAcct) {
+    preview.innerHTML = '<div style="color:rgba(255,255,255,0.5);font-size:12px;padding:10px">Điền Mã NH + Số TK để xem trước QR mẫu (10.000đ)</div>';
+    return;
+  }
+  var qrUrl = 'https://img.vietqr.io/image/' + encodeURIComponent(bankId) + '-' + encodeURIComponent(bankAcct) + '-compact2.png?amount=10000&addInfo=' + encodeURIComponent('TEST-DEMO') + '&accountName=' + encodeURIComponent(acctName);
+  preview.innerHTML = '<div style="color:rgba(255,255,255,0.6);font-size:11px;margin-bottom:6px">Xem trước QR (số tiền 10.000đ — demo):</div>'
+    + '<img src="' + qrUrl + '" alt="QR demo" style="max-width:200px;border-radius:8px;border:1px solid rgba(255,255,255,0.1)" onerror="this.outerHTML=\'<div style=&quot;color:#EF9A9A;font-size:11px&quot;>Mã NH/số TK sai — không tạo QR được&quot;</div>\'">';
+}
+
+function bankSave() {
+  var sel = document.getElementById('bank-branch-select');
+  var branchId = sel.value;
+  if (!branchId) { showBanner('warning', 'Chọn chi nhánh trước'); return; }
+  var data = {
+    ten:          document.getElementById('bank-branch-name').value.trim(),
+    dia_chi:      document.getElementById('bank-branch-addr').value.trim(),
+    phone:        document.getElementById('bank-branch-phone').value.trim(),
+    bank_name:    document.getElementById('bank-name').value.trim(),
+    bank_id:      document.getElementById('bank-id').value.trim().toUpperCase(),
+    bank_account: document.getElementById('bank-account').value.trim(),
+    account_name: document.getElementById('bank-account-name').value.trim().toUpperCase()
+  };
+  var btn = document.getElementById('btn-save-bank');
+  setBtnLoading(btn, true, 'Đang lưu...');
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setBtnLoading(btn, false);
+      if (r && r.error) { showBanner('error', r.error); return; }
+      showBanner('success', '✅ Đã lưu thông tin CN + ngân hàng');
+      bankRenderQRPreview();
+    })
+    .withFailureHandler(function(e){
+      setBtnLoading(btn, false);
+      showBanner('error', e && e.message || 'Lỗi lưu');
+    })
+    .sheet_branchUpdateBank(branchId, data);
 }
 
 function loadShopInfo() {
