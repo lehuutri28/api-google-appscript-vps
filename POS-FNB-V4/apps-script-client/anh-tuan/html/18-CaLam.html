@@ -529,23 +529,51 @@ function ca_submitClose() {
   var note = document.getElementById('ca-close-note').value.trim();
   if (!id) return;
   if (isNaN(tienDong) || tienDong < 0) { showBanner('warning', 'Nhập tiền đóng ca thực đếm (>=0)'); return; }
-  // M-17.37: thay native confirm() bằng glass confirm modal
+  // M-17.45: spinner overlay fallback nếu _gateSpinnerShow chưa load
+  function _caSpinnerShow(msg) {
+    if (typeof _gateSpinnerShow === 'function') { _gateSpinnerShow(msg); return; }
+    var el = document.getElementById('ca-spinner-overlay');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ca-spinner-overlay';
+      el.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,12,0.7);backdrop-filter:blur(14px);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:14px';
+      el.innerHTML = '<div class="spinner" style="width:48px;height:48px;border-width:4px"></div><div id="ca-spinner-msg">⏳ Đang xử lý...</div>';
+      document.body.appendChild(el);
+    }
+    el.style.display = 'flex';
+    var m = document.getElementById('ca-spinner-msg');
+    if (m) m.textContent = msg || '⏳ Đang xử lý...';
+  }
+  function _caSpinnerHide() {
+    if (typeof _gateSpinnerHide === 'function') { _gateSpinnerHide(); return; }
+    var el = document.getElementById('ca-spinner-overlay');
+    if (el) el.style.display = 'none';
+  }
+
   var doClose = function() {
-    var btn = document.querySelector('#ca-modal-close .btn:not(.btn-ghost)');
-    if (btn) { btn.disabled = true; btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Đang đóng...'; }
+    ca_closeCloseModal();
+    _caSpinnerShow('⏳ Đang lưu dữ liệu đóng ca ' + id + '...');
     google.script.run
       .withSuccessHandler(function(res) {
-        if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+        _caSpinnerHide();
         if (res && res.error) { showBanner('error', res.error); return; }
         showBanner('success', '🔒 ' + ((res && res.message) || 'Đã đóng ca'));
-        ca_closeCloseModal();
         ca_loadActive();
+        // M-17.45: clear posState.currentCa trên POS (nếu user đang ở POS) — ca đã đóng
+        if (typeof posState !== 'undefined') {
+          posState.currentCa = null;
+          if (typeof posCheckGate === 'function') posCheckGate();
+        }
       })
       .withFailureHandler(function(e) {
-        if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+        _caSpinnerHide();
         showBanner('error', (e && e.message) || 'Lỗi đóng ca');
       })
-      .capos_close(id, { tien_dong: tienDong, ghi_chu: note });
+      .capos_close(id, {
+        tien_dong: tienDong,
+        ghi_chu: note,
+        nguoi_dong: (window.posCurrentUser && (window.posCurrentUser.user_id || window.posCurrentUser.username)) || ''
+      });
   };
   if (typeof posConfirm === 'function') {
     posConfirm({
