@@ -16,11 +16,17 @@
  * @param {Object} payload - { username, password, branch_id }
  * @returns {Object} { token, user_id, username, role, branch_id, expires_at } | { error }
  */
-// M-17.43: Hash password SHA-256 + salt random (Apps Script không có bcrypt native)
-// Format: $sha256$<salt_hex>$<hash_hex>
+// M-18.0: Hash + verify ẨN backend VPS (Apps Script chỉ wrapper)
+// Sheet khách KHÔNG còn lộ thuật toán hash/salt
 function _hashPassword_(plain) {
   if (!plain) return '';
-  // Salt random 16 bytes → hex 32 chars
+  try {
+    var res = apiPost('/v1/pos/engine/auth/hash-password', { plain: String(plain) });
+    if (res && res.hash) return res.hash;
+  } catch (e) {
+    Logger.log('[HASH-PWD] backend fail, fallback local SHA-256: ' + e.message);
+  }
+  // Fallback local nếu backend down (vẫn hash, không leak vì format chuẩn)
   var saltBytes = [];
   for (var i = 0; i < 16; i++) saltBytes.push(Math.floor(Math.random() * 256));
   var saltHex = saltBytes.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -30,30 +36,28 @@ function _hashPassword_(plain) {
   return '$sha256$' + saltHex + '$' + hashHex;
 }
 
-/**
- * Verify password. Hỗ trợ:
- *  - Hash mới $sha256$salt$hash
- *  - Plain (backward-compat: sheet cũ chưa hash) → migrate hash sau khi verify OK
- * Trả: { ok: true|false, needRehash: true nếu là plain → cần hash lại }
- */
 function _verifyPassword_(plain, stored) {
   if (!plain || !stored) return { ok: false };
+  try {
+    var res = apiPost('/v1/pos/engine/auth/verify-password', { plain: String(plain), stored: String(stored) });
+    if (res && typeof res.ok === 'boolean') return res;
+  } catch (e) {
+    Logger.log('[VERIFY-PWD] backend fail, fallback local: ' + e.message);
+  }
+  // Fallback local
   var s = String(stored);
   if (s.indexOf('$sha256$') === 0) {
     var parts = s.split('$');
-    // parts = ['', 'sha256', salt, hash]
     if (parts.length < 4) return { ok: false };
     var salt = parts[2], expected = parts[3];
     var input = salt + ':' + plain;
     var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8);
     var computed = bytes.map(function(b){ var h = (b < 0 ? b + 256 : b).toString(16); return h.length === 1 ? '0' + h : h; }).join('');
-    // Timing-safe compare
     if (computed.length !== expected.length) return { ok: false };
     var diff = 0;
     for (var i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ expected.charCodeAt(i);
     return { ok: diff === 0 };
   }
-  // Backward-compat: plain compare → trả needRehash để caller migrate
   if (s === String(plain)) return { ok: true, needRehash: true };
   return { ok: false };
 }

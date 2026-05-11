@@ -2891,25 +2891,32 @@ function sheet_applyPromoFromKM(orderId, code) {
       return { error: 'Đơn chưa đạt tối thiểu ' + (minOrder.toLocaleString('vi-VN')) + 'đ để áp KM (đơn hiện ' + subtotal.toLocaleString('vi-VN') + 'đ)' };
     }
 
-    // 5. Compute discount theo loại
+    // M-18.0: compute discount qua backend (logic ẨN VPS)
     var loai = String(km[iLoai] || '').toLowerCase();
     var giaTri = Number(km[iGT]) || 0;
-    var discount = 0;
-    if (loai === 'percent' || loai === '%') {
-      discount = Math.floor(subtotal * giaTri / 100);
-    } else if (loai === 'amount' || loai === 'fixed' || loai === 'vnd') {
-      discount = giaTri;
-    } else if (loai === 'combo' || loai === 'gift') {
-      // Tạm tính như amount; logic tặng món xử lý sau
-      discount = giaTri;
-    } else {
-      // Default: nếu giá trị < 100 → coi là percent, >= 100 → amount
-      discount = giaTri < 100 ? Math.floor(subtotal * giaTri / 100) : giaTri;
-    }
     var maxDisc = Number(km[iMax]) || 0;
-    if (maxDisc > 0 && discount > maxDisc) discount = maxDisc;
-    if (discount > subtotal) discount = subtotal;
-    if (discount < 0) discount = 0;
+    var discount = 0;
+    try {
+      var calcRes = apiPost('/v1/pos/engine/promo/calc-discount', {
+        promo: { loai: loai, gia_tri: giaTri, max_discount: maxDisc, min_order: minOrder },
+        subtotal: subtotal
+      });
+      if (calcRes && calcRes.valid) {
+        discount = Number(calcRes.discount) || 0;
+      } else if (calcRes && calcRes.error) {
+        return { error: calcRes.error };
+      }
+    } catch (e) {
+      // Backend down → fallback local (giữ business chạy)
+      Logger.log('[APPLY-PROMO] backend fail, fallback local: ' + e.message);
+      if (loai === 'percent' || loai === '%') discount = Math.floor(subtotal * giaTri / 100);
+      else if (loai === 'amount' || loai === 'fixed' || loai === 'vnd') discount = giaTri;
+      else if (loai === 'combo' || loai === 'gift') discount = giaTri;
+      else discount = giaTri < 100 ? Math.floor(subtotal * giaTri / 100) : giaTri;
+      if (maxDisc > 0 && discount > maxDisc) discount = maxDisc;
+      if (discount > subtotal) discount = subtotal;
+      if (discount < 0) discount = 0;
+    }
 
     // 6. Update DonHang: Giảm giá + Mã khuyến mãi + recompute Tổng
     var shO = ss.getSheetByName('DonHang');

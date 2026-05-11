@@ -44,6 +44,9 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { ApiposInvTransfer } from './entities/apipos-inv-transfer.entity';
 import { TransferModule } from './inventory/transfer/transfer.module';
 
+// M-18.0 — POS Engine (logic CORE ẨN VPS, gọi từ Apps Script)
+import { PosEngineModule } from './engine/pos-engine.module';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -85,6 +88,9 @@ import { TransferModule } from './inventory/transfer/transfer.module';
     StaffModule,
     PermissionsModule,
     TransferModule,
+
+    // M-18.0
+    PosEngineModule,
   ],
   controllers: [CostController],
   providers: [CostService],
