@@ -69,6 +69,7 @@
       <div class="sidebar-item active" onclick="switchCdSection('shop')">🏪 Thông tin quán</div>
       <div class="sidebar-item" onclick="switchCdSection('branches')">🏢 Chi nhánh</div>
       <div class="sidebar-item" onclick="switchCdSection('bank')">🏦 Ngân hàng theo CN</div>
+      <div class="sidebar-item" onclick="switchCdSection('channels')">🛒 Kênh bán</div>
       <div class="sidebar-item" onclick="switchCdSection('wallets')">💼 Ví tiền</div>
       <div class="sidebar-item" onclick="switchCdSection('vip')">🏅 Chương trình VIP</div>
       <div class="sidebar-item" onclick="switchCdSection('tax')">🧾 Cài đặt thuế</div>
@@ -174,6 +175,68 @@
             </div>
             <div id="bank-qr-preview" style="margin-top:14px;text-align:center"></div>
             <button class="btn" id="btn-save-bank" onclick="bankSave()" style="margin-top:12px">💾 Lưu thông tin chi nhánh + ngân hàng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- M-17.40: Section Kênh bán -->
+      <div id="sec-channels" class="hidden">
+        <div class="setting-section">
+          <div class="flex justify-between items-center mb-16">
+            <h3 style="margin-bottom:0">🛒 Kênh bán hàng</h3>
+            <button class="btn btn-sm" onclick="channelOpenAdd()">+ Thêm kênh</button>
+          </div>
+          <p style="color:rgba(255,255,255,0.6);font-size:13px;margin-bottom:14px">Quản lý các kênh bán hàng (POS tại quầy + sàn TMĐT). Lưu API token + webhook để tự đồng bộ đơn (sau).</p>
+          <div id="channels-list"><div class="loading-state"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- M-17.40: Modal Thêm/Sửa kênh bán -->
+      <div class="cust-picker-bg" id="channel-edit-bg" onclick="if(event.target===this)channelClose()">
+        <div class="cust-picker" style="max-width:480px">
+          <h3 id="channel-edit-title" style="color:#fff;margin:0 0 14px">🛒 Thêm kênh bán</h3>
+          <input type="hidden" id="ch-edit-id">
+          <div class="field-row">
+            <div class="field">
+              <label>Mã kênh *</label>
+              <input id="ch-edit-code" type="text" placeholder="VD: SHOPEE, GRAB..." maxlength="12" style="text-transform:uppercase;width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+            </div>
+            <div class="field">
+              <label>Icon</label>
+              <input id="ch-edit-icon" type="text" placeholder="🛒" maxlength="4" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+            </div>
+          </div>
+          <div class="field"><label>Tên kênh *</label>
+            <input id="ch-edit-ten" type="text" placeholder="VD: Shopee Food" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div class="field"><label>API URL</label>
+            <input id="ch-edit-api" type="text" placeholder="https://partner.shopeefood.vn" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div class="field"><label>API Token (lưu mã hoá)</label>
+            <input id="ch-edit-token" type="password" placeholder="API key sàn cấp" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div class="field"><label>Webhook URL</label>
+            <input id="ch-edit-webhook" type="text" placeholder="URL nhận callback đơn mới từ sàn" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Phí kênh (%)</label>
+              <input id="ch-edit-phi" type="number" min="0" max="100" step="0.1" placeholder="20" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+            </div>
+            <div class="field">
+              <label>Hoạt động</label>
+              <select id="ch-edit-active" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+                <option value="true">✅ Bật</option>
+                <option value="false">⏸ Tắt</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>Ghi chú</label>
+            <input id="ch-edit-note" type="text" placeholder="Tuỳ chọn" style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn btn-ghost flex-1" onclick="channelClose()">Huỷ</button>
+            <button class="btn flex-1" id="ch-save-btn" onclick="channelSave()">💾 Lưu kênh</button>
           </div>
         </div>
       </div>
@@ -317,7 +380,7 @@ window.onMount_caidat = function() {
 };
 
 function switchCdSection(sec) {
-  ['shop','branches','bank','wallets','vip','tax','system','license'].forEach(function(s) {
+  ['shop','branches','bank','channels','wallets','vip','tax','system','license'].forEach(function(s) {
     var el = document.getElementById('sec-' + s);
     if (el) el.classList.toggle('hidden', s !== sec);
   });
@@ -329,6 +392,152 @@ function switchCdSection(sec) {
   if (sec === 'branches') loadBranchesList();
   if (sec === 'wallets')  loadWalletsSettings();
   if (sec === 'bank')     bankLoadBranchList();
+  if (sec === 'channels') channelLoadList();
+}
+
+// M-17.40: Kênh bán
+var _channelCache = [];
+function channelLoadList() {
+  var el = document.getElementById('channels-list');
+  if (!el) return;
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { el.innerHTML = '<div style="color:#EF9A9A;padding:14px;text-align:center">⚠️ ' + res.error + '</div>'; return; }
+      var items = (res && res.items) || [];
+      _channelCache = items;
+      if (items.length === 0) {
+        el.innerHTML = '<div style="color:rgba(255,255,255,0.5);padding:24px;text-align:center">Chưa có kênh nào. Bấm "+ Thêm kênh".</div>';
+        return;
+      }
+      el.innerHTML = items.map(function(ch) {
+        var act = ch.is_active ? '<span style="color:#81C784;font-size:11px">✅ Bật</span>' : '<span style="color:rgba(255,255,255,0.4);font-size:11px">⏸ Tắt</span>';
+        var tokenMask = ch.api_token_masked ? '<span style="font-family:monospace;font-size:11px;color:rgba(255,255,255,0.55)">🔑 ' + ch.api_token_masked + '</span>' : '<span style="font-size:11px;color:rgba(255,167,38,0.7)">🔓 Chưa có token</span>';
+        return '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px">'
+          + '<div style="font-size:22px;width:32px;text-align:center">' + (ch.icon || '🛒') + '</div>'
+          + '<div style="flex:1;min-width:0">'
+            + '<div style="color:#fff;font-weight:600">' + ch.ten + ' <span style="color:rgba(255,255,255,0.4);font-size:11px;font-family:monospace">[' + ch.id + ']</span> ' + act + '</div>'
+            + '<div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px">' + (ch.api_url || '(Chưa có API URL)') + ' · Phí: <b style="color:#FFD54F">' + ch.phi_pct + '%</b></div>'
+            + '<div style="margin-top:4px">' + tokenMask + '</div>'
+          + '</div>'
+          + '<div style="display:flex;gap:6px">'
+            + '<button class="btn btn-sm btn-ghost" onclick="channelEdit(\'' + ch.id + '\')" title="Sửa">✏️</button>'
+            + '<button class="btn btn-sm btn-ghost" onclick="channelDelete(\'' + ch.id + '\')" style="color:#EF9A9A" title="Xoá">🗑</button>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      el.innerHTML = '<div style="color:#EF9A9A;padding:14px;text-align:center">⚠️ ' + (e && e.message || 'Lỗi tải kênh') + '</div>';
+    })
+    .sheet_channelList();
+}
+
+function channelOpenAdd() {
+  document.getElementById('channel-edit-title').textContent = '🛒 Thêm kênh bán';
+  document.getElementById('ch-edit-id').value = '';
+  document.getElementById('ch-edit-code').value = '';
+  document.getElementById('ch-edit-code').disabled = false;
+  document.getElementById('ch-edit-icon').value = '🛒';
+  document.getElementById('ch-edit-ten').value = '';
+  document.getElementById('ch-edit-api').value = '';
+  document.getElementById('ch-edit-token').value = '';
+  document.getElementById('ch-edit-webhook').value = '';
+  document.getElementById('ch-edit-phi').value = '0';
+  document.getElementById('ch-edit-active').value = 'true';
+  document.getElementById('ch-edit-note').value = '';
+  document.getElementById('channel-edit-bg').classList.add('show');
+}
+
+function channelEdit(id) {
+  var ch = _channelCache.filter(function(c){ return c.id === id; })[0];
+  if (!ch) return;
+  document.getElementById('channel-edit-title').textContent = '🛒 Sửa kênh ' + ch.ten;
+  document.getElementById('ch-edit-id').value = ch.id;
+  document.getElementById('ch-edit-code').value = ch.id;
+  document.getElementById('ch-edit-code').disabled = true;
+  document.getElementById('ch-edit-icon').value = ch.icon || '🛒';
+  document.getElementById('ch-edit-ten').value = ch.ten || '';
+  document.getElementById('ch-edit-api').value = ch.api_url || '';
+  document.getElementById('ch-edit-token').value = ch.api_token || '';
+  document.getElementById('ch-edit-webhook').value = ch.webhook_url || '';
+  document.getElementById('ch-edit-phi').value = ch.phi_pct || 0;
+  document.getElementById('ch-edit-active').value = ch.is_active ? 'true' : 'false';
+  document.getElementById('ch-edit-note').value = ch.ghi_chu || '';
+  document.getElementById('channel-edit-bg').classList.add('show');
+}
+
+function channelClose() {
+  document.getElementById('channel-edit-bg').classList.remove('show');
+}
+
+function channelSave() {
+  var id = document.getElementById('ch-edit-id').value.trim();
+  var data = {
+    ten:         document.getElementById('ch-edit-ten').value.trim(),
+    icon:        document.getElementById('ch-edit-icon').value.trim(),
+    api_url:     document.getElementById('ch-edit-api').value.trim(),
+    api_token:   document.getElementById('ch-edit-token').value.trim(),
+    webhook_url: document.getElementById('ch-edit-webhook').value.trim(),
+    phi_pct:     parseFloat(document.getElementById('ch-edit-phi').value) || 0,
+    is_active:   document.getElementById('ch-edit-active').value === 'true',
+    ghi_chu:     document.getElementById('ch-edit-note').value.trim()
+  };
+  if (!data.ten) { showBanner('warning', 'Cần điền tên kênh'); return; }
+  var btn = document.getElementById('ch-save-btn');
+  setBtnLoading(btn, true, 'Đang lưu...');
+  if (id) {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        setBtnLoading(btn, false);
+        if (r && r.error) { showBanner('error', r.error); return; }
+        showBanner('success', '✅ Đã cập nhật kênh ' + data.ten);
+        channelClose();
+        channelLoadList();
+      })
+      .withFailureHandler(function(e){ setBtnLoading(btn, false); showBanner('error', e && e.message || 'Lỗi'); })
+      .sheet_channelUpdate(id, data);
+  } else {
+    data.id = document.getElementById('ch-edit-code').value.trim().toUpperCase();
+    google.script.run
+      .withSuccessHandler(function(r) {
+        setBtnLoading(btn, false);
+        if (r && r.error) { showBanner('error', r.error); return; }
+        showBanner('success', '✅ Đã thêm kênh ' + data.ten);
+        channelClose();
+        channelLoadList();
+      })
+      .withFailureHandler(function(e){ setBtnLoading(btn, false); showBanner('error', e && e.message || 'Lỗi'); })
+      .sheet_channelCreate(data);
+  }
+}
+
+function channelDelete(id) {
+  var ch = _channelCache.filter(function(c){ return c.id === id; })[0];
+  if (!ch) return;
+  if (typeof posConfirm === 'function') {
+    posConfirm({
+      icon: '🗑',
+      title: 'Xoá kênh ' + ch.ten + '?',
+      message: 'Kênh <b>' + ch.id + '</b> sẽ bị xoá khỏi sheet KenhBan.<br>Đơn hàng cũ vẫn giữ Kênh bán nhưng dropdown sẽ không còn hiện kênh này.',
+      okText: '🗑 Xoá',
+      okClass: 'btn-danger',
+      onYes: function() {
+        google.script.run
+          .withSuccessHandler(function(r) {
+            if (r && r.error) { showBanner('error', r.error); return; }
+            showBanner('success', '✅ Đã xoá kênh ' + ch.ten);
+            channelLoadList();
+          })
+          .withFailureHandler(function(e){ showBanner('error', e && e.message || 'Lỗi xoá'); })
+          .sheet_channelDelete(id);
+      }
+    });
+  } else {
+    if (confirm('Xoá kênh ' + ch.ten + '?')) {
+      google.script.run.withSuccessHandler(function(){ channelLoadList(); }).sheet_channelDelete(id);
+    }
+  }
 }
 
 // M-17.31: Ngân hàng theo chi nhánh

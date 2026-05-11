@@ -384,6 +384,23 @@ var SHEET_SCHEMAS = {
 
   // ── Tài chính ────────────────────────────────────────────────────────
 
+  // M-17.40: Kênh bán (POS + sàn TMĐT) — cho phép thêm sửa xoá + lưu API token
+  KenhBan: {
+    headers: ['Mã', 'Tên kênh', 'Icon', 'API URL', 'API Token', 'Webhook URL',
+              'Phí kênh (%)', 'Hoạt động', 'Ghi chú', 'Ngày tạo'],
+    keys:    ['id', 'ten', 'icon', 'api_url', 'api_token', 'webhook_url',
+              'phi_pct', 'is_active', 'ghi_chu', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['POS',    'POS tại quầy',  '🏪', '', '', '', 0,  true, 'Bán tại quầy', new Date().toISOString()],
+      ['SHOPEE', 'Shopee Food',   '🛒', 'https://partner.shopeefood.vn', '', '', 20, true, 'Phí sàn ~20%', new Date().toISOString()],
+      ['GRAB',   'Grab Food',     '🟢', 'https://partner.grab.com',      '', '', 25, true, 'Phí sàn ~25%', new Date().toISOString()],
+      ['GOJEK',  'GoJek',         '🔴', 'https://partner.gojek.com',     '', '', 22, true, 'Phí sàn ~22%', new Date().toISOString()],
+      ['BAEMIN', 'Baemin',        '🩷', 'https://biz.baemin.vn',         '', '', 20, true, 'Phí sàn ~20%', new Date().toISOString()]
+    ]
+  },
+
   ThuChi: {
     // M-17.11: Thứ tự chuẩn 10 cột (UX-friendly tiếng Việt)
     headers: ['Mã', 'Ngày', 'Loại', 'Danh mục', 'Số tiền (đ)',

@@ -2503,6 +2503,131 @@ function sheet_orderFinalize(orderId, payment) {
 }
 
 // =====================================================================
+// KÊNH BÁN (M-17.40) — quản lý sàn TMĐT (Shopee/Grab/GoJek/Baemin) + token API
+// =====================================================================
+
+function sheet_channelList() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KenhBan');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iTen   = _col_(col, ['Tên kênh', 'ten'], 1);
+    var iIcon  = _col_(col, ['Icon', 'icon'], 2);
+    var iApiUrl= _col_(col, ['API URL', 'api_url'], 3);
+    var iToken = _col_(col, ['API Token', 'api_token'], 4);
+    var iWebhk = _col_(col, ['Webhook URL', 'webhook_url'], 5);
+    var iPhi   = _col_(col, ['Phí kênh (%)', 'phi_pct'], 6);
+    var iAct   = _col_(col, ['Hoạt động', 'is_active'], 7);
+    var iNote  = _col_(col, ['Ghi chú', 'ghi_chu'], 8);
+    var iCre   = _col_(col, ['Ngày tạo', 'created_at'], 9);
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (!row[iId]) continue;
+      items.push({
+        id:           String(row[iId]),
+        ten:          String(row[iTen] || ''),
+        icon:         String(row[iIcon] || ''),
+        api_url:      String(row[iApiUrl] || ''),
+        api_token_masked: row[iToken] ? '••••' + String(row[iToken]).slice(-4) : '',
+        api_token:    String(row[iToken] || ''),
+        webhook_url:  String(row[iWebhk] || ''),
+        phi_pct:      Number(row[iPhi]) || 0,
+        is_active:    !_isFalsyKM_(row[iAct]),
+        ghi_chu:      String(row[iNote] || ''),
+        created_at:   row[iCre] instanceof Date ? row[iCre].toISOString() : String(row[iCre] || '')
+      });
+    }
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+function sheet_channelCreate(data) {
+  try {
+    data = data || {};
+    if (!data.ten) return { error: 'Cần tên kênh' };
+    var id = String(data.id || data.ten).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'CH' + Date.now().toString().slice(-6);
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KenhBan');
+    if (!sh) {
+      sh = ss.insertSheet('KenhBan');
+      sh.appendRow(['Mã', 'Tên kênh', 'Icon', 'API URL', 'API Token', 'Webhook URL', 'Phí kênh (%)', 'Hoạt động', 'Ghi chú', 'Ngày tạo']);
+      sh.setFrozenRows(1);
+    }
+    // Check duplicate
+    var existing = sh.getDataRange().getValues();
+    for (var i = 1; i < existing.length; i++) {
+      if (String(existing[i][0]).toUpperCase() === id) {
+        return { error: 'Mã kênh "' + id + '" đã tồn tại' };
+      }
+    }
+    sh.appendRow([
+      id, data.ten, data.icon || '🛒', data.api_url || '', data.api_token || '',
+      data.webhook_url || '', Number(data.phi_pct) || 0, data.is_active !== false,
+      data.ghi_chu || '', new Date().toISOString()
+    ]);
+    return { success: true, id: id };
+  } catch (e) { return { error: e.message }; }
+}
+
+function sheet_channelUpdate(id, data) {
+  try {
+    if (!id) return { error: 'Thiếu Mã kênh' };
+    data = data || {};
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KenhBan');
+    if (!sh) return { error: 'Sheet KenhBan chưa có' };
+    var rows = sh.getDataRange().getValues();
+    var col = _buildColMap_(rows[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var map = {
+      ten: _col_(col, ['Tên kênh', 'ten'], -1),
+      icon: _col_(col, ['Icon'], -1),
+      api_url: _col_(col, ['API URL'], -1),
+      api_token: _col_(col, ['API Token'], -1),
+      webhook_url: _col_(col, ['Webhook URL'], -1),
+      phi_pct: _col_(col, ['Phí kênh (%)'], -1),
+      is_active: _col_(col, ['Hoạt động'], -1),
+      ghi_chu: _col_(col, ['Ghi chú'], -1)
+    };
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][iId]).toUpperCase() === String(id).toUpperCase()) {
+        Object.keys(map).forEach(function(k) {
+          if (data[k] != null && map[k] >= 0) {
+            sh.getRange(i + 1, map[k] + 1).setValue(data[k]);
+          }
+        });
+        return { success: true, id: id };
+      }
+    }
+    return { error: 'Không tìm thấy kênh ' + id };
+  } catch (e) { return { error: e.message }; }
+}
+
+function sheet_channelDelete(id) {
+  try {
+    if (!id) return { error: 'Thiếu Mã kênh' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KenhBan');
+    if (!sh) return { error: 'Sheet KenhBan chưa có' };
+    var rows = sh.getDataRange().getValues();
+    for (var i = rows.length - 1; i >= 1; i--) {
+      if (String(rows[i][0]).toUpperCase() === String(id).toUpperCase()) {
+        sh.deleteRow(i + 1);
+        return { success: true };
+      }
+    }
+    return { error: 'Không tìm thấy kênh ' + id };
+  } catch (e) { return { error: e.message }; }
+}
+
+// =====================================================================
 // APPLY PROMO (M-17.28) — đọc KhuyenMai validate + cập nhật DonHang.Giảm giá
 // =====================================================================
 

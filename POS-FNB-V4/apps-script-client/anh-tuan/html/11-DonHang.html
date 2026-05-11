@@ -60,11 +60,6 @@
         </select>
         <select id="dh-channel" onchange="dh_reload()">
           <option value="">Tất cả kênh</option>
-          <option value="pos">POS tại quầy</option>
-          <option value="shopee">Shopee Food</option>
-          <option value="grab">Grab Food</option>
-          <option value="gojek">GoJek</option>
-          <option value="baemin">Baemin</option>
         </select>
         <button class="btn btn-sm" onclick="dh_reload()">🔄</button>
       </div>
@@ -94,11 +89,7 @@
         <div>
           <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Kênh bán *</label>
           <select id="tmdt-kenh" style="width:100%;height:40px;padding:0 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none">
-            <option value="shopee">🛒 Shopee Food</option>
-            <option value="grab">🟢 Grab Food</option>
-            <option value="gojek">🔴 GoJek</option>
-            <option value="baemin">🩷 Baemin</option>
-            <option value="khac">Khác</option>
+            <option value="">— Đang tải kênh... —</option>
           </select>
         </div>
         <div>
@@ -257,14 +248,41 @@ function tmdtSubmit() {
 }
 
 window.onMount_donhang = function() {
-  // Default: hôm nay
   var today = new Date().toISOString().slice(0, 10);
   var fromInp = document.getElementById('dh-from');
   var toInp = document.getElementById('dh-to');
   if (!fromInp.value) fromInp.value = today;
   if (!toInp.value) toInp.value = today;
+  // M-17.40: load list kênh từ sheet KenhBan
+  dh_loadChannels();
   dh_reload();
 };
+
+function dh_loadChannels() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      var active = items.filter(function(c) { return c.is_active; });
+      // Dropdown filter
+      var filterSel = document.getElementById('dh-channel');
+      if (filterSel) {
+        filterSel.innerHTML = '<option value="">Tất cả kênh</option>'
+          + active.map(function(c) { return '<option value="' + c.id + '">' + (c.icon || '') + ' ' + c.ten + '</option>'; }).join('');
+      }
+      // Dropdown nhập đơn TMĐT — bỏ kênh POS (chỉ sàn TMĐT)
+      var tmdtSel = document.getElementById('tmdt-kenh');
+      if (tmdtSel) {
+        var tmdtKenh = active.filter(function(c) { return c.id !== 'POS' && c.id !== 'pos'; });
+        if (tmdtKenh.length === 0) {
+          tmdtSel.innerHTML = '<option value="">— Chưa có kênh TMĐT. Vào Cài đặt → Kênh bán thêm —</option>';
+        } else {
+          tmdtSel.innerHTML = tmdtKenh.map(function(c) { return '<option value="' + c.id + '">' + (c.icon || '') + ' ' + c.ten + '</option>'; }).join('')
+            + '<option value="KHAC">Khác</option>';
+        }
+      }
+    })
+    .sheet_channelList();
+}
 
 function dh_reload() {
   var tbody = document.getElementById('dh-tbody');
