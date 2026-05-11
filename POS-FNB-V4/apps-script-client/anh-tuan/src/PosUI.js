@@ -350,6 +350,7 @@ function pos_createMenuItem(data) {
  * @returns {Object} menu item đã cập nhật
  */
 function pos_updateMenuItem(menuItemId, data) {
+  // M-17.41: thử backend trước, fail → fallback update sheet Menu trực tiếp
   try {
     if (!menuItemId) return { error: 'menuItemId bat buoc' };
     var payload = {};
@@ -364,7 +365,21 @@ function pos_updateMenuItem(menuItemId, data) {
     if (data.isActive    !== undefined) payload.isActive    = data.isActive;
     if (data.isAvailable !== undefined) payload.isAvailable = data.isAvailable;
 
-    var result = apiPatch('/v1/pos/menu/' + menuItemId, payload);
+    var result = null;
+    try { result = apiPatch('/v1/pos/menu/' + menuItemId, payload); } catch(e) {}
+
+    // Fallback: update sheet Menu trực tiếp (Sheet=SoT)
+    if (!result || result.error || !result.id) {
+      var sheetRes = sheet_updateMenuItem(menuItemId, data);
+      if (sheetRes && !sheetRes.error) {
+        // Save công thức nếu có
+        if (data.recipe || data.cong_thuc) {
+          sheet_saveRecipe(menuItemId, data.recipe || data.cong_thuc);
+        }
+        return sheetRes;
+      }
+      return sheetRes || { error: 'Không update được món' };
+    }
 
     // Sync vào sheet Menu (partial update)
     if (result && result.id) {

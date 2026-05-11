@@ -261,10 +261,15 @@ function loadCategories() {
 }
 
 function loadNguyenLieuList() {
+  // M-17.41: load từ sheet KhoNguyenLieu + KhoBTP (cả 2 cho dropdown công thức)
   google.script.run
-    .withSuccessHandler(function(data) { menuState.nlList = data && data.items || []; })
-    .withFailureHandler(function() {})
-    .apiGet('/v1/pos/inventory/nguyen-lieu', {});
+    .withSuccessHandler(function(data) {
+      menuState.nlList = (data && data.items) || [];
+    })
+    .withFailureHandler(function() {
+      menuState.nlList = [];
+    })
+    .sheet_ingredientList();
 }
 
 function renderMenuGrid(items) {
@@ -337,10 +342,41 @@ function openMenuItemModal(itemId) {
       document.getElementById('item-gia-ban').value = item.gia_ban || item.price || '';
       document.getElementById('item-mo-ta').value   = item.mo_ta || item.description || '';
       document.getElementById('item-active').value  = (item.is_active === false || item.is_active === 'false') ? 'false' : 'true';
-      if (item.category_id || item.ma_danh_muc) sel.value = item.category_id || item.ma_danh_muc;
-      if (item.recipe && item.recipe.length) renderRecipeLines(item.recipe);
+      // Match danh mục theo id hoặc theo Nhóm (sheet Menu cột "Nhóm" = "Cà phê")
+      var dm = item.category_id || item.ma_danh_muc || item.nhom;
+      if (dm) {
+        // Tìm option có value match exactly
+        var hasOpt = Array.prototype.some.call(sel.options, function(o){ return o.value === dm; });
+        if (hasOpt) sel.value = dm;
+        else {
+          // Thêm option tạm
+          var opt = document.createElement('option');
+          opt.value = dm; opt.textContent = dm;
+          sel.appendChild(opt);
+          sel.value = dm;
+        }
+      }
       onItemImageInput(imageOrEmoji);
+      // M-17.41: load công thức món từ sheet CongThucMon
+      recipeLines = [];
+      google.script.run
+        .withSuccessHandler(function(res) {
+          var lines = (res && res.lines) || [];
+          recipeLines = lines.map(function(l) {
+            return {
+              nl_id: l.ingredient_id,
+              loai: l.loai,
+              qty: l.so_luong
+            };
+          });
+          renderRecipeLines(recipeLines);
+          calcRecipeCost();
+        })
+        .withFailureHandler(function(){})
+        .sheet_getMenuRecipe(itemId);
     }
+  } else {
+    recipeLines = [];
   }
   document.getElementById('modal-menu-item').classList.remove('hidden');
 }
@@ -364,12 +400,30 @@ function renderRecipeLines(lines) {
     var nlSelected = menuState.nlList.find(function(n) { return n.id === line.nl_id; });
     var unit = nlSelected ? (nlSelected.don_vi || 'g') : '';
     var unitWarn = (unit && unit !== 'g' && unit !== 'ml') ? ' ⚠️' : '';
+    // M-17.41: nlList giờ chứa cả NL + BTP từ sheet_ingredientList → nhãn có icon 🥬/🧪
     return '<div class="recipe-item" style="display:grid;grid-template-columns:1fr 100px 56px 32px;gap:6px;align-items:center;margin-bottom:6px">' +
-      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;renderRecipeLines(recipeLines);calcRecipeCost()" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
-        '<option value="">— Chọn nguyên liệu —</option>' +
-        menuState.nlList.map(function(nl) {
-          return '<option value="' + nl.id + '" ' + (nl.id === line.nl_id ? 'selected' : '') + '>' + nl.ten + ' (' + (nl.don_vi || 'g') + ')</option>';
-        }).join('') +
+      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;recipeLines[' + idx + '].loai=this.options[this.selectedIndex].dataset.loai;renderRecipeLines(recipeLines);calcRecipeCost()" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
+        '<option value="">— Chọn nguyên liệu / BTP —</option>' +
+        (function() {
+          var nl = menuState.nlList.filter(function(x){ return (x.loai||'NL').toUpperCase() === 'NL'; });
+          var btp = menuState.nlList.filter(function(x){ return (x.loai||'').toUpperCase() === 'BTP'; });
+          var html = '';
+          if (nl.length) {
+            html += '<optgroup label="🥬 Nguyên liệu (' + nl.length + ')">';
+            html += nl.map(function(it) {
+              return '<option value="' + it.id + '" data-loai="NL" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || 'g') + ')</option>';
+            }).join('');
+            html += '</optgroup>';
+          }
+          if (btp.length) {
+            html += '<optgroup label="🧪 Bán thành phẩm (' + btp.length + ')">';
+            html += btp.map(function(it) {
+              return '<option value="' + it.id + '" data-loai="BTP" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || '') + ')</option>';
+            }).join('');
+            html += '</optgroup>';
+          }
+          return html;
+        })() +
       '</select>' +
       '<input type="number" value="' + (line.qty||'') + '" placeholder="Định lượng" min="0" step="0.01"' +
         ' onchange="recipeLines[' + idx + '].qty=parseFloat(this.value||0);calcRecipeCost()"' +
@@ -381,11 +435,14 @@ function renderRecipeLines(lines) {
 }
 
 function calcRecipeCost() {
+  // M-17.41: gia từ sheet_ingredientList (NL=Giá nhập TB, BTP=Giá thành)
   var total = recipeLines.reduce(function(s, line) {
     var nl = menuState.nlList.find(function(n) { return n.id === line.nl_id; });
-    return s + (nl && nl.don_gia_nhap ? nl.don_gia_nhap * line.qty : 0);
+    var gia = nl ? (nl.gia || nl.don_gia_nhap || 0) : 0;
+    return s + (gia * (line.qty || 0));
   }, 0);
-  document.getElementById('recipe-total-cost').textContent = total > 0 ? fmtVND(total) : '—';
+  var el = document.getElementById('recipe-total-cost');
+  if (el) el.textContent = total > 0 ? fmtVND(total) : '—';
 }
 
 function renderCatList() {
@@ -420,15 +477,33 @@ function saveMenuItem() {
   var itemId = document.getElementById('edit-item-id').value;
   // Tách image vs emoji
   var isUrl = /^https?:\/\//i.test(image);
+  // M-17.41: build công thức từ recipeLines + filter line không hợp lệ
+  var recipe = (recipeLines || []).filter(function(l) {
+    return l.nl_id && l.qty > 0;
+  }).map(function(l) {
+    var nl = menuState.nlList.find(function(n) { return n.id === l.nl_id; });
+    return {
+      loai:          l.loai || (nl && nl.loai) || 'NL',
+      ingredient_id: l.nl_id,
+      so_luong:      l.qty,
+      don_vi:        (nl && nl.don_vi) || ''
+    };
+  });
   var data = {
     ten:         ten,
+    name:        ten,
+    nhom:        catId,
     category_id: catId,
     gia_ban:     giaBan,
+    don_vi:      unit,
     unit:        unit,
     mo_ta:       moTa,
+    anh_url:     isUrl ? image : '',
     image_url:   isUrl ? image : '',
     emoji:       isUrl ? '' : image,
-    is_active:   active
+    is_active:   active ? 'Đang bán' : 'Ngừng bán',
+    isActive:    active,
+    recipe:      recipe
   };
 
   if (itemId) {

@@ -2503,6 +2503,194 @@ function sheet_orderFinalize(orderId, payment) {
 }
 
 // =====================================================================
+// MENU UPDATE + RECIPE (M-17.41) — Sửa món + công thức trực tiếp Sheet
+// =====================================================================
+
+function sheet_updateMenuItem(menuId, data) {
+  try {
+    if (!menuId) return { error: 'Thiếu menuId' };
+    data = data || {};
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('Menu');
+    if (!sh) return { error: 'Sheet Menu chưa khởi tạo' };
+    var rows = sh.getDataRange().getValues();
+    var col = _buildColMap_(rows[0]);
+    var iId    = _col_(col, ['SKU', 'Mã', 'id'], 0);
+    var map = {
+      ten:        _col_(col, ['Tên món', 'name'], -1),
+      nhom:       _col_(col, ['Nhóm', 'category_name'], -1),
+      gia_ban:    _col_(col, ['Giá bán (đ)', 'price'], -1),
+      don_vi:     _col_(col, ['Đơn vị'], -1),
+      is_active:  _col_(col, ['Hoạt động', 'Trạng thái'], -1),
+      mo_ta:      _col_(col, ['Mô tả'], -1),
+      ma_danh_muc:_col_(col, ['Mã danh mục'], -1),
+      gia_von:    _col_(col, ['Giá vốn (đ)', 'cost'], -1),
+      anh_url:    _col_(col, ['Ảnh', 'image_url'], -1)
+    };
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][iId]) === String(menuId)) {
+        Object.keys(map).forEach(function(k) {
+          if (data[k] != null && map[k] >= 0) {
+            var v = data[k];
+            // is_active: convert 'Đang bán'→TRUE / 'Ngừng bán'→FALSE
+            if (k === 'is_active') {
+              if (typeof v === 'string') {
+                var s = v.toLowerCase();
+                v = !(s.indexOf('ngừng') >= 0 || s === 'false' || s === 'no' || s === 'inactive' || s === 'tắt');
+              }
+            }
+            sh.getRange(i + 1, map[k] + 1).setValue(v);
+          }
+        });
+        return { success: true, id: menuId };
+      }
+    }
+    return { error: 'Không tìm thấy món ' + menuId };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * M-17.41: Save công thức món vào sheet CongThucMon (replace tất cả lines của món).
+ * @param {string} menuId
+ * @param {Array} lines [{loai:'NL'|'BTP', ingredient_id, so_luong, don_vi}]
+ */
+function sheet_saveRecipe(menuId, lines) {
+  try {
+    if (!menuId) return { error: 'Thiếu menuId' };
+    lines = lines || [];
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('CongThucMon');
+    if (!sh) {
+      sh = ss.insertSheet('CongThucMon');
+      sh.appendRow(['Mã', 'Mã món', 'Loại', 'Mã nguyên liệu', 'Số lượng', 'Đơn vị']);
+      sh.setFrozenRows(1);
+    }
+    var data = sh.getDataRange().getValues();
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iMid   = _col_(col, ['Mã món', 'menu_id'], 1);
+    // 1. Xoá tất cả line cũ của menuId (từ dưới lên)
+    for (var i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][iMid]) === String(menuId)) sh.deleteRow(i + 1);
+    }
+    // 2. Append line mới
+    var headers = sh.getDataRange().getValues()[0] || [];
+    lines.forEach(function(line, idx) {
+      var ctId = menuId + '-CT' + (idx + 1);
+      var rm = {
+        'Mã': ctId, 'id': ctId,
+        'Mã món': menuId, 'menu_id': menuId,
+        'Loại': String(line.loai || 'NL').toUpperCase(), 'loai': line.loai || 'NL',
+        'Mã nguyên liệu': line.ingredient_id || line.nl_id || line.btp_id || '',
+        'Số lượng': Number(line.so_luong) || 0, 'so_luong': Number(line.so_luong) || 0,
+        'Đơn vị': line.don_vi || '', 'don_vi': line.don_vi || ''
+      };
+      var row = headers.map(function(h){ return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+      sh.appendRow(row);
+    });
+    return { success: true, count: lines.length };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * M-17.41: List nguyên liệu cho dropdown chọn trong công thức.
+ */
+function sheet_ingredientList() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var items = [];
+    // 1. Đọc KhoNguyenLieu
+    var shNL = ss.getSheetByName('KhoNguyenLieu');
+    if (shNL) {
+      var dNL = shNL.getDataRange().getValues();
+      if (dNL.length > 1) {
+        var cNL = _buildColMap_(dNL[0]);
+        var iId   = _col_(cNL, ['Mã', 'id'], 0);
+        var iTen  = _col_(cNL, ['Tên', 'name'], 1);
+        var iDV   = _col_(cNL, ['Đơn vị', 'don_vi'], 2);
+        var iGia  = _col_(cNL, ['Giá nhập TB (đ)', 'gia_nhap_tb'], 4);
+        for (var i = 1; i < dNL.length; i++) {
+          if (!dNL[i][iId]) continue;
+          items.push({
+            id:     String(dNL[i][iId]),
+            ten:    String(dNL[i][iTen] || ''),
+            don_vi: String(dNL[i][iDV] || ''),
+            gia:    Number(dNL[i][iGia]) || 0,
+            loai:   'NL',
+            label:  '🥬 ' + String(dNL[i][iTen] || '') + ' (' + String(dNL[i][iDV] || '') + ')'
+          });
+        }
+      }
+    }
+    // 2. Đọc KhoBTP
+    var shBTP = ss.getSheetByName('KhoBTP');
+    if (shBTP) {
+      var dBTP = shBTP.getDataRange().getValues();
+      if (dBTP.length > 1) {
+        var cBTP = _buildColMap_(dBTP[0]);
+        var iBId  = _col_(cBTP, ['Mã', 'id'], 0);
+        var iBBId = _col_(cBTP, ['Mã bán thành phẩm', 'btp_id'], 1);
+        var iBTen = _col_(cBTP, ['Tên', 'name'], 2);
+        var iBDV  = _col_(cBTP, ['Đơn vị', 'don_vi'], 3);
+        var iBGia = _col_(cBTP, ['Giá thành (đ)', 'gia_thanh'], 5);
+        for (var k = 1; k < dBTP.length; k++) {
+          var bid = String(dBTP[k][iBBId] || dBTP[k][iBId] || '');
+          if (!bid) continue;
+          items.push({
+            id:     bid,
+            ten:    String(dBTP[k][iBTen] || ''),
+            don_vi: String(dBTP[k][iBDV] || ''),
+            gia:    Number(dBTP[k][iBGia]) || 0,
+            loai:   'BTP',
+            label:  '🧪 ' + String(dBTP[k][iBTen] || '') + ' (' + String(dBTP[k][iBDV] || '') + ') [BTP]'
+          });
+        }
+      }
+    }
+    return { items: items, total: items.length };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+/**
+ * M-17.41: Load công thức của 1 món để hiển thị trong modal sửa món.
+ */
+function sheet_getMenuRecipe(menuId) {
+  try {
+    if (!menuId) return { lines: [] };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('CongThucMon');
+    if (!sh) return { lines: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { lines: [] };
+    var col = _buildColMap_(data[0]);
+    var iMid   = _col_(col, ['Mã món', 'menu_id'], 1);
+    var iLoai  = _col_(col, ['Loại', 'loai'], 2);
+    var iNlid  = _col_(col, ['Mã nguyên liệu', 'ingredient_id'], 3);
+    var iSL    = _col_(col, ['Số lượng', 'so_luong'], 4);
+    var iDV    = _col_(col, ['Đơn vị', 'don_vi'], 5);
+    var lines = [];
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iMid]) !== String(menuId)) continue;
+      lines.push({
+        loai:           String(data[i][iLoai] || 'NL').toUpperCase(),
+        ingredient_id:  String(data[i][iNlid] || ''),
+        so_luong:       Number(data[i][iSL]) || 0,
+        don_vi:         String(data[i][iDV] || '')
+      });
+    }
+    return { lines: lines };
+  } catch (e) {
+    return { error: e.message, lines: [] };
+  }
+}
+
+// =====================================================================
 // KÊNH BÁN (M-17.40) — quản lý sàn TMĐT (Shopee/Grab/GoJek/Baemin) + token API
 // =====================================================================
 
