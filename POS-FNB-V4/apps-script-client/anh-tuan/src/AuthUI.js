@@ -16,6 +16,48 @@
  * @param {Object} payload - { username, password, branch_id }
  * @returns {Object} { token, user_id, username, role, branch_id, expires_at } | { error }
  */
+// M-17.43: Hash password SHA-256 + salt random (Apps Script không có bcrypt native)
+// Format: $sha256$<salt_hex>$<hash_hex>
+function _hashPassword_(plain) {
+  if (!plain) return '';
+  // Salt random 16 bytes → hex 32 chars
+  var saltBytes = [];
+  for (var i = 0; i < 16; i++) saltBytes.push(Math.floor(Math.random() * 256));
+  var saltHex = saltBytes.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  var input = saltHex + ':' + plain;
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8);
+  var hashHex = bytes.map(function(b){ var h = (b < 0 ? b + 256 : b).toString(16); return h.length === 1 ? '0' + h : h; }).join('');
+  return '$sha256$' + saltHex + '$' + hashHex;
+}
+
+/**
+ * Verify password. Hỗ trợ:
+ *  - Hash mới $sha256$salt$hash
+ *  - Plain (backward-compat: sheet cũ chưa hash) → migrate hash sau khi verify OK
+ * Trả: { ok: true|false, needRehash: true nếu là plain → cần hash lại }
+ */
+function _verifyPassword_(plain, stored) {
+  if (!plain || !stored) return { ok: false };
+  var s = String(stored);
+  if (s.indexOf('$sha256$') === 0) {
+    var parts = s.split('$');
+    // parts = ['', 'sha256', salt, hash]
+    if (parts.length < 4) return { ok: false };
+    var salt = parts[2], expected = parts[3];
+    var input = salt + ':' + plain;
+    var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8);
+    var computed = bytes.map(function(b){ var h = (b < 0 ? b + 256 : b).toString(16); return h.length === 1 ? '0' + h : h; }).join('');
+    // Timing-safe compare
+    if (computed.length !== expected.length) return { ok: false };
+    var diff = 0;
+    for (var i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ expected.charCodeAt(i);
+    return { ok: diff === 0 };
+  }
+  // Backward-compat: plain compare → trả needRehash để caller migrate
+  if (s === String(plain)) return { ok: true, needRehash: true };
+  return { ok: false };
+}
+
 /**
  * M-17.34: Auto-migrate DEMO_HASH placeholder trong NguoiDung sheet → password default.
  * Chạy 1 lần khi user nào đó còn DEMO_HASH. Sau migrate, password = username + '123'.
@@ -38,12 +80,23 @@ function _migrateDemoPasswords_() {
     var changes = [];
     for (var i = 1; i < data.length; i++) {
       var stored = String(data[i][iPwd] || '');
+      var uname = String(data[i][iUser] || '').toLowerCase().trim();
+      if (!uname) continue;
+
+      // Case 1: DEMO placeholder hoặc rỗng → set default (username+'123') rồi hash
       if (stored.indexOf('DEMO_HASH') >= 0 || stored.indexOf('$2b$10$DEMO') >= 0 || !stored) {
-        var uname = String(data[i][iUser] || '').toLowerCase().trim();
-        if (!uname) continue;
-        var newPass = uname + '123';
-        sh.getRange(i + 1, iPwd + 1).setValue(newPass);
-        changes.push({ username: uname, password: newPass });
+        var defaultPass = uname + '123';
+        var hashed = _hashPassword_(defaultPass);
+        sh.getRange(i + 1, iPwd + 1).setValue(hashed);
+        changes.push({ username: uname, password: defaultPass, hashed: true });
+        migrated++;
+        continue;
+      }
+
+      // Case 2: Plain password (chưa có prefix $sha256$) → hash giữ nguyên giá trị
+      if (stored.indexOf('$sha256$') !== 0 && stored.indexOf('$2b$') !== 0) {
+        var hashed2 = _hashPassword_(stored);
+        sh.getRange(i + 1, iPwd + 1).setValue(hashed2);
         migrated++;
       }
     }
@@ -81,16 +134,22 @@ function auth_getDefaultCreds() {
     var iPwd  = c(['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
     var iName = c(['Họ tên', 'full_name'], 3);
     var users = [];
+    // M-17.43: KHÔNG hiển thị password thật (đã hash trong sheet)
+    // Chỉ show hint "username + '123'" cho user CHƯA login lần nào (vẫn là default mặc định)
+    // Sau khi Letri login thành công lần đầu, pass đã hash → không thể read out
     for (var i = 1; i < data.length; i++) {
       var uname = String(data[i][iUser] || '').trim();
       var stored = String(data[i][iPwd] || '');
       if (!uname) continue;
-      // Chỉ show pass nếu là default (username+'123') → khách đổi pass thật thì ẨN
-      var isDefault = (stored === uname + '123');
+      // Check xem có phải default username+'123' hash đúng không
+      var verifyDefault = _verifyPassword_(uname + '123', stored);
+      var isDefault = verifyDefault.ok;
       users.push({
         username: uname,
         full_name: String(data[i][iName] || ''),
-        password_hint: isDefault ? stored : '(đã đổi pass — xem trong sheet NguoiDung)'
+        password_hint: isDefault
+          ? uname + '123'
+          : '(đã đổi — không thể xem)'
       });
     }
     return { users: users };
@@ -193,8 +252,17 @@ function _authLoginFromSheet_(payload) {
       if (!stored) {
         return { error: 'User chưa có mật khẩu — set cột Mật khẩu trong sheet NguoiDung trước' };
       }
-      if (stored !== String(payload.password)) {
+      // M-17.43: verify với SHA-256, fallback plain (auto re-hash sau)
+      var verify = _verifyPassword_(payload.password, stored);
+      if (!verify.ok) {
         return { error: 'Sai mật khẩu' };
+      }
+      // Nếu verify dùng plain compare → auto re-hash để lần sau an toàn
+      if (verify.needRehash) {
+        try {
+          var newHash = _hashPassword_(payload.password);
+          sh.getRange(i + 1, iPwd + 1).setValue(newHash);
+        } catch (e) {}
       }
       if (String(row[iSt] || '').toLowerCase() === 'inactive') {
         return { error: 'Tài khoản bị khoá' };

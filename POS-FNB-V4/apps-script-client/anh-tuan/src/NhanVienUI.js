@@ -109,11 +109,12 @@ function _staffResetPasswordSheet_(staffId, newPassword) {
     for (var i = 1; i < data.length; i++) {
       var rowId = String(data[i][iId] || '');
       var rowUser = String(data[i][iUser] || '');
-      // Cho phép match theo Mã hoặc Tên đăng nhập
       if (rowId === String(staffId) || rowUser === String(staffId)) {
-        sh.getRange(i + 1, iPwd + 1).setValue(String(newPassword));
-        Logger.log('[STAFF-RESET-PWD] Updated password for ' + rowId + '/' + rowUser);
-        return { success: true, message: 'Đã đặt lại mật khẩu cho ' + (rowUser || rowId) };
+        // M-17.43: hash mật khẩu trước khi lưu (KHÔNG lưu plain)
+        var hashed = (typeof _hashPassword_ === 'function') ? _hashPassword_(String(newPassword)) : String(newPassword);
+        sh.getRange(i + 1, iPwd + 1).setValue(hashed);
+        Logger.log('[STAFF-RESET-PWD] Hashed + updated password for ' + rowId + '/' + rowUser);
+        return { success: true, message: 'Đã đặt lại mật khẩu cho ' + (rowUser || rowId) + ' (đã mã hoá SHA-256)' };
       }
     }
     return { success: false, message: 'Không tìm thấy NV ' + staffId };
