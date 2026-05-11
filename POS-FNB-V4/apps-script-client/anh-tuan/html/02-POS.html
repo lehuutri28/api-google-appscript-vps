@@ -1158,15 +1158,48 @@ function posUpdateCheckoutBtnState() {
 // ===================================================
 // Pending Order popup (port POS cũ)
 // ===================================================
-// Cache pending list cho continuePendingOrder restore posState
+// M-17.30: cache + dedupe pending list (KHÔNG gọi backend 2 lần liên tiếp)
 var _pendingCache = [];
+var _pendingLoadedAt = 0;
+var _pendingLoading = false;
+var _pendingCallbacks = [];
+var PENDING_TTL_MS = 4000; // dùng cache trong 4s
 
-function loadPendingOrders() {
+function _fetchPendingOrders(forceReload, cb) {
+  var now = Date.now();
+  // Cache fresh + không force → trả cache ngay
+  if (!forceReload && _pendingCache && (now - _pendingLoadedAt) < PENDING_TTL_MS) {
+    if (cb) cb({ items: _pendingCache });
+    return;
+  }
+  // Đang load → queue callback
+  if (_pendingLoading) {
+    if (cb) _pendingCallbacks.push(cb);
+    return;
+  }
+  _pendingLoading = true;
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) return;
-      var pending = (res && res.items) || [];
-      _pendingCache = pending;
+      _pendingLoading = false;
+      _pendingLoadedAt = Date.now();
+      _pendingCache = (res && res.items) || [];
+      if (cb) cb({ items: _pendingCache });
+      var q = _pendingCallbacks.splice(0);
+      q.forEach(function(fn){ try { fn({ items: _pendingCache }); } catch(e){} });
+    })
+    .withFailureHandler(function(err) {
+      _pendingLoading = false;
+      if (cb) cb({ error: err && err.message || 'Lỗi tải đơn tạm' });
+      var q = _pendingCallbacks.splice(0);
+      q.forEach(function(fn){ try { fn({ error: err.message }); } catch(e){} });
+    })
+    .sheet_getPendingOrders();
+}
+
+function loadPendingOrders(forceReload) {
+  _fetchPendingOrders(!!forceReload, function(res) {
+    if (res && res.error) return;
+    var pending = (res && res.items) || [];
       // Wave M-8: cập nhật count cho cảnh báo + Wave M-9 badge tab
       posState.pendingCount = pending.length;
       var toast = document.getElementById('pending-warn-toast');
@@ -1204,8 +1237,7 @@ function loadPendingOrders() {
           + '</div>';
       }).join('');
       document.getElementById('pending-popup').classList.add('show');
-    })
-    .sheet_getPendingOrders();
+  });
 }
 
 function closePendingPopup() {
@@ -1214,9 +1246,19 @@ function closePendingPopup() {
 
 /** Tiếp tục đơn pending — restore toàn bộ posState từ Sheet (port POS cũ) */
 function continuePendingOrder(orderId) {
-  var pending = _pendingCache.filter(function(p) { return p.id === orderId; })[0];
-  if (!pending) { showBanner('error', 'Không tìm thấy đơn ' + orderId); return; }
+  // M-17.30: spinner overlay "đang tải đơn tạm"
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow('⏳ Đang tải đơn ' + orderId + '...');
+  // Defer 200ms để spinner kịp render
+  setTimeout(function(){ _continuePendingOrderImpl(orderId); }, 200);
+}
 
+function _continuePendingOrderImpl(orderId) {
+  var pending = _pendingCache.filter(function(p) { return p.id === orderId; })[0];
+  if (!pending) {
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+    showBanner('error', 'Không tìm thấy đơn ' + orderId);
+    return;
+  }
   // M-17.20: Restore cart + ct_id từ ChiTietDon → resume update qty/remove gửi đúng row sheet
   posState.cart = (pending.cart || []).map(function(c) {
     return {
@@ -1266,6 +1308,12 @@ function continuePendingOrder(orderId) {
   renderMenu(posState.menuItems);
 
   closePendingPopup();
+  // M-17.30: chuyển sang tab Bán hàng + hide spinner
+  if (typeof switchPosTab === 'function') {
+    var posTab = document.querySelector('#pos-tabs .header-tab[data-tab="ban-hang"]');
+    if (posTab) switchPosTab('ban-hang', posTab);
+  }
+  if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
   showBanner('success', '▶ Đã mở lại đơn ' + orderId + ' (' + (pending.cart || []).length + ' món)');
 }
 
@@ -1288,9 +1336,10 @@ function _doCancelPendingOrder(orderId) {
       if (r && r.error) return showBanner('error', r.error);
       showBanner('success', '🗑️ Đã xoá đơn ' + orderId);
       _pendingCache = _pendingCache.filter(function(p) { return p.id !== orderId; });
+      _pendingLoadedAt = 0; // invalidate TTL → next fetch force backend
       // Reload popup
       if (_pendingCache.length === 0) closePendingPopup();
-      else loadPendingOrders();
+      else loadPendingOrders(true);
     })
     .withFailureHandler(function(e) {
       showBanner('error', e && e.message || 'Lỗi xoá');
@@ -2893,18 +2942,17 @@ function _posOrderStatusInfo(status) {
 }
 
 // ─── Wave M-9: Tab "Đơn tạm" — render inline trong main pane ─────
-function posLoadPendingTab() {
+function posLoadPendingTab(forceReload) {
   var listEl = document.getElementById('pos-pending-list-tab');
   if (!listEl) return;
   listEl.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>';
-  google.script.run
-    .withSuccessHandler(function(res) {
+  // M-17.30: dùng cache chung qua _fetchPendingOrders (chống load 2 lần)
+  _fetchPendingOrders(!!forceReload, function(res) {
       if (res && res.error) {
         listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc(res.error) + '</div>';
         return;
       }
       var pending = (res && res.items) || [];
-      _pendingCache = pending;
       posState.pendingCount = pending.length;
       _posUpdatePendingBadge(pending.length);
       if (pending.length === 0) {
@@ -2931,11 +2979,7 @@ function posLoadPendingTab() {
           + '</div>'
         + '</div>';
       }).join('');
-    })
-    .withFailureHandler(function(e) {
-      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:#EF9A9A">⚠️ ' + _esc((e && e.message) || 'Lỗi tải đơn tạm') + '</div>';
-    })
-    .sheet_getPendingOrders();
+  });
 }
 
 function _posUpdatePendingBadge(count) {
