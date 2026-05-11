@@ -75,7 +75,7 @@
     <div class="table-wrap" style="background:rgba(0,0,0,0.25);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:8px;overflow-x:auto">
       <table style="min-width:900px">
         <thead>
-          <tr><th>Mã đơn</th><th>Thời gian</th><th>Kênh</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th><th>Khách</th></tr>
+          <tr><th>Mã đơn</th><th>Thời gian</th><th>Kênh bán</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th><th>Khách</th></tr>
         </thead>
         <tbody id="dh-tbody">
           <tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:8px">Đang tải...</div></td></tr>
@@ -268,7 +268,7 @@ window.onMount_donhang = function() {
 
 function dh_reload() {
   var tbody = document.getElementById('dh-tbody');
-  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
   var params = {
     from: document.getElementById('dh-from').value,
     to: document.getElementById('dh-to').value,
@@ -276,22 +276,40 @@ function dh_reload() {
   };
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + res.error + '</td></tr>'; return; }
+      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + res.error + '</td></tr>'; return; }
       var orders = (res && res.orders) || res || [];
       dh_renderSummary(orders);
-      if (orders.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">Chưa có đơn nào trong khoảng thời gian này.</td></tr>'; return; }
+      if (orders.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:rgba(255,255,255,0.5)">Chưa có đơn nào trong khoảng thời gian này.</td></tr>'; return; }
+      // M-17.38: helper _esc fallback nếu chưa có global
+      var _esc = window._esc || function(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+          return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+        });
+      };
+      // M-17.38: convert status code → tiếng Việt + đầy đủ cột
+      var statusMap = {
+        hoan_thanh:    { lbl: '✅ Hoàn thành',    cls: 'hoan_thanh'    },
+        cho_thanh_toan:{ lbl: '⏳ Chờ TT',         cls: 'cho_thanh_toan'},
+        huy:           { lbl: '❌ Đã huỷ',         cls: 'huy'           },
+        cancelled:     { lbl: '❌ Đã huỷ',         cls: 'huy'           }
+      };
       tbody.innerHTML = orders.map(function(o) {
+        var st = o.trang_thai || o.status || 'hoan_thanh';
+        var stInfo = statusMap[st] || { lbl: st, cls: '' };
+        var kenh = o.kenh_ban || o.channel || 'POS';
+        var khach = o.khach_hang || o.customer_name || 'Khách lẻ';
         return '<tr class="donhang-row" onclick="dh_showDetail(\'' + (o.id || o.order_id) + '\')">'
           + '<td>' + (o.ma_don || o.order_code || o.id || '') + '</td>'
           + '<td>' + (o.created_at ? new Date(o.created_at).toLocaleString('vi-VN') : '') + '</td>'
+          + '<td>' + _esc(kenh) + '</td>'
           + '<td>' + (o.so_mon || o.item_count || (o.items ? o.items.length : 0)) + '</td>'
           + '<td><b>' + fmtVND(o.tong_tien || o.total || 0) + '</b></td>'
-          + '<td><span class="dh-status ' + (o.trang_thai || o.status || 'hoan_thanh') + '">' + (o.trang_thai || o.status || 'hoàn thành') + '</span></td>'
-          + '<td>' + (o.khach_hang || o.customer_name || '—') + '</td>'
+          + '<td><span class="dh-status ' + stInfo.cls + '">' + stInfo.lbl + '</span></td>'
+          + '<td>' + _esc(khach) + '</td>'
           + '</tr>';
       }).join('');
     })
-    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + (e && e.message ? e.message : 'Lỗi tải đơn hàng') + '</td></tr>'; })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#EF9A9A">⚠️ ' + (e && e.message ? e.message : 'Lỗi tải đơn hàng') + '</td></tr>'; })
     .pos_getOrders(params);
 }
 

@@ -1012,22 +1012,34 @@ function sheet_getOrders(params) {
     var lineCount = {};
     lines.forEach(function(l) { lineCount[l.order_id] = (lineCount[l.order_id] || 0) + l.quantity; });
 
+    // M-17.38: ưu tiên customer_name từ sheet (cột Khách), fallback lookup KhachHang
     orders = orders.map(function(o) {
       var c = customers[o.customer_id] || null;
+      var khach = o.customer_name || (c ? c.ten : '') || (o.customer_id ? 'KH ' + o.customer_id.slice(-4) : 'Khách lẻ');
       return {
         id:          o.id,
         ma_don:      o.id,
         order_id:    o.id,
         branch_id:   o.branch_id,
         customer_id: o.customer_id,
-        khach_hang:  c ? c.ten : (o.customer_id ? 'KH ' + o.customer_id.slice(-4) : ''),
-        customer_name: c ? c.ten : '',
+        khach_hang:  khach,
+        customer_name: khach,
+        ban:         o.ban,
+        nhan_vien:   o.employee_name,
         so_mon:      lineCount[o.id] || 0,
         item_count:  lineCount[o.id] || 0,
         subtotal:    o.subtotal,
         discount:    o.discount,
         tong_tien:   o.total,
         total:       o.total,
+        payment_method: o.payment_method,
+        hinh_thuc_tt: o.payment_method,
+        promo_code:  o.promo_code,
+        diem_dung:   o.diem_dung,
+        note:        o.note,
+        channel:     o.channel,
+        kenh_ban:    o.channel,
+        qr_url:      o.qr_url,
         trang_thai:  o.status,
         status:      o.status,
         created_at:  o.created_at

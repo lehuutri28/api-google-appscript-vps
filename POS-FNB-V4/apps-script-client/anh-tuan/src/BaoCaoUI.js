@@ -20,35 +20,53 @@ function _readDonHang_(fromIso, toIso, branchId) {
   var data = sh.getDataRange().getValues();
   if (data.length < 2) return [];
   var col = _buildColMap_(data[0]);
-  var iId     = _col_(col, ['Mã đơn', 'order_id', 'Mã'], 1);
-  var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], 2);
-  var iCust   = _col_(col, ['Mã khách', 'customer_id'], 3);
-  var iSub    = _col_(col, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], 5);
-  var iDisc   = _col_(col, ['Giảm giá (đ)', 'Giảm giá', 'discount'], 6);
-  var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 8);
-  var iStatus = _col_(col, ['Trạng thái', 'status'], 10);
-  var iCre    = _col_(col, ['Ngày tạo', 'created_at'], 15);
+  // M-17.38: resolve theo header thực tế (sheet Letri 23 cột)
+  var iId     = _col_(col, ['Mã đơn', 'order_id'], 0);
+  var iCre    = _col_(col, ['Ngày giờ', 'Ngày tạo', 'created_at'], 1);
+  var iName   = _col_(col, ['Khách', 'customer_name'], -1);
+  var iBan    = _col_(col, ['Bàn/Phòng', 'ban'], -1);
+  var iTotal  = _col_(col, ['Tổng tiền (đ)', 'Tổng tiền', 'total'], 4);
+  var iDisc   = _col_(col, ['Giảm', 'Giảm giá (đ)', 'Giảm giá', 'discount'], -1);
+  var iPay    = _col_(col, ['Thanh toán', 'Hình thức TT', 'payment_method'], -1);
+  var iStatus = _col_(col, ['Trạng thái', 'status'], 7);
+  var iNV     = _col_(col, ['Nhân viên', 'employee_name'], -1);
+  var iBranch = _col_(col, ['Mã chi nhánh', 'branch_id'], -1);
+  var iCust   = _col_(col, ['Mã khách', 'customer_id'], -1);
+  var iSub    = _col_(col, ['Tạm tính (đ)', 'Tạm tính', 'subtotal'], -1);
+  var iPromo  = _col_(col, ['Mã khuyến mãi', 'promo_code'], -1);
+  var iDiem   = _col_(col, ['Điểm dùng'], -1);
+  var iNote   = _col_(col, ['Ghi chú', 'note'], -1);
+  var iKenh   = _col_(col, ['Kênh bán', 'channel'], -1);
+  var iQR     = _col_(col, ['Link VietQR', 'qr_url'], -1);
 
   var orders = [];
   for (var i = 1; i < data.length; i++) {
     var row = data[i];
     if (!row[iId]) continue;
     var status = String(row[iStatus] || '').toLowerCase();
-    if (status === 'huy' || status === 'cancelled' || status === 'canceled') continue;
     var ts = row[iCre];
     var dIso = ts instanceof Date ? ts.toISOString() : String(ts || '');
     if (fromIso && dIso < fromIso) continue;
     if (toIso   && dIso > toIso)   continue;
-    if (branchId && branchId !== 'ALL' && String(row[iBranch]) !== String(branchId)) continue;
+    if (branchId && branchId !== 'ALL' && iBranch >= 0 && String(row[iBranch]) !== String(branchId)) continue;
     orders.push({
-      id:          String(row[iId]),
-      branch_id:   String(row[iBranch] || ''),
-      customer_id: String(row[iCust] || ''),
-      subtotal:    Number(row[iSub]) || 0,
-      discount:    Number(row[iDisc]) || 0,
-      total:       Number(row[iTotal]) || 0,
-      status:      status,
-      created_at:  dIso
+      id:           String(row[iId]),
+      branch_id:    iBranch >= 0 ? String(row[iBranch] || '') : '',
+      customer_id:  iCust >= 0 ? String(row[iCust] || '') : '',
+      customer_name:iName >= 0 ? String(row[iName] || '') : '',
+      ban:          iBan >= 0 ? String(row[iBan] || '') : '',
+      subtotal:     iSub >= 0 ? (Number(row[iSub]) || 0) : 0,
+      discount:     iDisc >= 0 ? (Number(row[iDisc]) || 0) : 0,
+      total:        Number(row[iTotal]) || 0,
+      payment_method: iPay >= 0 ? String(row[iPay] || '') : '',
+      status:       status,
+      employee_name: iNV >= 0 ? String(row[iNV] || '') : '',
+      promo_code:   iPromo >= 0 ? String(row[iPromo] || '') : '',
+      diem_dung:    iDiem >= 0 ? (Number(row[iDiem]) || 0) : 0,
+      note:         iNote >= 0 ? String(row[iNote] || '') : '',
+      channel:      iKenh >= 0 ? String(row[iKenh] || 'POS') : 'POS',
+      qr_url:       iQR >= 0 ? String(row[iQR] || '') : '',
+      created_at:   dIso
     });
   }
   return orders;
