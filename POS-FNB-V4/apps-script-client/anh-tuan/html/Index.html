@@ -169,13 +169,43 @@
   <a class="sidebar-item" data-route="chinhanh" onclick="navigateAndClose('chinhanh')"><span class="icon">🏢</span><span>Chi nhánh</span></a>
   <a class="sidebar-item" data-route="phanquyen" onclick="navigateAndClose('phanquyen')"><span class="icon">🔑</span><span>Phân quyền</span></a>
   <a class="sidebar-item" data-route="caidat" onclick="navigateAndClose('caidat')"><span class="icon">🔧</span><span>Cài đặt</span></a>
+  <a class="sidebar-item" style="color:#EF9A9A;margin-top:auto" onclick="userLogout()"><span class="icon">🚪</span><span>Đăng xuất</span></a>
 </aside>
 
 <div id="app" style="position:relative;z-index:1;">
 
-  <!-- Trang 01: Login / Wizard (không có header) -->
+  <!-- Trang 01: Wizard kích hoạt license -->
   <div data-page="login">
     <?!= include('html/01-Login') ?>
+  </div>
+
+  <!-- M-17.32: Trang đăng nhập user (sau wizard, trước POS) -->
+  <div data-page="userlogin">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,rgba(0,0,0,0.55),rgba(0,0,0,0.7));">
+      <div style="width:100%;max-width:380px;background:linear-gradient(135deg,rgba(30,40,32,0.92),rgba(20,28,22,0.95));backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:28px;box-shadow:0 24px 64px rgba(0,0,0,0.45)">
+        <div style="text-align:center;margin-bottom:18px">
+          <img id="ul-logo" src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" style="height:56px;margin-bottom:8px">
+          <div id="ul-shop-name" style="color:#fff;font-size:20px;font-weight:700">Wecha POS</div>
+          <div style="color:rgba(255,255,255,0.55);font-size:12px;margin-top:4px">Đăng nhập để bắt đầu bán hàng</div>
+        </div>
+        <label style="color:rgba(255,255,255,0.75);font-size:12px;margin:8px 0 4px;display:block">Tên đăng nhập</label>
+        <input id="ul-username" type="text" placeholder="VD: admin" autocomplete="username"
+          style="width:100%;padding:11px 14px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:10px;font-size:14px;box-sizing:border-box;outline:none">
+        <label style="color:rgba(255,255,255,0.75);font-size:12px;margin:12px 0 4px;display:block">Mật khẩu</label>
+        <input id="ul-password" type="password" placeholder="••••••••" autocomplete="current-password"
+          style="width:100%;padding:11px 14px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:10px;font-size:14px;box-sizing:border-box;outline:none"
+          onkeydown="if(event.key==='Enter')userLoginSubmit()">
+        <div id="ul-error" style="display:none;color:#EF9A9A;font-size:12px;margin-top:10px;padding:8px 12px;background:rgba(239,83,80,0.12);border:1px solid rgba(239,83,80,0.3);border-radius:8px"></div>
+        <button id="ul-submit-btn" onclick="userLoginSubmit()"
+          style="width:100%;margin-top:16px;padding:13px;background:linear-gradient(135deg,#4CAF50,#388E3C);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(76,175,80,0.35)">
+          🔐 Đăng nhập
+        </button>
+        <div style="text-align:center;color:rgba(255,255,255,0.4);font-size:11px;margin-top:14px">
+          Tài khoản mặc định: <b>admin</b> · pass: <b>123456</b><br>
+          (đổi mật khẩu trong NguoiDung sheet)
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Trang 02: POS Bán hàng -->
@@ -283,6 +313,7 @@ var ROUTES = {
   ''          : 'pos',     // default: POS
   'pos'       : 'pos',
   'login'     : 'login',
+  'userlogin' : 'userlogin',
   'thue'      : 'thue',
   'khuyenmai' : 'khuyenmai',
   'baocao'    : 'baocao',
@@ -324,7 +355,7 @@ function navigateTo(pageName) {
     // Bật/tắt sidebar fixed (login → ẩn sidebar; sau login → hiện)
     var drawerEl = document.getElementById('drawer');
     var appEl = document.getElementById('app');
-    if (pageName === 'login') {
+    if (pageName === 'login' || pageName === 'userlogin') {
       drawerEl.classList.remove('enabled');
       appEl.classList.remove('with-sidebar');
     } else {
@@ -439,31 +470,89 @@ function applyShopConfig(cfg) {
 }
 
 window.addEventListener('load', function() {
-  // Lấy app state từ Apps Script (license, setup status, shopConfig)
   GAS.getAppState(function(state) {
-    // Áp dụng shop config (tên + logo từ sheet CaiDat)
-    if (state && state.shopConfig) {
-      applyShopConfig(state.shopConfig);
-    }
-
-    // Ẩn splash
+    if (state && state.shopConfig) applyShopConfig(state.shopConfig);
     document.getElementById('splash').classList.add('hidden');
 
     if (!state || !state.hasLicense || !state.isSetupDone) {
-      // Chưa setup → vào wizard
       navigateTo('login');
-    } else {
-      // Đã setup → vào trang từ hash hoặc POS
+      return;
+    }
+
+    // M-17.32: Đã setup → check user session token
+    var token = (function(){ try { return localStorage.getItem('pos_token'); } catch(e){ return null; } })();
+    if (!token) {
+      navigateTo('userlogin');
+      return;
+    }
+    // Validate token với backend
+    GAS.validateSession(token, function(res) {
+      if (res && res.valid) {
+        window.posCurrentUser = res;
+        var hash = location.hash.replace('#', '');
+        var page = ROUTES[hash] || 'pos';
+        navigateTo(page);
+      } else {
+        try { localStorage.removeItem('pos_token'); } catch(e){}
+        navigateTo('userlogin');
+      }
+    }, function() {
+      // Backend validate fail (network) → vẫn cho vào với token cũ (offline tolerance)
       var hash = location.hash.replace('#', '');
       var page = ROUTES[hash] || 'pos';
       navigateTo(page);
-    }
-  }, function(err) {
-    // Lỗi load state → vào login
+    });
+  }, function() {
     document.getElementById('splash').classList.add('hidden');
     navigateTo('login');
   });
 });
+
+// M-17.32: handler user login
+function userLoginSubmit() {
+  var username = document.getElementById('ul-username').value.trim();
+  var password = document.getElementById('ul-password').value;
+  var errEl = document.getElementById('ul-error');
+  errEl.style.display = 'none';
+  if (!username || !password) {
+    errEl.style.display = 'block';
+    errEl.textContent = '⚠️ Cần điền tên đăng nhập + mật khẩu';
+    return;
+  }
+  var btn = document.getElementById('ul-submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang đăng nhập...';
+  GAS.login({ username: username, password: password }, function(res) {
+    btn.disabled = false;
+    btn.textContent = '🔐 Đăng nhập';
+    if (!res || res.error) {
+      errEl.style.display = 'block';
+      errEl.textContent = '❌ ' + ((res && res.error) || 'Đăng nhập thất bại');
+      return;
+    }
+    // Lưu token + user info
+    try { localStorage.setItem('pos_token', res.token); } catch(e){}
+    try { localStorage.setItem('pos_user', JSON.stringify(res)); } catch(e){}
+    window.posCurrentUser = res;
+    document.getElementById('ul-password').value = '';
+    navigateTo('pos');
+  }, function(err) {
+    btn.disabled = false;
+    btn.textContent = '🔐 Đăng nhập';
+    errEl.style.display = 'block';
+    errEl.textContent = '❌ ' + (err && err.message || 'Lỗi kết nối backend');
+  });
+}
+
+// M-17.32: logout - dùng từ sidebar/header
+function userLogout() {
+  var token = (function(){ try { return localStorage.getItem('pos_token'); } catch(e){ return null; } })();
+  try { localStorage.removeItem('pos_token'); } catch(e){}
+  try { localStorage.removeItem('pos_user'); } catch(e){}
+  window.posCurrentUser = null;
+  if (token && GAS.logout) GAS.logout(token, function(){}, function(){});
+  navigateTo('userlogin');
+}
 </script>
 
 </body>

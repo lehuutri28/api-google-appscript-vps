@@ -23,44 +23,109 @@ function auth_login(payload) {
       return { error: 'Thiếu tên đăng nhập hoặc mật khẩu' };
     }
 
-    // Gọi backend NestJS — bcrypt verify + JWT signed
-    var res = apiPost('/v1/admin/login', {
-      username: payload.username,
-      password: payload.password
-    });
-
-    if (!res || !res.token) {
-      return { error: (res && res.message) || 'Đăng nhập thất bại' };
-    }
-
-    // Lấy thông tin user qua /me (decode JWT phía backend)
-    var me = null;
+    // Thử backend NestJS trước (bcrypt + JWT signed). Nếu chưa wire/fail → fallback Sheet
+    var sessionInfo = null;
     try {
-      me = apiGetWithToken('/v1/admin/me', res.token);
+      var res = apiPost('/v1/admin/login', {
+        username: payload.username,
+        password: payload.password
+      });
+      if (res && res.token) {
+        var me = null;
+        try { me = apiGetWithToken('/v1/admin/me', res.token); } catch (e) {}
+        var expHours = parseInt(String(res.expiresIn || '8h').replace(/h.*/, ''), 10) || 8;
+        sessionInfo = {
+          token:      res.token,
+          user_id:    (me && me.id) || '',
+          username:   (me && me.username) || payload.username,
+          role:       (me && me.role) || '',
+          role_id:    (me && me.role) || '',
+          branch_id:  payload.branch_id || (me && me.branchId) || '',
+          expires_at: new Date(Date.now() + expHours * 3600 * 1000).toISOString(),
+          source:     'backend'
+        };
+      }
     } catch (e) {
-      // Không block — token đã có, có thể /me chưa wire
+      // Backend chưa wire / mã 0 → fallback sheet
     }
 
-    // Tính expires_at từ res.expiresIn (vd "8h")
-    var expHours = parseInt(String(res.expiresIn || '8h').replace(/h.*/, ''), 10) || 8;
-    var expiresAt = new Date(Date.now() + expHours * 3600 * 1000).toISOString();
+    // Fallback: đọc NguoiDung sheet, so plain password
+    if (!sessionInfo) {
+      sessionInfo = _authLoginFromSheet_(payload);
+      if (sessionInfo && sessionInfo.error) return sessionInfo;
+    }
 
-    var sessionInfo = {
-      token:      res.token,
-      user_id:    (me && me.id) || '',
-      username:   (me && me.username) || payload.username,
-      role:       (me && me.role) || '',
-      role_id:    (me && me.role) || '',
-      branch_id:  payload.branch_id || (me && me.branchId) || '',
-      expires_at: expiresAt
-    };
+    if (!sessionInfo) return { error: 'Đăng nhập thất bại' };
 
-    // Audit cache vào Sheet Sessions (chỉ ghi log để khách thấy lịch sử login)
     try { sheet_sessionAuditLog(sessionInfo); } catch (e) {}
-
     return sessionInfo;
   } catch (e) {
-    return { error: e.message || 'Lỗi kết nối backend' };
+    return { error: e.message || 'Lỗi đăng nhập' };
+  }
+}
+
+/**
+ * M-17.32 Fallback: validate user qua sheet NguoiDung.
+ * Schema NguoiDung: Mã | Tên đăng nhập | Mật khẩu (đã mã) | Họ tên | Mã chức vụ | Mã CN | SĐT | Email | Trạng thái | Ngày tạo
+ *
+ * So PLAIN password với cột 'Mật khẩu (đã mã)'. Letri PHẢI set password thật trong sheet.
+ * KHÔNG accept hardcoded demo (không '123456', không 'admin').
+ */
+function _authLoginFromSheet_(payload) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('NguoiDung');
+    if (!sh) return { error: 'Sheet NguoiDung chưa khởi tạo' };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { error: 'Chưa có user nào trong sheet NguoiDung' };
+    var col = (typeof _buildColMap_ === 'function') ? _buildColMap_(data[0]) : (function(){var m={};data[0].forEach(function(h,i){m[String(h).trim()]=i;});return m;})();
+    var c = function(names, fb) {
+      for (var i = 0; i < names.length; i++) if (col[names[i]] != null) return col[names[i]];
+      return fb != null ? fb : -1;
+    };
+    var iId   = c(['Mã', 'id'], 0);
+    var iUser = c(['Tên đăng nhập', 'username'], 1);
+    var iPwd  = c(['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
+    var iName = c(['Họ tên', 'full_name'], 3);
+    var iRole = c(['Mã chức vụ', 'role_id'], 4);
+    var iBranch = c(['Mã chi nhánh', 'branch_id'], 5);
+    var iSt   = c(['Trạng thái', 'status'], 8);
+
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (String(row[iUser]).trim() !== String(payload.username).trim()) continue;
+      var stored = String(row[iPwd] || '');
+      // Reject demo hash placeholder
+      if (stored.indexOf('DEMO_HASH') >= 0 || stored.indexOf('$2b$10$DEMO') >= 0) {
+        return { error: 'Tài khoản chưa được set mật khẩu thật — sửa cột Mật khẩu (đã mã) trong sheet NguoiDung trước' };
+      }
+      if (!stored) {
+        return { error: 'User chưa có mật khẩu — set cột Mật khẩu trong sheet NguoiDung trước' };
+      }
+      if (stored !== String(payload.password)) {
+        return { error: 'Sai mật khẩu' };
+      }
+      if (String(row[iSt] || '').toLowerCase() === 'inactive') {
+        return { error: 'Tài khoản bị khoá' };
+      }
+      // Build token random 32-char (Sheet=SoT, token chỉ là tracking key)
+      var token = Utilities.getUuid().replace(/-/g, '');
+      var exp = new Date(Date.now() + 12 * 3600 * 1000); // 12h
+      return {
+        token:      token,
+        user_id:    String(row[iId] || ''),
+        username:   String(row[iUser] || ''),
+        full_name:  String(row[iName] || ''),
+        role:       String(row[iRole] || ''),
+        role_id:    String(row[iRole] || ''),
+        branch_id:  payload.branch_id || String(row[iBranch] || ''),
+        expires_at: exp.toISOString(),
+        source:     'sheet'
+      };
+    }
+    return { error: 'Không tìm thấy tài khoản: ' + payload.username };
+  } catch (e) {
+    return { error: e.message };
   }
 }
 
@@ -70,16 +135,56 @@ function auth_login(payload) {
 function auth_validate(token) {
   try {
     if (!token) return { valid: false, error: 'Thiếu token' };
-    var me = apiGetWithToken('/v1/admin/me', token);
-    if (!me || !me.id) return { valid: false, error: 'Token không hợp lệ' };
-    return {
-      valid:    true,
-      user_id:  me.id,
-      username: me.username,
-      role:     me.role,
-      role_id:  me.role,
-      branch_id: me.branchId || ''
+    // Thử backend trước
+    try {
+      var me = apiGetWithToken('/v1/admin/me', token);
+      if (me && me.id) {
+        return {
+          valid: true,
+          user_id: me.id,
+          username: me.username,
+          role: me.role,
+          role_id: me.role,
+          branch_id: me.branchId || ''
+        };
+      }
+    } catch (e) {
+      // Backend fail → fallback sheet
+    }
+    // Fallback: đọc Sessions sheet
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('Sessions');
+    if (!sh) return { valid: false, error: 'Sheet Sessions chưa khởi tạo' };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { valid: false, error: 'Token không tồn tại' };
+    var col = (typeof _buildColMap_ === 'function') ? _buildColMap_(data[0]) : (function(){var m={};data[0].forEach(function(h,i){m[String(h).trim()]=i;});return m;})();
+    var c = function(names, fb) {
+      for (var i = 0; i < names.length; i++) if (col[names[i]] != null) return col[names[i]];
+      return fb != null ? fb : -1;
     };
+    var iTok = c(['Token đăng nhập', 'token'], 0);
+    var iUid = c(['Mã người dùng', 'user_id'], 1);
+    var iUn  = c(['Tên đăng nhập', 'username'], 2);
+    var iRo  = c(['Mã chức vụ', 'role_id'], 3);
+    var iBr  = c(['Mã chi nhánh', 'branch_id'], 4);
+    var iExp = c(['Hết hạn', 'expires_at'], 6);
+    var now = new Date();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][iTok]) !== String(token)) continue;
+      var exp = data[i][iExp];
+      var expDate = exp instanceof Date ? exp : new Date(exp);
+      if (expDate < now) return { valid: false, error: 'Token đã hết hạn' };
+      return {
+        valid: true,
+        user_id: String(data[i][iUid] || ''),
+        username: String(data[i][iUn] || ''),
+        role: String(data[i][iRo] || ''),
+        role_id: String(data[i][iRo] || ''),
+        branch_id: String(data[i][iBr] || ''),
+        expires_at: expDate.toISOString()
+      };
+    }
+    return { valid: false, error: 'Token không tồn tại trong Sessions' };
   } catch (e) {
     return { valid: false, error: e.message || 'Token đã hết hạn' };
   }
