@@ -83,6 +83,9 @@ var GAS = (function() {
     logout: function(token, ok, err) {
       call('auth_logout', [token], ok, err);
     },
+    getDefaultCreds: function(ok, err) {
+      call('auth_getDefaultCreds', [], ok, err);
+    },
 
     // --- Wizard ---
     activateLicense: function(key, ok, err) {

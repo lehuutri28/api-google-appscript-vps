@@ -36,10 +36,11 @@ var SHEET_SCHEMAS = {
               'status', 'created_at'],
     uniqueColumn: 0,
     uniqueKey: 'id',
+    // M-17.34: seed password mặc định (Letri đổi sau khi đăng nhập lần đầu)
     seedRows: [
-      ['U001', 'admin',   '$2b$10$DEMO_HASH_REPLACE_AFTER_FIRST_LOGIN', 'Chủ quán',  'R001', 'BR001', '0900000001', 'admin@quanviet.vn',   'active', new Date().toISOString()],
-      ['U002', 'thungan1','$2b$10$DEMO_HASH_REPLACE_AFTER_FIRST_LOGIN', 'Thu ngân 1','R003', 'BR001', '0900000002', 'thungan1@quanviet.vn','active', new Date().toISOString()],
-      ['U003', 'phache1', '$2b$10$DEMO_HASH_REPLACE_AFTER_FIRST_LOGIN', 'Pha chế 1', 'R004', 'BR001', '0900000003', 'phache1@quanviet.vn', 'active', new Date().toISOString()]
+      ['U001', 'admin',   'admin123',    'Chủ quán',  'R001', 'BR001', '0900000001', 'admin@quanviet.vn',   'active', new Date().toISOString()],
+      ['U002', 'thungan', 'thungan123',  'Thu ngân',  'R003', 'BR001', '0900000002', 'thungan@quanviet.vn', 'active', new Date().toISOString()],
+      ['U003', 'phache',  'phache123',   'Pha chế',   'R004', 'BR001', '0900000003', 'phache@quanviet.vn',  'active', new Date().toISOString()]
     ]
   },
 

@@ -16,6 +16,89 @@
  * @param {Object} payload - { username, password, branch_id }
  * @returns {Object} { token, user_id, username, role, branch_id, expires_at } | { error }
  */
+/**
+ * M-17.34: Auto-migrate DEMO_HASH placeholder trong NguoiDung sheet → password default.
+ * Chạy 1 lần khi user nào đó còn DEMO_HASH. Sau migrate, password = username + '123'.
+ */
+function _migrateDemoPasswords_() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('NguoiDung');
+    if (!sh) return { migrated: 0 };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { migrated: 0 };
+    var col = (function(){ var m={}; (data[0]||[]).forEach(function(h,i){m[String(h).trim()]=i;}); return m; })();
+    var c = function(names, fb) {
+      for (var i = 0; i < names.length; i++) if (col[names[i]] != null) return col[names[i]];
+      return fb;
+    };
+    var iUser = c(['Tên đăng nhập', 'username'], 1);
+    var iPwd  = c(['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
+    var migrated = 0;
+    var changes = [];
+    for (var i = 1; i < data.length; i++) {
+      var stored = String(data[i][iPwd] || '');
+      if (stored.indexOf('DEMO_HASH') >= 0 || stored.indexOf('$2b$10$DEMO') >= 0 || !stored) {
+        var uname = String(data[i][iUser] || '').toLowerCase().trim();
+        if (!uname) continue;
+        var newPass = uname + '123';
+        sh.getRange(i + 1, iPwd + 1).setValue(newPass);
+        changes.push({ username: uname, password: newPass });
+        migrated++;
+      }
+    }
+    return { migrated: migrated, changes: changes };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/**
+ * M-17.34: Show default credentials cho UI userlogin hint.
+ * Trả về list user + password (CHỈ khi password là default username+'123').
+ */
+function auth_getDefaultCreds() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('NguoiDung');
+    if (!sh) {
+      // Auto migrate trước
+      _migrateDemoPasswords_();
+      sh = ss.getSheetByName('NguoiDung');
+    }
+    if (!sh) return { users: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { users: [] };
+    // Trước khi đọc → auto migrate DEMO_HASH (idempotent)
+    _migrateDemoPasswords_();
+    data = sh.getDataRange().getValues();
+    var col = (function(){ var m={}; data[0].forEach(function(h,i){m[String(h).trim()]=i;}); return m; })();
+    var c = function(names, fb) {
+      for (var i = 0; i < names.length; i++) if (col[names[i]] != null) return col[names[i]];
+      return fb;
+    };
+    var iUser = c(['Tên đăng nhập', 'username'], 1);
+    var iPwd  = c(['Mật khẩu (đã mã)', 'Mật khẩu', 'password_hash', 'password'], 2);
+    var iName = c(['Họ tên', 'full_name'], 3);
+    var users = [];
+    for (var i = 1; i < data.length; i++) {
+      var uname = String(data[i][iUser] || '').trim();
+      var stored = String(data[i][iPwd] || '');
+      if (!uname) continue;
+      // Chỉ show pass nếu là default (username+'123') → khách đổi pass thật thì ẨN
+      var isDefault = (stored === uname + '123');
+      users.push({
+        username: uname,
+        full_name: String(data[i][iName] || ''),
+        password_hint: isDefault ? stored : '(đã đổi pass — xem trong sheet NguoiDung)'
+      });
+    }
+    return { users: users };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 function auth_login(payload) {
   try {
     payload = payload || {};
@@ -83,6 +166,8 @@ function auth_login(payload) {
  */
 function _authLoginFromSheet_(payload) {
   try {
+    // M-17.34: auto-migrate DEMO_HASH trước khi check (idempotent)
+    try { _migrateDemoPasswords_(); } catch (e) {}
     var ss = SpreadsheetApp.getActive();
     var sh = ss.getSheetByName('NguoiDung');
     if (!sh) return { error: 'Sheet NguoiDung chưa khởi tạo' };
@@ -105,10 +190,6 @@ function _authLoginFromSheet_(payload) {
       var row = data[i];
       if (String(row[iUser]).trim() !== String(payload.username).trim()) continue;
       var stored = String(row[iPwd] || '');
-      // Reject demo hash placeholder
-      if (stored.indexOf('DEMO_HASH') >= 0 || stored.indexOf('$2b$10$DEMO') >= 0) {
-        return { error: 'Tài khoản chưa được set mật khẩu thật — sửa cột Mật khẩu (đã mã) trong sheet NguoiDung trước' };
-      }
       if (!stored) {
         return { error: 'User chưa có mật khẩu — set cột Mật khẩu trong sheet NguoiDung trước' };
       }

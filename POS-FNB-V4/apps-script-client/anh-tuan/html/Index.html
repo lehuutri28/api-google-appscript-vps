@@ -200,9 +200,10 @@
           style="width:100%;margin-top:16px;padding:13px;background:linear-gradient(135deg,#4CAF50,#388E3C);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(76,175,80,0.35)">
           🔐 Đăng nhập
         </button>
-        <div style="text-align:center;color:rgba(255,255,255,0.4);font-size:11px;margin-top:14px">
-          Tài khoản mặc định: <b>admin</b> · pass: <b>123456</b><br>
-          (đổi mật khẩu trong NguoiDung sheet)
+        <div id="ul-creds-hint" style="margin-top:14px;padding:10px 12px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.25);border-radius:8px;font-size:11px;color:rgba(255,255,255,0.75)">
+          <div style="color:#FFD54F;font-weight:600;margin-bottom:6px">🔑 Tài khoản mặc định:</div>
+          <div id="ul-creds-list" style="color:rgba(255,255,255,0.5)">Đang tải...</div>
+          <div style="margin-top:6px;font-size:10px;color:rgba(255,255,255,0.45);font-style:italic">💡 Đổi mật khẩu trong sheet <b>NguoiDung</b> sau khi đăng nhập</div>
         </div>
       </div>
     </div>
@@ -507,6 +508,33 @@ window.addEventListener('load', function() {
     navigateTo('login');
   });
 });
+
+// M-17.34: load default credentials hint khi vào trang userlogin
+function loadUserLoginCreds() {
+  var listEl = document.getElementById('ul-creds-list');
+  if (!listEl) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var users = (res && res.users) || [];
+      if (!users.length) {
+        listEl.innerHTML = '<span style="color:#EF9A9A">⚠️ Sheet NguoiDung trống. Khởi tạo lại sheet để seed user mặc định.</span>';
+        return;
+      }
+      listEl.innerHTML = users.map(function(u) {
+        return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0">'
+          + '<span style="color:rgba(255,255,255,0.85)"><b>' + u.username + '</b> <span style="color:rgba(255,255,255,0.5);font-size:10px">(' + u.full_name + ')</span></span>'
+          + '<span style="font-family:monospace;color:#81C784">' + u.password_hint + '</span>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function() {
+      listEl.innerHTML = '<span style="color:#EF9A9A">⚠️ Không tải được danh sách user</span>';
+    })
+    .auth_getDefaultCreds();
+}
+
+// M-17.34: gọi loadUserLoginCreds khi page mount
+window.onMount_userlogin = loadUserLoginCreds;
 
 // M-17.32: handler user login
 function userLoginSubmit() {
