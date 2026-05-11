@@ -529,17 +529,35 @@ function ca_submitClose() {
   var note = document.getElementById('ca-close-note').value.trim();
   if (!id) return;
   if (isNaN(tienDong) || tienDong < 0) { showBanner('warning', 'Nhập tiền đóng ca thực đếm (>=0)'); return; }
-  if (!confirm('Xác nhận đóng ca? Ca sẽ chuyển sang đã đóng và không bán được nữa.')) return;
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', '🔒 ' + (res.message || 'Đã đóng ca'));
-      ca_closeCloseModal();
-      ca_loadActive();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi đóng ca'); })
-    .capos_close(id, { tien_dong: tienDong, ghi_chu: note });
+  // M-17.37: thay native confirm() bằng glass confirm modal
+  var doClose = function() {
+    var btn = document.querySelector('#ca-modal-close .btn:not(.btn-ghost)');
+    if (btn) { btn.disabled = true; btn.dataset.origText = btn.innerHTML; btn.innerHTML = '⏳ Đang đóng...'; }
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+        if (res && res.error) { showBanner('error', res.error); return; }
+        showBanner('success', '🔒 ' + ((res && res.message) || 'Đã đóng ca'));
+        ca_closeCloseModal();
+        ca_loadActive();
+      })
+      .withFailureHandler(function(e) {
+        if (btn) { btn.disabled = false; if (btn.dataset.origText) btn.innerHTML = btn.dataset.origText; }
+        showBanner('error', (e && e.message) || 'Lỗi đóng ca');
+      })
+      .capos_close(id, { tien_dong: tienDong, ghi_chu: note });
+  };
+  if (typeof posConfirm === 'function') {
+    posConfirm({
+      icon: '🔒',
+      title: 'Xác nhận đóng ca?',
+      message: 'Ca <b style="color:#FFD54F">' + id + '</b> sẽ chuyển sang trạng thái <b>đã đóng</b>.<br>Sau đó KHÔNG bán hàng được trên ca này nữa.',
+      okText: '🔒 Đóng ca',
+      onYes: doClose
+    });
+  } else {
+    doClose();
+  }
 }
 
 // ─── Modal DT/NV ─────────────────────────────────────────────────────
