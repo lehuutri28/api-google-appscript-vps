@@ -216,13 +216,14 @@
       </div>
       <div>
         <label>Chi nhánh</label>
-        <select id="nl-form-branch"><option value="">-- Tất cả CN --</option></select>
+        <select id="nl-form-branch" onchange="khoNlBranchChange()"><option value="">-- Tất cả CN --</option></select>
+        <small id="nl-branch-hint" style="color:rgba(255,167,38,0.85);font-size:11px;display:block;margin-top:4px">⚠️ Chọn 1 CN cụ thể mới được nhập tồn kho ban đầu.</small>
       </div>
     </div>
     <div class="kho-modal-row">
       <div>
         <label>Tồn kho ban đầu (theo đơn vị nhỏ nhất)</label>
-        <input type="number" id="nl-form-ton" min="0" step="0.01" value="0">
+        <input type="number" id="nl-form-ton" min="0" step="0.01" value="0" disabled placeholder="Chọn CN trước">
       </div>
       <div>
         <label>Giá nhập TB (đ/đv)</label>
@@ -331,7 +332,10 @@
 .kho-modal label { display: block; color: rgba(255,255,255,0.7); font-size: 12px; margin-top: 12px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
 .kho-modal input, .kho-modal select { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 8px; font-size: 14px; outline: none; min-height: 40px; }
 .kho-modal input:focus, .kho-modal select:focus { border-color: rgba(76,175,80,0.5); }
-.kho-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kho-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.kho-modal-row > div { display: flex; flex-direction: column; }
+.kho-modal-row > div > label:first-child { min-height: 30px; }
+.kho-modal input:disabled, .kho-modal select:disabled { opacity: 0.4; cursor: not-allowed; background: rgba(255,255,255,0.02); }
 .kho-modal-actions { display: flex; gap: 8px; margin-top: 18px; }
 .btp-recipe-row { display: grid; grid-template-columns: 2fr 1fr 0.8fr 36px; gap: 6px; align-items: center; padding: 6px; background: rgba(255,255,255,0.04); border-radius: 6px; }
 .btp-recipe-row select, .btp-recipe-row input { padding: 6px 8px; font-size: 12px; min-height: 32px; }
@@ -683,16 +687,42 @@ function khoOpenAddNL() {
   ['nl-form-id','nl-form-ten','nl-form-ton','nl-form-gia','nl-form-nguong'].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = (id === 'nl-form-ton' || id === 'nl-form-gia' || id === 'nl-form-nguong') ? '0' : ''; });
   document.getElementById('nl-form-donvi').value = 'g';
   _khoFillBranchSelect('nl-form-branch');
+  khoNlBranchChange();
   document.getElementById('modal-nl').classList.add('show');
   setTimeout(function(){ document.getElementById('nl-form-ten').focus(); }, 80);
 }
 
+// M-17.63: toggle ô Tồn kho ban đầu theo CN — chỉ cho nhập khi chọn 1 CN cụ thể
+function khoNlBranchChange() {
+  var sel = document.getElementById('nl-form-branch');
+  var inp = document.getElementById('nl-form-ton');
+  var hint = document.getElementById('nl-branch-hint');
+  if (!sel || !inp) return;
+  if (!sel.value) {
+    inp.disabled = true;
+    inp.value = '0';
+    inp.placeholder = 'Chọn CN trước';
+    if (hint) { hint.textContent = '⚠️ Chọn 1 CN cụ thể mới được nhập tồn kho ban đầu (tránh loạn kho).'; hint.style.color = 'rgba(255,167,38,0.85)'; }
+  } else {
+    inp.disabled = false;
+    inp.placeholder = 'VD: 5';
+    if (hint) { hint.textContent = '✓ Tồn kho ban đầu sẽ ghi vào CN ' + sel.value; hint.style.color = 'rgba(129,199,132,0.85)'; }
+  }
+}
+
 function khoSaveNL() {
+  var branchId = document.getElementById('nl-form-branch').value;
+  var tonInput = Number(document.getElementById('nl-form-ton').value) || 0;
+  // M-17.63: cấm nhập tồn khi chưa chọn CN cụ thể
+  if (!branchId && tonInput > 0) {
+    showBanner('warning', '⚠️ Phải chọn 1 CN cụ thể mới được nhập tồn kho ban đầu.');
+    return;
+  }
   var data = {
     ten:             document.getElementById('nl-form-ten').value.trim(),
     don_vi:          document.getElementById('nl-form-donvi').value,
-    branch_id:       document.getElementById('nl-form-branch').value,
-    ton_kho:         Number(document.getElementById('nl-form-ton').value) || 0,
+    branch_id:       branchId,
+    ton_kho:         branchId ? tonInput : 0,
     gia_nhap_tb:     Number(document.getElementById('nl-form-gia').value) || 0,
     nguong_canh_bao: Number(document.getElementById('nl-form-nguong').value) || 0
   };
