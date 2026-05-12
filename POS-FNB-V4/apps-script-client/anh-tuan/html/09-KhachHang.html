@@ -338,8 +338,11 @@ function openKhDetail(khId) {
     .sheet_getCustomerDetail(khId);
 }
 
-/** Điều chỉnh điểm KH (port POS cũ adjustPoints — admin cộng/trừ điểm thủ công) */
+/** M-17.56: KHÔNG cho nhập điểm bằng tay nữa — chỉ rule engine ghi LogDiem */
 function khAdjustPoints() {
+  showBanner('warning', '⚠️ Hệ thống KHÔNG cho điều chỉnh điểm thủ công. Vào Cài đặt → ⭐ Quy định tích điểm để cấu hình rule. Điểm tự tính khi đơn hoàn tất.');
+  return;
+  /* DEPRECATED — manual adjust khoá theo yêu cầu Letri 12/5/2026
   if (!_khDetailCurrent) return;
   var current = Number(_khDetailCurrent.diem || 0);
   var input = prompt(
@@ -363,6 +366,7 @@ function khAdjustPoints() {
     })
     .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi (cần backend adjustPoints endpoint)'); })
     .apiPost('/v1/pos/customers/' + _khDetailCurrent.id + '/adjust-points', { so_diem: delta, ly_do: lyDo.trim() });
+  */
 }
 
 function openAddKhModal() {

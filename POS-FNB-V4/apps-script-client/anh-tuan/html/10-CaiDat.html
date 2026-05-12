@@ -72,6 +72,7 @@
       <div class="sidebar-item" onclick="switchCdSection('channels')">🛒 Kênh bán</div>
       <div class="sidebar-item" onclick="switchCdSection('wallets')">💼 Ví tiền</div>
       <div class="sidebar-item" onclick="switchCdSection('vip')">🏅 Chương trình VIP</div>
+      <div class="sidebar-item" onclick="switchCdSection('points')">⭐ Quy định tích điểm</div>
       <div class="sidebar-item" onclick="switchCdSection('tax')">🧾 Cài đặt thuế</div>
       <div class="sidebar-item" onclick="switchCdSection('system')">🔗 Hệ thống</div>
       <div class="sidebar-sep"></div>
@@ -270,6 +271,101 @@
         </div>
       </div>
 
+      <!-- Section: Quy định tích điểm (M-17.56) -->
+      <div id="sec-points" class="hidden">
+        <div class="setting-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <h3 style="margin:0">⭐ Quy định tích điểm</h3>
+            <button class="btn" onclick="pointsRuleOpenAdd()">+ Thêm quy định</button>
+          </div>
+          <div class="alert-banner info" style="margin-bottom:12px">
+            ℹ️ Khi đơn hoàn tất, hệ thống tự áp các quy định active → ghi LogDiem. <b>KHÔNG cho nhập điểm bằng tay.</b><br>
+            Loại: <b>theo_tien</b> (cứ X đ = Y điểm) · <b>theo_bill</b> (bill ≥ X tặng Y điểm) · <b>theo_km</b> (đơn áp KM mã Z tặng Y điểm) · <b>theo_hang</b> (KH hạng VIP nhân hệ số).
+          </div>
+          <div id="points-rule-list" style="display:flex;flex-direction:column;gap:8px">
+            <div style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Add/Edit Rule -->
+      <div class="cust-picker-bg" id="points-rule-modal" onclick="if(event.target===this)pointsRuleClose()">
+        <div class="cust-picker">
+          <div class="cust-picker-header">
+            <h3 id="pr-modal-title">+ Thêm quy định tích điểm</h3>
+            <button class="modal-close" onclick="pointsRuleClose()">✕</button>
+          </div>
+          <input type="hidden" id="pr-id">
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:8px;font-weight:600;text-transform:uppercase">Tên quy định *</label>
+          <input type="text" id="pr-ten" placeholder="VD: Tích 10.000đ = 1 điểm"
+            style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Loại *</label>
+          <select id="pr-loai" onchange="pointsRuleToggleFields()"
+            style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            <option value="theo_tien">💰 Theo tiền — cứ X đồng = Y điểm</option>
+            <option value="theo_bill">🧾 Theo bill — bill ≥ X tặng Y điểm</option>
+            <option value="theo_km">🎁 Theo KM — đơn áp KM Z tặng Y điểm</option>
+            <option value="theo_hang">🏅 Theo hạng VIP — nhân hệ số</option>
+          </select>
+          <div id="pr-row-tien" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Giá trị (đ)</label>
+              <input type="number" id="pr-gia-tri" min="0" step="1000" placeholder="10000"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            </div>
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Điểm</label>
+              <input type="number" id="pr-diem" min="0" step="1" placeholder="1"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            </div>
+          </div>
+          <div id="pr-row-km" style="display:none;margin-top:10px">
+            <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Mã khuyến mãi</label>
+            <input type="text" id="pr-ma-km" placeholder="VD: KM001"
+              style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;text-transform:uppercase">
+          </div>
+          <div id="pr-row-hang" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Hạng VIP</label>
+              <select id="pr-hang"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+                <option value="Thường">🥉 Thường</option>
+                <option value="Bạc">🥈 Bạc</option>
+                <option value="Vàng">🥇 Vàng</option>
+                <option value="Bạch Kim">💎 Bạch Kim</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Hệ số</label>
+              <input type="number" id="pr-he-so" min="0" step="0.1" placeholder="1.5"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Thứ tự</label>
+              <input type="number" id="pr-thu-tu" min="0" step="1" value="1"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            </div>
+            <div>
+              <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Hoạt động</label>
+              <select id="pr-active"
+                style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+                <option value="1">✅ Có</option>
+                <option value="0">❌ Không</option>
+              </select>
+            </div>
+          </div>
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Mô tả</label>
+          <input type="text" id="pr-mo-ta" placeholder="Mô tả ngắn"
+            style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+          <div style="display:flex;gap:8px;margin-top:18px">
+            <button class="btn btn-ghost flex-1" onclick="pointsRuleClose()">Huỷ</button>
+            <button class="btn flex-1" onclick="pointsRuleSubmit()">💾 Lưu</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Section: Thuế -->
       <div id="sec-tax" class="hidden">
         <div class="setting-section">
@@ -393,6 +489,132 @@ function switchCdSection(sec) {
   if (sec === 'wallets')  loadWalletsSettings();
   if (sec === 'bank')     bankLoadBranchList();
   if (sec === 'channels') channelLoadList();
+  if (sec === 'points')   pointsRuleLoad();
+}
+
+// M-17.56: Quy định tích điểm
+function pointsRuleLoad() {
+  var el = document.getElementById('points-rule-list');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { el.innerHTML = '<div style="color:#EF9A9A;padding:14px">⚠️ ' + res.error + '</div>'; return; }
+      var items = (res && res.items) || [];
+      if (!items.length) {
+        el.innerHTML = '<div style="color:rgba(255,255,255,0.5);padding:24px;text-align:center">Chưa có quy định. Bấm "+ Thêm quy định".</div>';
+        return;
+      }
+      el.innerHTML = items.map(function(r) {
+        var loaiVN = { theo_tien:'💰 Theo tiền', theo_bill:'🧾 Theo bill', theo_km:'🎁 Theo KM', theo_hang:'🏅 Theo hạng VIP' }[r.loai] || r.loai;
+        var detail = '';
+        if (r.loai === 'theo_tien') detail = 'Mỗi <b>' + Number(r.gia_tri).toLocaleString('vi-VN') + 'đ</b> = <b>' + r.diem + ' điểm</b>';
+        else if (r.loai === 'theo_bill') detail = 'Bill ≥ <b>' + Number(r.gia_tri).toLocaleString('vi-VN') + 'đ</b> tặng <b>' + r.diem + ' điểm</b>';
+        else if (r.loai === 'theo_km') detail = 'Áp KM <b>' + r.ma_km + '</b> tặng <b>' + r.diem + ' điểm</b>';
+        else if (r.loai === 'theo_hang') detail = 'KH <b>' + r.hang + '</b> tích điểm × <b>' + r.he_so + '</b>';
+        var act = r.is_active ? '<span style="color:#81C784;font-size:11px">✅ Bật</span>' : '<span style="color:rgba(255,255,255,0.4);font-size:11px">⏸ Tắt</span>';
+        var safeR = JSON.stringify(r).replace(/'/g, '&apos;').replace(/"/g, '&quot;');
+        return '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px">'
+          + '<div style="flex:1;min-width:0">'
+          + '<div style="color:#fff;font-weight:600;font-size:13px">' + (r.ten || '') + ' <span style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:400">#' + (r.thu_tu || 0) + '</span></div>'
+          + '<div style="color:rgba(255,255,255,0.7);font-size:12px;margin-top:3px">' + loaiVN + ' · ' + detail + '</div>'
+          + (r.mo_ta ? '<div style="color:rgba(255,255,255,0.45);font-size:11px;margin-top:2px">' + r.mo_ta + '</div>' : '')
+          + '</div>'
+          + '<div style="display:flex;align-items:center;gap:8px">'
+          + act
+          + '<button class="btn-icon" title="Sửa" onclick=\'pointsRuleEdit(' + safeR + ')\'>✏️</button>'
+          + '<button class="btn-icon" title="' + (r.is_active ? 'Tắt' : 'Bật') + '" onclick="pointsRuleToggle(\'' + r.id + '\',' + (!r.is_active) + ')">' + (r.is_active ? '⏸' : '▶️') + '</button>'
+          + '<button class="btn-icon" title="Xoá" onclick="pointsRuleDelete(\'' + r.id + '\')">🗑</button>'
+          + '</div></div>';
+      }).join('');
+    })
+    .withFailureHandler(function(err) { el.innerHTML = '<div style="color:#EF9A9A;padding:14px">⚠️ ' + (err.message || err) + '</div>'; })
+    .pointsRule_list();
+}
+
+function pointsRuleToggleFields() {
+  var loai = document.getElementById('pr-loai').value;
+  document.getElementById('pr-row-tien').style.display = (loai === 'theo_tien' || loai === 'theo_bill') ? 'grid' : 'none';
+  document.getElementById('pr-row-km').style.display   = (loai === 'theo_km') ? 'block' : 'none';
+  document.getElementById('pr-row-hang').style.display = (loai === 'theo_hang') ? 'grid' : 'none';
+}
+
+function pointsRuleOpenAdd() {
+  document.getElementById('pr-modal-title').textContent = '+ Thêm quy định tích điểm';
+  document.getElementById('pr-id').value = '';
+  document.getElementById('pr-ten').value = '';
+  document.getElementById('pr-loai').value = 'theo_tien';
+  document.getElementById('pr-gia-tri').value = '10000';
+  document.getElementById('pr-diem').value = '1';
+  document.getElementById('pr-ma-km').value = '';
+  document.getElementById('pr-hang').value = 'Thường';
+  document.getElementById('pr-he-so').value = '1';
+  document.getElementById('pr-thu-tu').value = '1';
+  document.getElementById('pr-active').value = '1';
+  document.getElementById('pr-mo-ta').value = '';
+  pointsRuleToggleFields();
+  document.getElementById('points-rule-modal').classList.add('show');
+}
+
+function pointsRuleEdit(r) {
+  document.getElementById('pr-modal-title').textContent = '✏️ Sửa: ' + (r.ten || '');
+  document.getElementById('pr-id').value = r.id || '';
+  document.getElementById('pr-ten').value = r.ten || '';
+  document.getElementById('pr-loai').value = r.loai || 'theo_tien';
+  document.getElementById('pr-gia-tri').value = r.gia_tri || 0;
+  document.getElementById('pr-diem').value = r.diem || 0;
+  document.getElementById('pr-ma-km').value = r.ma_km || '';
+  document.getElementById('pr-hang').value = r.hang || 'Thường';
+  document.getElementById('pr-he-so').value = r.he_so || 1;
+  document.getElementById('pr-thu-tu').value = r.thu_tu || 0;
+  document.getElementById('pr-active').value = r.is_active ? '1' : '0';
+  document.getElementById('pr-mo-ta').value = r.mo_ta || '';
+  pointsRuleToggleFields();
+  document.getElementById('points-rule-modal').classList.add('show');
+}
+
+function pointsRuleClose() { document.getElementById('points-rule-modal').classList.remove('show'); }
+
+function pointsRuleSubmit() {
+  var data = {
+    id:        document.getElementById('pr-id').value,
+    ten:       document.getElementById('pr-ten').value.trim(),
+    loai:      document.getElementById('pr-loai').value,
+    gia_tri:   Number(document.getElementById('pr-gia-tri').value || 0),
+    diem:      Number(document.getElementById('pr-diem').value || 0),
+    ma_km:     document.getElementById('pr-ma-km').value.trim().toUpperCase(),
+    hang:      document.getElementById('pr-hang').value,
+    he_so:     Number(document.getElementById('pr-he-so').value || 1),
+    thu_tu:    Number(document.getElementById('pr-thu-tu').value || 0),
+    is_active: document.getElementById('pr-active').value === '1',
+    mo_ta:     document.getElementById('pr-mo-ta').value.trim()
+  };
+  if (!data.ten) { showBanner('error', 'Cần điền tên quy định'); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', 'Đã lưu');
+      pointsRuleClose();
+      pointsRuleLoad();
+    })
+    .withFailureHandler(function(err) { showBanner('error', err.message || err); })
+    .pointsRule_upsert(data);
+}
+
+function pointsRuleToggle(id, active) {
+  google.script.run
+    .withSuccessHandler(function() { pointsRuleLoad(); })
+    .pointsRule_toggle(id, active);
+}
+
+function pointsRuleDelete(id) {
+  if (!confirm('Xoá quy định ' + id + '?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      pointsRuleLoad();
+    })
+    .pointsRule_delete(id);
 }
 
 // M-17.40: Kênh bán

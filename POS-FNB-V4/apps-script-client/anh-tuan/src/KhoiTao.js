@@ -382,6 +382,28 @@ var SHEET_SCHEMAS = {
     uniqueKey: 'id'
   },
 
+  // M-17.56: Quy định tích điểm — config rule, KHÔNG hardcode
+  // Loại rule:
+  //   'theo_tien'   — cứ X đồng = Y điểm  (gia_tri=X, diem=Y)
+  //   'theo_bill'   — bill >= X đ tặng Y điểm bonus 1 lần (gia_tri=X, diem=Y)
+  //   'theo_km'     — đơn có áp KM mã Z thì tặng Y điểm bonus (ma_km=Z, diem=Y)
+  //   'theo_hang'   — KH hạng VIP nào nhân hệ số N (hang=Bạc/Vàng/Bạch Kim, he_so=N)
+  QuyDinhDiem: {
+    headers: ['Mã', 'Tên quy định', 'Loại', 'Giá trị (đ)', 'Điểm', 'Mã KM',
+              'Hạng VIP', 'Hệ số', 'Hoạt động', 'Thứ tự', 'Mô tả', 'Ngày tạo'],
+    keys:    ['id', 'ten', 'loai', 'gia_tri', 'diem', 'ma_km',
+              'hang', 'he_so', 'is_active', 'thu_tu', 'mo_ta', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['QDD001', 'Tích điểm cơ bản 10.000đ = 1 điểm', 'theo_tien', 10000, 1, '', '',     1,   true, 1, 'Mỗi 10.000đ bill được 1 điểm', new Date().toISOString()],
+      ['QDD002', 'Bill từ 200K tặng 5 điểm',          'theo_bill', 200000, 5, '', '',     1,   true, 2, 'Bonus khi bill >= 200.000đ',   new Date().toISOString()],
+      ['QDD003', 'KH Bạc nhân hệ số 1.2',             'theo_hang', 0,      0, '', 'Bạc',  1.2, true, 3, 'KH hạng Bạc tích điểm x1.2',  new Date().toISOString()],
+      ['QDD004', 'KH Vàng nhân hệ số 1.5',            'theo_hang', 0,      0, '', 'Vàng', 1.5, true, 4, 'KH hạng Vàng tích điểm x1.5', new Date().toISOString()],
+      ['QDD005', 'KH Bạch Kim nhân hệ số 2',          'theo_hang', 0,      0, '', 'Bạch Kim', 2, true, 5, 'KH Bạch Kim tích điểm x2', new Date().toISOString()]
+    ]
+  },
+
   // ── Tài chính ────────────────────────────────────────────────────────
 
   // M-17.40: Kênh bán (POS + sàn TMĐT) — cho phép thêm sửa xoá + lưu API token

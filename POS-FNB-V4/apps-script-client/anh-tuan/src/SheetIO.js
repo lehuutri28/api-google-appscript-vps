@@ -2499,13 +2499,40 @@ function sheet_orderFinalize(orderId, payment) {
       shTC.appendRow(hTC.map(function(h){ return rmTC[String(h).trim()] != null ? rmTC[String(h).trim()] : ''; }));
     }
 
-    // LogDiem
+    // LogDiem — M-17.56: dùng rule engine pointsRule_calcForOrder
     if (customerId) {
       var shLD = ss.getSheetByName('LogDiem');
       if (shLD) {
         var hLD = shLD.getDataRange().getValues()[0] || [];
-        var diemTich = Math.floor(total / 100);
+        // Lookup hạng VIP khách
+        var hangVip = '';
+        try {
+          var shKH = ss.getSheetByName('KhachHang');
+          if (shKH) {
+            var dKH = shKH.getDataRange().getValues();
+            var cKH = _buildColMap_(dKH[0] || []);
+            var iKHId = _col_(cKH, ['Mã', 'id'], 0);
+            var iKHHang = _col_(cKH, ['Hạng VIP', 'hang_vip', 'Hạng'], -1);
+            if (iKHHang >= 0) {
+              for (var kk = 1; kk < dKH.length; kk++) {
+                if (String(dKH[kk][iKHId]) === String(customerId)) {
+                  hangVip = String(dKH[kk][iKHHang] || '');
+                  break;
+                }
+              }
+            }
+          }
+        } catch (eKH) { /* noop */ }
+
+        var calc = (typeof pointsRule_calcForOrder === 'function')
+          ? pointsRule_calcForOrder({ total: total, ma_km: payment.promo_code || '', hang_vip: hangVip })
+          : { diem: Math.floor(total / 10000), breakdown: [] };
+        var diemTich = calc.diem || 0;
         var diemDung = payment.diem_su_dung || 0;
+        var lyDoTich = 'Tích điểm đơn ' + orderId
+                     + (calc.breakdown && calc.breakdown.length
+                         ? ' [' + calc.breakdown.map(function(b){ return b.ten + (b.he_so ? '' : ':+' + b.diem); }).join(' | ') + ']'
+                         : '');
         // M-17.21: schema 'Lý do' (sheet thực) + alias 'Mô tả' (legacy)
         if (diemTich > 0) {
           var ldId1 = orderId + '-DT';
@@ -2515,7 +2542,7 @@ function sheet_orderFinalize(orderId, payment) {
             'Mã đơn': orderId, 'order_id': orderId,
             'Loại': 'tich', 'type': 'tich',
             'Điểm': diemTich, 'points': diemTich,
-            'Lý do': 'Tích điểm đơn ' + orderId, 'Mô tả': 'Tích điểm đơn ' + orderId, 'reason': 'Tích điểm đơn ' + orderId,
+            'Lý do': lyDoTich, 'Mô tả': lyDoTich, 'reason': lyDoTich,
             'Ngày': now, 'created_at': now.toISOString()
           };
           shLD.appendRow(hLD.map(function(h){ return rmLD1[String(h).trim()] != null ? rmLD1[String(h).trim()] : ''; }));
