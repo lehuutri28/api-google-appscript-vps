@@ -3793,15 +3793,30 @@ function posGateSaveCa() {
   if (!ten) { showBanner('warning', 'Cần điền tên ca'); return; }
   if (staffIds.length === 0) { showBanner('warning', 'Chọn ít nhất 1 nhân viên'); return; }
   if (!posState.branchId) { showBanner('warning', 'Chọn chi nhánh trước'); return; }
+
+  // M-17.52: dual loading — button state + spinner full screen
   var btn = document.getElementById('gate-add-ca-save');
-  setBtnLoading(btn, true, 'Đang mở ca...');
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.origText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner" style="display:inline-block;width:14px;height:14px;border-width:2px;vertical-align:middle;margin-right:6px"></span> Đang tạo ca làm...';
+    btn.style.opacity = '0.85';
+  }
+  posGateCloseAddCa();
+  if (typeof _gateSpinnerShow === 'function') {
+    _gateSpinnerShow('⏳ Đang tạo ca làm mới: ' + ten + '...');
+  }
+
   google.script.run
     .withSuccessHandler(function(r) {
-      setBtnLoading(btn, false);
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.origText || '📍 Mở ca';
+        btn.style.opacity = '1';
+      }
       if (r && r.error) { showBanner('error', r.error); return; }
       showBanner('success', '📍 Đã mở ca: ' + ten);
-      posGateCloseAddCa();
-      // Reload danh sách ca gate + set currentCa
       posGateLoadCaList(posState.branchId);
       if (r.ca) {
         posState.currentCa = r.ca;
@@ -3813,7 +3828,12 @@ function posGateSaveCa() {
       }
     })
     .withFailureHandler(function(e) {
-      setBtnLoading(btn, false);
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btn.dataset.origText || '📍 Mở ca';
+        btn.style.opacity = '1';
+      }
       showBanner('error', e && e.message || 'Lỗi mở ca');
     })
     .capos_open({
