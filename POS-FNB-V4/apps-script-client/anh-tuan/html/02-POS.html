@@ -144,7 +144,7 @@
 /* Popup Chọn Khách Hàng (port POS cũ) */
 .cust-picker-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 16px; }
 .cust-picker-bg.show { display: flex; }
-.cust-picker { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 560px; max-height: 80vh; display: flex; flex-direction: column; }
+.cust-picker { background: rgba(20,30,20,0.95); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; overflow-y: auto; }
 .cust-picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .cust-picker-header h3 { color: #fff; margin: 0; font-size: 16px; font-weight: 700; }
 .cust-picker-header .modal-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 22px; cursor: pointer; padding: 4px 10px; border-radius: 6px; }
@@ -1659,9 +1659,16 @@ window.addEventListener('keydown', function(e) {
 function posQuickAddCustomer() {
   // Mở modal nhanh thêm KH (port POS cũ — có ô ngày sinh để báo sinh nhật sau)
   document.getElementById('quick-add-kh-modal').classList.add('show');
-  ['quick-kh-sdt', 'quick-kh-ten', 'quick-kh-bday', 'quick-kh-note'].forEach(function(id) {
+  ['quick-kh-sdt', 'quick-kh-ten', 'quick-kh-bday', 'quick-kh-email', 'quick-kh-diachi', 'quick-kh-note'].forEach(function(id) {
     var el = document.getElementById(id); if (el) el.value = '';
   });
+  // M-17.55: auto-fill Mã CN theo CN đang bán
+  var br = document.getElementById('quick-kh-branch');
+  if (br) br.value = posState.branchId || '';
+  var diem = document.getElementById('quick-kh-diem');
+  if (diem) diem.value = '0';
+  var hang = document.getElementById('quick-kh-hang');
+  if (hang) hang.value = 'Thường';
   setTimeout(function() { document.getElementById('quick-kh-sdt').focus(); }, 80);
 }
 
