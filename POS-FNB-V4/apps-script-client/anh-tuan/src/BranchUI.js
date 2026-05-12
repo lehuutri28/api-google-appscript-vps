@@ -127,6 +127,7 @@ function sheet_branchUpdateBank(branchId, data) {
 }
 
 function sheet_branchCreate(data) {
+  // M-17.51: append đủ 10 cột (6 cũ + 4 cột bank). Resolve theo header để tương thích cả sheet cũ 6 cột + mới 10 cột.
   try {
     data = data || {};
     if (!data.ten) return { error: 'Cần điền tên chi nhánh' };
@@ -134,13 +135,27 @@ function sheet_branchCreate(data) {
     var sh = ss.getSheetByName('ChiNhanh');
     if (!sh) return { error: 'Sheet ChiNhanh chưa khởi tạo' };
     var existing = sh.getDataRange().getValues();
+    var headers = existing[0] || [];
     var maxN = 0;
     for (var i = 1; i < existing.length; i++) {
       var m = /^BR(\d+)$/.exec(String(existing[i][0] || ''));
       if (m) { var n = parseInt(m[1], 10); if (n > maxN) maxN = n; }
     }
     var newId = 'BR' + ('00' + (maxN + 1)).slice(-3);
-    sh.appendRow([newId, data.ten, data.dia_chi || '', data.phone || data.sdt || '', true, new Date().toISOString()]);
+    var rm = {
+      'Mã': newId, 'id': newId,
+      'Tên chi nhánh': data.ten, 'ten': data.ten, 'branch_name': data.ten,
+      'Địa chỉ': data.dia_chi || '', 'address': data.dia_chi || '',
+      'Số điện thoại': data.phone || data.sdt || '', 'SĐT': data.phone || '', 'phone': data.phone || '',
+      'Hoạt động': true, 'is_active': true,
+      'Ngày tạo': new Date().toISOString(), 'created_at': new Date().toISOString(),
+      'Tên ngân hàng': data.bank_name || '', 'Bank': data.bank_name || '', 'bank_name': data.bank_name || '',
+      'Mã ngân hàng': (data.bank_id || '').toUpperCase(), 'Mã NH': data.bank_id || '', 'bank_id': data.bank_id || '',
+      'Số tài khoản': data.bank_account || '', 'STK': data.bank_account || '', 'bank_account': data.bank_account || '',
+      'Chủ tài khoản': (data.account_name || '').toUpperCase(), 'Chủ TK': data.account_name || '', 'account_name': data.account_name || ''
+    };
+    var row = headers.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    sh.appendRow(row);
     return { success: true, id: newId, ten: data.ten };
   } catch (e) {
     return { error: e.message };

@@ -615,19 +615,44 @@
       </div>
     </div>
 
-    <!-- M-17.29: Modal "+ Thêm chi nhánh nhanh" -->
+    <!-- M-17.29 + M-17.51: Modal "+ Thêm chi nhánh nhanh" — đủ trường sheet ChiNhanh -->
     <div class="cust-picker-bg" id="gate-add-branch-bg" onclick="if(event.target===this)posGateCloseAddBranch()">
-      <div class="cust-picker" style="max-width:420px">
-        <h3 style="color:#fff;margin:0 0 12px">🏢 Thêm chi nhánh mới</h3>
+      <div class="cust-picker" style="max-width:520px;max-height:90vh;overflow-y:auto">
+        <h3 style="color:#fff;margin:0 0 4px">🏢 Thêm chi nhánh mới</h3>
+        <p style="color:rgba(255,255,255,0.55);font-size:11px;margin:0 0 12px">Đầy đủ thông tin để xuất hoá đơn + VietQR CK theo CN</p>
         <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:8px 0 4px;display:block">Tên chi nhánh *</label>
         <input id="gate-new-branch-name" type="text" placeholder="VD: Chi nhánh quận 1" maxlength="100"
           style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
         <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Địa chỉ</label>
-        <input id="gate-new-branch-addr" type="text" placeholder="Tuỳ chọn" maxlength="200"
+        <input id="gate-new-branch-addr" type="text" placeholder="VD: 123 Nguyễn Huệ, Q.1, TP.HCM" maxlength="200"
           style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
-        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">SĐT</label>
-        <input id="gate-new-branch-phone" type="tel" placeholder="Tuỳ chọn" maxlength="11"
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Số điện thoại</label>
+        <input id="gate-new-branch-phone" type="tel" placeholder="VD: 0901234567" maxlength="11"
           style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+
+        <div style="margin:14px 0 6px;padding:8px 10px;background:rgba(76,175,80,0.08);border-left:3px solid rgba(76,175,80,0.5);border-radius:6px">
+          <div style="color:#81C784;font-size:12px;font-weight:600">🏦 Thông tin ngân hàng (để build VietQR khi khách chuyển khoản)</div>
+          <div style="color:rgba(255,255,255,0.5);font-size:10px;margin-top:2px">Có thể bỏ qua, sửa sau ở Cài đặt → Ngân hàng theo CN</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div>
+            <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:0 0 4px;display:block">Tên ngân hàng</label>
+            <input id="gate-new-branch-bank-name" type="text" placeholder="VD: Vietcombank" maxlength="80"
+              style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+          </div>
+          <div>
+            <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:0 0 4px;display:block">Mã NH (BIN)</label>
+            <input id="gate-new-branch-bank-id" type="text" placeholder="VCB / BIDV / TCB..." maxlength="16"
+              style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box;text-transform:uppercase">
+          </div>
+        </div>
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Số tài khoản</label>
+        <input id="gate-new-branch-bank-account" type="text" placeholder="VD: 1234567890" maxlength="32"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box">
+        <label style="color:rgba(255,255,255,0.7);font-size:12px;margin:10px 0 4px;display:block">Chủ tài khoản</label>
+        <input id="gate-new-branch-bank-owner" type="text" placeholder="VD: NGUYEN VAN A (viết hoa không dấu)" maxlength="80"
+          style="width:100%;padding:10px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;box-sizing:border-box;text-transform:uppercase">
+
         <div style="display:flex;gap:8px;margin-top:14px">
           <button class="btn btn-ghost flex-1" onclick="posGateCloseAddBranch()">Huỷ</button>
           <button class="btn flex-1" id="gate-add-branch-save" onclick="posGateSaveBranch()">💾 Lưu CN</button>
@@ -3607,6 +3632,10 @@ function posGateOpenAddBranch() {
   document.getElementById('gate-new-branch-name').value = '';
   document.getElementById('gate-new-branch-addr').value = '';
   document.getElementById('gate-new-branch-phone').value = '';
+  // M-17.51: reset 4 field bank mới
+  ['gate-new-branch-bank-name','gate-new-branch-bank-id','gate-new-branch-bank-account','gate-new-branch-bank-owner'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.value = '';
+  });
   document.getElementById('gate-add-branch-bg').classList.add('show');
   setTimeout(function(){ document.getElementById('gate-new-branch-name').focus(); }, 100);
 }
@@ -3616,8 +3645,16 @@ function posGateCloseAddBranch() {
 function posGateSaveBranch() {
   var name = document.getElementById('gate-new-branch-name').value.trim();
   if (!name) { showBanner('warning', 'Cần điền tên chi nhánh'); return; }
-  var addr = document.getElementById('gate-new-branch-addr').value.trim();
-  var phone = document.getElementById('gate-new-branch-phone').value.trim();
+  var payload = {
+    ten:          name,
+    dia_chi:      document.getElementById('gate-new-branch-addr').value.trim(),
+    phone:        document.getElementById('gate-new-branch-phone').value.trim(),
+    bank_name:    (document.getElementById('gate-new-branch-bank-name') || {}).value || '',
+    bank_id:      ((document.getElementById('gate-new-branch-bank-id') || {}).value || '').trim().toUpperCase(),
+    bank_account: ((document.getElementById('gate-new-branch-bank-account') || {}).value || '').trim(),
+    account_name: ((document.getElementById('gate-new-branch-bank-owner') || {}).value || '').trim().toUpperCase()
+  };
+  payload.bank_name = String(payload.bank_name).trim();
   var btn = document.getElementById('gate-add-branch-save');
   setBtnLoading(btn, true, 'Đang lưu...');
   google.script.run
@@ -3626,7 +3663,6 @@ function posGateSaveBranch() {
       if (r && r.error) { showBanner('error', r.error); return; }
       showBanner('success', '✅ Đã thêm chi nhánh ' + name);
       posGateCloseAddBranch();
-      // Reload branches → dropdown gate update
       loadBranches();
       setTimeout(function() {
         var sel = document.getElementById('pos-gate-branch-select');
@@ -3637,7 +3673,7 @@ function posGateSaveBranch() {
       setBtnLoading(btn, false);
       showBanner('error', e && e.message || 'Lỗi thêm CN');
     })
-    .sheet_branchCreate({ ten: name, dia_chi: addr, phone: phone });
+    .sheet_branchCreate(payload);
 }
 
 // M-17.29: + Thêm ca nhanh
