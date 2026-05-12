@@ -2203,14 +2203,29 @@ function sheet_orderDraftCreate(payload) {
  * Add 1 line ChiTietDon + update Tổng tiền DonHang.
  */
 function sheet_orderDraftAddItem(orderId, item) {
+  var lock = null;
   try {
     if (!orderId || !item) return { error: 'Thiếu orderId/item' };
-    var lock = LockService.getDocumentLock();
-    lock.tryLock(10000);
+    lock = LockService.getDocumentLock();
+    var got = lock.tryLock(10000);
+    if (!got) return { error: 'Lock timeout — sheet đang busy, thử lại' };
     var ss = SpreadsheetApp.getActive();
     var shCT = ss.getSheetByName('ChiTietDon');
-    if (!shCT) { lock.releaseLock(); return { error: 'Sheet ChiTietDon chưa khởi tạo' }; }
-    var hCT = shCT.getDataRange().getValues()[0] || [];
+    // M-17.59: tự init header nếu sheet trống/chưa có header
+    if (!shCT) {
+      shCT = ss.insertSheet('ChiTietDon');
+    }
+    var defaultHeaders = ['Mã', 'Mã đơn', 'Mã chi nhánh', 'Mã món', 'Tên món', 'Giá bán (đ)',
+                          'Giá vốn (đ)', 'Số lượng', 'Tạm tính (đ)', 'Trạng thái', 'Ghi chú', 'Ngày tạo'];
+    var existingRange = shCT.getDataRange();
+    var hCT = existingRange.getValues()[0] || [];
+    // Nếu sheet trống hoặc header không có 'Mã đơn' (sheet hỏng) → set header chuẩn
+    var hasOrderCol = hCT.some(function(h) { return String(h).trim() === 'Mã đơn' || String(h).trim() === 'order_id'; });
+    if (!hCT.length || !hasOrderCol || (hCT.length === 1 && !hCT[0])) {
+      shCT.getRange(1, 1, 1, defaultHeaders.length).setValues([defaultHeaders]);
+      SpreadsheetApp.flush();
+      hCT = defaultHeaders;
+    }
     var ctId = orderId + '-' + Utilities.getUuid().slice(0, 6);
     var price = Number(item.price || item.gia_ban) || 0;
     var qty = Number(item.qty) || 1;
@@ -2219,24 +2234,25 @@ function sheet_orderDraftAddItem(orderId, item) {
     var rm = {
       'Mã': ctId, 'id': ctId,
       'Mã đơn': orderId, 'order_id': orderId,
-      'Mã chi nhánh': item.branch_id || '',
-      'Mã món': item.menu_id || item.id || '',
-      'Tên món': item.name || item.ten || '',
-      'Giá bán (đ)': price,
-      'Giá vốn (đ)': Number(item.cost) || 0,
-      'Số lượng': qty,
-      'Tạm tính (đ)': lineTotal,
-      'Trạng thái': 'cho_thanh_toan',
-      'Ghi chú': item.note || '',
-      'Ngày tạo': now
+      'Mã chi nhánh': item.branch_id || '', 'branch_id': item.branch_id || '',
+      'Mã món': item.menu_id || item.id || '', 'menu_id': item.menu_id || item.id || '',
+      'Tên món': item.name || item.ten || '', 'menu_name': item.name || item.ten || '',
+      'Giá bán (đ)': price, 'price': price,
+      'Giá vốn (đ)': Number(item.cost) || 0, 'cost': Number(item.cost) || 0,
+      'Số lượng': qty, 'quantity': qty,
+      'Tạm tính (đ)': lineTotal, 'subtotal': lineTotal,
+      'Trạng thái': 'cho_thanh_toan', 'status': 'cho_thanh_toan',
+      'Ghi chú': item.note || '', 'note': item.note || '',
+      'Ngày tạo': now, 'created_at': now.toISOString()
     };
     var row = hCT.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
     shCT.appendRow(row);
     _orderRecalcTotal_(orderId);
     lock.releaseLock();
-    return { ct_id: ctId, line_total: lineTotal };
+    return { ct_id: ctId, line_total: lineTotal, order_id: orderId };
   } catch (e) {
-    return { error: e.message };
+    try { if (lock) lock.releaseLock(); } catch (eLock) { /* noop */ }
+    return { error: 'sheet_orderDraftAddItem: ' + e.message };
   }
 }
 
