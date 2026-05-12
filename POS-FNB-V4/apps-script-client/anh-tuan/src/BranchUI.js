@@ -59,6 +59,17 @@ function sheet_branchGet(branchId) {
     var ss = SpreadsheetApp.getActive();
     var sh = ss.getSheetByName('ChiNhanh');
     if (!sh) return { error: 'Sheet ChiNhanh chưa có' };
+    // M-17.54: auto-migrate — thêm 4 cột bank nếu sheet cũ chỉ có 6 cột
+    var lastCol = sh.getLastColumn();
+    if (lastCol < 10) {
+      var headerRow = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+      var toAdd = ['Tên ngân hàng', 'Mã ngân hàng', 'Số tài khoản', 'Chủ tài khoản'];
+      var existing = headerRow.map(function(h){ return String(h||'').trim(); });
+      var addThese = toAdd.filter(function(h){ return existing.indexOf(h) === -1; });
+      if (addThese.length) {
+        sh.getRange(1, lastCol + 1, 1, addThese.length).setValues([addThese]);
+      }
+    }
     var data = sh.getDataRange().getValues();
     var col = _buildColMap_(data[0]);
     var iId = _col_(col, ['Mã', 'id'], 0);

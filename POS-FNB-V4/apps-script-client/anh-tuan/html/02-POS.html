@@ -1869,6 +1869,7 @@ function posGateOnBranchChange(branchId) {
 
 function onBranchChange(branchId) {
   posState.branchId = branchId;
+  posState.caidatBank = null; // M-17.54: clear bank cache khi đổi CN
   loadMenu();
   loadTodaySummary();
   posLoadCurrentCa(branchId);
@@ -3344,7 +3345,12 @@ function posRefreshQR() {
   if (!wrap || !info) return;
   posLoadCaidatBank(function(bank) {
     if (!bank.bank_id || !bank.bank_account) {
-      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:#FFA726;font-size:13px">⚠️ Chưa cấu hình ngân hàng<br><a onclick="navigateTo(\'caidat\')" style="color:#64B5F6;cursor:pointer;text-decoration:underline;font-size:12px">Vào Cài đặt → Ngân hàng</a></div>';
+      var miss = [];
+      if (!bank.bank_id) miss.push('Mã NH');
+      if (!bank.bank_account) miss.push('Số TK');
+      if (!bank.account_name) miss.push('Chủ TK');
+      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:#FFA726;font-size:13px">⚠️ CN <b>' + _esc(posState.branchId || '?') + '</b> thiếu: ' + miss.join(', ')
+        + '<br><a onclick="navigateTo(\'caidat\');setTimeout(function(){var b=document.querySelector(\'[data-caidat-section=bank]\');b&&b.click();},300)" style="color:#64B5F6;cursor:pointer;text-decoration:underline;font-size:12px">Cài đặt → 🏦 Ngân hàng theo CN</a></div>';
       info.innerHTML = '';
       return;
     }
