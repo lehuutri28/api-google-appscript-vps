@@ -2582,6 +2582,8 @@ function _doCheckoutContinue() {
       customer_id:  posState.customer ? posState.customer.id : null,
       ghi_chu:      note,
       diem_su_dung: posState.diemDung || 0,
+      promo_code:   posState.promoCode || '',          // M-17.58: lưu mã KM vào DonHang
+      discount:     (posState.discount||0) + (posState.diemDiscount||0),
       _cart_snapshot: cartSnap
     }, function(r) {
       setBtnLoading(btn, false);
@@ -2594,6 +2596,7 @@ function _doCheckoutContinue() {
       posState.diemDung = 0;
       posState.diemDiscount = 0;
       posState.promoLabel = '';
+      posState.promoCode = '';                          // M-17.58: clear sau khi finalize
       posClearCustomer();
       var f1 = document.getElementById('cust-sdt'); if (f1) f1.value = '';
       var f2 = document.getElementById('cust-info'); if (f2) f2.style.display = 'none';
@@ -2605,6 +2608,8 @@ function _doCheckoutContinue() {
       renderCart();
       _clearAllItemBadges(); // M-17.22: reset badge số ly trên menu cards về 0
       loadTodaySummary();
+      // M-17.58: reload list đơn tạm để xoá đơn vừa thanh toán
+      if (typeof loadPendingOrders === 'function') loadPendingOrders(true);
     }, function(err) {
       setBtnLoading(btn, false);
       showBanner('error', err && err.message || 'Lỗi thanh toán');

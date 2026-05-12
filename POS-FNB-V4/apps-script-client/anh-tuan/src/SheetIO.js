@@ -340,18 +340,19 @@ function sheet_getPromotions(params) {
     var data = sh.getDataRange().getValues();
     if (data.length < 2) return { data: [], total: 0 };
     var col = _buildColMap_(data[0]);
-    var iId    = _col_(col, ['Mã', 'id'], 0);
-    var iTen   = _col_(col, ['Tên khuyến mãi', 'ten_km'], 1);
+    // M-17.58: alias schema cũ (Mã KM/Tên chương trình/Min đơn/Hạn dùng/Lượt dùng)
+    var iId    = _col_(col, ['Mã', 'Mã KM', 'id'], 0);
+    var iTen   = _col_(col, ['Tên khuyến mãi', 'Tên chương trình', 'Tên KM', 'ten_km'], 1);
     var iLoai  = _col_(col, ['Loại', 'loai'], 2);
     var iGT    = _col_(col, ['Giá trị', 'gia_tri'], 3);
-    var iMinO  = _col_(col, ['Đơn tối thiểu (đ)', 'min_order'], 4);
+    var iMinO  = _col_(col, ['Đơn tối thiểu (đ)', 'Min đơn (đ)', 'min_order'], 4);
     var iMaxD  = _col_(col, ['Giảm tối đa (đ)', 'max_discount'], 5);
     var iAct   = _col_(col, ['Hoạt động', 'is_active'], 6);
     var iStart = _col_(col, ['Ngày bắt đầu', 'ngay_bat_dau'], 7);
-    var iEnd   = _col_(col, ['Ngày kết thúc', 'ngay_ket_thuc'], 8);
+    var iEnd   = _col_(col, ['Ngày kết thúc', 'Hạn dùng', 'ngay_ket_thuc'], 8);
     var iDesc  = _col_(col, ['Mô tả', 'description'], 9);
     var iMax   = _col_(col, ['Lượt tối đa', 'so_lan_toi_da'], 10);
-    var iUsed  = _col_(col, ['Đã dùng', 'da_su_dung'], 11);
+    var iUsed  = _col_(col, ['Đã dùng', 'Lượt dùng', 'da_su_dung'], 11);
     var iStatus= _col_(col, ['Trạng thái', 'trang_thai'], 12);
 
     var arr = [];
@@ -2905,17 +2906,18 @@ function sheet_applyPromoFromKM(orderId, code) {
     var dKM = shKM.getDataRange().getValues();
     if (dKM.length < 2) return { error: 'Chưa có khuyến mãi nào' };
     var cKM = _buildColMap_(dKM[0]);
-    var iId    = _col_(cKM, ['Mã', 'id'], 0);
-    var iTen   = _col_(cKM, ['Tên khuyến mãi', 'Tên KM', 'ten_km'], 1);
+    // M-17.58: alias schema cũ
+    var iId    = _col_(cKM, ['Mã', 'Mã KM', 'id'], 0);
+    var iTen   = _col_(cKM, ['Tên khuyến mãi', 'Tên chương trình', 'Tên KM', 'ten_km'], 1);
     var iLoai  = _col_(cKM, ['Loại', 'loai'], 2);
     var iGT    = _col_(cKM, ['Giá trị', 'gia_tri'], 3);
-    var iMin   = _col_(cKM, ['Đơn tối thiểu (đ)', 'Đơn tối thiểu', 'min_order'], 4);
+    var iMin   = _col_(cKM, ['Đơn tối thiểu (đ)', 'Min đơn (đ)', 'Đơn tối thiểu', 'min_order'], 4);
     var iMax   = _col_(cKM, ['Giảm tối đa (đ)', 'Giảm tối đa', 'max_discount'], 5);
     var iAct   = _col_(cKM, ['Hoạt động', 'is_active'], 6);
     var iStart = _col_(cKM, ['Ngày bắt đầu', 'ngay_bat_dau'], 7);
-    var iEnd   = _col_(cKM, ['Ngày kết thúc', 'ngay_ket_thuc'], 8);
+    var iEnd   = _col_(cKM, ['Ngày kết thúc', 'Hạn dùng', 'ngay_ket_thuc'], 8);
     var iLuotMax = _col_(cKM, ['Lượt tối đa', 'so_lan_toi_da'], 10);
-    var iDaDung  = _col_(cKM, ['Đã dùng', 'da_su_dung'], 11);
+    var iDaDung  = _col_(cKM, ['Đã dùng', 'Lượt dùng', 'da_su_dung'], 11);
     var iSt    = _col_(cKM, ['Trạng thái', 'trang_thai'], 12);
 
     var km = null, kmRow = -1;
