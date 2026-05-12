@@ -2491,6 +2491,33 @@ function doCheckout() {
     showBanner('warning', 'Cần chọn chi nhánh + mở ca làm trước khi thanh toán');
     return;
   }
+  // M-17.57: chặn bán nếu hết NL trong kho
+  var btn0 = document.getElementById('btn-checkout');
+  setBtnLoading(btn0, true, 'Kiểm tra tồn kho...');
+  google.script.run
+    .withSuccessHandler(function(stock) {
+      setBtnLoading(btn0, false);
+      if (stock && stock.missing && stock.missing.length) {
+        var msg = stock.missing.map(function(m) {
+          return '<b>' + m.ten + '</b>: cần ' + m.can + ', còn ' + m.ton + ' (thiếu ' + Math.round(m.thieu*100)/100 + ')';
+        }).join('<br>');
+        posConfirm({
+          icon: '⚠️',
+          title: 'Hết nguyên liệu — không thể bán',
+          message: 'Các NL sau không đủ tồn kho:<br><br>' + msg + '<br><br>Vào <b>Kho hàng → Nhập kho</b> bổ sung tồn rồi quay lại bán.',
+          okText: 'Đi đến Kho hàng',
+          onYes: function() { navigateTo('kho'); }
+        });
+        return;
+      }
+      _doCheckoutContinue();
+    })
+    .withFailureHandler(function() { setBtnLoading(btn0, false); _doCheckoutContinue(); })
+    .sheet_checkOrderStock(posState.cart.map(function(c) { return { menu_id: c.item.id, qty: c.qty }; }));
+  return;
+}
+
+function _doCheckoutContinue() {
   // Wave M-7: bắt buộc có ca đang mở
   if (!posState.currentCa) {
     posConfirm({

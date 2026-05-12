@@ -187,6 +187,50 @@
   </div>
 </div>
 
+<!-- M-17.57: Quick-Add NL modal -->
+<div class="cust-picker-bg" id="nl-quick-add-modal" onclick="if(event.target===this)nlQuickAddClose()">
+  <div class="cust-picker" style="max-width:440px">
+    <div class="cust-picker-header">
+      <h3>➕ Thêm nguyên liệu nhanh</h3>
+      <button class="modal-close" onclick="nlQuickAddClose()">✕</button>
+    </div>
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:8px;font-weight:600;text-transform:uppercase">Tên NL *</label>
+    <input type="text" id="nl-qa-ten" placeholder="VD: Trà ô long"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Đơn vị tính *</label>
+        <select id="nl-qa-dv"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+          <option value="ml">ml (thể tích lỏng)</option>
+          <option value="g">g (gram, trọng lượng khô)</option>
+          <option value="kg">kg</option>
+          <option value="l">l (lít)</option>
+          <option value="lon">lon</option>
+          <option value="cái">cái</option>
+          <option value="bịch">bịch</option>
+          <option value="gói">gói</option>
+          <option value="ly">ly</option>
+          <option value="chai">chai</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Giá nhập TB (đ)</label>
+        <input type="number" id="nl-qa-gia" min="0" step="1000" placeholder="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+      </div>
+    </div>
+    <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-top:10px;font-weight:600;text-transform:uppercase">Ngưỡng cảnh báo tồn</label>
+    <input type="number" id="nl-qa-nguong" min="0" step="0.1" value="1"
+      style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+    <div class="alert-banner info" style="margin-top:10px;font-size:11px">ℹ️ Tồn kho mặc định = 0. Vào trang <b>Kho hàng</b> → "Nhập kho" để bổ sung tồn.</div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-ghost flex-1" onclick="nlQuickAddClose()">Huỷ</button>
+      <button class="btn flex-1" onclick="nlQuickAddSubmit()">💾 Thêm NL</button>
+    </div>
+  </div>
+</div>
+
 <script>
 var menuState = { items: [], categories: [], nlList: [] };
 
@@ -396,13 +440,16 @@ function renderRecipeLines(lines) {
     el.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:12px 0;text-align:center">Chưa có nguyên liệu</div>';
     return;
   }
+  // M-17.57: thêm placeholder gợi ý theo đơn vị + giá vốn TB inline + nút + NL mới
   el.innerHTML = lines.map(function(line, idx) {
     var nlSelected = menuState.nlList.find(function(n) { return n.id === line.nl_id; });
     var unit = nlSelected ? (nlSelected.don_vi || 'g') : '';
-    var unitWarn = (unit && unit !== 'g' && unit !== 'ml') ? ' ⚠️' : '';
-    // M-17.41: nlList giờ chứa cả NL + BTP từ sheet_ingredientList → nhãn có icon 🥬/🧪
-    return '<div class="recipe-item" style="display:grid;grid-template-columns:1fr 100px 56px 32px;gap:6px;align-items:center;margin-bottom:6px">' +
-      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;recipeLines[' + idx + '].loai=this.options[this.selectedIndex].dataset.loai;renderRecipeLines(recipeLines);calcRecipeCost()" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
+    var gia = nlSelected ? (nlSelected.gia || 0) : 0;
+    var ph = ({ ml:'VD: 200', g:'VD: 30', gram:'VD: 30', kg:'VD: 0.05', lon:'VD: 0.5', cái:'VD: 1', cai:'VD: 1', bịch:'VD: 1', bich:'VD: 1', ly:'VD: 1', gói:'VD: 1', goi:'VD: 1' }[String(unit).toLowerCase()] || 'Định lượng');
+    var costThis = gia * (line.qty || 0);
+    return '<div class="recipe-item" style="display:grid;grid-template-columns:1fr 90px 70px 90px 32px;gap:6px;align-items:center;margin-bottom:6px">' +
+      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;recipeLines[' + idx + '].loai=this.options[this.selectedIndex].dataset.loai;onRecipeNlChange(' + idx + ',this.value);" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
+        '<option value="__add__" style="color:#81C784">➕ Thêm NL mới...</option>' +
         '<option value="">— Chọn nguyên liệu / BTP —</option>' +
         (function() {
           var nl = menuState.nlList.filter(function(x){ return (x.loai||'NL').toUpperCase() === 'NL'; });
@@ -418,20 +465,85 @@ function renderRecipeLines(lines) {
           if (btp.length) {
             html += '<optgroup label="🧪 Bán thành phẩm (' + btp.length + ')">';
             html += btp.map(function(it) {
-              return '<option value="' + it.id + '" data-loai="BTP" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || '') + ')</option>';
+              return '<option value="' + it.id + '" data-loai="BTP" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || '') + ') [BTP]</option>';
             }).join('');
             html += '</optgroup>';
           }
           return html;
         })() +
       '</select>' +
-      '<input type="number" value="' + (line.qty||'') + '" placeholder="Định lượng" min="0" step="0.01"' +
-        ' onchange="recipeLines[' + idx + '].qty=parseFloat(this.value||0);calcRecipeCost()"' +
+      '<input type="number" value="' + (line.qty||'') + '" placeholder="' + ph + '" min="0" step="0.01"' +
+        ' onchange="recipeLines[' + idx + '].qty=parseFloat(this.value||0);renderRecipeLines(recipeLines);calcRecipeCost()"' +
         ' style="padding:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;text-align:right">' +
-      '<div style="text-align:center;font-size:12px;color:' + (unitWarn ? '#FFA726' : 'rgba(255,255,255,0.65)') + ';font-weight:600;padding:6px 4px;background:rgba(255,255,255,0.04);border-radius:4px">' + (unit || '—') + unitWarn + '</div>' +
+      '<div title="Đơn vị tính của NL" style="text-align:center;font-size:12px;color:rgba(255,255,255,0.75);font-weight:600;padding:6px 4px;background:rgba(255,255,255,0.04);border-radius:4px">' + (unit || '—') + '</div>' +
+      '<div title="Giá vốn TB × định lượng" style="text-align:right;font-size:11px;color:' + (costThis > 0 ? '#81C784' : 'rgba(255,255,255,0.4)') + ';padding:6px 4px;background:rgba(255,255,255,0.03);border-radius:4px">' + (costThis > 0 ? fmtVND(costThis) : '—') + (gia > 0 ? '<br><span style="font-size:9px;color:rgba(255,255,255,0.4)">@' + fmtVND(gia) + '/' + (unit||'') + '</span>' : '') + '</div>' +
       '<button class="btn-icon" style="padding:4px 8px;font-size:14px" title="Xoá NL khỏi công thức" onclick="recipeLines.splice(' + idx + ',1);renderRecipeLines(recipeLines);calcRecipeCost()">✕</button>' +
     '</div>';
   }).join('');
+}
+
+// M-17.57: xử lý đổi NL — nếu chọn "Thêm NL mới" → mở modal quick-add
+function onRecipeNlChange(idx, val) {
+  if (val === '__add__') {
+    recipeLines[idx].nl_id = '';
+    renderRecipeLines(recipeLines);
+    nlQuickAddOpen(idx);
+    return;
+  }
+  // Auto-load Giá vốn TB 30 ngày khi đổi NL
+  if (val) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.gia > 0) {
+          // Update inline cache để render lại với giá mới
+          var nl = menuState.nlList.find(function(n){ return n.id === val; });
+          if (nl) { nl.gia = res.gia; }
+          renderRecipeLines(recipeLines);
+          calcRecipeCost();
+        }
+      })
+      .sheet_ingredientAvgCost30d(val, 30);
+  }
+  renderRecipeLines(recipeLines);
+  calcRecipeCost();
+}
+
+// M-17.57: Quick add NL modal handlers
+var _nlQuickAddTargetIdx = -1;
+function nlQuickAddOpen(idx) {
+  _nlQuickAddTargetIdx = (idx == null ? -1 : idx);
+  document.getElementById('nl-qa-ten').value = '';
+  document.getElementById('nl-qa-dv').value = 'ml';
+  document.getElementById('nl-qa-gia').value = '0';
+  document.getElementById('nl-qa-nguong').value = '1';
+  document.getElementById('nl-quick-add-modal').classList.add('show');
+  setTimeout(function() { document.getElementById('nl-qa-ten').focus(); }, 80);
+}
+function nlQuickAddClose() { document.getElementById('nl-quick-add-modal').classList.remove('show'); }
+function nlQuickAddSubmit() {
+  var data = {
+    ten:    document.getElementById('nl-qa-ten').value.trim(),
+    don_vi: document.getElementById('nl-qa-dv').value,
+    gia_nhap_tb: Number(document.getElementById('nl-qa-gia').value || 0),
+    nguong_canh_bao: Number(document.getElementById('nl-qa-nguong').value || 1)
+  };
+  if (!data.ten) { showBanner('error', 'Cần điền tên NL'); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      showBanner('success', '✅ Đã thêm ' + res.ten + ' (' + res.id + ')');
+      // Push vào nlList cache + chọn vào dòng đang sửa
+      menuState.nlList.push({ id: res.id, ten: res.ten, don_vi: res.don_vi, gia: res.gia, loai: 'NL' });
+      if (_nlQuickAddTargetIdx >= 0 && recipeLines[_nlQuickAddTargetIdx]) {
+        recipeLines[_nlQuickAddTargetIdx].nl_id = res.id;
+        recipeLines[_nlQuickAddTargetIdx].loai = 'NL';
+      }
+      nlQuickAddClose();
+      renderRecipeLines(recipeLines);
+      calcRecipeCost();
+    })
+    .withFailureHandler(function(err) { showBanner('error', err.message || err); })
+    .sheet_ingredientQuickAdd(data);
 }
 
 function calcRecipeCost() {
