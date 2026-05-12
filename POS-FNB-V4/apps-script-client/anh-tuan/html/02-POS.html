@@ -3674,7 +3674,40 @@ function posGateOpenAddCa() {
 
 function _posGateShowAddCaModal() {
   document.getElementById('gate-new-ca-ten').value = 'Ca ' + new Date().getHours() + 'h';
-  document.getElementById('gate-new-ca-tien').value = 0;
+  var tienInp = document.getElementById('gate-new-ca-tien');
+  tienInp.value = '';
+  tienInp.placeholder = '⏳ Đang lấy tiền bàn giao két...';
+  // M-17.49: auto-prefill tiền từ ca đóng cuối cùng (bàn giao két) — đồng bộ logic 18-CaLam.html
+  if (posState.branchId) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        var tien = (res && res.tien_dong) || 0;
+        if (tien > 0) {
+          tienInp.value = tien;
+          tienInp.placeholder = '0';
+          // Hint dưới input
+          var hint = document.getElementById('gate-new-ca-tien-hint');
+          if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'gate-new-ca-tien-hint';
+            hint.style.cssText = 'font-size:11px;margin-top:4px;color:#81C784';
+            tienInp.parentNode.insertBefore(hint, tienInp.nextSibling);
+          }
+          hint.style.display = 'block';
+          hint.innerHTML = '💼 Bàn giao két từ ca ' + (res.ca_id || '') + ': <b>' + tien.toLocaleString('vi-VN') + 'đ</b>';
+        } else {
+          tienInp.placeholder = '0 — Chưa có ca đóng trước, nhập thủ công';
+          var h2 = document.getElementById('gate-new-ca-tien-hint');
+          if (h2) h2.style.display = 'none';
+        }
+      })
+      .withFailureHandler(function(){
+        tienInp.placeholder = '0';
+      })
+      .capos_lastClosedCash(posState.branchId);
+  } else {
+    tienInp.placeholder = '0';
+  }
   // Load NV vào checkbox list
   var staffEl = document.getElementById('gate-new-ca-staff');
   staffEl.innerHTML = '<div style="padding:12px;text-align:center;color:rgba(255,255,255,0.5);font-size:12px">Đang tải NV...</div>';
