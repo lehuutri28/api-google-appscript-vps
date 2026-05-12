@@ -1842,6 +1842,38 @@ function sheet_caposList(filter) {
  * Lấy ca đang mở của 1 chi nhánh (hoặc tất cả nếu thiếu branchId).
  * Mỗi chi nhánh CHỈ 1 ca dang_mo cùng lúc — validate khi mở ca mới.
  */
+/**
+ * M-17.47: Lấy tiền đóng ca cuối cùng của CN (gợi ý tiền mở ca tiếp theo — bàn giao két).
+ * Trả về số tiền của ca da_dong gần nhất theo Tạo lúc DESC. 0 nếu chưa có.
+ */
+function sheet_caposLastClosedCash(branchId) {
+  try {
+    if (!branchId) return { tien_dong: 0 };
+    var r = _openSheetForReading_();
+    if (r.error) return { tien_dong: 0, error: r.error };
+    var sh = _capos_ensureSheet_(r.ss);
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { tien_dong: 0 };
+    var idx = _capos_buildIdx_(data[0]);
+    var bestTime = null, bestTien = 0, bestCa = null;
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][idx.id]) continue;
+      if (String(data[i][idx.trangThai] || '') !== 'da_dong') continue;
+      if (String(data[i][idx.branchId] || '') !== String(branchId)) continue;
+      var t = data[i][idx.taoLuc];
+      var tDate = t instanceof Date ? t : new Date(t);
+      if (!bestTime || tDate > bestTime) {
+        bestTime = tDate;
+        bestTien = Number(data[i][idx.tienDong]) || 0;
+        bestCa = String(data[i][idx.id] || '');
+      }
+    }
+    return { tien_dong: bestTien, ca_id: bestCa, tao_luc: bestTime ? bestTime.toISOString() : '' };
+  } catch (e) {
+    return { tien_dong: 0, error: e.message };
+  }
+}
+
 function sheet_caposCurrentOpen(branchId) {
   try {
     var r = _openSheetForReading_();
@@ -1902,6 +1934,11 @@ function sheet_caposOpen(data) {
     var newId = 'CA-' + yyyymmdd + '-' + String(todaySeq + 1).padStart(3, '0');
     var hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 
+    // M-17.47: fallback lấy email Google account nếu frontend không truyền nguoi_mo
+    var nguoiMo = String(data.nguoi_mo || '');
+    if (!nguoiMo) {
+      try { nguoiMo = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    }
     sh.appendRow([
       newId,
       data.ten,
@@ -1919,7 +1956,7 @@ function sheet_caposOpen(data) {
       String(data.ghi_chu || ''),
       now.toISOString(),
       '',                                     // Đóng lúc
-      String(data.nguoi_mo || ''),
+      nguoiMo,
       ''                                      // Người đóng
     ]);
 
@@ -1974,7 +2011,12 @@ function sheet_caposClose(maCa, data) {
       sh.getRange(rn, idx.doanhThu + 1).setValue(doanhThu);
       sh.getRange(rn, idx.soDon + 1).setValue(soDon);
       sh.getRange(rn, idx.dongLuc + 1).setValue(now.toISOString());
-      if (data.nguoi_dong) sh.getRange(rn, idx.nguoiDong + 1).setValue(data.nguoi_dong);
+      // M-17.47: fallback email Google nếu frontend không truyền nguoi_dong
+      var nguoiDong = String(data.nguoi_dong || '');
+      if (!nguoiDong) {
+        try { nguoiDong = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+      }
+      if (nguoiDong) sh.getRange(rn, idx.nguoiDong + 1).setValue(nguoiDong);
       if (data.ghi_chu) {
         var oldNote = String(rows[i][idx.note] || '');
         sh.getRange(rn, idx.note + 1).setValue(oldNote ? oldNote + ' | ' + data.ghi_chu : data.ghi_chu);

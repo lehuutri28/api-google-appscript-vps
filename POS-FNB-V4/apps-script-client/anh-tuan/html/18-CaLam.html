@@ -129,11 +129,12 @@
     <div class="row">
       <div>
         <label>Chi nhánh *</label>
-        <select id="ca-open-branch"><option value="">— Chọn CN —</option></select>
+        <select id="ca-open-branch" onchange="ca_onBranchChangePrefillCash(this.value)"><option value="">— Chọn CN —</option></select>
       </div>
       <div>
         <label>Tiền mở ca (đồng)</label>
         <input type="number" id="ca-open-tien-mo" min="0" step="1000" placeholder="0">
+        <div id="ca-open-tien-hint" style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:4px;display:none"></div>
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px">
@@ -412,6 +413,38 @@ function ca_loadHistory() {
 }
 
 // ─── Modal Mở ca ─────────────────────────────────────────────────────
+// M-17.47: auto-prefill tiền mở ca từ tiền đóng ca cuối cùng (bàn giao két)
+function ca_onBranchChangePrefillCash(branchId) {
+  var hintEl = document.getElementById('ca-open-tien-hint');
+  var tienEl = document.getElementById('ca-open-tien-mo');
+  if (!branchId) { if (hintEl) hintEl.style.display = 'none'; return; }
+  if (hintEl) {
+    hintEl.style.display = 'block';
+    hintEl.style.color = 'rgba(255,255,255,0.5)';
+    hintEl.textContent = '⏳ Đang lấy tiền đóng ca cuối...';
+  }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!hintEl || !tienEl) return;
+      var tien = (res && res.tien_dong) || 0;
+      if (tien > 0) {
+        // Chỉ auto-fill nếu user chưa nhập gì (giữ giá trị user gõ)
+        if (!tienEl.value || tienEl.value === '0') {
+          tienEl.value = tien;
+        }
+        hintEl.style.color = '#81C784';
+        hintEl.innerHTML = '💼 Bàn giao két từ ca ' + (res.ca_id || '') + ': <b>' + tien.toLocaleString('vi-VN') + 'đ</b> · <a onclick="document.getElementById(\'ca-open-tien-mo\').value=' + tien + '" style="color:#64B5F6;cursor:pointer;text-decoration:underline">áp lại</a>';
+      } else {
+        hintEl.style.color = 'rgba(255,255,255,0.5)';
+        hintEl.textContent = 'ℹ️ Chưa có ca đóng trước — nhập tiền đầu kỳ thủ công';
+      }
+    })
+    .withFailureHandler(function(e) {
+      if (hintEl) { hintEl.style.color = '#EF9A9A'; hintEl.textContent = '⚠️ Không lấy được tiền đóng ca cuối'; }
+    })
+    .capos_lastClosedCash(branchId);
+}
+
 function ca_openOpenModal() {
   document.getElementById('ca-open-ten').value = 'Ca ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('ca-open-branch').value = '';
@@ -472,7 +505,9 @@ function ca_submitOpen() {
       branch_id: branchId,
       nhan_vien: staffIds,
       tien_mo: tienMo,
-      ghi_chu: note
+      ghi_chu: note,
+      // M-17.47: truyền người mở từ user session đăng nhập
+      nguoi_mo: (window.posCurrentUser && (window.posCurrentUser.user_id || window.posCurrentUser.username)) || ''
     });
 }
 

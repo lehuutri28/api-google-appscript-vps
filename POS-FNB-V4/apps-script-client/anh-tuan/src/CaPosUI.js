@@ -31,6 +31,11 @@ function capos_currentOpen(branchId) {
   return sheet_caposCurrentOpen(branchId || '');
 }
 
+// M-17.47: lấy tiền đóng ca cuối cùng làm gợi ý tiền mở ca tiếp theo (bàn giao két)
+function capos_lastClosedCash(branchId) {
+  return sheet_caposLastClosedCash(branchId || '');
+}
+
 function capos_open(data) {
   if (!data || !data.branch_id) return { error: 'Vui lòng chọn chi nhánh' };
   if (!Array.isArray(data.nhan_vien) || data.nhan_vien.length === 0) {
