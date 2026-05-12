@@ -523,69 +523,69 @@ function ca_openCloseModal(maCa) {
 }
 function ca_closeCloseModal() { document.getElementById('ca-modal-close').classList.remove('show'); }
 
+// M-17.46: spinner overlay (global helpers — định nghĩa ngoài ca_submitClose để dùng chung)
+function _caSpinnerShow(msg) {
+  if (typeof _gateSpinnerShow === 'function') { _gateSpinnerShow(msg); return; }
+  var el = document.getElementById('ca-spinner-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ca-spinner-overlay';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,12,0.75);backdrop-filter:blur(14px);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:14px;font-family:var(--font-main,sans-serif)';
+    el.innerHTML = '<div class="spinner" style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.15);border-top-color:#4CAF50;border-radius:50%;animation:ca-spin 0.8s linear infinite"></div><div id="ca-spinner-msg" style="text-align:center;max-width:300px;padding:0 16px">⏳ Đang xử lý...</div>';
+    document.body.appendChild(el);
+    if (!document.getElementById('ca-spin-keyframes')) {
+      var s = document.createElement('style'); s.id = 'ca-spin-keyframes';
+      s.textContent = '@keyframes ca-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}';
+      document.head.appendChild(s);
+    }
+  }
+  el.style.display = 'flex';
+  var m = document.getElementById('ca-spinner-msg');
+  if (m) m.textContent = msg || '⏳ Đang xử lý...';
+}
+function _caSpinnerHide() {
+  if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+  var el = document.getElementById('ca-spinner-overlay');
+  if (el) el.style.display = 'none';
+}
+
+// M-17.46: Đóng ca — bỏ posConfirm wrapper (modal nhập tiền đã là confirm rồi)
+// Trực tiếp validate → spinner → call backend
 function ca_submitClose() {
   var id = document.getElementById('ca-close-id').value;
-  var tienDong = parseFloat(document.getElementById('ca-close-tien').value);
+  var tienDongStr = document.getElementById('ca-close-tien').value;
+  var tienDong = parseFloat(String(tienDongStr).replace(/[^0-9.-]/g, ''));
   var note = document.getElementById('ca-close-note').value.trim();
-  if (!id) return;
+  if (!id) { showBanner('error', 'Thiếu mã ca'); return; }
   if (isNaN(tienDong) || tienDong < 0) { showBanner('warning', 'Nhập tiền đóng ca thực đếm (>=0)'); return; }
-  // M-17.45: spinner overlay fallback nếu _gateSpinnerShow chưa load
-  function _caSpinnerShow(msg) {
-    if (typeof _gateSpinnerShow === 'function') { _gateSpinnerShow(msg); return; }
-    var el = document.getElementById('ca-spinner-overlay');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'ca-spinner-overlay';
-      el.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,12,0.7);backdrop-filter:blur(14px);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-size:14px';
-      el.innerHTML = '<div class="spinner" style="width:48px;height:48px;border-width:4px"></div><div id="ca-spinner-msg">⏳ Đang xử lý...</div>';
-      document.body.appendChild(el);
-    }
-    el.style.display = 'flex';
-    var m = document.getElementById('ca-spinner-msg');
-    if (m) m.textContent = msg || '⏳ Đang xử lý...';
-  }
-  function _caSpinnerHide() {
-    if (typeof _gateSpinnerHide === 'function') { _gateSpinnerHide(); return; }
-    var el = document.getElementById('ca-spinner-overlay');
-    if (el) el.style.display = 'none';
-  }
 
-  var doClose = function() {
-    ca_closeCloseModal();
-    _caSpinnerShow('⏳ Đang lưu dữ liệu đóng ca ' + id + '...');
-    google.script.run
-      .withSuccessHandler(function(res) {
-        _caSpinnerHide();
-        if (res && res.error) { showBanner('error', res.error); return; }
-        showBanner('success', '🔒 ' + ((res && res.message) || 'Đã đóng ca'));
-        ca_loadActive();
-        // M-17.45: clear posState.currentCa trên POS (nếu user đang ở POS) — ca đã đóng
-        if (typeof posState !== 'undefined') {
-          posState.currentCa = null;
-          if (typeof posCheckGate === 'function') posCheckGate();
-        }
-      })
-      .withFailureHandler(function(e) {
-        _caSpinnerHide();
-        showBanner('error', (e && e.message) || 'Lỗi đóng ca');
-      })
-      .capos_close(id, {
-        tien_dong: tienDong,
-        ghi_chu: note,
-        nguoi_dong: (window.posCurrentUser && (window.posCurrentUser.user_id || window.posCurrentUser.username)) || ''
-      });
-  };
-  if (typeof posConfirm === 'function') {
-    posConfirm({
-      icon: '🔒',
-      title: 'Xác nhận đóng ca?',
-      message: 'Ca <b style="color:#FFD54F">' + id + '</b> sẽ chuyển sang trạng thái <b>đã đóng</b>.<br>Sau đó KHÔNG bán hàng được trên ca này nữa.',
-      okText: '🔒 Đóng ca',
-      onYes: doClose
+  // Đóng modal nhập tiền NGAY + show spinner full screen
+  ca_closeCloseModal();
+  _caSpinnerShow('⏳ Đang lưu dữ liệu đóng ca ' + id + '...');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      _caSpinnerHide();
+      if (res && res.error) {
+        showBanner('error', '❌ ' + res.error);
+        return;
+      }
+      showBanner('success', '🔒 ' + ((res && res.message) || 'Đã đóng ca'));
+      ca_loadActive();
+      if (typeof posState !== 'undefined') {
+        posState.currentCa = null;
+        if (typeof posCheckGate === 'function') posCheckGate();
+      }
+    })
+    .withFailureHandler(function(e) {
+      _caSpinnerHide();
+      showBanner('error', '❌ ' + ((e && e.message) || 'Lỗi đóng ca — kiểm tra Apps Script Executions'));
+    })
+    .capos_close(id, {
+      tien_dong: tienDong,
+      ghi_chu: note,
+      nguoi_dong: (window.posCurrentUser && (window.posCurrentUser.user_id || window.posCurrentUser.username)) || ''
     });
-  } else {
-    doClose();
-  }
 }
 
 // ─── Modal DT/NV ─────────────────────────────────────────────────────
