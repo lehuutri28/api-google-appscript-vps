@@ -66,8 +66,56 @@
 
   <div class="ct-pane" id="ct-pane-btp">
     <div class="ct-card">
-      <h3>📋 Bán thành phẩm</h3>
-      <div id="btp-recipes" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:12px;margin-top:8px"><div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">📋 Bán thành phẩm (BTP)</h3>
+        <button class="btn btn-sm" onclick="btpOpenAdd()">+ Thêm BTP</button>
+      </div>
+      <p style="color:rgba(255,255,255,0.55);font-size:12px;margin:0 0 12px">BTP = nguyên liệu sơ chế từ NL gốc (VD: trân châu luộc, syrup, sốt). Giá thành tự tính từ công thức.</p>
+      <div id="btp-recipes" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:12px;margin-top:8px"><div style="text-align:center;padding:24px;grid-column:1/-1"><div class="spinner" style="margin:0 auto"></div></div></div>
+    </div>
+  </div>
+
+  <!-- M-17.62: Modal BTP add/edit + công thức -->
+  <div class="cust-picker-bg" id="btp-modal" onclick="if(event.target===this)btpClose()">
+    <div class="cust-picker" style="max-width:640px;max-height:90vh;overflow-y:auto">
+      <div class="cust-picker-header">
+        <h3 id="btp-modal-title">+ Thêm bán thành phẩm</h3>
+        <button class="modal-close" onclick="btpClose()">✕</button>
+      </div>
+      <input type="hidden" id="btp-id">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px">
+        <div>
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Tên BTP *</label>
+          <input type="text" id="btp-ten" placeholder="VD: Trân châu luộc"
+            style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+        </div>
+        <div>
+          <label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Đơn vị *</label>
+          <select id="btp-dv"
+            style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px">
+            <option value="g">g (gram)</option>
+            <option value="ml">ml</option>
+            <option value="kg">kg</option>
+            <option value="l">l (lít)</option>
+            <option value="ly">ly</option>
+            <option value="cái">cái</option>
+            <option value="phần">phần</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+        <h4 style="color:#fff;margin:0;font-size:13px">🧪 Công thức (NL → BTP)</h4>
+        <button class="btn btn-sm btn-ghost" onclick="btpAddLine()">+ NL</button>
+      </div>
+      <div id="btp-recipe-lines" style="margin-top:8px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1)">
+        <span style="font-size:12px;color:rgba(255,255,255,0.6)">Giá thành ước tính</span>
+        <span id="btp-total-cost" style="font-family:var(--font-display);font-weight:700;color:var(--accent-light)">—</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-ghost flex-1" onclick="btpClose()">Huỷ</button>
+        <button class="btn flex-1" onclick="btpSubmit()">💾 Lưu BTP</button>
+      </div>
     </div>
   </div>
 
@@ -183,8 +231,131 @@ function ctEditRecipe(menuId) {
 }
 function ctRecalcAll() { showBanner('info', 'Đang gọi backend cost engine cập nhật toàn bộ giá vốn...'); }
 
+// M-17.62: BTP recipe management
+var btpState = { items: [], nlList: [], currentLines: [] };
+
 function ctLoadBTP() {
-  document.getElementById('btp-recipes').innerHTML = '<div style="color:rgba(255,255,255,0.5);text-align:center;padding:24px;grid-column:1/-1">Công thức BTP đang được port đầy đủ. Tạm thời xem qua Sheet CongThucBTP.</div>';
+  var el = document.getElementById('btp-recipes');
+  el.innerHTML = '<div style="text-align:center;padding:24px;grid-column:1/-1"><div class="spinner" style="margin:0 auto"></div></div>';
+  // Load song song NL + BTP
+  google.script.run
+    .withSuccessHandler(function(nlRes) {
+      btpState.nlList = (nlRes && nlRes.items) || [];
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.error) { el.innerHTML = '<div style="color:#EF9A9A;padding:14px;grid-column:1/-1">⚠️ ' + res.error + '</div>'; return; }
+          var items = (res && res.items) || [];
+          btpState.items = items;
+          if (!items.length) {
+            el.innerHTML = '<div style="color:rgba(255,255,255,0.5);text-align:center;padding:24px;grid-column:1/-1">Chưa có BTP. Bấm "+ Thêm BTP" để tạo.</div>';
+            return;
+          }
+          el.innerHTML = items.map(function(b) {
+            return '<div style="padding:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;cursor:pointer" onclick="btpOpenEdit(\'' + b.id + '\')">'
+              + '<div style="color:#fff;font-weight:600;font-size:14px">🧪 ' + (b.ten || '') + '</div>'
+              + '<div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">Mã: ' + b.id + ' · ĐV: ' + (b.don_vi || '—') + ' · Tồn: ' + b.ton_kho + '</div>'
+              + '<div style="margin-top:8px;font-size:12px;color:#FFD54F">Giá thành: ' + fmtVND(b.gia_thanh) + '/' + (b.don_vi || '') + '</div>'
+              + '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function(e) { el.innerHTML = '<div style="color:#EF9A9A;grid-column:1/-1">⚠️ ' + (e.message || e) + '</div>'; })
+        .sheet_btpList();
+    })
+    .sheet_ingredientList();
+}
+
+function btpOpenAdd() {
+  document.getElementById('btp-modal-title').textContent = '+ Thêm bán thành phẩm';
+  document.getElementById('btp-id').value = '';
+  document.getElementById('btp-ten').value = '';
+  document.getElementById('btp-dv').value = 'g';
+  btpState.currentLines = [];
+  btpRenderLines();
+  document.getElementById('btp-modal').classList.add('show');
+}
+
+function btpOpenEdit(btpId) {
+  var b = btpState.items.find(function(x) { return x.id === btpId; });
+  if (!b) return;
+  document.getElementById('btp-modal-title').textContent = '✏️ Sửa: ' + b.ten;
+  document.getElementById('btp-id').value = b.id;
+  document.getElementById('btp-ten').value = b.ten;
+  document.getElementById('btp-dv').value = b.don_vi || 'g';
+  document.getElementById('btp-modal').classList.add('show');
+  // Load công thức
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btpState.currentLines = (res && res.lines) || [];
+      btpRenderLines();
+    })
+    .sheet_btpRecipeGet(btpId);
+}
+
+function btpClose() { document.getElementById('btp-modal').classList.remove('show'); }
+
+function btpAddLine() {
+  btpState.currentLines.push({ nl_id: '', so_luong: 0, don_vi: '' });
+  btpRenderLines();
+}
+
+function btpRenderLines() {
+  var el = document.getElementById('btp-recipe-lines');
+  if (!btpState.currentLines.length) {
+    el.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,0.5);padding:12px 0;text-align:center">Bấm "+ NL" để thêm nguyên liệu</div>';
+    document.getElementById('btp-total-cost').textContent = '—';
+    return;
+  }
+  var nlOnly = btpState.nlList.filter(function(x) { return (x.loai || 'NL').toUpperCase() === 'NL'; });
+  el.innerHTML = btpState.currentLines.map(function(line, idx) {
+    var nl = nlOnly.find(function(n) { return n.id === line.nl_id; });
+    var unit = nl ? (nl.don_vi || '') : '';
+    var gia = nl ? (nl.gia || 0) : 0;
+    var ph = ({ ml:'VD: 200', g:'VD: 30', kg:'VD: 0.05', lon:'VD: 0.5', cái:'VD: 1', bịch:'VD: 1', gói:'VD: 1' }[String(unit).toLowerCase()] || 'Định lượng');
+    var costThis = gia * (line.so_luong || 0);
+    return '<div style="display:grid;grid-template-columns:1fr 90px 60px 90px 32px;gap:6px;align-items:center;margin-bottom:6px">'
+      + '<select onchange="btpState.currentLines[' + idx + '].nl_id=this.value;btpRenderLines()" '
+      +   'style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:white;font-size:12px;outline:none">'
+      +   '<option value="">— Chọn NL —</option>'
+      +   nlOnly.map(function(n) { return '<option value="' + n.id + '" ' + (n.id === line.nl_id ? 'selected' : '') + '>' + n.ten + ' (' + (n.don_vi || '') + ')</option>'; }).join('')
+      + '</select>'
+      + '<input type="number" value="' + (line.so_luong || '') + '" placeholder="' + ph + '" min="0" step="0.01" '
+      +   'onchange="btpState.currentLines[' + idx + '].so_luong=parseFloat(this.value||0);btpRenderLines()" '
+      +   'style="padding:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:white;font-size:12px;outline:none;text-align:right">'
+      + '<div style="text-align:center;font-size:11px;color:rgba(255,255,255,0.7);font-weight:600;padding:6px 4px;background:rgba(255,255,255,0.04);border-radius:4px">' + (unit || '—') + '</div>'
+      + '<div style="text-align:right;font-size:11px;color:' + (costThis > 0 ? '#81C784' : 'rgba(255,255,255,0.4)') + ';padding:6px 4px">' + (costThis > 0 ? fmtVND(costThis) : '—') + '</div>'
+      + '<button class="btn-icon" style="padding:4px 8px;font-size:14px" onclick="btpState.currentLines.splice(' + idx + ',1);btpRenderLines()">✕</button>'
+      + '</div>';
+  }).join('');
+  var total = btpState.currentLines.reduce(function(s, l) {
+    var nl = nlOnly.find(function(n) { return n.id === l.nl_id; });
+    return s + ((nl ? nl.gia : 0) * (l.so_luong || 0));
+  }, 0);
+  document.getElementById('btp-total-cost').textContent = total > 0 ? fmtVND(total) : '—';
+}
+
+function btpSubmit() {
+  var data = {
+    id: document.getElementById('btp-id').value,
+    ten: document.getElementById('btp-ten').value.trim(),
+    don_vi: document.getElementById('btp-dv').value
+  };
+  if (!data.ten) { showBanner('error', 'Cần điền tên BTP'); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { showBanner('error', res.error); return; }
+      var btpId = res.id;
+      // Save recipe
+      google.script.run
+        .withSuccessHandler(function(r2) {
+          if (r2 && r2.error) { showBanner('error', r2.error); return; }
+          showBanner('success', '✅ Đã lưu BTP + công thức (giá thành: ' + fmtVND(r2.tong_gia_thanh || 0) + ')');
+          btpClose();
+          ctLoadBTP();
+        })
+        .sheet_btpRecipeSave(btpId, btpState.currentLines.filter(function(l) { return l.nl_id && l.so_luong; }));
+    })
+    .withFailureHandler(function(e) { showBanner('error', e.message || e); })
+    .sheet_btpUpsert(data);
 }
 
 function ctLoadWarnings() {

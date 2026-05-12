@@ -87,6 +87,198 @@ function sheet_ingredientAvgCost30d(itemId, days) {
 }
 
 /**
+ * M-17.62: List BTP từ KhoBTP + tính giá thành cập nhật từ công thức.
+ */
+function sheet_btpList() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KhoBTP');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã bán thành phẩm', 'btp_id'], 1);
+    var iTen  = _col_(col, ['Tên', 'name'], 2);
+    var iDV   = _col_(col, ['Đơn vị', 'don_vi'], 3);
+    var iTon  = _col_(col, ['Tồn hiện tại', 'ton_kho'], 4);
+    var iGia  = _col_(col, ['Giá thành (đ)', 'gia_thanh'], 5);
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      var id = String(data[i][iId] || '');
+      if (!id) continue;
+      items.push({
+        id: id,
+        ten: String(data[i][iTen] || ''),
+        don_vi: String(data[i][iDV] || ''),
+        ton_kho: Number(data[i][iTon]) || 0,
+        gia_thanh: Number(data[i][iGia]) || 0
+      });
+    }
+    return { items: items };
+  } catch (e) { return { error: e.message, items: [] }; }
+}
+
+/**
+ * M-17.62: Đọc công thức 1 BTP + tính giá thành.
+ */
+function sheet_btpRecipeGet(btpId) {
+  try {
+    if (!btpId) return { error: 'Thiếu btpId' };
+    var ss = SpreadsheetApp.getActive();
+    var shCT = ss.getSheetByName('CongThucBTP');
+    var lines = [];
+    if (shCT) {
+      var d = shCT.getDataRange().getValues();
+      if (d.length > 1) {
+        var c = _buildColMap_(d[0]);
+        var iId  = _col_(c, ['Mã', 'id'], 0);
+        var iBId = _col_(c, ['Mã bán thành phẩm', 'btp_id'], 1);
+        var iNl  = _col_(c, ['Mã nguyên liệu', 'nl_id'], 2);
+        var iSL  = _col_(c, ['Số lượng', 'so_luong'], 3);
+        var iDV  = _col_(c, ['Đơn vị', 'don_vi'], 4);
+        for (var i = 1; i < d.length; i++) {
+          if (String(d[i][iBId]) !== String(btpId)) continue;
+          lines.push({
+            id:     String(d[i][iId] || ''),
+            nl_id:  String(d[i][iNl] || ''),
+            so_luong: Number(d[i][iSL]) || 0,
+            don_vi: String(d[i][iDV] || '')
+          });
+        }
+      }
+    }
+    // Lookup gia NL
+    var nlList = (typeof sheet_ingredientList === 'function') ? (sheet_ingredientList().items || []) : [];
+    var nlMap = {};
+    nlList.forEach(function(n) { nlMap[n.id] = n; });
+    var tongGiaThanh = 0;
+    lines.forEach(function(l) {
+      var nl = nlMap[l.nl_id];
+      l.ten = nl ? nl.ten : l.nl_id;
+      l.gia = nl ? (nl.gia || 0) : 0;
+      l.thanh_tien = l.gia * l.so_luong;
+      tongGiaThanh += l.thanh_tien;
+    });
+    return { btp_id: btpId, lines: lines, tong_gia_thanh: tongGiaThanh };
+  } catch (e) { return { error: e.message, lines: [] }; }
+}
+
+/**
+ * M-17.62: Save công thức BTP — replace toàn bộ rows của btpId + cập nhật Giá thành KhoBTP.
+ */
+function sheet_btpRecipeSave(btpId, lines) {
+  var lock = null;
+  try {
+    if (!btpId) return { error: 'Thiếu btpId' };
+    lines = lines || [];
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) return { error: 'Lock timeout' };
+    var ss = SpreadsheetApp.getActive();
+    var shCT = ss.getSheetByName('CongThucBTP');
+    if (!shCT) {
+      shCT = ss.insertSheet('CongThucBTP');
+      shCT.getRange(1, 1, 1, 5).setValues([['Mã', 'Mã bán thành phẩm', 'Mã nguyên liệu', 'Số lượng', 'Đơn vị']]);
+      SpreadsheetApp.flush();
+    }
+    var d = shCT.getDataRange().getValues();
+    var c = _buildColMap_(d[0]);
+    var iBId = _col_(c, ['Mã bán thành phẩm', 'btp_id'], 1);
+    // Xoá row cũ
+    for (var i = d.length - 1; i >= 1; i--) {
+      if (String(d[i][iBId]) === String(btpId)) shCT.deleteRow(i + 1);
+    }
+    // Insert new
+    var headers = shCT.getRange(1, 1, 1, shCT.getLastColumn()).getValues()[0];
+    lines.forEach(function(l, idx) {
+      if (!l.nl_id || !l.so_luong) return;
+      var ctId = btpId + '-' + (idx + 1);
+      var rm = {
+        'Mã': ctId, 'id': ctId,
+        'Mã bán thành phẩm': btpId, 'btp_id': btpId,
+        'Mã nguyên liệu': l.nl_id, 'nl_id': l.nl_id,
+        'Số lượng': Number(l.so_luong) || 0,
+        'Đơn vị': l.don_vi || ''
+      };
+      var row = headers.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+      shCT.appendRow(row);
+    });
+    // Cập nhật Giá thành KhoBTP
+    var calc = sheet_btpRecipeGet(btpId);
+    var shB = ss.getSheetByName('KhoBTP');
+    if (shB) {
+      var dB = shB.getDataRange().getValues();
+      var cB = _buildColMap_(dB[0]);
+      var iBI = _col_(cB, ['Mã bán thành phẩm', 'btp_id'], 1);
+      var iGT = _col_(cB, ['Giá thành (đ)', 'gia_thanh'], 5);
+      var iUp = _col_(cB, ['Ngày cập nhật', 'updated_at'], -1);
+      for (var k = 1; k < dB.length; k++) {
+        if (String(dB[k][iBI]) === String(btpId)) {
+          shB.getRange(k + 1, iGT + 1).setValue(calc.tong_gia_thanh || 0);
+          if (iUp >= 0) shB.getRange(k + 1, iUp + 1).setValue(new Date().toISOString());
+          break;
+        }
+      }
+    }
+    lock.releaseLock();
+    return { success: true, btp_id: btpId, tong_gia_thanh: calc.tong_gia_thanh };
+  } catch (e) {
+    try { if (lock) lock.releaseLock(); } catch (eL) {}
+    return { error: e.message };
+  }
+}
+
+/**
+ * M-17.62: Tạo/update BTP trong KhoBTP.
+ */
+function sheet_btpUpsert(data) {
+  try {
+    data = data || {};
+    if (!data.ten) return { error: 'Cần điền tên BTP' };
+    if (!data.don_vi) return { error: 'Cần đơn vị' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KhoBTP');
+    if (!sh) {
+      sh = ss.insertSheet('KhoBTP');
+      sh.getRange(1, 1, 1, 8).setValues([['Mã', 'Mã bán thành phẩm', 'Tên', 'Đơn vị', 'Tồn hiện tại', 'Giá thành (đ)', 'Mã chi nhánh', 'Ngày cập nhật']]);
+      SpreadsheetApp.flush();
+    }
+    var d = sh.getDataRange().getValues();
+    var headers = d[0];
+    var btpId = data.id || data.btp_id || '';
+    if (!btpId) {
+      var maxN = 0;
+      for (var i = 1; i < d.length; i++) {
+        var m = /^BTP(\d+)$/.exec(String(d[i][1] || ''));
+        if (m) { var n = parseInt(m[1], 10); if (n > maxN) maxN = n; }
+      }
+      btpId = 'BTP' + ('00' + (maxN + 1)).slice(-3);
+    }
+    var rm = {
+      'Mã': btpId, 'id': btpId,
+      'Mã bán thành phẩm': btpId, 'btp_id': btpId,
+      'Tên': data.ten, 'name': data.ten,
+      'Đơn vị': data.don_vi, 'don_vi': data.don_vi,
+      'Tồn hiện tại': Number(data.ton_kho || 0),
+      'Giá thành (đ)': Number(data.gia_thanh || 0),
+      'Mã chi nhánh': data.branch_id || '',
+      'Ngày cập nhật': new Date().toISOString()
+    };
+    // Update nếu có
+    for (var j = 1; j < d.length; j++) {
+      if (String(d[j][1]) === btpId) {
+        var row = headers.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : d[j][headers.indexOf(h)]; });
+        sh.getRange(j + 1, 1, 1, headers.length).setValues([row]);
+        return { success: true, id: btpId };
+      }
+    }
+    // Insert
+    var newRow = headers.map(function(h) { return rm[String(h).trim()] != null ? rm[String(h).trim()] : ''; });
+    sh.appendRow(newRow);
+    return { success: true, id: btpId };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
  * Check tồn kho NL đủ cho các món trong cart hay không.
  * @param {Array} items - [{ menu_id, qty }]
  * @returns {Object} { ok, missing:[{nl_id, ten, can, ton}] }
