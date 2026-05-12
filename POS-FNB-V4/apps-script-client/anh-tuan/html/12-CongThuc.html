@@ -163,7 +163,24 @@ function ctLoadMonDetail(menuId, rowEl) {
     .pos_getRecipeCost(menuId);
 }
 
-function ctEditRecipe(menuId) { showBanner('info', 'Editor công thức cho ' + menuId + ' đang hoàn thiện. Tạm thời sửa qua Sheet CongThucMon.'); }
+// M-17.61: deep-link sang Thực đơn → mở modal Sửa món có sẵn (đã có editor công thức)
+function ctEditRecipe(menuId) {
+  if (!menuId) return;
+  window._ctPendingEditMenuId = menuId;
+  if (typeof navigateTo === 'function') navigateTo('menu');
+  var tries = 0;
+  var iv = setInterval(function() {
+    tries++;
+    if (typeof openMenuItemModal === 'function' && document.getElementById('item-ten')) {
+      clearInterval(iv);
+      try { openMenuItemModal(menuId); } catch (e) { showBanner('error', 'Không mở được editor: ' + e.message); }
+      window._ctPendingEditMenuId = null;
+    } else if (tries > 30) {
+      clearInterval(iv);
+      showBanner('warning', 'Trang Thực đơn chưa load — bấm lại sau 2s.');
+    }
+  }, 150);
+}
 function ctRecalcAll() { showBanner('info', 'Đang gọi backend cost engine cập nhật toàn bộ giá vốn...'); }
 
 function ctLoadBTP() {
