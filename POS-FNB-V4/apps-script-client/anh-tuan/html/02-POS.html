@@ -2090,7 +2090,7 @@ function onMenuItemClick(itemId) {
   addToCart(item, [], price);
 }
 
-// M-17.17: ensure draft order tồn tại — chống race khi click nhanh
+// M-17.17 + M-17.53: ensure draft order tồn tại — chống race + spinner overlay
 posState._draftCreating = false;
 posState._draftQueue = [];
 function _ensureDraft(cb) {
@@ -2101,6 +2101,10 @@ function _ensureDraft(cb) {
   }
   posState._draftCreating = true;
   _setSheetStatus('saving', 'Đang tạo đơn tạm...');
+  // M-17.53: spinner full screen cho lần click món đầu tiên (chống user click loạn nhiều món)
+  if (typeof _gateSpinnerShow === 'function') {
+    _gateSpinnerShow('⏳ Đang tạo đơn hàng mới — vui lòng đợi 1-2s...');
+  }
   GAS.draftCreate({
     branch_id: posState.branchId,
     customer_id: posState.customer ? posState.customer.id : '',
@@ -2109,6 +2113,8 @@ function _ensureDraft(cb) {
     nv_name: (posState.currentCa && posState.currentCa.nv_name) || ''
   }, function(r) {
     posState._draftCreating = false;
+    // M-17.53: hide spinner ngay khi draft tạo xong
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
     if (r && r.order_id) {
       posState.currentOrderId = r.order_id;
       _setSheetStatus('saved', 'Đã ghi sheet — Đơn ' + r.order_id);
@@ -2123,6 +2129,7 @@ function _ensureDraft(cb) {
     }
   }, function(err) {
     posState._draftCreating = false;
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
     posState._draftQueue.length = 0;
     var msg = (err && err.message) || 'Network/Apps Script fail';
     _setSheetStatus('error', 'Lỗi: ' + msg);
