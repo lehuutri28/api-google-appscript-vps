@@ -447,11 +447,38 @@ function ca_onBranchChangePrefillCash(branchId) {
 
 function ca_openOpenModal() {
   document.getElementById('ca-open-ten').value = 'Ca ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('ca-open-branch').value = '';
-  document.getElementById('ca-open-tien-mo').value = '0';
+  var branchSel = document.getElementById('ca-open-branch');
+  document.getElementById('ca-open-tien-mo').value = '';
   document.getElementById('ca-open-note').value = '';
+  var hintEl = document.getElementById('ca-open-tien-hint');
+  if (hintEl) hintEl.style.display = 'none';
   _caRenderStaffPicker(document.getElementById('ca-open-staff-list'), []);
   document.getElementById('ca-modal-open').classList.add('show');
+  // M-17.48: nếu CN chưa list xong → đợi 200ms reload
+  setTimeout(function() {
+    if (!branchSel) return;
+    var realOpts = Array.prototype.filter.call(branchSel.options, function(o){ return o.value; });
+    if (realOpts.length === 0) {
+      // Branches chưa load → load + retry sau 500ms
+      if (typeof ca_loadBranches === 'function') ca_loadBranches();
+      setTimeout(_caAutoPickBranch, 500);
+      return;
+    }
+    _caAutoPickBranch();
+  }, 200);
+}
+
+function _caAutoPickBranch() {
+  var branchSel = document.getElementById('ca-open-branch');
+  if (!branchSel) return;
+  var realOpts = Array.prototype.filter.call(branchSel.options, function(o){ return o.value; });
+  // Ưu tiên CN đang active trên POS, nếu không có thì pick CN đầu tiên
+  var preferId = (typeof posState !== 'undefined' && posState.branchId) || (realOpts.length === 1 ? realOpts[0].value : '');
+  if (preferId) {
+    branchSel.value = preferId;
+    // Manual trigger prefill cash (onchange không fire khi set programmatically)
+    ca_onBranchChangePrefillCash(preferId);
+  }
 }
 function ca_closeOpenModal() { document.getElementById('ca-modal-open').classList.remove('show'); }
 
