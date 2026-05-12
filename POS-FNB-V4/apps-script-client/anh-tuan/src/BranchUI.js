@@ -137,6 +137,79 @@ function sheet_branchUpdateBank(branchId, data) {
   } catch (e) { return { error: e.message }; }
 }
 
+/**
+ * M-17.60: Load tất cả CN từ sheet ChiNhanh — dùng cho Cài đặt → Chi nhánh.
+ */
+function sheet_branchList() {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('ChiNhanh');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId   = _col_(col, ['Mã', 'id'], 0);
+    var iTen  = _col_(col, ['Tên chi nhánh', 'branch_name'], 1);
+    var iAddr = _col_(col, ['Địa chỉ', 'address'], 2);
+    var iSdt  = _col_(col, ['Số điện thoại', 'phone'], 3);
+    var iAct  = _col_(col, ['Hoạt động', 'is_active'], 4);
+    var iBN   = _col_(col, ['Tên ngân hàng', 'bank_name'], -1);
+    var iBC   = _col_(col, ['Mã ngân hàng', 'bank_id'], -1);
+    var iBA   = _col_(col, ['Số tài khoản', 'bank_account'], -1);
+    var iAN   = _col_(col, ['Chủ tài khoản', 'account_name'], -1);
+    var items = [];
+    for (var i = 1; i < data.length; i++) {
+      if (!data[i][iId]) continue;
+      items.push({
+        id:           String(data[i][iId]),
+        ten:          String(data[i][iTen] || ''),
+        dia_chi:      String(data[i][iAddr] || ''),
+        phone:        String(data[i][iSdt] || ''),
+        is_active:    data[i][iAct] === true || data[i][iAct] === 'TRUE' || data[i][iAct] === 1,
+        bank_name:    iBN >= 0 ? String(data[i][iBN] || '') : '',
+        bank_id:      iBC >= 0 ? String(data[i][iBC] || '') : '',
+        bank_account: iBA >= 0 ? String(data[i][iBA] || '') : '',
+        account_name: iAN >= 0 ? String(data[i][iAN] || '') : ''
+      });
+    }
+    return { items: items };
+  } catch (e) { return { error: e.message, items: [] }; }
+}
+
+/**
+ * M-17.60: Load thông tin quán từ sheet CaiDat key-value.
+ */
+function sheet_shopInfoGet() {
+  try {
+    var cd = (typeof caiDat_getAll === 'function') ? caiDat_getAll() : {};
+    return {
+      ten_quan: cd.BUSINESS_NAME || '',
+      sdt:      cd.PHONE || '',
+      dia_chi:  cd.ADDRESS || '',
+      zalo:     cd.ZALO_PHONE || '',
+      website:  cd.WEBSITE || cd.FANPAGE || ''
+    };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.60: Save thông tin quán vào sheet CaiDat.
+ */
+function sheet_shopInfoSet(data) {
+  try {
+    data = data || {};
+    if (!data.ten_quan) return { error: 'Cần điền tên quán' };
+    if (typeof caiDat_set !== 'function') return { error: 'caiDat_set chưa load' };
+    caiDat_set('BUSINESS_NAME', data.ten_quan);
+    caiDat_set('PHONE', data.sdt || '');
+    caiDat_set('ADDRESS', data.dia_chi || '');
+    caiDat_set('ZALO_PHONE', data.zalo || '');
+    caiDat_set('WEBSITE', data.website || '');
+    caiDat_set('SHOP_INFO_AT', new Date().toISOString());
+    return { success: true };
+  } catch (e) { return { error: e.message }; }
+}
+
 function sheet_branchCreate(data) {
   // M-17.51: append đủ 10 cột (6 cũ + 4 cột bank). Resolve theo header để tương thích cả sheet cũ 6 cột + mới 10 cột.
   try {

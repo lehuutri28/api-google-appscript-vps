@@ -857,9 +857,10 @@ function bankSave() {
 }
 
 function loadShopInfo() {
+  // M-17.60: đọc trực tiếp sheet CaiDat (KHÔNG qua backend API)
   google.script.run
     .withSuccessHandler(function(data) {
-      if (!data) return;
+      if (!data || data.error) return;
       document.getElementById('shop-ten').value      = data.ten_quan || '';
       document.getElementById('shop-sdt').value      = data.sdt || '';
       document.getElementById('shop-dia-chi').value  = data.dia_chi || '';
@@ -867,7 +868,7 @@ function loadShopInfo() {
       document.getElementById('shop-website').value  = data.website || '';
     })
     .withFailureHandler(function() {})
-    .getCustomerInfo();
+    .sheet_shopInfoGet();
 }
 
 function saveShopInfo() {
@@ -875,13 +876,15 @@ function saveShopInfo() {
   if (!ten) { showBanner('warning', 'Nhập tên quán.', 'shop-banner'); return; }
   var btn = document.getElementById('btn-save-shop');
   setBtnLoading(btn, true);
+  // M-17.60: ghi trực tiếp sheet CaiDat
   google.script.run
-    .withSuccessHandler(function() {
+    .withSuccessHandler(function(r) {
       setBtnLoading(btn, false);
+      if (r && r.error) { showBanner('error', r.error, 'shop-banner'); return; }
       showBanner('success', 'Đã lưu thông tin quán!', 'shop-banner');
     })
     .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message, 'shop-banner'); })
-    .apiPatch('/v1/customers/me', {
+    .sheet_shopInfoSet({
       ten_quan:  ten,
       sdt:       document.getElementById('shop-sdt').value.trim(),
       dia_chi:   document.getElementById('shop-dia-chi').value.trim(),
@@ -893,24 +896,35 @@ function saveShopInfo() {
 function loadBranchesList() {
   var el = document.getElementById('branches-list');
   el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  // M-17.60: đọc trực tiếp sheet ChiNhanh
   google.script.run
-    .withSuccessHandler(function(branches) {
-      if (!branches || !branches.length) {
-        el.innerHTML = '<div class="empty-state"><div class="icon">🏢</div><p>Chưa có chi nhánh</p></div>';
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { el.innerHTML = '<p style="color:var(--danger)">⚠️ ' + res.error + '</p>'; return; }
+      var items = (res && res.items) || [];
+      if (!items.length) {
+        el.innerHTML = '<div class="empty-state"><div class="icon">🏢</div><p>Chưa có chi nhánh. Bấm "+ Thêm chi nhánh".</p></div>';
         return;
       }
-      el.innerHTML = branches.map(function(b) {
-        return '<div class="branch-card">' +
-          '<div class="branch-active-dot" style="background:' + (b.is_active ? 'var(--primary)' : 'var(--text-muted)') + '"></div>' +
-          '<div style="flex:1"><div style="font-weight:600">' + b.ten + '</div>' +
-          '<div style="font-size:11px;color:var(--text-muted)">' + (b.dia_chi || 'Chưa có địa chỉ') + '</div></div>' +
-          '<button class="btn btn-sm btn-ghost" onclick="setActiveBranchUI(\'' + b.id + '\')">Chọn</button>' +
+      el.innerHTML = items.map(function(b) {
+        var bankInfo = (b.bank_id && b.bank_account)
+          ? '🏦 ' + _esc(b.bank_id) + ' · ' + _esc(b.bank_account) + (b.account_name ? ' · ' + _esc(b.account_name) : '')
+          : '<span style="color:#FFA726">⚠️ Chưa có TK ngân hàng</span>';
+        return '<div class="branch-card" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px">' +
+          '<div class="branch-active-dot" style="width:10px;height:10px;border-radius:50%;background:' + (b.is_active ? '#81C784' : 'rgba(255,255,255,0.3)') + '"></div>' +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="color:#fff;font-weight:600;font-size:13px">' + _esc(b.ten) + ' <span style="font-size:10px;color:rgba(255,255,255,0.4);font-weight:400">#' + _esc(b.id) + '</span></div>' +
+            '<div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px">📍 ' + _esc(b.dia_chi || 'Chưa có địa chỉ') + (b.phone ? ' · ☎ ' + _esc(b.phone) : '') + '</div>' +
+            '<div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px">' + bankInfo + '</div>' +
+          '</div>' +
+          '<button class="btn btn-sm btn-ghost" onclick="setActiveBranchUI(\'' + b.id + '\')">' + (b.is_active ? '✓ Đang chọn' : 'Chọn') + '</button>' +
         '</div>';
       }).join('');
     })
-    .withFailureHandler(function(e) { el.innerHTML = '<p style="color:var(--danger)">' + e.message + '</p>'; })
-    .getBranches();
+    .withFailureHandler(function(e) { el.innerHTML = '<p style="color:var(--danger)">' + (e.message || e) + '</p>'; })
+    .sheet_branchList();
 }
+
+function _esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 function setActiveBranchUI(branchId) {
   google.script.run
