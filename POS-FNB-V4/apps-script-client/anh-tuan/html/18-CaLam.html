@@ -487,20 +487,47 @@ function _caRenderStaffPicker(ct, selectedIds) {
     ct.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);font-size:13px">⚠️ Chưa có nhân viên. Bấm <b style="color:#FFD54F">+ Thêm NV nhanh</b> ở trên hoặc tạo ở mục 👤 Người dùng.</div>';
     return;
   }
+  // M-17.50: lock user đăng nhập = người mở ca → auto-check + disable
+  var currentUser = window.posCurrentUser || {};
+  var currentId = String(currentUser.user_id || currentUser.username || '').toLowerCase();
+  var currentEmail = String(currentUser.email || '').toLowerCase();
+  selectedIds = selectedIds || [];
+  // Đảm bảo user hiện tại có trong selectedIds
+  if (currentId) {
+    var matchedId = caState.staff.filter(function(nv) {
+      var ids = [
+        String(nv.id || '').toLowerCase(),
+        String(nv.user_id || '').toLowerCase(),
+        String(nv.username || '').toLowerCase(),
+        String(nv.email || '').toLowerCase()
+      ];
+      return ids.indexOf(currentId) >= 0 || (currentEmail && ids.indexOf(currentEmail) >= 0);
+    })[0];
+    if (matchedId) {
+      var realId = matchedId.id || matchedId.user_id || matchedId.username;
+      if (selectedIds.indexOf(realId) < 0) selectedIds.push(realId);
+    }
+  }
   ct.innerHTML = caState.staff.map(function(nv) {
     var id = nv.id || nv.user_id || nv.username || '';
     var name = nv.full_name || nv.fullName || nv.ten || nv.username || id;
     var role = nv.role_code || nv.role || '—';
     var checked = selectedIds.indexOf(id) >= 0 ? 'checked' : '';
-    return '<label class="ca-staff-row' + (checked ? ' selected' : '') + '">'
-      + '<input type="checkbox" class="ca-staff-cb" value="' + _caEsc(id) + '" ' + checked + '>'
-      + '<span class="nv-name">' + _caEsc(name) + '</span>'
+    // Check user đăng nhập = NV này → lock
+    var nvIdLower = String(id).toLowerCase();
+    var nvUserLower = String(nv.username || '').toLowerCase();
+    var isCurrentUser = currentId && (nvIdLower === currentId || nvUserLower === currentId);
+    var lockedAttr = isCurrentUser ? ' checked disabled data-locked="1"' : '';
+    var lockedBadge = isCurrentUser ? ' <span style="font-size:10px;background:rgba(76,175,80,0.25);color:#81C784;padding:2px 6px;border-radius:999px;font-weight:600">👤 Bạn — người mở ca</span>' : '';
+    return '<label class="ca-staff-row' + (checked || isCurrentUser ? ' selected' : '') + '"' + (isCurrentUser ? ' title="Bạn đang đăng nhập — tự động là người mở ca, không thể bỏ"' : '') + '>'
+      + '<input type="checkbox" class="ca-staff-cb" value="' + _caEsc(id) + '" ' + (isCurrentUser ? lockedAttr : checked) + '>'
+      + '<span class="nv-name">' + _caEsc(name) + lockedBadge + '</span>'
       + '<span class="nv-role">' + _caEsc(role) + '</span>'
       + '</label>';
   }).join('');
-  // Toggle visual selected
   ct.querySelectorAll('.ca-staff-cb').forEach(function(cb) {
     cb.addEventListener('change', function() {
+      if (this.dataset.locked) { this.checked = true; return; }
       this.closest('.ca-staff-row').classList.toggle('selected', this.checked);
     });
   });
