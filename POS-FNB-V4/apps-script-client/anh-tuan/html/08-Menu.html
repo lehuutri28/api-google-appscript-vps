@@ -733,10 +733,15 @@ function deleteMenuItem(id, ten) {
 }
 
 function toggleItemStatus(id, isActive) {
-  GAS.updateMenuItem(id, { isActive: !isActive, isAvailable: !isActive }, function() {
-    loadMenuItems();
-  }, function(e) {
-    showBanner('error', e.message);
-  });
+  // M-17.69: ghi thẳng sheet Menu qua sheet_updateMenuItem (Apps Script) thay vì backend API
+  var newActive = !isActive;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) { showBanner('error', r.error); return; }
+      showBanner('success', newActive ? '✓ Đã bật bán "' + id + '"' : '🚫 Đã ẩn "' + id + '"');
+      loadMenuItems();
+    })
+    .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi cập nhật trạng thái'); })
+    .sheet_updateMenuItem(id, { is_active: newActive });
 }
 </script>
