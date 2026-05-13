@@ -2505,6 +2505,25 @@ function doCheckout() {
     showBanner('warning', 'Cần chọn chi nhánh + mở ca làm trước khi thanh toán');
     return;
   }
+  // M-17.66: cảnh báo nếu chưa có KH — confirm "khách lẻ" trước khi tiếp tục
+  if (!posState.customer || !posState.customer.id) {
+    if (!posState._confirmedKhachLe) {
+      posConfirm({
+        icon: '👤',
+        title: 'Chưa có thông tin khách hàng',
+        message: 'Đơn hàng <b>chưa gắn khách</b> → sẽ không tích điểm cho khách.<br><br>Bạn có chắc muốn tạo đơn <b>Khách lẻ</b> không?<br><br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Mẹo: bấm ô "Khách hàng" trên giỏ để thêm SĐT khách lấy điểm tích luỹ.</span>',
+        okText: '✓ Tạo đơn khách lẻ',
+        cancelText: 'Quay lại nhập KH',
+        onYes: function() {
+          posState._confirmedKhachLe = true;
+          doCheckout();
+        }
+      });
+      return;
+    }
+    // Reset flag ngay sau khi qua check để lần checkout sau phải confirm lại
+    posState._confirmedKhachLe = false;
+  }
   // M-17.57: chặn bán nếu hết NL trong kho
   var btn0 = document.getElementById('btn-checkout');
   setBtnLoading(btn0, true, 'Kiểm tra tồn kho...');
