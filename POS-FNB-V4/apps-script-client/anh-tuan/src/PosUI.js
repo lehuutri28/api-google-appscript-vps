@@ -280,9 +280,162 @@ function pos_getMenu(params) {
  * @param {string} menuItemId
  * @returns {Object} { menu_name, gia_ban, ingredients: [{ten, so_luong, don_vi, thanh_tien}], tong_gia_von }
  */
+/**
+ * M-18.1: Entry point — feature flag toggle giữa VPS backend và sheet local.
+ * Khi FEATURE_VPS_COST_RECIPE = 'true' → gọi backend phache-api (logic ẨN VPS).
+ * Khi flag OFF hoặc VPS fail → fallback _pos_getRecipeCost_viaSheet_ (M-17.74).
+ * Signature giữ nguyên để frontend (12-CongThuc.html ctLoadMonDetail) không đổi.
+ */
 function pos_getRecipeCost(menuItemId) {
-  // M-17.74: backend chưa có endpoint /v1/pos/cost/recipe → đọc thẳng sheet CongThucMon + KhoNguyenLieu/KhoBTP
   if (!menuItemId) return { error: 'Thiếu menuItemId' };
+
+  // Feature flag — bật bằng: PropertiesService.getScriptProperties().setProperty('FEATURE_VPS_COST_RECIPE','true')
+  var props = PropertiesService.getScriptProperties();
+  var useVps = props.getProperty('FEATURE_VPS_COST_RECIPE') === 'true';
+
+  if (useVps) {
+    try {
+      var vpsResult = _pos_getRecipeCost_viaVps_(menuItemId);
+      // Chỉ trả về nếu VPS trả kết quả hợp lệ (có menu_id, không có error)
+      if (vpsResult && !vpsResult.error && vpsResult.menu_id) return vpsResult;
+      // VPS trả error nhưng không phải lỗi data (lỗi data = "Không tìm thấy" / "Chưa có công thức") → giữ nguyên
+      if (vpsResult && vpsResult.error) {
+        var errMsg = vpsResult.error || '';
+        var isDataError = errMsg.indexOf('Không tìm thấy') !== -1 || errMsg.indexOf('Chưa có công thức') !== -1 || errMsg.indexOf('Chưa có món') !== -1;
+        if (isDataError) return vpsResult; // Trả thẳng lỗi data, fallback vô nghĩa
+        // Lỗi kết nối / timeout → fallback sheet
+      }
+    } catch (e) {
+      // Network exception / timeout → fallback sheet
+    }
+  }
+
+  // Fallback (hoặc flag OFF): đọc sheet local M-17.74
+  return _pos_getRecipeCost_viaSheet_(menuItemId);
+}
+
+/**
+ * M-18.1: Gọi backend phache-api compute giá vốn (logic tính ẨN VPS).
+ * Build payload từ sheet Menu + CongThucMon + KhoNguyenLieu/KhoBTP, POST /v1/pos/p/x7k2/recipe-cost.
+ * callApi() tự lo HMAC sign + X-License-Key header (không hardcode).
+ */
+function _pos_getRecipeCost_viaVps_(menuItemId) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+
+    // 1. Lookup menu_item từ sheet Menu
+    var shM = ss.getSheetByName('Menu');
+    if (!shM) return { error: 'Sheet Menu chưa khởi tạo' };
+    var dM = shM.getDataRange().getValues();
+    if (dM.length < 2) return { error: 'Chưa có món nào' };
+    var cM = _buildColMap_(dM[0]);
+    // M-17.75: 'Mã' đứng trước 'Mã món' vì sheet Menu chuẩn là 'Mã' ở cột 0
+    var iMId  = _col_(cM, ['Mã', 'Mã món', 'id'], 0);
+    var iMTen = _col_(cM, ['Tên món', 'Tên', 'name'], 1);
+    var iMGia = _col_(cM, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
+
+    var menuItem = null;
+    var targetId = String(menuItemId).trim().toUpperCase();
+    var sampleIds = [];
+    for (var i = 1; i < dM.length; i++) {
+      var rowId = String(dM[i][iMId] || '').trim().toUpperCase();
+      if (i <= 3) sampleIds.push(rowId);
+      if (rowId === targetId) {
+        menuItem = {
+          id: String(menuItemId),
+          ten: String(dM[i][iMTen] || ''),
+          gia_ban: Number(dM[i][iMGia]) || 0
+        };
+        break;
+      }
+    }
+    if (!menuItem) {
+      return { error: 'Không tìm thấy món "' + menuItemId + '" trong sheet Menu (cột "Mã" thứ ' + (iMId + 1) + ', đã có ' + (dM.length - 1) + ' món, vd: ' + sampleIds.join(', ') + ')' };
+    }
+
+    // 2. Đọc CongThucMon lines cho menuId
+    var shCT = ss.getSheetByName('CongThucMon');
+    var lines = [];
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      if (dCT.length > 1) {
+        var cCT  = _buildColMap_(dCT[0]);
+        var iMid  = _col_(cCT, ['Mã món', 'menu_id'], 1);
+        var iLoai = _col_(cCT, ['Loại', 'loai'], 2);
+        var iNlid = _col_(cCT, ['Mã nguyên liệu', 'ingredient_id'], 3);
+        var iSL   = _col_(cCT, ['Số lượng', 'so_luong'], 4);
+        var iDV   = _col_(cCT, ['Đơn vị', 'don_vi'], 5);
+        for (var k = 1; k < dCT.length; k++) {
+          if (String(dCT[k][iMid]) !== String(menuItemId)) continue;
+          // Số lượng có thể parse từ "0,012" (Việt Nam) → 0.012
+          var slRaw = dCT[k][iSL];
+          var sl = (typeof slRaw === 'number') ? slRaw : parseFloat(String(slRaw || '0').replace(',', '.')) || 0;
+          lines.push({
+            loai:     String(dCT[k][iLoai] || 'NL').toUpperCase(),
+            nl_id:    String(dCT[k][iNlid] || ''),
+            so_luong: sl,
+            don_vi:   String(dCT[k][iDV] || '')
+          });
+        }
+      }
+    }
+    if (!lines.length) return { error: 'Chưa có công thức cho món "' + menuItem.ten + '" — bấm "Tạo công thức" để thêm.' };
+
+    // 3. Lookup giá NL/BTP — dùng sheet_ingredientList() (đã có sẵn trong SheetIO.js)
+    var nlList = (typeof sheet_ingredientList === 'function') ? (sheet_ingredientList().items || []) : [];
+    var nlMap = {};
+    nlList.forEach(function(n) { nlMap[n.id] = n; });
+
+    // 4. Build ingredients array — gửi giá lên VPS để backend tính (logic ẨN)
+    var ingredients = lines.map(function(l) {
+      var nl = nlMap[l.nl_id];
+      return {
+        nl_id:       l.nl_id,
+        ten:         nl ? nl.ten : l.nl_id,
+        loai:        l.loai,
+        so_luong:    l.so_luong,
+        don_vi:      l.don_vi || (nl ? nl.don_vi : ''),
+        gia_nhap_tb: nl ? (nl.gia || 0) : 0
+      };
+    });
+
+    // 5. Gọi backend — apiPost tự lo HMAC sign + X-License-Key
+    var resp = apiPost('/v1/pos/p/x7k2/recipe-cost', {
+      menu_item:   menuItem,
+      ingredients: ingredients
+    });
+
+    if (!resp || resp.error) return { error: 'VPS: ' + ((resp && resp.error) || 'Không nhận được phản hồi') };
+
+    // 6. Map response → shape frontend expect (menu_id, menu_name, gia_ban, tong_gia_von, ingredients[])
+    return {
+      menu_id:      resp.menu_id,
+      menu_name:    resp.menu_name,
+      gia_ban:      resp.gia_ban,
+      tong_gia_von: resp.tong_gia_von,
+      ingredients:  (resp.ingredients || []).map(function(ing) {
+        return {
+          nl_id:       ing.nl_id,
+          ten:         ing.ten,
+          loai:        ing.loai,
+          so_luong:    ing.so_luong,
+          don_vi:      ing.don_vi,
+          gia_nhap_tb: ing.gia_nhap_tb,
+          thanh_tien:  ing.thanh_tien
+        };
+      })
+    };
+  } catch (e) {
+    return { error: 'VPS exception: ' + (e.message || String(e)) };
+  }
+}
+
+/**
+ * M-17.74: Logic cũ đọc sheet local — giữ nguyên làm fallback.
+ * Khi feature flag FEATURE_VPS_COST_RECIPE OFF hoặc VPS down → route vào đây.
+ * KHÔNG đổi bất kỳ dòng nào so với bản gốc M-17.74.
+ */
+function _pos_getRecipeCost_viaSheet_(menuItemId) {
   try {
     var ss = SpreadsheetApp.getActive();
     // 1. Lookup tên + giá bán món
