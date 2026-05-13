@@ -2449,6 +2449,8 @@ function doApplyPromo() {
 function applyPromoToOrder(code) {
   _setSheetStatus('saving', 'Đang áp KM ' + code + '...');
   GAS.applyPromo(posState.currentOrderId, code, function(r) {
+    // M-17.65: hide spinner sau khi backend phản hồi
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
     if (!r || r.error) {
       var msg = (r && r.error) || 'Mã KM không hợp lệ';
       _setSheetStatus('error', msg);
@@ -2485,6 +2487,7 @@ function applyPromoToOrder(code) {
     // Recompute change + checkout button state vì total đổi
     if (typeof calcChange === 'function') calcChange();
   }, function(err) {
+    if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide(); // M-17.65
     var msg = (err && err.message) || 'Lỗi áp KM';
     _setSheetStatus('error', msg);
     showBanner('error', '❌ ' + msg);
@@ -3338,7 +3341,10 @@ function posPickKM(kmId, kmName) {
     inputEl.dataset.kmId = kmId;
   }
   posCloseKMPicker();
-  showBanner('info', 'Đã chọn KM: ' + (kmName || kmId) + ' — bấm "Áp" để áp dụng');
+  // M-17.65: spinner full screen khi áp KM
+  if (typeof _gateSpinnerShow === 'function') {
+    _gateSpinnerShow('🎫 Đang áp dụng KM "' + (kmName || kmId) + '" vào đơn hàng — vui lòng đợi 1-2s...');
+  }
   setTimeout(function() {
     if (typeof doApplyPromo === 'function') doApplyPromo();
   }, 100);
