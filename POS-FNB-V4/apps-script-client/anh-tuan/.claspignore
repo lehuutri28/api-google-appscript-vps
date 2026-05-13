@@ -1,0 +1,7 @@
+# Exclude build/dist folder
+_dist/**
+node_modules/**
+.git/**
+.DS_Store
+*.md
+README*
