@@ -318,25 +318,31 @@ function loadMenuItems() {
     .pos_getMenu({ include_inactive: true });
 }
 
-// M-17.68: apply cat + status + search filter ở frontend
+// M-17.68 + M-17.73: apply cat + status + search filter ở frontend
 function applyMenuFilters() {
   var cat    = document.getElementById('menu-cat-filter').value || '';
   var status = document.getElementById('menu-status-filter').value || '';
   var q      = (document.getElementById('menu-search').value || '').toLowerCase().trim();
+  // M-17.73: lookup name của cat dropdown (vd "C001" → "Trà sữa") để match cả item lưu bằng tên VN
+  var catL = cat.toLowerCase().trim();
+  var catName = '';
+  if (cat) {
+    var c = (menuState.categories || []).find(function(x) { return String(x.id) === cat; });
+    if (c) catName = String(c.name || c.ten || '').toLowerCase().trim();
+  }
   var filtered = (menuState.items || []).filter(function(i) {
-    // Cat filter — match id/ma_danh_muc/nhom (giống M-17.64)
     if (cat) {
       var idM   = String(i.category_id || '').toLowerCase().trim();
       var dmM   = String(i.ma_danh_muc || '').toLowerCase().trim();
       var nhomM = String(i.nhom || '').toLowerCase().trim();
-      var catL  = cat.toLowerCase().trim();
-      if (idM !== catL && dmM !== catL && nhomM !== catL) return false;
+      // Match cả ID (C001) lẫn tên VN (trà sữa)
+      var hit = (idM === catL) || (dmM === catL) || (nhomM === catL)
+             || (catName && (idM === catName || dmM === catName || nhomM === catName));
+      if (!hit) return false;
     }
-    // Status filter
     var act = i.isActive !== undefined ? i.isActive : (i.is_active !== false);
     if (status === 'active' && !act) return false;
     if (status === 'hidden' && act) return false;
-    // Search
     if (q && String(i.ten || '').toLowerCase().indexOf(q) === -1) return false;
     return true;
   });
@@ -642,10 +648,20 @@ function renderCatList() {
     el.innerHTML = '<div class="empty-state"><div class="icon">📂</div><p>Chưa có nhóm nào</p></div>';
     return;
   }
+  // M-17.73: đếm thực tế từ menuState.items theo cả id (C001) lẫn tên VN
+  var items = menuState.items || [];
   el.innerHTML = menuState.categories.map(function(c) {
+    var idL = String(c.id).toLowerCase().trim();
+    var nameL = String(c.name || c.ten || '').toLowerCase().trim();
+    var count = items.filter(function(i) {
+      var dm = String(i.ma_danh_muc || '').toLowerCase().trim();
+      var nh = String(i.nhom || '').toLowerCase().trim();
+      var cid = String(i.category_id || '').toLowerCase().trim();
+      return dm === idL || cid === idL || nh === idL || dm === nameL || nh === nameL || cid === nameL;
+    }).length;
     return '<div class="flex justify-between items-center" style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08)">' +
-      '<span>' + (c.icon||'📂') + ' ' + c.name + '</span>' +
-      '<span style="font-size:12px;color:var(--text-muted)">' + (c.item_count||0) + ' món</span>' +
+      '<span>' + (c.icon||'📂') + ' ' + c.name + ' <span style="font-size:10px;color:rgba(255,255,255,0.4);font-weight:400">#' + c.id + '</span></span>' +
+      '<span style="font-size:12px;color:' + (count > 0 ? 'var(--primary-light)' : 'var(--text-muted)') + ';font-weight:600">' + count + ' món</span>' +
     '</div>';
   }).join('');
 }
