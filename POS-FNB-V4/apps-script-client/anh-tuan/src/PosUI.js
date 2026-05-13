@@ -175,11 +175,13 @@ function pos_getMenu(params) {
     var iAnh   = _col_(col, ['Ảnh', 'Image', 'image_url'], 10);
     var iCre   = _col_(col, ['Ngày tạo', 'Created at'], 11);
 
+    var includeInactive = params.include_inactive === true; // M-17.68
     var items = [];
     for (var i = 1; i < menuData.length; i++) {
       var row = menuData[i];
       if (!row[iId]) continue;
-      if (_isFalsy_(row[iAct])) continue;
+      var rowActive = !_isFalsy_(row[iAct]);
+      if (!includeInactive && !rowActive) continue;
 
       var nhomText = String(row[iNhom] || '');
       // Nếu khách chưa điền "Mã danh mục" → dùng "Nhóm" làm category_id để filter UI vẫn work
@@ -211,7 +213,7 @@ function pos_getMenu(params) {
         mo_ta:        String(row[iMota] || ''),
         description:  String(row[iMota] || ''),
         emoji:        '',
-        is_active:    true,
+        is_active:    rowActive, // M-17.68: trả đúng trạng thái thay vì hardcode true
         created_at:   row[iCre] || ''
       };
 

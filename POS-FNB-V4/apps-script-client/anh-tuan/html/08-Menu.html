@@ -10,6 +10,23 @@
   padding:10px 16px; background:rgba(0,0,0,0.20);
   border-bottom:1px solid rgba(255,255,255,0.08);
 }
+/* M-17.68: glass style cho filter dropdowns */
+.menu-toolbar .filter-select {
+  padding: 6px 28px 6px 12px;
+  background: rgba(255,255,255,0.08) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%23ffffff' opacity='0.7' d='M0 0l5 6 5-6z'/></svg>") no-repeat right 10px center;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--radius-full);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  min-width: 120px;
+}
+.menu-toolbar .filter-select:hover { background-color: rgba(255,255,255,0.12); border-color: rgba(76,175,80,0.5); }
+.menu-toolbar .filter-select:focus { border-color: rgba(76,175,80,0.6); box-shadow: 0 0 0 3px rgba(76,175,80,0.15); }
+.menu-toolbar .filter-select option { background: rgba(20,30,20,0.98); color: #fff; }
 .menu-grid {
   display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px;
 }
@@ -71,13 +88,13 @@
   <div class="menu-toolbar">
     <input type="text" placeholder="🔍 Tìm món..." id="menu-search"
       style="padding:6px 12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-full);color:white;font-family:var(--font-main);font-size:12px;outline:none;width:180px;"
-      oninput="filterMenuItems(this.value)">
-    <select class="filter-select" id="menu-cat-filter" onchange="loadMenuItems()">
+      oninput="applyMenuFilters()">
+    <select class="filter-select" id="menu-cat-filter" onchange="applyMenuFilters()">
       <option value="">Tất cả nhóm</option>
     </select>
-    <select class="filter-select" id="menu-status-filter" onchange="loadMenuItems()">
-      <option value="active">Đang bán</option>
-      <option value="">Tất cả</option>
+    <select class="filter-select" id="menu-status-filter" onchange="applyMenuFilters()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="active" selected>Đang bán</option>
       <option value="hidden">Đã ẩn</option>
     </select>
     <button class="btn btn-sm btn-ghost" onclick="loadMenuItems()">🔄</button>
@@ -282,23 +299,48 @@ function switchMenuTab(tab) {
 function loadMenuItems() {
   var el = document.getElementById('menu-items-grid');
   el.innerHTML = '<div class="loading-state" style="grid-column:1/-1"><div class="spinner"></div></div>';
-  // Đọc Sheet "Menu" trực tiếp qua pos_getMenu (Sheet = source of truth)
+  // M-17.68: load TẤT CẢ món (include_inactive=true) rồi filter frontend theo cat + status
   google.script.run
     .withSuccessHandler(function(data) {
       if (data && data.error) { el.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>' + data.error + '</h3></div>'; return; }
       menuState.items = (data && data.items) || [];
-      renderMenuGrid(menuState.items);
       if (data && data.categories) {
         menuState.categories = data.categories;
         var sel = document.getElementById('menu-cat-filter');
+        var curVal = sel.value;
         sel.innerHTML = '<option value="">Tất cả nhóm</option>' +
           data.categories.map(function(c) { return '<option value="' + c.id + '">' + (c.name || c.ten || c.id) + '</option>'; }).join('');
+        if (curVal) sel.value = curVal;
       }
+      applyMenuFilters(); // M-17.68
     })
     .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi tải Thực đơn'); el.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>' + ((e && e.message) || 'Không tải được') + '</h3></div>'; })
-    .pos_getMenu({
-      category_id: document.getElementById('menu-cat-filter').value || null
-    });
+    .pos_getMenu({ include_inactive: true });
+}
+
+// M-17.68: apply cat + status + search filter ở frontend
+function applyMenuFilters() {
+  var cat    = document.getElementById('menu-cat-filter').value || '';
+  var status = document.getElementById('menu-status-filter').value || '';
+  var q      = (document.getElementById('menu-search').value || '').toLowerCase().trim();
+  var filtered = (menuState.items || []).filter(function(i) {
+    // Cat filter — match id/ma_danh_muc/nhom (giống M-17.64)
+    if (cat) {
+      var idM   = String(i.category_id || '').toLowerCase().trim();
+      var dmM   = String(i.ma_danh_muc || '').toLowerCase().trim();
+      var nhomM = String(i.nhom || '').toLowerCase().trim();
+      var catL  = cat.toLowerCase().trim();
+      if (idM !== catL && dmM !== catL && nhomM !== catL) return false;
+    }
+    // Status filter
+    var act = i.isActive !== undefined ? i.isActive : (i.is_active !== false);
+    if (status === 'active' && !act) return false;
+    if (status === 'hidden' && act) return false;
+    // Search
+    if (q && String(i.ten || '').toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  renderMenuGrid(filtered);
 }
 
 function loadCategories() {
