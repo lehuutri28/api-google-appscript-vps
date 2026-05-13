@@ -281,15 +281,83 @@ function pos_getMenu(params) {
  * @returns {Object} { menu_name, gia_ban, ingredients: [{ten, so_luong, don_vi, thanh_tien}], tong_gia_von }
  */
 function pos_getRecipeCost(menuItemId) {
-  // M-17.15 REVERT M-17.13: logic compute cost ẨN VPS
-  // Apps Script chỉ wrapper apiGet — KHÔNG đọc CongThucMon × KhoNguyenLieu locally
-  // (đối thủ clone Apps Script không thấy công thức tính giá vốn nữa)
+  // M-17.74: backend chưa có endpoint /v1/pos/cost/recipe → đọc thẳng sheet CongThucMon + KhoNguyenLieu/KhoBTP
   if (!menuItemId) return { error: 'Thiếu menuItemId' };
   try {
-    return apiGet('/v1/pos/cost/recipe/' + menuItemId);
+    var ss = SpreadsheetApp.getActive();
+    // 1. Lookup tên + giá bán món
+    var shM = ss.getSheetByName('Menu');
+    if (!shM) return { error: 'Sheet Menu chưa khởi tạo' };
+    var dM = shM.getDataRange().getValues();
+    if (dM.length < 2) return { error: 'Chưa có món nào' };
+    var cM = _buildColMap_(dM[0]);
+    var iMId = _col_(cM, ['Mã món', 'Mã', 'id'], 0);
+    var iMTen = _col_(cM, ['Tên món', 'Tên', 'name'], 1);
+    var iMGia = _col_(cM, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
+    var menuName = '', giaBan = 0;
+    for (var i = 1; i < dM.length; i++) {
+      if (String(dM[i][iMId]) === String(menuItemId)) {
+        menuName = String(dM[i][iMTen] || '');
+        giaBan = Number(dM[i][iMGia]) || 0;
+        break;
+      }
+    }
+    if (!menuName) return { error: 'Không tìm thấy món ' + menuItemId };
+
+    // 2. Đọc CongThucMon cho menuId
+    var shCT = ss.getSheetByName('CongThucMon');
+    var lines = [];
+    if (shCT) {
+      var dCT = shCT.getDataRange().getValues();
+      if (dCT.length > 1) {
+        var cCT = _buildColMap_(dCT[0]);
+        var iMid  = _col_(cCT, ['Mã món', 'menu_id'], 1);
+        var iLoai = _col_(cCT, ['Loại', 'loai'], 2);
+        var iNlid = _col_(cCT, ['Mã nguyên liệu', 'ingredient_id'], 3);
+        var iSL   = _col_(cCT, ['Số lượng', 'so_luong'], 4);
+        var iDV   = _col_(cCT, ['Đơn vị', 'don_vi'], 5);
+        for (var k = 1; k < dCT.length; k++) {
+          if (String(dCT[k][iMid]) !== String(menuItemId)) continue;
+          // Số lượng có thể parse từ "0,012" (Việt Nam) → 0.012
+          var slRaw = dCT[k][iSL];
+          var sl = (typeof slRaw === 'number') ? slRaw : parseFloat(String(slRaw || '0').replace(',', '.')) || 0;
+          lines.push({
+            loai:    String(dCT[k][iLoai] || 'NL').toUpperCase(),
+            nl_id:   String(dCT[k][iNlid] || ''),
+            so_luong: sl,
+            don_vi:  String(dCT[k][iDV] || '')
+          });
+        }
+      }
+    }
+    if (!lines.length) return { error: 'Chưa có công thức cho món "' + menuName + '" — bấm "Tạo công thức" để thêm.' };
+
+    // 3. Lookup giá NL/BTP
+    var nlList = (typeof sheet_ingredientList === 'function') ? (sheet_ingredientList().items || []) : [];
+    var nlMap = {};
+    nlList.forEach(function(n) { nlMap[n.id] = n; });
+    var ingredients = [];
+    var tongGiaVon = 0;
+    lines.forEach(function(l) {
+      var nl = nlMap[l.nl_id];
+      var ten = nl ? nl.ten : l.nl_id;
+      var gia = nl ? (nl.gia || 0) : 0;
+      var thanhTien = gia * l.so_luong;
+      tongGiaVon += thanhTien;
+      ingredients.push({
+        nl_id: l.nl_id, ten: ten, loai: l.loai,
+        so_luong: l.so_luong, don_vi: l.don_vi || (nl ? nl.don_vi : ''),
+        gia_nhap_tb: gia, thanh_tien: thanhTien
+      });
+    });
+
+    return {
+      menu_id: menuItemId, menu_name: menuName,
+      gia_ban: giaBan, tong_gia_von: tongGiaVon,
+      ingredients: ingredients
+    };
   } catch (e) {
-    if (e.code === 404) return { error: 'Chưa có công thức cho món này' };
-    return { error: e.message || 'Lỗi tải giá vốn' };
+    return { error: 'pos_getRecipeCost: ' + e.message };
   }
 }
 
