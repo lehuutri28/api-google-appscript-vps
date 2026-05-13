@@ -473,16 +473,23 @@ function _dhRenderPrintWindow(order) {
 }
 
 function dh_cancelOrder(orderId) {
-  var lyDo = prompt('Lý do huỷ đơn ' + orderId + ':');
-  if (!lyDo) return;
-  google.script.run
-    .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã huỷ đơn ' + orderId);
-      dh_closeDetail();
-      dh_reload();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .pos_cancelOrder(orderId, lyDo);
+  appPrompt({
+    title: '❌ Huỷ đơn ' + orderId,
+    message: 'Lý do huỷ (bắt buộc — ghi vào audit log):',
+    placeholder: 'VD: Khách đổi ý, sai món, lỗi thanh toán...',
+    multiline: true,
+    okText: '❌ Xác nhận huỷ'
+  }).then(function(lyDo) {
+    if (!lyDo) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '✅ Đã huỷ đơn ' + orderId);
+        dh_closeDetail();
+        dh_reload();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+      .pos_cancelOrder(orderId, lyDo);
+  });
 }
 </script>

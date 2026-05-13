@@ -866,18 +866,23 @@ function khoRenderBTP(items) {
 function khoEditBTP(id) {
   var it = (khoState.btp || []).find(function(x) { return x.id === id; });
   if (!it) return showBanner('error', 'Không tìm thấy BTP ' + id);
-  var ten = prompt('Sửa tên BTP "' + it.ten + '":', it.ten);
-  if (ten == null) return;
-  ten = ten.trim();
-  if (!ten) return showBanner('warning', 'Tên không được rỗng');
-  google.script.run
-    .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã đổi tên BTP');
-      khoLoadBTP();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .sheet_btpUpsert({ id: it.id, ten: ten, don_vi: it.don_vi });
+  appPrompt({
+    title: '✏️ Sửa tên BTP',
+    message: 'Tên hiện tại: <b>' + it.ten + '</b><br>Nhập tên mới:',
+    defaultValue: it.ten,
+    okText: '💾 Lưu'
+  }).then(function(ten) {
+    if (ten == null) return;
+    if (!ten) return showBanner('warning', 'Tên không được rỗng');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '✅ Đã đổi tên BTP');
+        khoLoadBTP();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+      .sheet_btpUpsert({ id: it.id, ten: ten, don_vi: it.don_vi });
+  });
 }
 
 function khoDeleteBTP(id, ten) {
@@ -1128,28 +1133,25 @@ function khoLoadNhap() {
     .sheet_getSuppliers({});
 }
 
-/** Thêm NCC nhanh từ form Nhập kho — không cần rời trang */
+/** M-17.77: Thêm NCC nhanh từ form Nhập kho — dùng glass modal global đủ 6 field */
 function khoQuickAddNCC() {
-  var ten = prompt('Tên NCC mới:'); if (!ten) return;
-  var sdt = prompt('Số điện thoại NCC (tuỳ chọn):') || '';
-  google.script.run
-    .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã thêm NCC: ' + ten);
-      // Reload dropdown + auto-select NCC vừa tạo
-      google.script.run
-        .withSuccessHandler(function(res) {
-          var items = (res && res.items) || [];
-          var sel = document.getElementById('nhap-ncc');
+  if (typeof appNccQuickAdd !== 'function') { showBanner('error', 'NCC modal chưa load — reload trang'); return; }
+  appNccQuickAdd().then(function(ncc) {
+    if (!ncc) return;
+    // Reload dropdown + auto-select NCC vừa tạo
+    google.script.run
+      .withSuccessHandler(function(res) {
+        var items = (res && res.items) || [];
+        var sel = document.getElementById('nhap-ncc');
+        if (sel) {
           sel.innerHTML = '<option value="">-- Chọn NCC --</option>' + items.map(function(s) {
             return '<option value="' + s.id + '">' + s.ten + (s.sdt ? ' (' + s.sdt + ')' : '') + '</option>';
           }).join('');
-          if (r.id) sel.value = r.id;
-        })
-        .sheet_getSuppliers({});
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .sheet_createSupplier({ ten: ten.trim(), sdt: sdt.trim() });
+          if (ncc.id) sel.value = ncc.id;
+        }
+      })
+      .sheet_getSuppliers({});
+  });
 }
 function khoSubmitNhap() {
   var nccSel = document.getElementById('nhap-ncc');
