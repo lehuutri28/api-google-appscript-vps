@@ -169,6 +169,10 @@
       <small style="display:block;color:rgba(255,193,7,0.85);font-size:11px;margin-bottom:8px;padding:8px 10px;background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.2);border-radius:6px;line-height:1.45">
         ⚠️ <b>Chuẩn pha chế per-ly:</b> nhập định lượng theo <b>ml</b> (thể tích lỏng: trà, sữa, syrup) hoặc <b>gram</b> (trọng lượng khô: trân châu, đường). KHÔNG dùng kg/lít/gói/cái — sai số khi nhân số ly.
       </small>
+      <datalist id="recipe-nl-datalist"></datalist>
+      <div style="margin-bottom:8px">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="nlQuickAddOpen(-1)" style="font-size:11px">➕ Tạo NL mới (chưa có trong danh sách)</button>
+      </div>
       <div id="recipe-lines">
         <div style="font-size:12px;color:var(--text-muted);padding:12px 0;text-align:center">
           Thêm nguyên liệu để tính giá vốn tự động
@@ -441,37 +445,20 @@ function renderRecipeLines(lines) {
     return;
   }
   // M-17.57: thêm placeholder gợi ý theo đơn vị + giá vốn TB inline + nút + NL mới
+  if (typeof _refreshRecipeNlDatalist === 'function') _refreshRecipeNlDatalist(); // M-17.67
   el.innerHTML = lines.map(function(line, idx) {
     var nlSelected = menuState.nlList.find(function(n) { return n.id === line.nl_id; });
     var unit = nlSelected ? (nlSelected.don_vi || 'g') : '';
     var gia = nlSelected ? (nlSelected.gia || 0) : 0;
     var ph = ({ ml:'VD: 200', g:'VD: 30', gram:'VD: 30', kg:'VD: 0.05', lon:'VD: 0.5', cái:'VD: 1', cai:'VD: 1', bịch:'VD: 1', bich:'VD: 1', ly:'VD: 1', gói:'VD: 1', goi:'VD: 1' }[String(unit).toLowerCase()] || 'Định lượng');
     var costThis = gia * (line.qty || 0);
+    var curLabel = nlSelected ? (((nlSelected.loai === 'BTP' ? '🧪 ' : '🥬 ') + nlSelected.ten + ' (' + (nlSelected.don_vi || '') + ')')) : '';
     return '<div class="recipe-item" style="display:grid;grid-template-columns:1fr 90px 70px 90px 32px;gap:6px;align-items:center;margin-bottom:6px">' +
-      '<select onchange="recipeLines[' + idx + '].nl_id=this.value;recipeLines[' + idx + '].loai=this.options[this.selectedIndex].dataset.loai;onRecipeNlChange(' + idx + ',this.value);" style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
-        '<option value="__add__" style="color:#81C784">➕ Thêm NL mới...</option>' +
-        '<option value="">— Chọn nguyên liệu / BTP —</option>' +
-        (function() {
-          var nl = menuState.nlList.filter(function(x){ return (x.loai||'NL').toUpperCase() === 'NL'; });
-          var btp = menuState.nlList.filter(function(x){ return (x.loai||'').toUpperCase() === 'BTP'; });
-          var html = '';
-          if (nl.length) {
-            html += '<optgroup label="🥬 Nguyên liệu (' + nl.length + ')">';
-            html += nl.map(function(it) {
-              return '<option value="' + it.id + '" data-loai="NL" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || 'g') + ')</option>';
-            }).join('');
-            html += '</optgroup>';
-          }
-          if (btp.length) {
-            html += '<optgroup label="🧪 Bán thành phẩm (' + btp.length + ')">';
-            html += btp.map(function(it) {
-              return '<option value="' + it.id + '" data-loai="BTP" ' + (it.id === line.nl_id ? 'selected' : '') + '>' + it.ten + ' (' + (it.don_vi || '') + ') [BTP]</option>';
-            }).join('');
-            html += '</optgroup>';
-          }
-          return html;
-        })() +
-      '</select>' +
+      // M-17.67: input + datalist — gõ ký tự để lọc NL/BTP, hoặc gõ "+" mở Quick-Add
+      '<input list="recipe-nl-datalist" value="' + curLabel.replace(/"/g, '&quot;') + '" placeholder="Gõ tên NL/BTP hoặc ➕ thêm mới..." ' +
+        'oninput="onRecipeNlInput(' + idx + ', this.value)" ' +
+        'onchange="onRecipeNlInput(' + idx + ', this.value)" ' +
+        'style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;">' +
       '<input type="number" value="' + (line.qty||'') + '" placeholder="' + ph + '" min="0" step="0.01"' +
         ' onchange="recipeLines[' + idx + '].qty=parseFloat(this.value||0);renderRecipeLines(recipeLines);calcRecipeCost()"' +
         ' style="padding:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius-sm);color:white;font-family:var(--font-main);font-size:12px;outline:none;text-align:right">' +
@@ -480,6 +467,56 @@ function renderRecipeLines(lines) {
       '<button class="btn-icon" style="padding:4px 8px;font-size:14px" title="Xoá NL khỏi công thức" onclick="recipeLines.splice(' + idx + ',1);renderRecipeLines(recipeLines);calcRecipeCost()">✕</button>' +
     '</div>';
   }).join('');
+}
+
+// M-17.67: refresh datalist NL/BTP cho recipe input (gõ ký tự lọc native HTML5)
+function _refreshRecipeNlDatalist() {
+  var dl = document.getElementById('recipe-nl-datalist');
+  if (!dl) return;
+  dl.innerHTML = menuState.nlList.map(function(it) {
+    var icon = (it.loai === 'BTP') ? '🧪' : '🥬';
+    var label = icon + ' ' + it.ten + ' (' + (it.don_vi || '') + ')' + (it.loai === 'BTP' ? ' [BTP]' : '');
+    return '<option value="' + label.replace(/"/g, '&quot;') + '" data-id="' + it.id + '"></option>';
+  }).join('');
+}
+
+// M-17.67: input ô NL → match label → set nl_id; nếu gõ text mới không match → giữ raw text + warning
+function onRecipeNlInput(idx, val) {
+  var v = String(val || '').trim();
+  if (!v) {
+    recipeLines[idx].nl_id = '';
+    recipeLines[idx].loai = '';
+    calcRecipeCost();
+    return;
+  }
+  // Match exact label trước
+  var byLabel = menuState.nlList.find(function(it) {
+    var icon = (it.loai === 'BTP') ? '🧪' : '🥬';
+    var label = icon + ' ' + it.ten + ' (' + (it.don_vi || '') + ')' + (it.loai === 'BTP' ? ' [BTP]' : '');
+    return label === v;
+  });
+  // Hoặc match theo tên (user gõ partial)
+  var byName = byLabel || menuState.nlList.find(function(it) {
+    return String(it.ten || '').toLowerCase() === v.toLowerCase();
+  });
+  if (byName) {
+    recipeLines[idx].nl_id = byName.id;
+    recipeLines[idx].loai = byName.loai || 'NL';
+    // Auto-load giá vốn TB 30 ngày
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.gia > 0) {
+          var nl = menuState.nlList.find(function(n){ return n.id === byName.id; });
+          if (nl) { nl.gia = res.gia; renderRecipeLines(recipeLines); calcRecipeCost(); }
+        }
+      })
+      .sheet_ingredientAvgCost30d(byName.id, 30);
+    renderRecipeLines(recipeLines);
+    calcRecipeCost();
+  } else {
+    // Chưa khớp — chưa set nl_id, đợi user gõ tiếp
+    calcRecipeCost();
+  }
 }
 
 // M-17.57: xử lý đổi NL — nếu chọn "Thêm NL mới" → mở modal quick-add
