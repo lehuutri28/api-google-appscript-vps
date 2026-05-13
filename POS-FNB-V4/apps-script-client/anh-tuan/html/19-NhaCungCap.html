@@ -115,15 +115,17 @@ function nccEdit(id) {
 }
 
 function nccDelete(id) {
-  if (!confirm('Xoá NCC ' + id + '?')) return;
-  google.script.run
-    .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '🗑️ Đã xoá');
-      nccReload();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
-    .sheet_deleteSupplier(id);
+  appConfirm({ icon: '🗑️', title: 'Xoá nhà cung cấp?', message: 'Xoá NCC <b>' + id + '</b>?', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '🗑️ Đã xoá');
+        nccReload();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+      .sheet_deleteSupplier(id);
+  });
 }
 
 function nccSave() {

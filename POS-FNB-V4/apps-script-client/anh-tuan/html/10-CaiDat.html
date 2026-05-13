@@ -608,13 +608,15 @@ function pointsRuleToggle(id, active) {
 }
 
 function pointsRuleDelete(id) {
-  if (!confirm('Xoá quy định ' + id + '?')) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      pointsRuleLoad();
-    })
-    .pointsRule_delete(id);
+  appConfirm({ icon: '🗑️', title: 'Xoá quy định?', message: 'Xoá quy định <b>' + id + '</b>?', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) { showBanner('error', res.error); return; }
+        pointsRuleLoad();
+      })
+      .pointsRule_delete(id);
+  });
 }
 
 // M-17.40: Kênh bán
@@ -756,9 +758,9 @@ function channelDelete(id) {
       }
     });
   } else {
-    if (confirm('Xoá kênh ' + ch.ten + '?')) {
-      google.script.run.withSuccessHandler(function(){ channelLoadList(); }).sheet_channelDelete(id);
-    }
+    appConfirm({ icon: '🗑️', title: 'Xoá kênh bán?', message: 'Xoá kênh <b>' + ch.ten + '</b>?', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+      if (yes) google.script.run.withSuccessHandler(function(){ channelLoadList(); }).sheet_channelDelete(id);
+    });
   }
 }
 
@@ -1077,11 +1079,16 @@ function reactivateLicense() {
 }
 
 function confirmReset() {
-  if (confirm('⚠️ XÁC NHẬN XÓA TOÀN BỘ dữ liệu quán?\n\nThao tác này KHÔNG thể hoàn tác.\nTất cả đơn hàng, thu chi, kho bãi sẽ bị xóa vĩnh viễn.')) {
-    if (confirm('Nhập lại: Bạn có chắc chắn KHÔNG?')) {
-      showBanner('info', 'Tính năng xóa dữ liệu cần xác nhận qua Zalo Wecha. Liên hệ hỗ trợ.');
-    }
-  }
+  appConfirm({
+    icon: '⚠️', title: 'XÁC NHẬN XOÁ TOÀN BỘ?',
+    message: 'Thao tác này <b>KHÔNG thể hoàn tác</b>.<br>Tất cả đơn hàng, thu chi, kho bãi sẽ bị <b>xóa vĩnh viễn</b>.',
+    okText: '⚠️ Xác nhận xoá', danger: true
+  }).then(function(yes1) {
+    if (!yes1) return;
+    appConfirm({ icon: '🚨', title: 'Xác nhận lần 2', message: 'Bạn có <b>CHẮC CHẮN</b> muốn xoá không?', okText: '🚨 Tôi chắc chắn', danger: true }).then(function(yes2) {
+      if (yes2) showBanner('info', 'Tính năng xoá dữ liệu cần xác nhận qua Zalo Wecha. Liên hệ hỗ trợ.');
+    });
+  });
 }
 
 // Expose HRM/ERP/Phache functions (gọi server-side HeThong.gs)

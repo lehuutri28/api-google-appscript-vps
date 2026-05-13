@@ -286,8 +286,7 @@ function kmDelete(id) {
     });
     return;
   }
-  if (!confirm('Xoá KM ' + id + '?')) return;
-  _kmDoDelete(id);
+  appConfirm({ icon: '🗑️', title: 'Xoá khuyến mãi?', message: 'Xoá KM <b>' + id + '</b>?', okText: '🗑️ Xoá', danger: true }).then(function(yes) { if (yes) _kmDoDelete(id); });
 }
 function _kmDoDelete(id) {
   google.script.run

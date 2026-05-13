@@ -723,12 +723,14 @@ function saveMenuItem() {
 }
 
 function deleteMenuItem(id, ten) {
-  if (!confirm('Xoá món "' + ten + '"? Dữ liệu sẽ được ẩn (có thể khôi phục).')) return;
-  GAS.deleteMenuItem(id, function() {
-    loadMenuItems();
-    showBanner('success', 'Đã ẩn món: ' + ten);
-  }, function(e) {
-    showBanner('error', e.message);
+  appConfirm({ icon: '🗑️', title: 'Xoá món?', message: 'Xoá món <b>"' + ten + '"</b>?<br>Dữ liệu sẽ được <b>ẩn</b> (có thể khôi phục).', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+    if (!yes) return;
+    GAS.deleteMenuItem(id, function() {
+      loadMenuItems();
+      showBanner('success', 'Đã ẩn món: ' + ten);
+    }, function(e) {
+      showBanner('error', e.message);
+    });
   });
 }
 

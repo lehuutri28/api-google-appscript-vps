@@ -223,28 +223,33 @@ function tmdtSubmit() {
   if (!rows.length) return showBanner('warning', 'Chưa có món nào');
   var total = rows.reduce(function(s, r) { return s + r.gia_ban * r.qty; }, 0);
 
-  if (!confirm('Tạo đơn TMĐT kênh ' + kenh + '\n' + rows.length + ' món · Tổng: ' + fmtVND(total) + '\n\nTiếp tục?')) return;
-
-  google.script.run
-    .withSuccessHandler(function(r) {
-      if (r && r.error) return showBanner('error', r.error);
-      showBanner('success', '✅ Đã tạo đơn TMĐT' + (r && r.order_id ? ' #' + r.order_id : ''));
-      tmdtClear();
-      // Switch về tab list để xem đơn vừa tạo
-      dhSwitchTab('list');
-      dh_reload();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi tạo đơn TMĐT'); })
-    .pos_createOrder({
-      branch_id: null,
-      channel: kenh,
-      ma_don_ngoai: maNgoai,
-      ghi_chu: note,
-      items: rows.map(function(r) {
-        return { menu_item_id: r.menu_id, qty: r.qty, options: [] };
-      }),
-      thanh_toan: [{ phuong_thuc: kenh, so_tien: total }]
-    });
+  appConfirm({
+    icon: '🛒', title: 'Tạo đơn TMĐT?',
+    message: 'Kênh: <b>' + kenh + '</b><br>Số món: <b>' + rows.length + '</b><br>Tổng: <b style="color:#FFD54F">' + fmtVND(total) + '</b>',
+    okText: '✓ Tạo đơn'
+  }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '✅ Đã tạo đơn TMĐT' + (r && r.order_id ? ' #' + r.order_id : ''));
+        tmdtClear();
+        // Switch về tab list để xem đơn vừa tạo
+        dhSwitchTab('list');
+        dh_reload();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi tạo đơn TMĐT'); })
+      .pos_createOrder({
+        branch_id: null,
+        channel: kenh,
+        ma_don_ngoai: maNgoai,
+        ghi_chu: note,
+        items: rows.map(function(r) {
+          return { menu_item_id: r.menu_id, qty: r.qty, options: [] };
+        }),
+        thanh_toan: [{ phuong_thuc: kenh, so_tien: total }]
+      });
+  });
 }
 
 window.onMount_donhang = function() {

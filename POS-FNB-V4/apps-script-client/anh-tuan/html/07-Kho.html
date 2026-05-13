@@ -549,39 +549,45 @@ function dc_submitCreate() {
 
 // ─── Action workflow ─────────────────────────────────────────────────────
 function dc_approve(id) {
-  if (!confirm('Duyệt phiếu điều chuyển này?')) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', '✅ Đã duyệt phiếu');
-      dc_load();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi duyệt'); })
-    .transfer_approve(id);
+  appConfirm({ icon: '✅', title: 'Duyệt phiếu điều chuyển?', message: 'Duyệt phiếu <b>' + id + '</b>?', okText: '✅ Duyệt' }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) { showBanner('error', res.error); return; }
+        showBanner('success', '✅ Đã duyệt phiếu');
+        dc_load();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi duyệt'); })
+      .transfer_approve(id);
+  });
 }
 
 function dc_ship(id) {
-  if (!confirm('Xác nhận xuất kho cho phiếu này? (kho nguồn sẽ ghi log xuất)')) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', '🚚 Đã xuất kho');
-      dc_load();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xuất kho'); })
-    .transfer_ship(id);
+  appConfirm({ icon: '🚚', title: 'Xác nhận xuất kho?', message: 'Xuất kho cho phiếu <b>' + id + '</b>?<br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Kho nguồn sẽ ghi log xuất.</span>', okText: '🚚 Xuất' }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) { showBanner('error', res.error); return; }
+        showBanner('success', '🚚 Đã xuất kho');
+        dc_load();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xuất kho'); })
+      .transfer_ship(id);
+  });
 }
 
 function dc_receive(id) {
-  if (!confirm('Xác nhận đã nhận đủ hàng?')) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.error) { showBanner('error', res.error); return; }
-      showBanner('success', '📦 Đã nhận hàng — phiếu hoàn tất');
-      dc_load();
-    })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi nhận hàng'); })
-    .transfer_receive(id);
+  appConfirm({ icon: '📦', title: 'Xác nhận đã nhận đủ hàng?', message: 'Phiếu <b>' + id + '</b> đã nhận đủ?', okText: '📦 Đã nhận' }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) { showBanner('error', res.error); return; }
+        showBanner('success', '📦 Đã nhận hàng — phiếu hoàn tất');
+        dc_load();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi nhận hàng'); })
+      .transfer_receive(id);
+  });
 }
 
 function dc_openReject(id, code) {
