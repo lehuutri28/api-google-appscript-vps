@@ -291,18 +291,25 @@ function pos_getRecipeCost(menuItemId) {
     var dM = shM.getDataRange().getValues();
     if (dM.length < 2) return { error: 'Chưa có món nào' };
     var cM = _buildColMap_(dM[0]);
-    var iMId = _col_(cM, ['Mã món', 'Mã', 'id'], 0);
+    // M-17.75: 'Mã' đứng trước 'Mã món' vì sheet Menu chuẩn là 'Mã' ở cột 0
+    var iMId = _col_(cM, ['Mã', 'Mã món', 'id'], 0);
     var iMTen = _col_(cM, ['Tên món', 'Tên', 'name'], 1);
     var iMGia = _col_(cM, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
     var menuName = '', giaBan = 0;
+    var targetId = String(menuItemId).trim().toUpperCase();
+    var sampleIds = [];
     for (var i = 1; i < dM.length; i++) {
-      if (String(dM[i][iMId]) === String(menuItemId)) {
+      var rowId = String(dM[i][iMId] || '').trim().toUpperCase();
+      if (i <= 3) sampleIds.push(rowId);
+      if (rowId === targetId) {
         menuName = String(dM[i][iMTen] || '');
         giaBan = Number(dM[i][iMGia]) || 0;
         break;
       }
     }
-    if (!menuName) return { error: 'Không tìm thấy món ' + menuItemId };
+    if (!menuName) {
+      return { error: 'Không tìm thấy món "' + menuItemId + '" trong sheet Menu (cột "Mã" thứ ' + (iMId + 1) + ', đã có ' + (dM.length - 1) + ' món, vd: ' + sampleIds.join(', ') + ')' };
+    }
 
     // 2. Đọc CongThucMon cho menuId
     var shCT = ss.getSheetByName('CongThucMon');
