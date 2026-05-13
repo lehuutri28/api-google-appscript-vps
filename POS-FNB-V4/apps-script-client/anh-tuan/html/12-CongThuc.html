@@ -313,8 +313,10 @@ function btpRenderLines() {
     var ph = ({ ml:'VD: 200', g:'VD: 30', kg:'VD: 0.05', lon:'VD: 0.5', cái:'VD: 1', bịch:'VD: 1', gói:'VD: 1' }[String(unit).toLowerCase()] || 'Định lượng');
     var costThis = gia * (line.so_luong || 0);
     return '<div style="display:grid;grid-template-columns:1fr 90px 60px 90px 32px;gap:6px;align-items:center;margin-bottom:6px">'
-      + '<select onchange="btpState.currentLines[' + idx + '].nl_id=this.value;btpRenderLines()" '
+      // M-17.76: option "Thêm NL mới" inline
+      + '<select onchange="btpOnNlSelect(' + idx + ', this.value)" '
       +   'style="padding:6px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:white;font-size:12px;outline:none">'
+      +   '<option value="__add__" style="color:#81C784">➕ Thêm NL mới...</option>'
       +   '<option value="">— Chọn NL —</option>'
       +   nlOnly.map(function(n) { return '<option value="' + n.id + '" ' + (n.id === line.nl_id ? 'selected' : '') + '>' + n.ten + ' (' + (n.don_vi || '') + ')</option>'; }).join('')
       + '</select>'
@@ -331,6 +333,27 @@ function btpRenderLines() {
     return s + ((nl ? nl.gia : 0) * (l.so_luong || 0));
   }, 0);
   document.getElementById('btp-total-cost').textContent = total > 0 ? fmtVND(total) : '—';
+}
+
+// M-17.76: handler chọn NL trong BTP — nếu là "Thêm NL mới" → mở modal global
+function btpOnNlSelect(idx, val) {
+  if (val === '__add__') {
+    btpState.currentLines[idx].nl_id = '';
+    btpRenderLines();
+    if (typeof appNlQuickAdd === 'function') {
+      appNlQuickAdd().then(function(newNL) {
+        if (!newNL) return;
+        btpState.nlList.push(newNL);
+        btpState.currentLines[idx].nl_id = newNL.id;
+        btpRenderLines();
+      });
+    } else {
+      showBanner('error', 'Quick-Add NL chưa load — reload trang');
+    }
+    return;
+  }
+  btpState.currentLines[idx].nl_id = val;
+  btpRenderLines();
 }
 
 function btpSubmit() {

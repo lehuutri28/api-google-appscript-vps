@@ -418,6 +418,88 @@ function setBtnLoading(btn, loading, loadingText) {
 }
 
 // ===================================================
+// M-17.76: Global Quick-Add NL modal — dùng được trên mọi trang (Thực đơn, Công thức BTP, Recipe...)
+// Usage: appNlQuickAdd().then(nl => { if (nl) ... }); nl = {id, ten, don_vi, gia, loai:'NL'}
+// ===================================================
+(function() {
+  if (window.appNlQuickAdd) return;
+  var modal = null;
+  function ensure() {
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = '__app-nl-qa-bg';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:99997;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px';
+    modal.innerHTML =
+      '<div style="background:rgba(20,30,20,0.96);backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:22px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.5)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
+      +   '<h3 style="color:#fff;margin:0;font-size:16px;font-weight:700">➕ Thêm nguyên liệu nhanh</h3>'
+      +   '<button id="__nlqa-close" style="background:none;border:none;color:rgba(255,255,255,0.6);font-size:22px;cursor:pointer">✕</button>'
+      + '</div>'
+      + '<label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-top:8px">Tên NL *</label>'
+      + '<input type="text" id="__nlqa-ten" placeholder="VD: Trà ô long" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;box-sizing:border-box">'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
+      +   '<div>'
+      +     '<label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Đơn vị *</label>'
+      +     '<select id="__nlqa-dv" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;box-sizing:border-box">'
+      +       '<option value="ml">ml (thể tích lỏng)</option><option value="g" selected>g (gram)</option><option value="kg">kg</option><option value="l">l (lít)</option><option value="lon">lon</option><option value="cái">cái</option><option value="bịch">bịch</option><option value="gói">gói</option><option value="ly">ly</option><option value="chai">chai</option>'
+      +     '</select>'
+      +   '</div>'
+      +   '<div>'
+      +     '<label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase">Giá nhập TB (đ)</label>'
+      +     '<input type="number" id="__nlqa-gia" min="0" step="1000" value="0" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;box-sizing:border-box">'
+      +   '</div>'
+      + '</div>'
+      + '<label style="display:block;color:rgba(255,255,255,0.7);font-size:11px;font-weight:600;text-transform:uppercase;margin-top:10px">Ngưỡng cảnh báo</label>'
+      + '<input type="number" id="__nlqa-nguong" min="0" step="0.1" value="1" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:14px;outline:none;margin-top:4px;box-sizing:border-box">'
+      + '<div style="margin-top:10px;font-size:11px;color:rgba(100,181,246,0.85);padding:8px 12px;background:rgba(100,181,246,0.08);border:1px solid rgba(100,181,246,0.2);border-radius:6px">ℹ️ Tồn kho mặc định = 0. Bổ sung tồn ở trang Kho hàng → Nhập kho.</div>'
+      + '<div style="display:flex;gap:8px;margin-top:14px">'
+      +   '<button id="__nlqa-cancel" style="flex:1;padding:10px 16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Huỷ</button>'
+      +   '<button id="__nlqa-save" style="flex:1;padding:10px 16px;background:linear-gradient(135deg,#4CAF50,#43A047);border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:700;cursor:pointer">💾 Thêm NL</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(modal);
+    return modal;
+  }
+  var _resolver = null;
+  function close(result) { if (modal) modal.style.display = 'none'; if (_resolver) { var r = _resolver; _resolver = null; r(result); } }
+  window.appNlQuickAdd = function(prefillName) {
+    ensure();
+    document.getElementById('__nlqa-ten').value = prefillName || '';
+    document.getElementById('__nlqa-dv').value = 'g';
+    document.getElementById('__nlqa-gia').value = '0';
+    document.getElementById('__nlqa-nguong').value = '1';
+    document.getElementById('__nlqa-close').onclick = function() { close(null); };
+    document.getElementById('__nlqa-cancel').onclick = function() { close(null); };
+    document.getElementById('__nlqa-save').onclick = function() {
+      var data = {
+        ten:    document.getElementById('__nlqa-ten').value.trim(),
+        don_vi: document.getElementById('__nlqa-dv').value,
+        gia_nhap_tb: Number(document.getElementById('__nlqa-gia').value || 0),
+        nguong_canh_bao: Number(document.getElementById('__nlqa-nguong').value || 1)
+      };
+      if (!data.ten) { showBanner && showBanner('error', 'Cần điền tên NL'); return; }
+      var saveBtn = document.getElementById('__nlqa-save');
+      saveBtn.disabled = true; saveBtn.textContent = 'Đang lưu...';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          saveBtn.disabled = false; saveBtn.textContent = '💾 Thêm NL';
+          if (res && res.error) { showBanner && showBanner('error', res.error); return; }
+          showBanner && showBanner('success', '✅ Đã thêm ' + res.ten + ' (' + res.id + ')');
+          close({ id: res.id, ten: res.ten, don_vi: res.don_vi, gia: res.gia || 0, loai: 'NL' });
+        })
+        .withFailureHandler(function(err) {
+          saveBtn.disabled = false; saveBtn.textContent = '💾 Thêm NL';
+          showBanner && showBanner('error', err.message || 'Lỗi lưu NL');
+        })
+        .sheet_ingredientQuickAdd(data);
+    };
+    modal.style.display = 'flex';
+    setTimeout(function() { document.getElementById('__nlqa-ten').focus(); }, 80);
+    return new Promise(function(resolve) { _resolver = resolve; });
+  };
+})();
+
+// ===================================================
 // M-17.72: Global spinner overlay — dùng được mọi trang (ẩn/hiện món, ghi sổ, áp KM...)
 // Usage: appSpinnerShow('Đang xử lý...'); appSpinnerHide();
 // Backward compat: _gateSpinnerShow/_gateSpinnerHide vẫn work ở 02-POS.html (override local)
