@@ -1922,13 +1922,14 @@ function loadWallets() {
 
 function renderCategories() {
   var bar = document.getElementById('pos-categories');
-  bar.innerHTML = '<button class="cat-btn active" data-cat="" onclick="filterCategory(this, \'\')">Tất cả</button>';
+  bar.innerHTML = '<button class="cat-btn active" data-cat="" onclick="filterCategory(this, \'\', \'\')">Tất cả</button>';
   posState.categories.forEach(function(cat) {
     var btn = document.createElement('button');
     btn.className = 'cat-btn';
     btn.dataset.cat = cat.id;
     btn.textContent = (cat.icon || '') + ' ' + cat.name;
-    btn.onclick = function() { filterCategory(btn, cat.id); };
+    // M-17.64: pass cả id + name để filter match flexible (id "C006" HOẶC text "Topping")
+    btn.onclick = (function(id, name) { return function() { filterCategory(btn, id, name); }; })(cat.id, cat.name);
     bar.appendChild(btn);
   });
 }
@@ -2070,10 +2071,20 @@ function _updateItemBadge(itemId) {
   }
 }
 
-function filterCategory(btn, catId) {
+function filterCategory(btn, catId, catName) {
   document.querySelectorAll('.cat-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
-  var filtered = catId ? posState.menuItems.filter(function(i) { return i.category_id === catId; }) : posState.menuItems;
+  if (!catId && !catName) { renderMenu(posState.menuItems); return; }
+  // M-17.64: match flexible — theo id (C001), theo nhom text (Topping), theo name
+  var idLower = String(catId || '').toLowerCase().trim();
+  var nameLower = String(catName || '').toLowerCase().trim();
+  var filtered = posState.menuItems.filter(function(i) {
+    var idM = String(i.category_id || '').toLowerCase().trim();
+    var dmM = String(i.ma_danh_muc || '').toLowerCase().trim();
+    var nhomM = String(i.nhom || '').toLowerCase().trim();
+    return (idLower && (idM === idLower || dmM === idLower || nhomM === idLower))
+        || (nameLower && (idM === nameLower || dmM === nameLower || nhomM === nameLower));
+  });
   renderMenu(filtered);
 }
 
