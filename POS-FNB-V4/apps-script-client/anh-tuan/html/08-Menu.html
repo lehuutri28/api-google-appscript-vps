@@ -735,15 +735,22 @@ function deleteMenuItem(id, ten) {
 }
 
 function toggleItemStatus(id, isActive) {
-  // M-17.69: ghi thẳng sheet Menu qua sheet_updateMenuItem (Apps Script) thay vì backend API
+  // M-17.69 + M-17.72: spinner full screen khi ghi sổ ẩn/bật món
   var newActive = !isActive;
+  var label = newActive ? '✓ Đang ghi sổ bật bán món "' + id + '"...' : '🚫 Đang ghi sổ ẩn món "' + id + '"...';
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow(label);
+  else if (typeof showBanner === 'function') showBanner('info', label);
   google.script.run
     .withSuccessHandler(function(r) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
       if (r && r.error) { showBanner('error', r.error); return; }
-      showBanner('success', newActive ? '✓ Đã bật bán "' + id + '"' : '🚫 Đã ẩn "' + id + '"');
+      showBanner('success', newActive ? '✓ Đã bật bán món "' + id + '"' : '🚫 Đã ẩn món "' + id + '"');
       loadMenuItems();
     })
-    .withFailureHandler(function(e) { showBanner('error', (e && e.message) || 'Lỗi cập nhật trạng thái'); })
+    .withFailureHandler(function(e) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      showBanner('error', (e && e.message) || 'Lỗi cập nhật trạng thái');
+    })
     .sheet_updateMenuItem(id, { is_active: newActive });
 }
 </script>
