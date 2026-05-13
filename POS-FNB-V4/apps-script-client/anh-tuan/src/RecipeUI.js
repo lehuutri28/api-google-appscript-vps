@@ -87,6 +87,199 @@ function sheet_ingredientAvgCost30d(itemId, days) {
 }
 
 /**
+ * M-17.71: Update NL — sửa tên/đơn vị/giá nhập TB/ngưỡng (KHÔNG sửa tồn trực tiếp).
+ */
+function sheet_ingredientUpdate(id, data) {
+  try {
+    if (!id) return { error: 'Thiếu ID' };
+    data = data || {};
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KhoNguyenLieu');
+    if (!sh) return { error: 'Sheet KhoNguyenLieu chưa có' };
+    var rng = sh.getDataRange().getValues();
+    var col = _buildColMap_(rng[0]);
+    var iId = _col_(col, ['Mã', 'id'], 0);
+    var map = {
+      ten:             _col_(col, ['Tên', 'name'], 1),
+      don_vi:          _col_(col, ['Đơn vị', 'don_vi'], 2),
+      gia_nhap_tb:     _col_(col, ['Giá nhập TB (đ)', 'gia_nhap_tb'], 4),
+      nguong_canh_bao: _col_(col, ['Ngưỡng cảnh báo', 'nguong_canh_bao'], 5)
+    };
+    for (var i = 1; i < rng.length; i++) {
+      if (String(rng[i][iId]) === String(id)) {
+        Object.keys(map).forEach(function(k) {
+          if (data[k] != null && map[k] >= 0) sh.getRange(i + 1, map[k] + 1).setValue(data[k]);
+        });
+        var iUp = _col_(col, ['Ngày cập nhật', 'updated_at'], -1);
+        if (iUp >= 0) sh.getRange(i + 1, iUp + 1).setValue(new Date().toISOString());
+        return { success: true, id: id };
+      }
+    }
+    return { error: 'Không tìm thấy NL ' + id };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.71: Delete NL — chỉ check ràng buộc nhẹ, không cascade công thức.
+ */
+function sheet_ingredientDelete(id) {
+  try {
+    if (!id) return { error: 'Thiếu ID' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KhoNguyenLieu');
+    if (!sh) return { error: 'Sheet KhoNguyenLieu chưa có' };
+    var rng = sh.getDataRange().getValues();
+    for (var i = 1; i < rng.length; i++) {
+      if (String(rng[i][0]) === String(id)) {
+        sh.deleteRow(i + 1);
+        return { success: true };
+      }
+    }
+    return { error: 'Không tìm thấy ' + id };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.71: Delete BTP — chỉ xoá row KhoBTP, không cascade công thức.
+ */
+function sheet_btpDelete(id) {
+  try {
+    if (!id) return { error: 'Thiếu ID' };
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('KhoBTP');
+    if (!sh) return { error: 'Sheet KhoBTP chưa có' };
+    var rng = sh.getDataRange().getValues();
+    for (var i = 1; i < rng.length; i++) {
+      // cột 0 'Mã' hoặc cột 1 'Mã bán thành phẩm'
+      if (String(rng[i][0]) === String(id) || String(rng[i][1]) === String(id)) {
+        sh.deleteRow(i + 1);
+        return { success: true };
+      }
+    }
+    return { error: 'Không tìm thấy BTP ' + id };
+  } catch (e) { return { error: e.message }; }
+}
+
+/**
+ * M-17.71: Báo cáo XNT (Xuất-Nhập-Tồn) theo khoảng ngày + lọc theo SP.
+ * @param {Object} params - { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD', item_id?, branch_id? }
+ * @returns {Object} { items: [{id, ten, don_vi, ton_dau, nhap, xuat, ton_cuoi, gia_nhap_tb}] }
+ */
+function sheet_xntReport(params) {
+  try {
+    params = params || {};
+    var from = params.from ? new Date(params.from) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    var to   = params.to   ? new Date(params.to)   : new Date();
+    // Set to 23:59:59 cho ngày to
+    to.setHours(23, 59, 59, 999);
+    var fromMs = from.getTime();
+    var toMs = to.getTime();
+    var itemFilter = String(params.item_id || '').trim();
+    var branchFilter = String(params.branch_id || '').trim();
+
+    var ss = SpreadsheetApp.getActive();
+    // 1. Load NL + BTP master
+    var master = {};
+    var shNL = ss.getSheetByName('KhoNguyenLieu');
+    if (shNL) {
+      var dNL = shNL.getDataRange().getValues();
+      if (dNL.length > 1) {
+        var cNL = _buildColMap_(dNL[0]);
+        var iI = _col_(cNL, ['Mã', 'id'], 0);
+        var iT = _col_(cNL, ['Tên', 'name'], 1);
+        var iD = _col_(cNL, ['Đơn vị', 'don_vi'], 2);
+        var iK = _col_(cNL, ['Tồn hiện tại', 'ton_kho'], 3);
+        var iG = _col_(cNL, ['Giá nhập TB (đ)', 'gia_nhap_tb'], 4);
+        for (var i = 1; i < dNL.length; i++) {
+          var id = String(dNL[i][iI] || '');
+          if (!id) continue;
+          master[id] = { id: id, ten: String(dNL[i][iT] || ''), don_vi: String(dNL[i][iD] || ''), loai: 'NL', ton_cuoi: Number(dNL[i][iK]) || 0, gia_nhap_tb: Number(dNL[i][iG]) || 0, nhap: 0, xuat: 0 };
+        }
+      }
+    }
+    var shBTP = ss.getSheetByName('KhoBTP');
+    if (shBTP) {
+      var dBTP = shBTP.getDataRange().getValues();
+      if (dBTP.length > 1) {
+        var cBTP = _buildColMap_(dBTP[0]);
+        var iBId = _col_(cBTP, ['Mã bán thành phẩm', 'btp_id'], 1);
+        var iBT = _col_(cBTP, ['Tên', 'name'], 2);
+        var iBD = _col_(cBTP, ['Đơn vị', 'don_vi'], 3);
+        var iBK = _col_(cBTP, ['Tồn hiện tại', 'ton_kho'], 4);
+        var iBG = _col_(cBTP, ['Giá thành (đ)', 'gia_thanh'], 5);
+        for (var b = 1; b < dBTP.length; b++) {
+          var bid = String(dBTP[b][iBId] || '');
+          if (!bid) continue;
+          master[bid] = { id: bid, ten: String(dBTP[b][iBT] || ''), don_vi: String(dBTP[b][iBD] || ''), loai: 'BTP', ton_cuoi: Number(dBTP[b][iBK]) || 0, gia_nhap_tb: Number(dBTP[b][iBG]) || 0, nhap: 0, xuat: 0 };
+        }
+      }
+    }
+    // 2. Sum Nhập trong khoảng
+    var shNhap = ss.getSheetByName('NhapKho');
+    if (shNhap) {
+      var dN = shNhap.getDataRange().getValues();
+      if (dN.length > 1) {
+        var cN = _buildColMap_(dN[0]);
+        var iNgay = _col_(cN, ['Ngày', 'ngay'], 1);
+        var iIt = _col_(cN, ['Mã hàng', 'item_id'], 3);
+        var iSL = _col_(cN, ['Số lượng', 'so_luong'], 5);
+        var iBr = _col_(cN, ['Mã chi nhánh', 'branch_id'], -1);
+        for (var n = 1; n < dN.length; n++) {
+          var ngay = dN[n][iNgay] instanceof Date ? dN[n][iNgay] : new Date(dN[n][iNgay]);
+          if (isNaN(ngay.getTime())) continue;
+          var ms = ngay.getTime();
+          if (ms < fromMs || ms > toMs) continue;
+          var itId = String(dN[n][iIt] || '');
+          if (!itId || !master[itId]) continue;
+          if (branchFilter && iBr >= 0 && String(dN[n][iBr] || '') !== branchFilter) continue;
+          master[itId].nhap += Number(dN[n][iSL]) || 0;
+        }
+      }
+    }
+    // 3. Sum Xuất trong khoảng (XuatKho + LogKho loại 'xuat'/'ban')
+    var shXuat = ss.getSheetByName('XuatKho');
+    if (shXuat) {
+      var dX = shXuat.getDataRange().getValues();
+      if (dX.length > 1) {
+        var cX = _buildColMap_(dX[0]);
+        var iXNg = _col_(cX, ['Ngày', 'ngay'], 1);
+        var iXIt = _col_(cX, ['Mã hàng', 'item_id'], 3);
+        var iXSL = _col_(cX, ['Số lượng', 'so_luong'], 5);
+        var iXBr = _col_(cX, ['Mã chi nhánh', 'branch_id'], -1);
+        for (var x = 1; x < dX.length; x++) {
+          var ngayX = dX[x][iXNg] instanceof Date ? dX[x][iXNg] : new Date(dX[x][iXNg]);
+          if (isNaN(ngayX.getTime())) continue;
+          var msX = ngayX.getTime();
+          if (msX < fromMs || msX > toMs) continue;
+          var itX = String(dX[x][iXIt] || '');
+          if (!itX || !master[itX]) continue;
+          if (branchFilter && iXBr >= 0 && String(dX[x][iXBr] || '') !== branchFilter) continue;
+          master[itX].xuat += Number(dX[x][iXSL]) || 0;
+        }
+      }
+    }
+    // 4. Build result: ton_dau = ton_cuoi - nhap + xuat (làm ngược)
+    var items = Object.keys(master).map(function(k) {
+      var m = master[k];
+      m.ton_dau = m.ton_cuoi - m.nhap + m.xuat;
+      m.gia_tri_ton_cuoi = m.ton_cuoi * m.gia_nhap_tb;
+      return m;
+    });
+    if (itemFilter) items = items.filter(function(it) { return it.id === itemFilter || it.ten.toLowerCase().indexOf(itemFilter.toLowerCase()) !== -1; });
+    items.sort(function(a, b) { return (a.ten || '').localeCompare(b.ten || ''); });
+    return {
+      items: items,
+      total_items: items.length,
+      total_nhap: items.reduce(function(s, x) { return s + x.nhap; }, 0),
+      total_xuat: items.reduce(function(s, x) { return s + x.xuat; }, 0),
+      total_gia_tri_ton: items.reduce(function(s, x) { return s + x.gia_tri_ton_cuoi; }, 0),
+      from: from.toISOString().slice(0, 10),
+      to: to.toISOString().slice(0, 10)
+    };
+  } catch (e) { return { error: e.message, items: [] }; }
+}
+
+/**
  * M-17.62: List BTP từ KhoBTP + tính giá thành cập nhật từ công thức.
  */
 function sheet_btpList() {

@@ -4,10 +4,17 @@
 -->
 <style>
 .kho-shell { padding: 16px; max-width: 1400px; margin: 0 auto; }
-.kho-tabs { display: flex; gap: 4px; background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); padding: 6px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.kho-tab { flex: 1; min-width: 110px; padding: 10px 16px; background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 8px; white-space: nowrap; transition: var(--transition); min-height: 40px; }
-.kho-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
-.kho-tab.active { background: rgba(76,175,80,0.25); color: var(--primary-light); }
+/* M-17.71: tabs glass nâng cấp */
+.kho-tabs { display: flex; gap: 6px; background: rgba(15,25,15,0.6); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); padding: 6px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+.kho-tab { flex: 1; min-width: 110px; padding: 10px 14px; background: transparent; border: none; color: rgba(255,255,255,0.65); font-size: 12px; font-weight: 600; letter-spacing: 0.3px; cursor: pointer; border-radius: 10px; white-space: nowrap; transition: all .2s ease; min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.kho-tab:hover { color: #fff; background: rgba(255,255,255,0.06); transform: translateY(-1px); }
+.kho-tab.active { background: linear-gradient(135deg, rgba(76,175,80,0.35), rgba(67,160,71,0.28)); color: #C8E6C9; box-shadow: 0 2px 10px rgba(76,175,80,0.25), inset 0 1px 0 rgba(255,255,255,0.1); border: 1px solid rgba(76,175,80,0.45); }
+.kho-tab.active::before { content: ''; }
+/* Row actions */
+.kho-row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.kho-row-actions button { padding: 4px 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); border-radius: 6px; font-size: 13px; cursor: pointer; transition: all .15s; }
+.kho-row-actions button:hover { background: rgba(76,175,80,0.18); border-color: rgba(76,175,80,0.4); }
+.kho-row-actions button.danger:hover { background: rgba(239,83,80,0.2); border-color: rgba(239,83,80,0.5); color: #FFCDD2; }
 .kho-pane { display: none; }
 .kho-pane.active { display: block; }
 .kho-toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -28,12 +35,13 @@
   </div>
 
   <div class="kho-tabs">
-    <button class="kho-tab active" data-tab="nl" onclick="khoSwitchTab('nl')">KHO NGUYÊN LIỆU</button>
-    <button class="kho-tab" data-tab="btp" onclick="khoSwitchTab('btp')">KHO BTP</button>
-    <button class="kho-tab" data-tab="nhap" onclick="khoSwitchTab('nhap')">NHẬP KHO</button>
-    <button class="kho-tab" data-tab="xuat" onclick="khoSwitchTab('xuat')">XUẤT KHO</button>
-    <button class="kho-tab" data-tab="log" onclick="khoSwitchTab('log')">LOG KHO</button>
-    <button class="kho-tab" data-tab="dieuchuyen" onclick="khoSwitchTab('dieuchuyen')">ĐIỀU CHUYỂN</button>
+    <button class="kho-tab active" data-tab="nl" onclick="khoSwitchTab('nl')">🥬 Nguyên liệu</button>
+    <button class="kho-tab" data-tab="btp" onclick="khoSwitchTab('btp')">🧪 BTP</button>
+    <button class="kho-tab" data-tab="nhap" onclick="khoSwitchTab('nhap')">📥 Nhập kho</button>
+    <button class="kho-tab" data-tab="xuat" onclick="khoSwitchTab('xuat')">📤 Xuất kho</button>
+    <button class="kho-tab" data-tab="log" onclick="khoSwitchTab('log')">📜 Log kho</button>
+    <button class="kho-tab" data-tab="dieuchuyen" onclick="khoSwitchTab('dieuchuyen')">🔄 Điều chuyển</button>
+    <button class="kho-tab" data-tab="xnt" onclick="khoSwitchTab('xnt')">📊 Báo cáo XNT</button>
   </div>
 
   <div class="kho-pane active" id="kho-pane-nl">
@@ -42,8 +50,8 @@
       <button class="btn" onclick="khoOpenAddNL()">+ Thêm NL</button>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá nhập TB</th><th style="text-align:right">Ngưỡng</th><th>Trạng thái</th></tr></thead>
-      <tbody id="nl-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
+      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá nhập TB</th><th style="text-align:right">Ngưỡng</th><th>Trạng thái</th><th style="text-align:right">Hành động</th></tr></thead>
+      <tbody id="nl-tbody"><tr><td colspan="8" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
     </table></div>
   </div>
 
@@ -54,7 +62,7 @@
       <button class="btn" onclick="khoOpenAddBTP()">+ Thêm BTP</button>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá thành</th><th>Trạng thái</th><th></th></tr></thead>
+      <thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th style="text-align:right">Tồn</th><th style="text-align:right">Giá thành</th><th>Trạng thái</th><th style="text-align:right">Hành động</th></tr></thead>
       <tbody id="btp-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)"><div class="spinner" style="margin:0 auto"></div></td></tr></tbody>
     </table></div>
   </div>
@@ -138,6 +146,41 @@
     <div class="table-wrap"><table>
       <thead><tr><th>Mã</th><th>Ngày tạo</th><th>Từ kho</th><th>Đến kho</th><th style="text-align:center">Items</th><th>Trạng thái</th><th style="text-align:center">Hành động</th></tr></thead>
       <tbody id="dc-tbody"><tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Bấm tab để tải —</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <!-- M-17.71: Pane Báo cáo XNT (Xuất-Nhập-Tồn) -->
+  <div class="kho-pane" id="kho-pane-xnt">
+    <div class="kho-toolbar" style="flex-wrap:wrap;gap:8px">
+      <div style="display:flex;align-items:center;gap:6px">
+        <label style="font-size:12px;color:rgba(255,255,255,0.7);font-weight:600">Kỳ:</label>
+        <select id="xnt-period" onchange="xntChangePeriod()" style="padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px">
+          <option value="day">📅 Ngày</option>
+          <option value="month" selected>📆 Tháng</option>
+          <option value="quarter">📊 Quý</option>
+          <option value="year">🗓️ Năm</option>
+          <option value="range">🔧 Khoảng tuỳ chỉnh</option>
+        </select>
+      </div>
+      <input type="date" id="xnt-from" style="padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px;color-scheme:dark">
+      <span style="color:rgba(255,255,255,0.5)">→</span>
+      <input type="date" id="xnt-to" style="padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px;color-scheme:dark">
+      <input type="text" id="xnt-search" placeholder="🔍 Lọc theo SP/Mã..." style="padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px;width:200px">
+      <button class="btn btn-sm" onclick="xntLoad()">📊 Xem báo cáo</button>
+      <button class="btn btn-sm btn-ghost" onclick="xntExport()" title="Export CSV">📥 Excel</button>
+    </div>
+    <div id="xnt-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px"></div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Mã</th><th>Tên</th><th>Loại</th><th>ĐVT</th>
+        <th style="text-align:right">Tồn đầu</th>
+        <th style="text-align:right;color:#81C784">+ Nhập</th>
+        <th style="text-align:right;color:#EF9A9A">− Xuất</th>
+        <th style="text-align:right">Tồn cuối</th>
+        <th style="text-align:right">Giá nhập TB</th>
+        <th style="text-align:right">Giá trị tồn</th>
+      </tr></thead>
+      <tbody id="xnt-tbody"><tr><td colspan="10" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Bấm "📊 Xem báo cáo" để xem XNT theo kỳ.</td></tr></tbody>
     </table></div>
   </div>
 </div>
@@ -361,6 +404,103 @@ function khoSwitchTab(tab) {
   else if (tab === 'xuat') khoLoadXuat();
   else if (tab === 'log') khoReloadLog();
   else if (tab === 'dieuchuyen') dc_init();
+  else if (tab === 'xnt') xntInit();
+}
+
+// ─── M-17.71: Báo cáo XNT (Xuất-Nhập-Tồn) ──────────────────────────────
+function xntInit() {
+  var period = document.getElementById('xnt-period').value || 'month';
+  xntChangePeriod();
+  xntLoad();
+}
+
+function xntChangePeriod() {
+  var period = document.getElementById('xnt-period').value;
+  var fromEl = document.getElementById('xnt-from');
+  var toEl = document.getElementById('xnt-to');
+  var now = new Date();
+  var from, to = now;
+  if (period === 'day') {
+    from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  } else if (period === 'month') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+  } else if (period === 'quarter') {
+    var qStart = Math.floor(now.getMonth() / 3) * 3;
+    from = new Date(now.getFullYear(), qStart, 1);
+  } else if (period === 'year') {
+    from = new Date(now.getFullYear(), 0, 1);
+  } else { // range
+    return; // không auto-set, để user tự chọn
+  }
+  fromEl.value = from.toISOString().slice(0, 10);
+  toEl.value = to.toISOString().slice(0, 10);
+}
+
+function xntLoad() {
+  var from = document.getElementById('xnt-from').value;
+  var to   = document.getElementById('xnt-to').value;
+  var q    = document.getElementById('xnt-search').value.trim();
+  var tbody = document.getElementById('xnt-tbody');
+  var summary = document.getElementById('xnt-summary');
+  tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></td></tr>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res && res.error) { tbody.innerHTML = '<tr><td colspan="10" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + res.error + '</td></tr>'; return; }
+      var items = (res && res.items) || [];
+      // Filter theo q (local)
+      if (q) {
+        var qL = q.toLowerCase();
+        items = items.filter(function(it) { return String(it.id).toLowerCase().indexOf(qL) !== -1 || String(it.ten).toLowerCase().indexOf(qL) !== -1; });
+      }
+      // Summary cards
+      summary.innerHTML =
+          '<div style="padding:14px;background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.25);border-radius:10px"><div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:600">Kỳ báo cáo</div><div style="color:#fff;font-weight:700;margin-top:4px">' + (res.from || '?') + ' → ' + (res.to || '?') + '</div></div>'
+        + '<div style="padding:14px;background:rgba(76,175,80,0.08);border:1px solid rgba(76,175,80,0.25);border-radius:10px"><div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:600">Tổng nhập</div><div style="color:#81C784;font-weight:700;margin-top:4px;font-size:18px">+ ' + (res.total_nhap || 0).toLocaleString('vi-VN') + '</div></div>'
+        + '<div style="padding:14px;background:rgba(239,83,80,0.06);border:1px solid rgba(239,83,80,0.2);border-radius:10px"><div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:600">Tổng xuất</div><div style="color:#EF9A9A;font-weight:700;margin-top:4px;font-size:18px">− ' + (res.total_xuat || 0).toLocaleString('vi-VN') + '</div></div>'
+        + '<div style="padding:14px;background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.25);border-radius:10px"><div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:600">Giá trị tồn cuối</div><div style="color:#FFD54F;font-weight:700;margin-top:4px;font-size:18px">' + fmtVND(res.total_gia_tri_ton || 0) + '</div></div>'
+        + '<div style="padding:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px"><div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;font-weight:600">Số mặt hàng</div><div style="color:#fff;font-weight:700;margin-top:4px;font-size:18px">' + items.length + '</div></div>';
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Không có dữ liệu trong kỳ này.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map(function(it) {
+        var loaiCls = it.loai === 'BTP' ? 'color:#a78bfa' : 'color:#81C784';
+        return '<tr>'
+          + '<td><b>' + it.id + '</b></td>'
+          + '<td>' + it.ten + '</td>'
+          + '<td><span style="' + loaiCls + ';font-size:11px;font-weight:600">' + it.loai + '</span></td>'
+          + '<td>' + (it.don_vi || '') + '</td>'
+          + '<td style="text-align:right">' + (it.ton_dau || 0).toLocaleString('vi-VN') + '</td>'
+          + '<td style="text-align:right;color:#81C784;font-weight:600">' + (it.nhap > 0 ? '+' + it.nhap.toLocaleString('vi-VN') : '0') + '</td>'
+          + '<td style="text-align:right;color:#EF9A9A;font-weight:600">' + (it.xuat > 0 ? '−' + it.xuat.toLocaleString('vi-VN') : '0') + '</td>'
+          + '<td style="text-align:right;font-weight:700">' + (it.ton_cuoi || 0).toLocaleString('vi-VN') + '</td>'
+          + '<td style="text-align:right">' + fmtVND(it.gia_nhap_tb || 0) + '</td>'
+          + '<td style="text-align:right;color:#FFD54F">' + fmtVND(it.gia_tri_ton_cuoi || 0) + '</td>'
+          + '</tr>';
+      }).join('');
+      window._xntCache = items;
+    })
+    .withFailureHandler(function(e) { tbody.innerHTML = '<tr><td colspan="10" style="color:#EF9A9A;text-align:center;padding:24px">⚠️ ' + (e.message || e) + '</td></tr>'; })
+    .sheet_xntReport({ from: from, to: to });
+}
+
+function xntExport() {
+  var items = window._xntCache || [];
+  if (!items.length) { showBanner('warning', 'Chưa có dữ liệu — bấm "Xem báo cáo" trước'); return; }
+  var from = document.getElementById('xnt-from').value;
+  var to   = document.getElementById('xnt-to').value;
+  var csv = 'Mã,Tên,Loại,ĐVT,Tồn đầu,Nhập,Xuất,Tồn cuối,Giá nhập TB,Giá trị tồn\n';
+  items.forEach(function(it) {
+    csv += [it.id, '"' + (it.ten || '').replace(/"/g, '""') + '"', it.loai, it.don_vi, it.ton_dau, it.nhap, it.xuat, it.ton_cuoi, it.gia_nhap_tb, it.gia_tri_ton_cuoi].join(',') + '\n';
+  });
+  var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'XNT_' + from + '_' + to + '.csv';
+  a.click();
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  showBanner('success', '📥 Đã tải XNT_' + from + '_' + to + '.csv');
 }
 function khoReloadCurrent() { khoSwitchTab(khoState.tab); }
 
@@ -641,16 +781,52 @@ function khoLoadNL() {
 }
 function khoRenderNL(items) {
   var tbody = document.getElementById('nl-tbody');
-  if (!items.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có NL. Bấm "+ Thêm NL".</td></tr>'; return; }
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có NL. Bấm "+ Thêm NL".</td></tr>'; return; }
   tbody.innerHTML = items.map(function(it) {
     var ton = Number(it.ton_kho || 0), nguong = Number(it.ton_toi_thieu || 0);
+    var safeName = String(it.ten || '').replace(/'/g, '\\\'');
     return '<tr class="' + _khoRowClass(ton, nguong) + '">'
       + '<td><b>' + it.id + '</b></td><td>' + it.ten + '</td><td>' + it.don_vi + '</td>'
       + '<td style="text-align:right"><b>' + ton + '</b></td>'
       + '<td style="text-align:right">' + fmtVND(it.don_gia_tb || 0) + '</td>'
       + '<td style="text-align:right">' + nguong + '</td>'
-      + '<td>' + _khoStatusBadge(ton, nguong) + '</td></tr>';
+      + '<td>' + _khoStatusBadge(ton, nguong) + '</td>'
+      + '<td><div class="kho-row-actions">'
+      +   '<button title="Sửa NL" onclick="khoEditNL(\'' + it.id + '\')">✏️</button>'
+      +   '<button class="danger" title="Xoá NL" onclick="khoDeleteNL(\'' + it.id + '\',\'' + safeName + '\')">🗑️</button>'
+      + '</div></td></tr>';
   }).join('');
+}
+
+// M-17.71: edit + delete NL
+function khoEditNL(id) {
+  var it = (khoState.nl || []).find(function(x) { return x.id === id; });
+  if (!it) return showBanner('error', 'Không tìm thấy NL ' + id);
+  khoOpenAddNL();
+  document.getElementById('modal-nl-title').textContent = '✏️ Sửa NL: ' + it.ten;
+  document.getElementById('nl-form-id').value = it.id;
+  document.getElementById('nl-form-ten').value = it.ten || '';
+  document.getElementById('nl-form-donvi').value = (it.don_vi === 'ml') ? 'ml' : 'g';
+  document.getElementById('nl-form-gia').value = it.don_gia_tb || 0;
+  document.getElementById('nl-form-nguong').value = it.ton_toi_thieu || 0;
+  // Ô tồn để 0 (vì sửa ko cho overwrite tồn trực tiếp → phải qua Nhập kho/Xuất kho)
+  var inpTon = document.getElementById('nl-form-ton'); if (inpTon) { inpTon.value = it.ton_kho || 0; inpTon.disabled = true; }
+  var hint = document.getElementById('nl-branch-hint');
+  if (hint) { hint.textContent = 'ℹ️ Đang sửa NL — muốn đổi tồn kho hãy dùng tab Nhập/Xuất kho.'; hint.style.color = 'rgba(100,181,246,0.85)'; }
+}
+
+function khoDeleteNL(id, ten) {
+  appConfirm({ icon: '🗑️', title: 'Xoá nguyên liệu?', message: 'Xoá NL <b>' + ten + '</b> (' + id + ')?<br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Lưu ý: nếu NL đang dùng trong công thức món, sẽ ảnh hưởng giá vốn.</span>', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '🗑️ Đã xoá ' + ten);
+        khoLoadNL();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xoá NL'); })
+      .sheet_ingredientDelete(id);
+  });
 }
 function khoFilterNL(q) {
   q = (q || '').toLowerCase().trim();
@@ -670,14 +846,52 @@ function khoLoadBTP() {
 }
 function khoRenderBTP(items) {
   var tbody = document.getElementById('btp-tbody');
-  if (!items.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có BTP.</td></tr>'; return; }
+  if (!items.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">Chưa có BTP.</td></tr>'; return; }
   tbody.innerHTML = items.map(function(it) {
     var ton = Number(it.ton_kho || 0);
+    var safeName = String(it.ten || '').replace(/'/g, '\\\'');
     return '<tr><td><b>' + it.id + '</b></td><td>' + it.ten + '</td><td>' + (it.don_vi || '') + '</td>'
       + '<td style="text-align:right"><b>' + ton + '</b></td>'
       + '<td style="text-align:right">' + fmtVND(it.gia_thanh || 0) + '</td>'
-      + '<td>' + _khoStatusBadge(ton, 0) + '</td></tr>';
+      + '<td>' + _khoStatusBadge(ton, 0) + '</td>'
+      + '<td><div class="kho-row-actions">'
+      +   '<button title="Sửa BTP" onclick="khoEditBTP(\'' + it.id + '\')">✏️</button>'
+      +   '<button class="danger" title="Xoá BTP" onclick="khoDeleteBTP(\'' + it.id + '\',\'' + safeName + '\')">🗑️</button>'
+      + '</div></td></tr>';
   }).join('');
+}
+
+// M-17.71: edit/delete BTP — dùng modal Công thức BTP đã có trong trang Công thức (M-17.62) nếu user muốn sửa recipe.
+// Ở đây chỉ rename + đơn vị qua sheet_btpUpsert; xoá qua sheet trực tiếp.
+function khoEditBTP(id) {
+  var it = (khoState.btp || []).find(function(x) { return x.id === id; });
+  if (!it) return showBanner('error', 'Không tìm thấy BTP ' + id);
+  var ten = prompt('Sửa tên BTP "' + it.ten + '":', it.ten);
+  if (ten == null) return;
+  ten = ten.trim();
+  if (!ten) return showBanner('warning', 'Tên không được rỗng');
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.error) return showBanner('error', r.error);
+      showBanner('success', '✅ Đã đổi tên BTP');
+      khoLoadBTP();
+    })
+    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .sheet_btpUpsert({ id: it.id, ten: ten, don_vi: it.don_vi });
+}
+
+function khoDeleteBTP(id, ten) {
+  appConfirm({ icon: '🗑️', title: 'Xoá BTP?', message: 'Xoá BTP <b>' + ten + '</b> (' + id + ')?<br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Công thức của BTP sẽ vẫn còn ở CongThucBTP.</span>', okText: '🗑️ Xoá', danger: true }).then(function(yes) {
+    if (!yes) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '🗑️ Đã xoá ' + ten);
+        khoLoadBTP();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi xoá BTP'); })
+      .sheet_btpDelete(id);
+  });
 }
 function khoFilterBTP(q) {
   q = (q || '').toLowerCase().trim();
@@ -717,6 +931,27 @@ function khoNlBranchChange() {
 }
 
 function khoSaveNL() {
+  var editId = document.getElementById('nl-form-id').value;
+  // M-17.71: branch nếu sửa cho phép trống (không reset tồn)
+  if (editId) {
+    var data2 = {
+      ten:             document.getElementById('nl-form-ten').value.trim(),
+      don_vi:          document.getElementById('nl-form-donvi').value,
+      gia_nhap_tb:     Number(document.getElementById('nl-form-gia').value) || 0,
+      nguong_canh_bao: Number(document.getElementById('nl-form-nguong').value) || 0
+    };
+    if (!data2.ten) return showBanner('warning', 'Nhập tên NL');
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r && r.error) return showBanner('error', r.error);
+        showBanner('success', '✅ Đã lưu sửa: ' + data2.ten);
+        khoCloseModal('nl');
+        khoLoadNL();
+      })
+      .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi sửa NL'); })
+      .sheet_ingredientUpdate(editId, data2);
+    return;
+  }
   var branchId = document.getElementById('nl-form-branch').value;
   var tonInput = Number(document.getElementById('nl-form-ton').value) || 0;
   // M-17.63: cấm nhập tồn khi chưa chọn CN cụ thể
