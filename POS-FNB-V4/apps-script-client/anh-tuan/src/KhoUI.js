@@ -147,47 +147,150 @@ function kho_produceBTP(btpId, soMe) {
  * @returns {Object} { success } hoặc { error }
  */
 function kho_nhap(importData) {
+  // M-17.80: Ghi THẲNG sheet (đúng pattern stateless 80/20 — Apps Script viết sheet, KHÔNG đụng backend)
   try {
     if (!importData.nguyenLieuId) return { error: 'Thiếu ID nguyên liệu.' };
     if (!importData.soLuong || importData.soLuong <= 0) return { error: 'Số lượng nhập phải > 0.' };
     if (importData.donGia === undefined || importData.donGia < 0) return { error: 'Đơn giá không hợp lệ.' };
 
-    var result = apiPost('/v1/pos/inventory/import', importData);
+    var lock = LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) return { error: 'Lock timeout — thử lại' };
 
-    // Sync vào sheet NhapKho
     try {
-      sheetSync_appendRow('NhapKho', {
-        ngay:           new Date().toISOString().slice(0, 10),
-        nguyen_lieu_id: importData.nguyenLieuId,
-        so_luong:       importData.soLuong,
-        don_gia:        importData.donGia,
-        nha_cung_cap:   importData.nhaCungCap || '',
-        ghi_chu:        importData.ghiChu || '',
-        created_at:     new Date().toISOString()
-      });
-    } catch (syncErr) {
-      Logger.log('SheetSync NhapKho error: ' + syncErr.message);
-    }
+      var ss = SpreadsheetApp.getActive();
+      var nlId    = String(importData.nguyenLieuId);
+      var soLuong = Number(importData.soLuong);
+      var donGia  = Number(importData.donGia) || 0;
+      var nccId   = String(importData.nhaCungCapId || '');
+      var nccTen  = String(importData.nhaCungCap || '');
+      var ghiChu  = String(importData.ghiChu || '');
+      var thanhTien = soLuong * donGia;
+      var now = new Date();
 
-    // Cập nhật tồn trong sheet KhoNguyenLieu
-    try {
-      var nlData = apiGet('/v1/pos/inventory/nguyen-lieu', {});
-      if (nlData && Array.isArray(nlData)) {
-        var nl = null;
-        for (var i = 0; i < nlData.length; i++) {
-          if (nlData[i].id === importData.nguyenLieuId) { nl = nlData[i]; break; }
-        }
-        if (nl) {
-          sheetSync_updateRow('KhoNguyenLieu', nl.id, { ton_kho: nl.tonKho, don_gia_tb: nl.donGiaTb });
+      // 1. Lookup NL hiện tại trong KhoNguyenLieu (NL hoặc BTP)
+      var shKho = ss.getSheetByName('KhoNguyenLieu');
+      var shBTP = ss.getSheetByName('KhoBTP');
+      var sourceSheet = null;
+      var rowIdx = -1;
+      var tonCu = 0, giaCu = 0, tenNL = '', donVi = '';
+
+      if (shKho) {
+        var dKho = shKho.getDataRange().getValues();
+        var cKho = _buildColMap_(dKho[0] || []);
+        var iId  = _col_(cKho, ['Mã', 'id'], 0);
+        var iTen = _col_(cKho, ['Tên', 'name'], 1);
+        var iDV  = _col_(cKho, ['Đơn vị', 'don_vi'], 2);
+        var iTon = _col_(cKho, ['Tồn hiện tại', 'ton_kho'], 3);
+        var iGia = _col_(cKho, ['Giá nhập TB (đ)', 'gia_nhap_tb'], 4);
+        for (var i = 1; i < dKho.length; i++) {
+          if (String(dKho[i][iId]) === nlId) {
+            sourceSheet = shKho;
+            rowIdx = i;
+            tenNL = String(dKho[i][iTen] || '');
+            donVi = String(dKho[i][iDV] || '');
+            tonCu = Number(dKho[i][iTon]) || 0;
+            giaCu = Number(dKho[i][iGia]) || 0;
+            break;
+          }
         }
       }
-    } catch (refreshErr) {
-      Logger.log('Refresh KhoNguyenLieu error: ' + refreshErr.message);
-    }
+      // Tìm trong BTP nếu chưa thấy
+      if (rowIdx < 0 && shBTP) {
+        var dBTP2 = shBTP.getDataRange().getValues();
+        var cBTP2 = _buildColMap_(dBTP2[0] || []);
+        var iBId  = _col_(cBTP2, ['Mã bán thành phẩm', 'btp_id'], 1);
+        var iBTen = _col_(cBTP2, ['Tên', 'name'], 2);
+        var iBDV  = _col_(cBTP2, ['Đơn vị', 'don_vi'], 3);
+        var iBTon = _col_(cBTP2, ['Tồn hiện tại', 'ton_kho'], 4);
+        var iBGia = _col_(cBTP2, ['Giá thành (đ)', 'gia_thanh'], 5);
+        for (var j = 1; j < dBTP2.length; j++) {
+          if (String(dBTP2[j][iBId]) === nlId) {
+            sourceSheet = shBTP;
+            rowIdx = j;
+            tenNL = String(dBTP2[j][iBTen] || '');
+            donVi = String(dBTP2[j][iBDV] || '');
+            tonCu = Number(dBTP2[j][iBTon]) || 0;
+            giaCu = Number(dBTP2[j][iBGia]) || 0;
+            break;
+          }
+        }
+      }
+      if (!sourceSheet) {
+        lock.releaseLock();
+        return { error: 'Không tìm thấy NL/BTP có mã ' + nlId };
+      }
 
-    return { success: true };
+      // 2. Ghi NhapKho
+      var shNhap = ss.getSheetByName('NhapKho');
+      if (!shNhap) {
+        shNhap = ss.insertSheet('NhapKho');
+        shNhap.getRange(1, 1, 1, 12).setValues([['Mã', 'Ngày', 'Loại', 'Mã hàng', 'Tên', 'Số lượng', 'Đơn giá (đ)', 'Thành tiền (đ)', 'Mã chi nhánh', 'Ghi chú', 'Người tạo', 'Mã nhà cung cấp']]);
+        shNhap.setFrozenRows(1);
+        SpreadsheetApp.flush();
+      }
+      var dNhap0 = shNhap.getDataRange().getValues();
+      var headersNhap = dNhap0[0];
+      var maxN = 0;
+      for (var k = 1; k < dNhap0.length; k++) {
+        var m = /^NK(\d+)$/.exec(String(dNhap0[k][0] || ''));
+        if (m) { var n = parseInt(m[1], 10); if (n > maxN) maxN = n; }
+      }
+      var nhapId = 'NK' + ('000' + (maxN + 1)).slice(-4);
+      var loaiHang = sourceSheet === shBTP ? 'BTP' : 'NL';
+      var rmNhap = {
+        'Mã': nhapId, 'id': nhapId,
+        'Ngày': now, 'ngay': now.toISOString(),
+        'Loại': loaiHang, 'loai': loaiHang,
+        'Mã hàng': nlId, 'item_id': nlId,
+        'Tên': tenNL, 'ten': tenNL,
+        'Số lượng': soLuong, 'so_luong': soLuong,
+        'Đơn giá (đ)': donGia, 'don_gia': donGia,
+        'Thành tiền (đ)': thanhTien, 'thanh_tien': thanhTien,
+        'Mã chi nhánh': '', 'branch_id': '',
+        'Ghi chú': ghiChu, 'ghi_chu': ghiChu,
+        'Người tạo': (Session.getActiveUser().getEmail() || 'POS'), 'created_by': '',
+        'Mã nhà cung cấp': nccId, 'supplier_id': nccId
+      };
+      var rowNhap = headersNhap.map(function(h) { return rmNhap[String(h).trim()] != null ? rmNhap[String(h).trim()] : ''; });
+      shNhap.appendRow(rowNhap);
+
+      // 3. Update tồn + giá TB (weighted average) trong KhoNguyenLieu/KhoBTP
+      var tonMoi = tonCu + soLuong;
+      var giaTBMoi = tonMoi > 0
+        ? Math.round((giaCu * tonCu + donGia * soLuong) / tonMoi)
+        : donGia;
+
+      // Lookup lại cột index (vì sourceSheet đã xác định)
+      var dSrc = sourceSheet.getDataRange().getValues();
+      var cSrc = _buildColMap_(dSrc[0] || []);
+      var iSrcTon, iSrcGia, iSrcUp;
+      if (sourceSheet === shKho) {
+        iSrcTon = _col_(cSrc, ['Tồn hiện tại', 'ton_kho'], 3);
+        iSrcGia = _col_(cSrc, ['Giá nhập TB (đ)', 'gia_nhap_tb'], 4);
+        iSrcUp  = _col_(cSrc, ['Ngày cập nhật', 'updated_at'], -1);
+      } else {
+        iSrcTon = _col_(cSrc, ['Tồn hiện tại', 'ton_kho'], 4);
+        iSrcGia = _col_(cSrc, ['Giá thành (đ)', 'gia_thanh'], 5);
+        iSrcUp  = _col_(cSrc, ['Ngày cập nhật', 'updated_at'], -1);
+      }
+      sourceSheet.getRange(rowIdx + 1, iSrcTon + 1).setValue(tonMoi);
+      sourceSheet.getRange(rowIdx + 1, iSrcGia + 1).setValue(giaTBMoi);
+      if (iSrcUp >= 0) sourceSheet.getRange(rowIdx + 1, iSrcUp + 1).setValue(now.toISOString());
+
+      lock.releaseLock();
+      return {
+        success: true,
+        id: nhapId,
+        ten: tenNL,
+        ton_moi: tonMoi,
+        gia_nhap_tb_moi: giaTBMoi
+      };
+    } catch (eIn) {
+      try { lock.releaseLock(); } catch (eL) { /* noop */ }
+      return { error: 'kho_nhap inner: ' + eIn.message };
+    }
   } catch (e) {
-    return { error: e.message };
+    return { error: 'kho_nhap: ' + e.message };
   }
 }
 
