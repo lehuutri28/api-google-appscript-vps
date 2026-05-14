@@ -2446,6 +2446,43 @@ function doApplyPromo() {
   });
 }
 
+// M-17.78: Xoá KM đã áp khỏi đơn — clear state local + UI, không cần backend
+function posRemovePromo() {
+  posState.discount = 0;
+  posState.appliedKMId = null;
+  posState.promoCode = '';
+  posState.promoLabel = '';
+  // KM đã áp có thể bao gồm điểm dùng → clear luôn để tránh tính lệch
+  if (posState.diemDung) {
+    posState.diemDung = 0;
+    posState.diemDiscount = 0;
+    var diemRow2 = document.getElementById('diem-discount-row');
+    if (diemRow2) diemRow2.style.display = 'none';
+    var diemInput = document.getElementById('diem-dung-input');
+    if (diemInput) diemInput.value = '';
+  }
+  // Reset UI
+  var promoInput = document.getElementById('promo-code');
+  if (promoInput) { promoInput.value = ''; delete promoInput.dataset.kmId; }
+  var pr = document.getElementById('promo-result');
+  if (pr) { pr.style.display = 'none'; pr.innerHTML = ''; }
+  var discRow = document.getElementById('discount-row');
+  if (discRow) discRow.style.display = 'none';
+  // Recompute tổng
+  function _lt(c){ var b=(c.unit_price||0)*c.qty; var t=(c.toppings||[]).reduce(function(s,x){return s+(x.gia||0)*(x.qty||1);},0); return b+t*c.qty; }
+  var subtotal = posState.cart.reduce(function(s,c){return s+_lt(c);},0);
+  var total = Math.max(0, subtotal);
+  var tEl = document.getElementById('cart-total');
+  if (tEl) tEl.textContent = fmtVND(total);
+  // Reload các side panel
+  if (typeof posUpdateKMHints === 'function') posUpdateKMHints();
+  if (typeof posUpdateAccSummary === 'function') posUpdateAccSummary();
+  if (posState.paymentMethod === 'chuyen_khoan' && typeof posRefreshQR === 'function') posRefreshQR();
+  if (typeof calcChange === 'function') calcChange();
+  showBanner('info', '🗑️ Đã xoá khuyến mãi khỏi đơn');
+  _setSheetStatus('saved', 'Đã xoá KM');
+}
+
 function applyPromoToOrder(code) {
   _setSheetStatus('saving', 'Đang áp KM ' + code + '...');
   GAS.applyPromo(posState.currentOrderId, code, function(r) {
@@ -2475,9 +2512,22 @@ function applyPromoToOrder(code) {
     if (tEl) tEl.textContent = fmtVND(total);
     var promoResult = document.getElementById('promo-result');
     if (promoResult) {
-      promoResult.style.display = 'block';
-      promoResult.style.color = 'var(--success)';
-      promoResult.textContent = '✅ ' + (r.promo_name || code) + ' — Giảm ' + fmtVND(posState.discount);
+      // M-17.78: thêm nút ✕ xoá KM inline
+      promoResult.style.display = 'flex';
+      promoResult.style.alignItems = 'center';
+      promoResult.style.justifyContent = 'space-between';
+      promoResult.style.gap = '8px';
+      promoResult.style.padding = '6px 10px';
+      promoResult.style.background = 'rgba(76,175,80,0.10)';
+      promoResult.style.border = '1px solid rgba(76,175,80,0.30)';
+      promoResult.style.borderRadius = '8px';
+      promoResult.style.color = '#81C784';
+      promoResult.innerHTML =
+          '<span>✅ <b>' + _esc(r.promo_name || code) + '</b> — Giảm ' + fmtVND(posState.discount) + '</span>'
+        + '<button onclick="posRemovePromo()" title="Xoá khuyến mãi" '
+        + 'style="background:rgba(239,83,80,0.18);border:1px solid rgba(239,83,80,0.4);color:#FFCDD2;'
+        + 'padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0">'
+        + '✕ Xoá</button>';
     }
     _setSheetStatus('saved', 'Đã áp KM, giảm ' + fmtVND(posState.discount));
     showBanner('success', '✅ Đã áp KM ' + (r.promo_name || code) + ' — giảm ' + fmtVND(posState.discount));
