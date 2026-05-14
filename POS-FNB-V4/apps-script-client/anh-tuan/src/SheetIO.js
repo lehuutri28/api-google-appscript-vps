@@ -2952,7 +2952,8 @@ function sheet_applyPromoFromKM(orderId, code) {
     if (dKM.length < 2) return { error: 'Chưa có khuyến mãi nào' };
     var cKM = _buildColMap_(dKM[0]);
     // M-17.58: alias schema cũ
-    var iId    = _col_(cKM, ['Mã', 'Mã KM', 'id'], 0);
+    // M-18.2: ưu tiên cột 'Mã KM' (cột A header sheet KhuyenMai khách hiện tại) trước cột alias 'Mã' (rỗng do merge schema cũ).
+    var iId    = _col_(cKM, ['Mã KM', 'Mã', 'id'], 0);
     var iTen   = _col_(cKM, ['Tên khuyến mãi', 'Tên chương trình', 'Tên KM', 'ten_km'], 1);
     var iLoai  = _col_(cKM, ['Loại', 'loai'], 2);
     var iGT    = _col_(cKM, ['Giá trị', 'gia_tri'], 3);
