@@ -341,7 +341,8 @@ function sheet_getPromotions(params) {
     if (data.length < 2) return { data: [], total: 0 };
     var col = _buildColMap_(data[0]);
     // M-17.58: alias schema cũ (Mã KM/Tên chương trình/Min đơn/Hạn dùng/Lượt dùng)
-    var iId    = _col_(col, ['Mã', 'Mã KM', 'id'], 0);
+    // M-18.2: ưu tiên 'Mã KM' (cột A) trước 'Mã' (cột alias rỗng sau merge schema)
+    var iId    = _col_(col, ['Mã KM', 'Mã', 'id'], 0);
     var iTen   = _col_(col, ['Tên khuyến mãi', 'Tên chương trình', 'Tên KM', 'ten_km'], 1);
     var iLoai  = _col_(col, ['Loại', 'loai'], 2);
     var iGT    = _col_(col, ['Giá trị', 'gia_tri'], 3);
