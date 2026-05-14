@@ -670,15 +670,21 @@ function dc_submitCreate() {
   }
   if (items.length === 0) { showBanner('warning', 'Cần thêm ít nhất 1 mặt hàng + số lượng > 0'); return; }
 
+  // M-18.4: spinner trong khi server ghi sheet
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow('⏳ Đang lưu phiếu điều chuyển kho...');
   google.script.run
     .withSuccessHandler(function(res) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
       if (res && res.error) { showBanner('error', res.error); return; }
       if (res && res.success === false) { showBanner('error', res.message || 'Lỗi tạo phiếu'); return; }
       showBanner('success', '✅ Đã tạo phiếu ' + (res.code || ''));
       dc_closeCreate();
       dc_load();
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi tạo phiếu'); })
+    .withFailureHandler(function(e) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      showBanner('error', e && e.message || 'Lỗi tạo phiếu');
+    })
     .transfer_create({
       to_branch_id: to,
       from_branch_id: from || null,
@@ -1168,13 +1174,19 @@ function khoSubmitNhap() {
   if (!data.nguyenLieuId) return showBanner('warning', 'Chọn nguyên liệu');
   if (!data.soLuong || data.soLuong <= 0) return showBanner('warning', 'Số lượng phải > 0');
   if (data.donGia < 0) return showBanner('warning', 'Đơn giá không hợp lệ');
+  // M-18.4: spinner trong khi server ghi sheet (LockService có thể chờ tới 10s)
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow('⏳ Đang lưu phiếu nhập kho...');
   google.script.run
     .withSuccessHandler(function(r) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
       if (r && r.error) return showBanner('error', r.error);
       showBanner('success', '✅ Đã nhập kho');
       ['nhap-soluong','nhap-dongia','nhap-ncc','nhap-ghichu'].forEach(function(id){ document.getElementById(id).value=''; });
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .withFailureHandler(function(e) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      showBanner('error', e && e.message || 'Lỗi');
+    })
     .kho_nhap(data);
 }
 
@@ -1199,13 +1211,19 @@ function khoSubmitXuat() {
   };
   if (!data.itemId) return showBanner('warning', 'Chọn mặt hàng');
   if (!data.soLuong || data.soLuong <= 0) return showBanner('warning', 'Số lượng phải > 0');
+  // M-18.4: spinner trong khi server ghi sheet
+  if (typeof _gateSpinnerShow === 'function') _gateSpinnerShow('⏳ Đang lưu phiếu xuất kho...');
   google.script.run
     .withSuccessHandler(function(r) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
       if (r && r.error) return showBanner('error', r.error);
       showBanner('success', '✅ Đã xuất kho');
       ['xuat-soluong','xuat-ghichu'].forEach(function(id){ document.getElementById(id).value=''; });
     })
-    .withFailureHandler(function(e) { showBanner('error', e && e.message || 'Lỗi'); })
+    .withFailureHandler(function(e) {
+      if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
+      showBanner('error', e && e.message || 'Lỗi');
+    })
     .kho_xuat(data);
 }
 
