@@ -2577,6 +2577,35 @@ function sheet_orderFinalize(orderId, payment) {
           };
           shLD.appendRow(hLD.map(function(h){ return rmLD2[String(h).trim()] != null ? rmLD2[String(h).trim()] : ''; }));
         }
+
+        // M-17.79: Update cột "Điểm tích luỹ" trong KhachHang (delta = diemTich - diemDung)
+        var delta = (diemTich || 0) - (diemDung || 0);
+        if (delta !== 0) {
+          try {
+            var shKHUp = ss.getSheetByName('KhachHang');
+            if (shKHUp) {
+              var dKHUp = shKHUp.getDataRange().getValues();
+              var cKHUp = _buildColMap_(dKHUp[0] || []);
+              var iKHUId = _col_(cKHUp, ['Mã', 'id'], 0);
+              var iKHUDiem = _col_(cKHUp, ['Điểm tích luỹ', 'Điểm', 'points'], 4);
+              var iKHUTong = _col_(cKHUp, ['Tổng chi tiêu (đ)', 'Tổng chi tiêu', 'tong_chi_tieu'], -1);
+              if (iKHUDiem >= 0) {
+                for (var kkU = 1; kkU < dKHUp.length; kkU++) {
+                  if (String(dKHUp[kkU][iKHUId]) === String(customerId)) {
+                    var oldDiem = Number(dKHUp[kkU][iKHUDiem]) || 0;
+                    shKHUp.getRange(kkU + 1, iKHUDiem + 1).setValue(Math.max(0, oldDiem + delta));
+                    // Cộng dồn tổng chi tiêu nếu có cột
+                    if (iKHUTong >= 0) {
+                      var oldTong = Number(dKHUp[kkU][iKHUTong]) || 0;
+                      shKHUp.getRange(kkU + 1, iKHUTong + 1).setValue(oldTong + total);
+                    }
+                    break;
+                  }
+                }
+              }
+            }
+          } catch (eUp) { /* noop — không block finalize */ }
+        }
       }
     }
 

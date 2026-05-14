@@ -17,9 +17,14 @@ function pointsRule_list() {
   try {
     var ss = SpreadsheetApp.getActive();
     var sh = ss.getSheetByName('QuyDinhDiem');
-    if (!sh) return { items: [] };
+    // M-17.79: auto-tạo sheet với 5 seed rule nếu chưa có
+    if (!sh) sh = _pointsRule_ensureSheet_(ss);
     var rng = sh.getDataRange().getValues();
-    if (rng.length < 2) return { items: [] };
+    if (rng.length < 2) {
+      // Sheet trống (chỉ header) → seed 5 rule mặc định
+      _pointsRule_seedDefault_(sh);
+      rng = sh.getDataRange().getValues();
+    }
     var headers = rng[0];
     var items = [];
     for (var i = 1; i < rng.length; i++) {
@@ -47,6 +52,31 @@ function pointsRule_list() {
   } catch (e) { return { error: e.message, items: [] }; }
 }
 
+// M-17.79: helper auto-tạo sheet QuyDinhDiem nếu chưa có
+function _pointsRule_ensureSheet_(ss) {
+  var sh = ss.insertSheet('QuyDinhDiem');
+  var headers = ['Mã', 'Tên quy định', 'Loại', 'Giá trị (đ)', 'Điểm', 'Mã KM',
+                 'Hạng VIP', 'Hệ số', 'Hoạt động', 'Thứ tự', 'Mô tả', 'Ngày tạo'];
+  sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sh.setFrozenRows(1);
+  SpreadsheetApp.flush();
+  return sh;
+}
+
+// M-17.79: seed 5 rule mặc định cho khách mới
+function _pointsRule_seedDefault_(sh) {
+  var now = new Date().toISOString();
+  var rows = [
+    ['QDD001', 'Tích điểm cơ bản 10.000đ = 1 điểm', 'theo_tien', 10000, 1, '', '',         1,   true, 1, 'Mỗi 10.000đ bill được 1 điểm',  now],
+    ['QDD002', 'Bill từ 200K tặng 5 điểm',          'theo_bill', 200000, 5, '', '',         1,   true, 2, 'Bonus khi bill >= 200.000đ',     now],
+    ['QDD003', 'KH Bạc nhân hệ số 1.2',             'theo_hang', 0,      0, '', 'Bạc',      1.2, true, 3, 'KH hạng Bạc tích điểm x1.2',     now],
+    ['QDD004', 'KH Vàng nhân hệ số 1.5',            'theo_hang', 0,      0, '', 'Vàng',     1.5, true, 4, 'KH hạng Vàng tích điểm x1.5',    now],
+    ['QDD005', 'KH Bạch Kim nhân hệ số 2',          'theo_hang', 0,      0, '', 'Bạch Kim', 2,   true, 5, 'KH Bạch Kim tích điểm x2',       now]
+  ];
+  sh.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+  SpreadsheetApp.flush();
+}
+
 function pointsRule_upsert(data) {
   try {
     data = data || {};
@@ -54,7 +84,8 @@ function pointsRule_upsert(data) {
     if (!data.loai) return { error: 'Cần chọn loại quy định' };
     var ss = SpreadsheetApp.getActive();
     var sh = ss.getSheetByName('QuyDinhDiem');
-    if (!sh) return { error: 'Sheet QuyDinhDiem chưa khởi tạo' };
+    // M-17.79: auto-tạo sheet nếu chưa có (không cần seed vì user đang thêm 1 rule)
+    if (!sh) sh = _pointsRule_ensureSheet_(ss);
     var rng = sh.getDataRange().getValues();
     var headers = rng[0];
 
