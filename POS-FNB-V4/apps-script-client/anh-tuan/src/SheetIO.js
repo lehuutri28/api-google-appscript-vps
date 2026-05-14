@@ -2452,6 +2452,15 @@ function sheet_orderFinalize(orderId, payment) {
     var customerId = iCust >= 0 ? String(orderRow[iCust] || '') : '';
     var branchId = iBranch >= 0 ? String(orderRow[iBranch] || '') : '';
     var customerName = iCustName >= 0 ? String(orderRow[iCustName] || '') : '';
+    // M-18.3: nếu sheet DonHang chưa lưu khách (user chọn KH SAU khi tạo draft) → lấy từ payment + write-back để tích điểm + báo cáo đúng
+    if (!customerId && payment.customer_id) {
+      customerId = String(payment.customer_id);
+      if (iCust >= 0) shO.getRange(rowIdx + 1, iCust + 1).setValue(customerId);
+    }
+    if (!customerName && payment.customer_name) {
+      customerName = String(payment.customer_name);
+      if (iCustName >= 0) shO.getRange(rowIdx + 1, iCustName + 1).setValue(customerName);
+    }
 
     // ChiTietDon — update status='hoan_thanh'
     var shCT = ss.getSheetByName('ChiTietDon');

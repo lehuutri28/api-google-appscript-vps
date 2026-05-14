@@ -728,6 +728,9 @@ function pos_checkout(orderId, paymentData) {
     paymentData = paymentData || {};
     var snap = paymentData._cart_snapshot || {};
     var res = sheet_orderFinalize(orderId, {
+      // M-18.3: truyền customer_id + customer_name từ paymentData/snapshot (frontend) → server write-back vào DonHang để tích điểm chạy đúng
+      customer_id:   paymentData.customer_id || (snap && snap.customer_id) || '',
+      customer_name: (snap && snap.customer_name) || '',
       wallet_id: paymentData.wallet_id,
       so_tien_nhan: paymentData.so_tien_nhan || 0,
       ghi_chu: paymentData.ghi_chu || '',
