@@ -400,16 +400,306 @@ Worker-haiku quét toàn bộ POS-FNB-V4 Apps Script → 80 API calls. Letri SSH
 
 ### Plan fix theo ưu tiên:
 
-**Batch 1 (CRITICAL — fix ngay):**
-- #1, #2 Hash password (Apps Script local SHA-256 → không break đăng nhập NV)
-- #3 Promo calc-discount (Apps Script local → POS áp KM hoạt động)
-- #4, #5 Transfer (Apps Script ghi sheet → Kho → Điều chuyển dùng được)
+**Batch 1 (CRITICAL — ⛔ ROLLED BACK 14/5/2026 chiều, commit revert 56714bf):**
+
+Em (C13) đã đẩy Batch 1 lên `/exec` version @61 chiều 14/5 → Letri báo 3 bug + bug ẨN MÓN "mã 0" + bug MẤT LINK ẢNH menu → Letri rollback `/exec` về @60 + khôi phục sheet Menu từ Google Version History.
+
+**Lý do rollback (đa nghi ngờ — chưa CHẮC 100% bug nào do code Batch 1):**
+- Code Batch 1 rewrite `PosTransferUI.js` (72→500) + `kho_dieuChuyen`/`kho_lichSuDieuChuyen` → có thể conflict với 1 flow ngầm nào đó
+- Bug 1 (KM lookup sai cột) RIÊNG BIỆT — đã fix commit `6b4a90a` (đổi `['Mã', 'Mã KM']` → `['Mã KM', 'Mã']`)
+- Bug 2 (đè "Ngày giờ" thành "Sun May 17 2026") — chưa biết flow nào ghi
+- Bug 3 (mất tính năng bấm SP tạo đơn) — chưa biết
+- Bug 4 (ẩn món báo "Đã xảy ra lỗi (mã 0)") — C13 reproduce trên browser, "mã 0" = ApiError UrlFetch fail. Code `sheet_updateMenuItem` không gọi UrlFetch → có flow ngầm chưa rõ
+- Bug 5 (mất link ảnh) — root cause chưa xác định, KHẢ NĂNG: form `saveMenuItem` submit khi không có ảnh sẽ ghi `anh_url=''` đè cột Ảnh
+
+**Hiện tại (sau revert 14/5 11:44):**
+- Branch `feat/pos-v4-wave-m` HEAD = `56714bf` (revert Batch 1) + `6b4a90a` (KM fix) — net diff so với handover 022108e CHỈ LÀ 1 dòng KM fix
+- 5 endpoint chết của Batch 1 TẠM CHƯA FIX — chấp nhận "Điều chuyển kho" + "đăng nhập NV chậm 5s" lỗi cho đến khi có giải pháp chắc chắn
+
+**Plan đi tiếp (an toàn):**
+1. C13 đẩy CHỈ KM fix lên Google `/dev` → tự test browser MCP các tính năng quan trọng (POS bán, ẩn món, tạo đơn, lưu kho, áp KM)
+2. PASS 100% trên `/dev` → mới đề xuất Letri deploy `/exec`
+3. Điều tra bug ẩn món + mất ảnh + bug 2/3 ROOT CAUSE → có solution chắc 100% → mới làm tiếp Batch tiếp theo
 
 **Batch 2 (HIGH):**
 - #6 Tạo ví, #7 Wallet summary, #8 Tax summary, #9 Tax forecast
 
 **Batch 3 (MEDIUM):**
 - #10 Permissions matrix, #11 Revenue report
+
+---
+
+## 8. Luật LƯU CODE (Git workflow)
+
+### Cấu trúc 3 repo trên Mac:
+
+| Repo | Path | Branch | Git? |
+|---|---|---|---|
+| **Main repo erp-project** | `/Users/letri/Projects/erp-project/` | `feat/bank-reconciliation` | ✅ Git |
+| **Apps Script POS-FNB-V4** | `.../worktrees/priceless-elbakyan-31e6f9/POS-FNB-V4/apps-script-client/anh-tuan/` | `feat/pos-v4-wave-m` (worktree) | ✅ Git |
+| **Backend phache-api** | `/Users/letri/Projects/erp-project/phache-pos-backend/` | KHÔNG — pull rsync từ VPS | ❌ |
+
+### Pattern commit:
+
+**Apps Script** (trong worktree):
+```bash
+cd /Users/letri/Projects/erp-project/.claude/worktrees/priceless-elbakyan-31e6f9
+git add -A && git commit -m "feat(pos-v4): M-17.XX <mô tả ngắn>"
+```
+
+**Backend phache-api:** KHÔNG có git remote. Source code chỉ tồn tại 2 nơi:
+- Local Mac: `/Users/letri/Projects/erp-project/phache-pos-backend/` (worker code, pnpm build)
+- VPS: `/opt/phache-pos/backend/` (production runtime)
+
+Đồng bộ qua **rsync 2 chiều**:
+- Pull về Mac: `rsync -avz --exclude=node_modules --exclude=dist root@157.10.199.124:/opt/phache-pos/backend/ /Users/letri/Projects/erp-project/phache-pos-backend/`
+- Push lên VPS: qua safe-deploy script
+
+**Docs/handover** (main repo):
+```bash
+cd /Users/letri/Projects/erp-project
+git add orchestrator-ceo/ docs/ && git commit -m "docs(handover): <mô tả>"
+```
+
+### Branch convention:
+- `feat/pos-v4-wave-m` — Apps Script wave M (M-17.46 → M-17.80)
+- `feat/bank-reconciliation` — Backend phache-api (main repo)
+- `feat/phache-api-compute-hide-code` — Em đề xuất cho Phase 2.x nhưng CHƯA tạo
+
+---
+
+## 9. Luật DEPLOY CODE
+
+### 3 đối tượng deploy:
+
+**1. Apps Script (POS-FNB-V4 cho khách):**
+
+```bash
+cd /Users/letri/Projects/erp-project/.claude/worktrees/priceless-elbakyan-31e6f9/POS-FNB-V4/apps-script-client/anh-tuan
+
+# Push lên Google Apps Script project
+clasp push --force
+
+# Deploy lên prod URL (deployment khách đang dùng)
+clasp deploy --deploymentId AKfycbzd84YCy8tUEhHDmYCb_tjMWRWAN_mL47nAXnVJ8R_hXuNLQLi2zCxb91iuld6iRk8y --description "M-17.XX <label>"
+```
+
+URL khách dùng:
+- Prod: `https://script.google.com/macros/s/AKfycbzd84YCy8tUEhHDmYCb_tjMWRWAN_mL47nAXnVJ8R_hXuNLQLi2zCxb91iuld6iRk8y/exec`
+- Dev (em test): `https://script.google.com/macros/s/AKfycbxyDQEkxprQYOjAiIffvt8lL2RftzwDHlPn5qZG5wE/dev`
+
+File `.claspignore` exclude `_dist/`, `node_modules/`, `.git/`, `*.md`.
+
+**2. Backend phache-api (NestJS):**
+
+Script đầy đủ: `scripts/safe-deploy-phache-api.sh` (em viết trong session)
+
+**Hoặc inline lệnh paste-ready** (đã dùng session này):
+
+```bash
+cd /Users/letri/Projects/erp-project/phache-pos-backend
+
+# Build local
+pnpm build
+
+# Backup dist cũ
+ssh root@157.10.199.124 'cd /opt/phache-pos/backend && tar czf dist.bak.<label>-$(date +%Y%m%d-%H%M%S).tgz dist'
+
+# Đẩy dist mới
+rsync -avz --delete dist/ root@157.10.199.124:/opt/phache-pos/backend/dist/
+
+# Đẩy src module mới (để traceback nếu cần debug)
+rsync -avz src/modules/pos/<module-mới>/ root@157.10.199.124:/opt/phache-pos/backend/src/modules/pos/<module-mới>/
+
+# Restart (reload = zero-downtime)
+ssh root@157.10.199.124 "pm2 reload phache-api && sleep 6"
+
+# Smoke test
+curl -sS -o /dev/null -w 'Health: HTTP %{http_code}\n' https://api.phache.com.vn/v1/health
+curl -sS -o /dev/null -w 'Echo: HTTP %{http_code}\n' -X POST https://api.phache.com.vn/v1/pos/p/x7k2/echo -H "Content-Type: application/json" -d '{}'
+```
+
+**Quy tắc tuyệt đối** (memory `feedback_no_bypass_safe_deploy_confirm.md`):
+- ❌ KHÔNG bypass bằng `expect`/`printf`/`heredoc` auto-feed "YES DEPLOY"
+- ❌ KHÔNG scp full `.env` lên VPS (memory `feedback_no_scp_full_env_to_prod.md`)
+- ✅ Letri tự gõ tay "YES DEPLOY" trên terminal nếu dùng script
+- ✅ Inline lệnh trên KHÔNG cần YES DEPLOY (vì paste từng dòng → Letri đã thấy rõ)
+
+**Backup convention:**
+- `dist.bak.<phase-label>-YYYYMMDD-HHMMSS.tgz`
+- `.env.bak.<reason>-YYYYMMDD-HHMMSS`
+- Giữ ít nhất 7 ngày trước khi xoá
+
+**3. Migration DB (KHÔNG phải C13 làm):**
+- C13 chỉ ĐỀ XUẤT trong TASK_LOG
+- Opus ERP review + apply qua `sudo -u postgres psql -p 5433 -d phache_pos_db -f <migration>.sql`
+- C13 KHÔNG SSH chạy ALTER TABLE trực tiếp
+
+### Pre-flight check (BẮT BUỘC trước deploy):
+1. `ssh root@157.10.199.124 "pm2 list | grep phache-api"` — verify ↺ count không tăng nhanh (nếu >100 trong 24h = đã crash loop từ trước)
+2. `ssh root@157.10.199.124 "bash -n /opt/phache-pos/backend/.env"` — verify cú pháp `.env`
+3. `pnpm build` local exit 0 — verify TypeScript không lỗi
+4. Sau khi deploy: chờ 6 giây → curl health → log 10 dòng cuối
+
+---
+
+## 10. Luật GHI SHEET KHÁCH (Pattern stateless Apps Script)
+
+### 10.1 — Auto-init sheet nếu thiếu
+
+Khi function lần đầu chạy mà sheet chưa tồn tại (khách mới hoặc khách chưa init):
+
+```js
+var sh = ss.getSheetByName('TenSheet');
+if (!sh) {
+  sh = ss.insertSheet('TenSheet');
+  sh.getRange(1, 1, 1, N).setValues([['header1', 'header2', ...]]);
+  sh.setFrozenRows(1);
+  SpreadsheetApp.flush();
+}
+```
+
+Áp dụng: `_pointsRule_ensureSheet_` (M-17.79), `kho_nhap` (M-17.80), `sheet_btpUpsert` (M-17.62)...
+
+### 10.2 — Lock document khi write (chống race)
+
+```js
+var lock = LockService.getDocumentLock();
+if (!lock.tryLock(10000)) return { error: 'Lock timeout — thử lại' };
+try {
+  // ... ghi sheet ...
+  lock.releaseLock();
+  return { success: true };
+} catch (e) {
+  try { lock.releaseLock(); } catch (eL) {}
+  return { error: e.message };
+}
+```
+
+Áp dụng: mọi function ghi sheet quan trọng (order, kho, points, KH).
+
+### 10.3 — Alias header (tương thích schema cũ + mới)
+
+```js
+var col = _buildColMap_(rows[0]);
+var iId  = _col_(col, ['Mã', 'id', 'ID'], 0);              // fallback index 0
+var iTen = _col_(col, ['Tên món', 'Tên', 'name'], 1);
+var iGia = _col_(col, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
+```
+
+Lý do: sheet khách cũ có thể có column `'Mã'`, sheet mới có `'Mã món'`. Alias đảm bảo cả 2 work.
+
+### 10.4 — Append row theo header order
+
+```js
+var headers = rows[0];
+var rm = {
+  'Mã': id, 'id': id,                          // alias cả 2 ngôn ngữ
+  'Tên': name, 'name': name,
+  'Số lượng': qty, 'so_luong': qty,
+  // ...
+};
+var row = headers.map(function(h) {
+  return rm[String(h).trim()] != null ? rm[String(h).trim()] : '';
+});
+sh.appendRow(row);
+```
+
+### 10.5 — Update inline cell
+
+```js
+sh.getRange(rowIdx + 1, colIdx + 1).setValue(newValue);
+```
+
+Lưu ý: `rowIdx` + 1 vì Google Sheets index từ 1, JS index từ 0.
+
+### 10.6 — Tính bình quân gia quyền (khi nhập kho)
+
+```js
+giaTBMoi = tonMoi > 0
+  ? Math.round((giaCu * tonCu + donGia * soLuong) / tonMoi)
+  : donGia;
+```
+
+### 10.7 — Parse số Việt Nam dạng "0,012" (dấu phẩy thập phân)
+
+```js
+var sl = (typeof slRaw === 'number')
+  ? slRaw
+  : parseFloat(String(slRaw || '0').replace(',', '.')) || 0;
+```
+
+### 10.8 — Trim + uppercase compare ID (chống space/case khác)
+
+```js
+var targetId = String(menuItemId).trim().toUpperCase();
+for (var i = 1; i < dM.length; i++) {
+  var rowId = String(dM[i][iId] || '').trim().toUpperCase();
+  if (rowId === targetId) { ... }
+}
+```
+
+### 10.9 — Feature flag fallback pattern (an toàn)
+
+```js
+function pos_getRecipeCost(menuItemId) {
+  if (!menuItemId) return { error: 'Thiếu menuItemId' };
+  var props = PropertiesService.getScriptProperties();
+  var useVps = props.getProperty('FEATURE_VPS_COST_RECIPE') === 'true';
+  if (useVps) {
+    try {
+      var result = _viaVps_(menuItemId);
+      if (result && !result.error) return result;
+    } catch (e) {}
+  }
+  return _viaSheet_(menuItemId);  // fallback luôn an toàn
+}
+```
+
+### 10.10 — Audit hash (KHÔNG raw payload)
+
+```js
+var crypto = Utilities;
+var payloadHash = Utilities.base64Encode(
+  Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(payload))
+);
+```
+
+Áp dụng: backend audit + Apps Script log không lộ giá nhập NL.
+
+### 10.11 — Pseudo entity ID cho audit workaround
+
+```js
+// AuditEntity type lock cứng chỉ 'order'|'key'|'promo' (Phase 2)
+var pseudoEntityId = '00000000-0000-0000-0000-000000000000';
+await auditService.log('order' as AuditEntity, pseudoEntityId, 'created' as AuditAction, {...});
+```
+
+Phase 3 sẽ migration thêm `'compute'` action vào enum.
+
+### 10.12 — Sheet schema convention (12 sheet đã định)
+
+| Sheet | Mục đích | Header chính |
+|---|---|---|
+| Menu | Danh mục món | Mã, Tên món, Mã danh mục, Giá bán, Giá vốn, Đơn vị, Hoạt động |
+| DanhMuc | Nhóm món | Mã, Tên danh mục, Biểu tượng, Thứ tự |
+| CongThucMon | Recipe món | Mã, Mã món, Loại NL/BTP, Mã nguyên liệu, Số lượng, Đơn vị |
+| CongThucBTP | Recipe BTP | Mã, Mã bán thành phẩm, Mã nguyên liệu, Số lượng, Đơn vị |
+| KhoNguyenLieu | Tồn NL | Mã, Tên, Đơn vị, Tồn hiện tại, Giá nhập TB, Ngưỡng cảnh báo |
+| KhoBTP | Tồn BTP | Mã, Mã bán thành phẩm, Tên, Đơn vị, Tồn hiện tại, Giá thành |
+| NhapKho | Phiếu nhập | Mã, Ngày, Loại, Mã hàng, Tên, Số lượng, Đơn giá, Thành tiền, NCC |
+| DonHang | Đơn hàng | Mã, Mã đơn, Mã chi nhánh, Mã khách, Tạm tính, Giảm giá, Tổng, Trạng thái, Mã KM |
+| ChiTietDon | Item đơn | Mã, Mã đơn, Mã món, Tên món, Giá bán, Số lượng, Tạm tính |
+| KhachHang | KH | Mã, Tên, SĐT, Email, Hạng VIP, Điểm tích luỹ, Tổng chi tiêu |
+| LogDiem | Lịch sử điểm | Mã, Mã khách, Loại tich/dung, Điểm, Lý do, Mã đơn, Ngày |
+| QuyDinhDiem | Rule điểm | Mã, Tên, Loại theo_tien/bill/km/hang, Giá trị, Điểm, Hệ số |
+| KhuyenMai | KM | Mã, Tên, Loại, Giá trị, Đơn tối thiểu, Giảm tối đa, Hoạt động |
+| ChiNhanh | CN | Mã, Tên chi nhánh, Địa chỉ, SĐT, Hoạt động, NH bank info |
+| CaPos | Ca làm | Mã ca, CN, Ngày mở, NV mở, Ngày đóng, NV đóng, Tiền mở, Tiền đóng |
+| NguoiDung | NV | Mã, Tên, Email, SĐT, Mật khẩu hash, Vai trò |
+| ThuChi | Thu chi | Mã, Ngày, Loại Thu/Chi, Hạng mục, Số tiền, Hình thức |
+| CaiDat | Config | Mã cài đặt, Giá trị (key-value) |
+| ... (29 sheet tổng) | | |
 
 ---
 

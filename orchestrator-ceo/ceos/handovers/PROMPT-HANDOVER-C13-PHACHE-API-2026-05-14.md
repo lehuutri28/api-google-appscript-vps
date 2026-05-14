@@ -13,7 +13,12 @@ Session trước (14/5/2026 sáng) đã hoàn thành **Phase 1 + Phase 2.1** chu
 Em phải **đọc 4 file** trước khi vào việc:
 
 1. **Kiến trúc:** `/Users/letri/Projects/erp-project/orchestrator-ceo/wiki/KIEN-TRUC-PHACHE-API-HIDE-CODE.md`
-   → Section 7 audit 80 endpoints + plan fix 11 chết theo batch
+   → ĐỌC ĐỦ 10 sections:
+   - Section 1-6 (sơ đồ, 11 luật bất khả xâm phạm, tech stack, endpoint priority, roadmap, decision log)
+   - **Section 7** — audit 80 endpoints + plan fix 11 chết theo batch
+   - **Section 8** — Luật LƯU code (Git workflow, 3 repo, branch convention)
+   - **Section 9** — Luật DEPLOY code (Apps Script clasp + Backend rsync, backup convention, pre-flight check)
+   - **Section 10** — Luật GHI sheet khách (12 pattern: auto-init, lock, alias header, append theo header, update inline, bình quân gia quyền, parse "0,012", trim/upper, feature flag fallback, audit hash, pseudo entity ID, schema 29 sheet)
 2. **Handover:** `/Users/letri/Projects/erp-project/orchestrator-ceo/TASK_LOG.md` (entry cuối 07:40 14/5)
 3. **Sai sót session trước:** `/Users/letri/Projects/erp-project/docs/lessons-learned/deploy/2026-05-14-phache-api-migration-10-mistakes.md`
 4. **Memory rule:** `rule_architecture_first_then_dispatch_worker.md` (kiến trúc trước → verify → giao worker)
