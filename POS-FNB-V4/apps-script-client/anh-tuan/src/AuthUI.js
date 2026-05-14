@@ -16,17 +16,10 @@
  * @param {Object} payload - { username, password, branch_id }
  * @returns {Object} { token, user_id, username, role, branch_id, expires_at } | { error }
  */
-// M-18.0: Hash + verify ẨN backend VPS (Apps Script chỉ wrapper)
-// Sheet khách KHÔNG còn lộ thuật toán hash/salt
+// M-18.1: Hash + verify chạy local Apps Script (backend endpoint đã decommission).
+// Logic SHA-256 + salt 16 bytes là chuẩn an toàn, KHÔNG leak vì format `$sha256$<salt>$<hash>` chuẩn.
 function _hashPassword_(plain) {
   if (!plain) return '';
-  try {
-    var res = apiPost('/v1/pos/engine/auth/hash-password', { plain: String(plain) });
-    if (res && res.hash) return res.hash;
-  } catch (e) {
-    Logger.log('[HASH-PWD] backend fail, fallback local SHA-256: ' + e.message);
-  }
-  // Fallback local nếu backend down (vẫn hash, không leak vì format chuẩn)
   var saltBytes = [];
   for (var i = 0; i < 16; i++) saltBytes.push(Math.floor(Math.random() * 256));
   var saltHex = saltBytes.map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -38,13 +31,6 @@ function _hashPassword_(plain) {
 
 function _verifyPassword_(plain, stored) {
   if (!plain || !stored) return { ok: false };
-  try {
-    var res = apiPost('/v1/pos/engine/auth/verify-password', { plain: String(plain), stored: String(stored) });
-    if (res && typeof res.ok === 'boolean') return res;
-  } catch (e) {
-    Logger.log('[VERIFY-PWD] backend fail, fallback local: ' + e.message);
-  }
-  // Fallback local
   var s = String(stored);
   if (s.indexOf('$sha256$') === 0) {
     var parts = s.split('$');

@@ -1295,59 +1295,28 @@ function menu_setBranchPrice(menuItemId, branchId, giaBanOverride) {
 
 /**
  * Tạo phiếu điều chuyển kho giữa chi nhánh.
+ * M-18.1: Gọi thẳng transfer_create (PosTransferUI.js) — KHÔNG còn gọi backend.
  * @param {Object} data - { from_branch_id, to_branch_id, items: [{item_id, item_type, so_luong, don_vi}], ghi_chu? }
- * @return {Object} { transfer, items }
+ * @return {Object} { success, data: { id, ma_phieu, trang_thai, items } }
  */
 function kho_dieuChuyen(data) {
   try {
     if (!data || !data.from_branch_id || !data.to_branch_id || !data.items || !data.items.length) {
       return { error: 'Thiếu thông tin điều chuyển: from_branch_id, to_branch_id, items' };
     }
-
-    var payload = {
-      fromBranchId: data.from_branch_id,
-      toBranchId:   data.to_branch_id,
+    return transfer_create({
+      from_branch_id: data.from_branch_id,
+      to_branch_id:   data.to_branch_id,
+      ghi_chu:        data.ghi_chu || '',
       items: data.items.map(function(i) {
         return {
-          itemId:   i.item_id || i.itemId,
-          itemType: i.item_type || i.itemType || 'nguyen_lieu',
-          soLuong:  Number(i.so_luong || i.soLuong || 0),
-          donVi:    i.don_vi || i.donVi || 'kg'
+          item_id:   i.item_id || i.itemId || '',
+          item_type: i.item_type || i.itemType || 'nguyen_lieu',
+          so_luong:  Number(i.so_luong || i.soLuong || 0),
+          don_vi:    i.don_vi || i.donVi || 'kg'
         };
-      }),
-      ghiChu: data.ghi_chu || ''
-    };
-
-    var result = callApi('POST', '/v1/pos/inventory/transfer', payload);
-
-    // Sync sheet DieuChuyenKho (header)
-    if (result && result.transfer) {
-      var t = result.transfer;
-      sheetSync_appendRow('DieuChuyenKho', {
-        id:             t.id,
-        ma_phieu:       t.maPhieu || t.ma_phieu,
-        from_branch_id: t.fromBranchId || t.from_branch_id,
-        to_branch_id:   t.toBranchId   || t.to_branch_id,
-        trang_thai:     t.trangThai || 'hoan_thanh',
-        ghi_chu:        t.ghi_chu || '',
-        created_at:     t.createdAt || new Date().toISOString()
-      });
-
-      // Chi tiết
-      var items = result.items || [];
-      items.forEach(function(item) {
-        sheetSync_appendRow('CTDieuChuyen', {
-          id:          item.id,
-          transfer_id: item.transferId || t.id,
-          item_id:     item.itemId,
-          item_type:   item.itemType,
-          so_luong:    item.soLuong,
-          don_vi:      item.donVi
-        });
-      });
-    }
-
-    return result;
+      })
+    });
   } catch (e) {
     Logger.log('kho_dieuChuyen ERROR: ' + e.message);
     return { error: e.message };
@@ -1356,12 +1325,20 @@ function kho_dieuChuyen(data) {
 
 /**
  * Lịch sử điều chuyển kho.
+ * M-18.1: Gọi thẳng transfer_list (PosTransferUI.js) + paginate — KHÔNG còn gọi backend.
  * @param {number} [page=1]
  * @return {Object} { data: [], total }
  */
 function kho_lichSuDieuChuyen(page) {
   try {
-    return apiGet('/v1/pos/inventory/transfer', { page: page || 1, limit: 50 });
+    var result = transfer_list({});
+    if (result.error) return result;
+    var all   = result.data || [];
+    var total = all.length;
+    var p     = Math.max(1, parseInt(page) || 1);
+    var limit = 50;
+    var start = (p - 1) * limit;
+    return { data: all.slice(start, start + limit), total: total };
   } catch (e) {
     return { error: e.message };
   }
