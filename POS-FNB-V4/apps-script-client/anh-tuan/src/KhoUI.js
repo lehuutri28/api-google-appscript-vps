@@ -358,3 +358,91 @@ function kho_getLog(itemId, days) {
     return { error: e.message };
   }
 }
+
+// === M-18.5: Lịch sử nhập/xuất kho — đọc thẳng sheet (Hướng C stateless) ===
+
+/**
+ * Đọc sheet NhapKho → list phiếu nhập gần nhất (sắp xếp mới nhất trước).
+ * @param {number} [limit=50] - Max 200
+ * @returns {Object} { items: [{id, ngay, loai, ma_hang, ten, so_luong, don_gia, thanh_tien, ncc_id, ghi_chu}] }
+ */
+function sheet_listNhapKho(limit) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('NhapKho');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iNgay  = _col_(col, ['Ngày', 'ngay'], 1);
+    var iLoai  = _col_(col, ['Loại', 'loai'], 2);
+    var iMa    = _col_(col, ['Mã hàng', 'item_id'], 3);
+    var iTen   = _col_(col, ['Tên', 'ten'], 4);
+    var iSL    = _col_(col, ['Số lượng', 'so_luong'], 5);
+    var iDG    = _col_(col, ['Đơn giá (đ)', 'don_gia'], 6);
+    var iTT    = _col_(col, ['Thành tiền (đ)', 'thanh_tien'], 7);
+    var iNcc   = _col_(col, ['Mã nhà cung cấp', 'supplier_id'], -1);
+    var iGhiChu = _col_(col, ['Ghi chú', 'ghi_chu'], -1);
+    var lim = Math.min(Math.max(parseInt(limit) || 50, 1), 200);
+    var items = [];
+    for (var i = data.length - 1; i >= 1 && items.length < lim; i--) {
+      if (!data[i][iId]) continue;
+      items.push({
+        id:         String(data[i][iId]),
+        ngay:       data[i][iNgay] instanceof Date ? data[i][iNgay].toISOString() : String(data[i][iNgay] || ''),
+        loai:       String(data[i][iLoai] || ''),
+        ma_hang:    String(data[i][iMa] || ''),
+        ten:        String(data[i][iTen] || ''),
+        so_luong:   Number(data[i][iSL]) || 0,
+        don_gia:    Number(data[i][iDG]) || 0,
+        thanh_tien: Number(data[i][iTT]) || 0,
+        ncc_id:     iNcc >= 0 ? String(data[i][iNcc] || '') : '',
+        ghi_chu:    iGhiChu >= 0 ? String(data[i][iGhiChu] || '') : ''
+      });
+    }
+    return { items: items };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}
+
+/**
+ * Đọc sheet XuatKho tương tự NhapKho.
+ * @param {number} [limit=50]
+ * @returns {Object} { items: [...] }
+ */
+function sheet_listXuatKho(limit) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var sh = ss.getSheetByName('XuatKho');
+    if (!sh) return { items: [] };
+    var data = sh.getDataRange().getValues();
+    if (data.length < 2) return { items: [] };
+    var col = _buildColMap_(data[0]);
+    var iId    = _col_(col, ['Mã', 'id'], 0);
+    var iNgay  = _col_(col, ['Ngày', 'ngay'], 1);
+    var iMa    = _col_(col, ['Mã hàng', 'item_id'], 2);
+    var iLoai  = _col_(col, ['Loại', 'item_type', 'loai'], 3);
+    var iSL    = _col_(col, ['Số lượng', 'so_luong'], 4);
+    var iLyDo  = _col_(col, ['Lý do', 'ly_do'], 5);
+    var iGhiChu = _col_(col, ['Ghi chú', 'ghi_chu'], -1);
+    var lim = Math.min(Math.max(parseInt(limit) || 50, 1), 200);
+    var items = [];
+    for (var i = data.length - 1; i >= 1 && items.length < lim; i--) {
+      if (!data[i][iId] && !data[i][iMa]) continue;
+      items.push({
+        id:       String(data[i][iId] || ''),
+        ngay:     data[i][iNgay] instanceof Date ? data[i][iNgay].toISOString() : String(data[i][iNgay] || ''),
+        ma_hang:  String(data[i][iMa] || ''),
+        loai:     String(data[i][iLoai] || ''),
+        so_luong: Number(data[i][iSL]) || 0,
+        ly_do:    String(data[i][iLyDo] || ''),
+        ghi_chu:  iGhiChu >= 0 ? String(data[i][iGhiChu] || '') : ''
+      });
+    }
+    return { items: items };
+  } catch (e) {
+    return { error: e.message, items: [] };
+  }
+}

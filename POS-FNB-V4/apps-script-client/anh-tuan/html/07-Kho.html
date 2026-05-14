@@ -1137,6 +1137,46 @@ function khoLoadNhap() {
       }).join('');
     })
     .sheet_getSuppliers({});
+  // M-18.5: load lịch sử phiếu nhập (đọc sheet NhapKho)
+  khoLoadNhapHistory();
+}
+
+// M-18.5: render bảng lịch sử nhập kho (mới nhất ở đầu)
+function khoLoadNhapHistory() {
+  var tbody = document.getElementById('nhap-tbody');
+  if (!tbody) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Chưa có phiếu nhập nào —</td></tr>';
+        return;
+      }
+      // Build NCC id → tên map từ dropdown đã load
+      var nccMap = {};
+      var sel = document.getElementById('nhap-ncc');
+      if (sel) {
+        Array.prototype.forEach.call(sel.options, function(o) {
+          if (o.value) nccMap[o.value] = o.getAttribute('data-ten') || o.textContent || o.value;
+        });
+      }
+      tbody.innerHTML = items.map(function(it) {
+        var ngay = it.ngay ? String(it.ngay).replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '') : '';
+        var tenNcc = nccMap[it.ncc_id] || it.ncc_id || '—';
+        return '<tr>' +
+          '<td style="font-size:12px">' + ngay + '</td>' +
+          '<td>' + (it.ten || it.ma_hang) + '</td>' +
+          '<td style="text-align:right">' + (it.so_luong || 0).toLocaleString('vi-VN') + '</td>' +
+          '<td style="text-align:right">' + (it.don_gia || 0).toLocaleString('vi-VN') + 'đ</td>' +
+          '<td style="text-align:right">' + (it.thanh_tien || 0).toLocaleString('vi-VN') + 'đ</td>' +
+          '<td style="font-size:12px">' + tenNcc + '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#EF5350">Lỗi tải lịch sử: ' + (e && e.message || 'unknown') + '</td></tr>';
+    })
+    .sheet_listNhapKho(50);
 }
 
 /** M-17.77: Thêm NCC nhanh từ form Nhập kho — dùng glass modal global đủ 6 field */
@@ -1182,6 +1222,8 @@ function khoSubmitNhap() {
       if (r && r.error) return showBanner('error', r.error);
       showBanner('success', '✅ Đã nhập kho');
       ['nhap-soluong','nhap-dongia','nhap-ncc','nhap-ghichu'].forEach(function(id){ document.getElementById(id).value=''; });
+      // M-18.5: refresh bảng lịch sử ngay sau khi lưu
+      khoLoadNhapHistory();
     })
     .withFailureHandler(function(e) {
       if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();
@@ -1200,6 +1242,42 @@ function khoLoadXuat() {
     }).join('');
   };
   document.getElementById('xuat-loai').onchange();
+  // M-18.5: load lịch sử phiếu xuất
+  khoLoadXuatHistory();
+}
+
+// M-18.5: render bảng lịch sử xuất kho
+function khoLoadXuatHistory() {
+  var tbody = document.getElementById('xuat-tbody');
+  if (!tbody) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      var items = (res && res.items) || [];
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5)">— Chưa có phiếu xuất nào —</td></tr>';
+        return;
+      }
+      // Build NL/BTP id → tên map từ khoState để hiển thị
+      var nameMap = {};
+      (khoState.nl || []).forEach(function(it){ nameMap[it.id] = it.ten; });
+      (khoState.btp || []).forEach(function(it){ nameMap[it.id] = it.ten; });
+      var lyDoVN = { hao_hut:'Hao hụt', hong:'Hỏng', kiem_kho:'Kiểm kho', khac:'Khác' };
+      tbody.innerHTML = items.map(function(it) {
+        var ngay = it.ngay ? String(it.ngay).replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '') : '';
+        var tenHang = nameMap[it.ma_hang] || it.ma_hang || '—';
+        return '<tr>' +
+          '<td style="font-size:12px">' + ngay + '</td>' +
+          '<td>' + (it.loai === 'btp' ? 'BTP' : 'NL') + '</td>' +
+          '<td>' + tenHang + '</td>' +
+          '<td style="text-align:right">' + (it.so_luong || 0).toLocaleString('vi-VN') + '</td>' +
+          '<td>' + (lyDoVN[it.ly_do] || it.ly_do || '—') + '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#EF5350">Lỗi tải lịch sử: ' + (e && e.message || 'unknown') + '</td></tr>';
+    })
+    .sheet_listXuatKho(50);
 }
 function khoSubmitXuat() {
   var data = {
@@ -1219,6 +1297,8 @@ function khoSubmitXuat() {
       if (r && r.error) return showBanner('error', r.error);
       showBanner('success', '✅ Đã xuất kho');
       ['xuat-soluong','xuat-ghichu'].forEach(function(id){ document.getElementById(id).value=''; });
+      // M-18.5: refresh bảng lịch sử ngay sau khi lưu
+      khoLoadXuatHistory();
     })
     .withFailureHandler(function(e) {
       if (typeof _gateSpinnerHide === 'function') _gateSpinnerHide();

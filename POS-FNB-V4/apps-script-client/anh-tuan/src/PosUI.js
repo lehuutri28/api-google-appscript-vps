@@ -329,8 +329,8 @@ function _pos_getRecipeCost_viaVps_(menuItemId) {
     var dM = shM.getDataRange().getValues();
     if (dM.length < 2) return { error: 'Chưa có món nào' };
     var cM = _buildColMap_(dM[0]);
-    // M-17.75: 'Mã' đứng trước 'Mã món' vì sheet Menu chuẩn là 'Mã' ở cột 0
-    var iMId  = _col_(cM, ['Mã', 'Mã món', 'id'], 0);
+    // M-18.5: ưu tiên 'SKU' (cột A header sheet Menu khách anh-tuan) trước 'Mã' (cột H rỗng do merge schema)
+    var iMId  = _col_(cM, ['SKU', 'Mã món', 'Mã sản phẩm', 'Mã', 'id'], 0);
     var iMTen = _col_(cM, ['Tên món', 'Tên', 'name'], 1);
     var iMGia = _col_(cM, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
 
@@ -445,7 +445,7 @@ function _pos_getRecipeCost_viaSheet_(menuItemId) {
     if (dM.length < 2) return { error: 'Chưa có món nào' };
     var cM = _buildColMap_(dM[0]);
     // M-17.75: 'Mã' đứng trước 'Mã món' vì sheet Menu chuẩn là 'Mã' ở cột 0
-    var iMId = _col_(cM, ['Mã', 'Mã món', 'id'], 0);
+    var iMId = _col_(cM, ['SKU', 'Mã món', 'Mã sản phẩm', 'Mã', 'id'], 0);
     var iMTen = _col_(cM, ['Tên món', 'Tên', 'name'], 1);
     var iMGia = _col_(cM, ['Giá bán (đ)', 'Giá bán', 'gia_ban', 'price'], 3);
     var menuName = '', giaBan = 0;
