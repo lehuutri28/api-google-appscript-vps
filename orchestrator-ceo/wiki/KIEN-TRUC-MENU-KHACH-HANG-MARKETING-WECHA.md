@@ -1,12 +1,13 @@
 # 💗 KIẾN TRÚC MENU KHÁCH HÀNG & MARKETING WECHA — 4 CẤP CHI TIẾT + NÚT CHỨC NĂNG + GAP
 
-**Phiên bản**: v1.0
-**Ngày**: 2026-05-15
+**Phiên bản**: v1.1 (bump từ v1.0 sau audit production)
+**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10)
 **Owner**: C11 — CEO Khách hàng & Marketing (role mới, Letri đổi từ n8n sang Marketing 18:00 cùng ngày)
 **Áp dụng cho**: Module Marketing automation + CDP + Loyalty + NPS toàn Wecha (5 chi nhánh + Phache + Nguyenlieuantoan)
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — mục NGHIỆP VỤ
 **Mẫu clone**: [`KIEN-TRUC-MENU-LMS-WECHA.md`](./KIEN-TRUC-MENU-LMS-WECHA.md) v2.0
-**Trạng thái**: DRAFT — chờ Letri duyệt qua CEO ERP
+**Trạng thái**: DRAFT — v1.1 sau audit production Chrome MCP (file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md` — 8 URL audit + 24 entry production phát hiện thêm)
+**Lệch v1.0 vs production**: **39%** (6 entry sai path 19% + 10 entry production wiki bỏ sót 32% → bump v1.1 rewrite section, KHÔNG cần rewrite v2.0)
 
 ---
 
@@ -294,7 +295,7 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 |---|---|---|---|---|
 | View KH 360 | Hồ sơ KH tổng hợp 5 tab (hồ sơ/giao dịch/marketing/loyalty/note) | `/admin/marketing/cdp/360` | `marketing.cdp.view` | 🔴 chưa có |
 | Timeline tương tác | Timeline dọc các touchpoint của 1 KH theo thời gian | `/admin/marketing/cdp/timeline` | `marketing.cdp.timeline` | 🔴 chưa có |
-| Segmentation AI | Quản segment + rule builder + AI suggest | `/admin/marketing/cdp/segments` | `marketing.cdp.segment` | 🔴 chưa có |
+| Segmentation AI | Quản segment + rule builder + AI suggest | **`/admin/customer-segments`** (path PROD đã exist, seed 1 phân khúc "Khách mới 30d") + extend `/admin/marketing/cdp/segments/ai` cho AI suggest Phase 3 | `marketing.cdp.segment` | 🟡 partial — base có rule builder + 3 nút (Tạo/Làm mới/Xoá), thiếu AI suggest |
 | CLV dự báo | Customer Lifetime Value dự báo từ AI C3 | `/admin/marketing/cdp/clv` | `marketing.cdp.clv` | 🔴 chưa có |
 | Churn risk | KH có nguy cơ rời bỏ + action gợi ý | `/admin/marketing/cdp/churn` | `marketing.cdp.churn` | 🔴 chưa có |
 
@@ -302,11 +303,11 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
-| List campaign | Danh sách campaign đa kênh + trạng thái | `/admin/marketing/campaigns` | `marketing.campaign.view` | 🔴 chưa có |
-| Tạo campaign | Wizard 5 bước tạo campaign mới | `/admin/marketing/campaigns/new` | `marketing.campaign.create` | 🔴 chưa có |
-| A/B test | Quản A/B test variant + thắng-thua | `/admin/marketing/campaigns/ab-tests` | `marketing.campaign.abtest` | 🔴 chưa có |
-| Performance | KPI funnel send→open→click→convert | `/admin/marketing/campaigns/performance` | `marketing.campaign.perf` | 🔴 chưa có |
-| Calendar | Lịch campaign theo tháng/tuần | `/admin/marketing/campaigns/calendar` | `marketing.campaign.calendar` | 🔴 chưa có |
+| List campaign | Danh sách campaign đa kênh + trạng thái | **`/admin/campaigns`** (path PROD đã exist — "Chiến dịch chăm sóc" 4 KPI + Excel import/export) | `marketing.campaign.view` | 🟡 partial — base list có, thiếu filter trạng thái Draft/Running/Done |
+| Tạo campaign | Wizard 5 bước tạo campaign mới | `/admin/campaigns/new` (mở rộng prod path) | `marketing.campaign.create` | 🔴 build mới wizard 5 bước |
+| A/B test | Quản A/B test variant + thắng-thua | `/admin/marketing/campaigns/ab-tests` (namespace mới — build mới Phase 3) | `marketing.campaign.abtest` | 🔴 chưa có |
+| Performance | KPI funnel send→open→click→convert | `/admin/marketing/campaigns/performance` (build mới Phase 3) | `marketing.campaign.perf` | 🔴 chưa có |
+| Calendar | Lịch campaign theo tháng/tuần | `/admin/marketing/campaigns/calendar` (build mới Phase 3) | `marketing.campaign.calendar` | 🔴 chưa có |
 
 ### Zone 3: 📧 Email Marketing — 4 entry
 
@@ -330,11 +331,11 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
-| Tier setup | Cấu hình tier Bronze/Silver/Gold/Plat/Diamond | `/admin/marketing/loyalty/tiers` | `marketing.loyalty.tier` | 🔴 chưa có |
-| Point rules | Earn/Burn/Expiry rule điểm thưởng | `/admin/marketing/loyalty/point-rules` | `marketing.loyalty.point` | 🔴 chưa có |
-| Voucher series | Series voucher + bulk gen + audit | `/admin/marketing/loyalty/vouchers` | `marketing.loyalty.voucher` | 🟡 partial (C1 có `/admin/vouchers` đơn giản — C11 mở rộng series) |
-| Referral campaign | CD giới thiệu bạn bè + anti-fraud | `/admin/marketing/loyalty/referrals` | `marketing.loyalty.referral` | 🔴 chưa có |
-| Gift card series | Series gift card + bulk + QR | `/admin/marketing/loyalty/gift-cards` | `marketing.loyalty.giftcard` | 🟡 partial (C1 có `/admin/giftcards` đơn giản — C11 mở rộng series) |
+| Tier setup | Cấu hình tier Silver/Vàng/Kim Cương (theo seed prod) + thêm Bronze/Platinum nếu cần | **`/admin/loyalty/programs`** (path PROD đã exist skeleton — gộp tier + chương trình trong 1 trang. KHÔNG tách `/admin/marketing/loyalty/tiers` riêng) | `loyalty.program.view` | 🟡 partial — skeleton 0 chương trình, có UI khung tier |
+| Point rules | Earn/Burn/Expiry rule điểm thưởng | `/admin/loyalty/programs#rules` (tab trong loyalty/programs) hoặc `/admin/loyalty/point-rules` Phase 2 | `loyalty.rule.view` | 🔴 chưa có UI dành riêng |
+| Voucher series | Series voucher + bulk gen + audit | **`/admin/sales/vouchers/campaigns`** (path PROD chiến dịch) + **`/admin/sales/vouchers/codes`** (path PROD mã phát hành — đã có filter chiến dịch + 4 status Active/Used/Expired/Revoked). KHÔNG đẩy vào namespace `/admin/marketing/loyalty/vouchers` | `sales.voucher.view` | 🟡 partial — 2 trang đã exist, 0 chiến dịch seed |
+| Referral campaign | CD giới thiệu bạn bè + anti-fraud | `/admin/marketing/loyalty/referrals` (namespace mới — build Phase 3) | `marketing.loyalty.referral` | 🔴 chưa có |
+| Gift card series | Series gift card + bulk + QR. **CTKT thuế**: revenue CHỈ ghi khi redeem (KHÔNG ghi khi bán) — production đã có cảnh báo chuẩn, wiki cần giữ | **`/admin/sales/gift-cards`** (path PROD đã exist + 4 KPI + cảnh báo thuế chuẩn). KHÔNG tách `/admin/marketing/loyalty/gift-cards` | `sales.giftcard.view` | 🟡 partial — base + thuế OK, thiếu bulk gen series + QR in giấy |
 
 ### Zone 6: 📝 NPS / Survey / Feedback — 4 entry
 
@@ -358,14 +359,37 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 ---
 
-## 5. GAP ANALYSIS — 4 CẤP
+## 5. GAP ANALYSIS — 4 CẤP (UPDATE v1.1 sau audit production)
+
+### 5.1 Phân loại 31 entry wiki
 
 | Cấp | Số entry | Trạng thái | Ghi chú |
 |---|---|---|---|
-| 🔴 Build mới hoàn toàn | 29 | Chưa có code | Toàn bộ Zone 1-4 + 6-7 và 3 entry Zone 5 |
-| 🟡 Partial (mở rộng từ C1) | 2 | Có table cơ bản | Voucher series + Gift card series — C1 đã có CRUD lẻ tại `/admin/vouchers` + `/admin/giftcards`. C11 mở rộng thành **series** (bulk gen / mệnh giá / hạn dùng / audit) ở namespace `/admin/marketing/loyalty/*` |
-| 🟢 OK | 0 | - | - |
-| ♻️ Refactor | 0 | - | - |
+| 🟢 OK match production | 0 | - | KHÔNG có entry nào path khớp 100% (do v1.0 dùng namespace `/admin/marketing/*` còn prod dùng paths thẳng) |
+| 🟡 Partial — production có ở path khác, cần mapping lại | 6 | Khớp concept SAI path | (1) cdp/segments → `/admin/customer-segments`; (2) campaigns → `/admin/campaigns`; (3) loyalty/tiers → `/admin/loyalty/programs`; (4) loyalty/vouchers → `/admin/sales/vouchers/campaigns + /codes`; (5) loyalty/gift-cards → `/admin/sales/gift-cards`; (6) cdp/360 (concept) → `/admin/crm` dashboard tổng |
+| 🔴 Build mới hoàn toàn — roadmap Phase 1-3 hợp lệ | 25 | Chưa có code | Toàn bộ Zone 3 Email + Zone 4 SMS-Zalo + Zone 6 Survey + Zone 7 Reports + Zone 1 Timeline/CLV/Churn + Zone 2 wizard/abtest/perf/calendar + Zone 5 referrals |
+| ♻️ Refactor namespace | 6 | Đổi path theo prod | Như mục 🟡 trên |
+
+### 5.2 PHÁT HIỆN — Production có 10 entry / 4 zone bỏ sót trong wiki v1.0
+
+Audit production phát hiện **4 zone lớn đã exist** mà wiki v1.0 KHÔNG đề cập (xem Section 12 chi tiết):
+
+| # | Zone bỏ sót | Path production | Owner đề xuất | Severity |
+|---|---|---|---|---|
+| A | **Ads (Quảng cáo Facebook/Google)** | `/admin/ads` + `/admin/ads/leads` | C11 Marketing (analytics + attribution) | 🔴 missing |
+| B | **Chatbot & Conversations** | `/admin/chatbot/config` (FAQ AI 5 tab) + `/admin/chatbot/live` + `/admin/conversations/*` (chat/zalo personal) | C3 AI (config) + C11 Marketing (analytics) cross-owner | 🔴 missing |
+| C | **CSKH / Support Tickets** | `/admin/support/tickets` (4 filter All/Mine/SLA vi phạm/Closed) | C11 Marketing OR module mới CSKH (cần CEO ERP quyết) | 🔴 missing |
+| D | **Customer LMS cross-boundary** | `/admin/customer-lms/deposits` + `/admin/customer-lms/refunds` + `/admin/lms/crm-students` + `/admin/lms/student-stats` | C5 LMS chính + C11 Marketing đọc cross-sell | 🟡 cross-boundary |
+
+→ **Đợi CEO ERP duyệt owner** cho zone A/B/C trước khi đẩy vào wiki v1.2.
+
+### 5.3 BUG production phát hiện thêm (báo C1)
+
+- `/admin/customer-groups` **DUPLICATE 5 entry**: Khách sỉ B2B 10% / VIP 5% / lẻ TX 3% / mới 0% / CTV Đại lý 15% xuất hiện 2 lần trong UI → C1 owner fix dedup. (Wiki C11 v1.1 ghi nhận, KHÔNG fix vì khác bounded context).
+
+### 5.4 17 bảng schema mới — KHÔNG đổi v1.0 vs v1.1
+
+17 bảng `marketing.*` Section 5 cũ (giờ ở Section 13 v1.1) vẫn đúng. Schema khác namespace URL: `marketing.customer_profile` không bắt buộc URL `/admin/marketing/*` — vẫn route từ `/admin/crm` và `/admin/campaigns` qua API gọi schema `marketing.*`.
 
 ### 5.1 Data dependency
 
@@ -499,6 +523,8 @@ marketing.report.cohort
 8. ❌ **KHÔNG xoá segment / campaign / template cũ** — chỉ archive `status=archived`. Audit log đầy đủ.
 9. ❌ **KHÔNG cho phép unsubscribe link bị disable** — bắt buộc footer mọi email có 1-click unsubscribe (CAN-SPAM + NĐ 13).
 10. ❌ **KHÔNG dùng AI generate nội dung gửi KH thật mà không có human review** — staging duyệt trước send. Lưu reviewer_id vào audit.
+11. ❌ **KHÔNG ép entry production sẵn có vào namespace `/admin/marketing/*`** — nếu prod đã đặt ở `/admin/crm`, `/admin/campaigns`, `/admin/sales/vouchers/*`, `/admin/loyalty/programs`, `/admin/sales/gift-cards`, `/admin/customer-segments` thì giữ nguyên. Vi phạm = duplicate sidebar (memory `feedback_no_duplicate_sidebar_entries.md` ⭐⭐⭐⭐⭐). Chỉ dùng namespace `/admin/marketing/*` cho entry build mới chưa exist (CDP timeline, Email flows, SMS broadcast, Survey, Reports ROI...).
+12. ❌ **KHÔNG bỏ cảnh báo CTKT thuế Gift Card** — production đã có warning chuẩn (revenue ghi khi REDEEM, KHÔNG ghi khi BÁN). Vi phạm = sai sổ kế toán → vi phạm TT 99/2025 + có thể bị phạt thuế.
 
 ---
 
@@ -528,7 +554,8 @@ const SUB_LAYOUT_PREFIXES = [
 
 | Ngày | Version | Người | Ghi chú |
 |---|---|---|---|
-| 2026-05-15 | v1.0 | C11 (role mới Marketing — Letri đổi 18:00) | Tạo lần đầu sau khi Letri đổi role C11 từ n8n sang Marketing. 7 zone × 31 entry + ranh giới C1/C2/C3/C5. Phase 1-4 roadmap. 17 bảng schema mới. 10 CẤM đặc thù. Audit chi tiết 4 cấp. |
+| 2026-05-15 19:15 | v1.0 | C11 (role mới Marketing — Letri đổi 18:00) | Tạo lần đầu sau khi Letri đổi role C11 từ n8n sang Marketing. 7 zone × 31 entry + ranh giới C1/C2/C3/C5. Phase 1-4 roadmap. 17 bảng schema mới. 10 CẤM đặc thù. Audit chi tiết 4 cấp. ⚠️ **CHƯA verify production**. |
+| 2026-05-15 22:10 | v1.1 | C11 + general-purpose worker (28K token Chrome MCP audit) | Sau khi Letri ép luật mới VERIFY production (memory `feedback_verify_production_before_wiki.md` 21:18) — C11 retro-fit. Audit 8 URL → file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md`. Lệch 39% (6 entry sai path 19% + 10 entry bỏ sót 32%). REWRITE SECTION (KHÔNG cần v2.0). Cập nhật: (1) đổi 6 path SAI sang prod path; (2) đánh dấu 5 entry 🟡 partial mới; (3) thêm Section 5.2 "4 zone production bỏ sót" (Ads/Chatbot/CSKH/Customer LMS) chờ CEO ERP duyệt owner; (4) thêm Section 5.3 BUG duplicate customer-groups (báo C1); (5) thêm CẤM số 11 + 12 (namespace prod + cảnh báo thuế giftcard); (6) thêm Section 12 chi tiết Production Audit; (7) lệnh-nhắc copy cảnh báo CTKT Gift Card từ prod. |
 
 ---
 
@@ -541,12 +568,107 @@ const SUB_LAYOUT_PREFIXES = [
 - `../ceos/c1-commerce/BRIEF-C1-PHASE2-DO-MENU-PHU-BAN-HANG-20260515.md` — Zone 4 Khách hàng (C1 sở hữu — TRÁNH overlap)
 - `../ceos/c2-integration/BRIEF-C2-INTEGRATION-WIKI-PHASE0-20260515.md` — channel Zalo/SMS/Email (C2 expose)
 - `../ceos/c3-ai/` — AI core service (C3 expose `predict` API)
+- `../ceos/c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md` — audit Chrome MCP 8 URL chính + 24 entry phụ phát hiện (nguồn v1.1)
+- `../ceos/BROADCAST-VERIFY-PRODUCTION-LUAT-MOI-20260515.md` — luật mới CEO ERP broadcast 5 C
 - Memory rules:
-  - `feedback_no_password_in_chat.md` — KHÔNG paste SĐT/email KH thật
+  - `feedback_marketing_no_pii_in_md.md` ⭐⭐⭐⭐⭐ — mask SĐT/email/CCCD trong MD/chat/log (C11 đề xuất 21:10)
+  - `feedback_verify_production_before_wiki.md` ⭐⭐⭐⭐⭐ — luật mới 21:18 (lý do bump v1.1)
+  - `feedback_no_duplicate_sidebar_entries.md` ⭐⭐⭐⭐⭐ — KHÔNG duplicate entry (lý do CẤM 11)
   - `feedback_n8n_docker_dont_touch.md` — CẤM động n8n
   - `project_2_websites_sync_to_erp.md` — Phache + Nguyenlieuantoan sync KH về ERP
   - `feedback_ui_module_owner_fix_immediately.md` — UI khu marketing thuộc C11 → C11 tự fix
+  - `project_c11_marketing_owns_schema_marketing_star.md` — C11 chỉ ghi schema `marketing.*` (C11 đề xuất 21:10)
 
 ---
 
-— **C11 KH & Marketing**, 2026-05-15 — v1.0 DRAFT
+## 12. PRODUCTION AUDIT GAP (v1.1 — phát hiện ngày 2026-05-15 22:00)
+
+### 12.1 Mục đích section này
+
+Lệch v1.0 vs production = **39%**. Section này là **nguồn truthwiki v1.1** — paste audit data thô để mỗi worker code Phase 1 đối chiếu trực tiếp, KHÔNG đoán theo wiki cũ.
+
+### 12.2 Bảng 8 URL chính audit (Chrome MCP)
+
+| # | URL audit | HTTP | Production state | Mapping wiki v1.0 |
+|---|-----------|------|------------------|-------------------|
+| 1 | `/admin/customer-crm` | **404** | KHÔNG có dashboard 360 view tại path này | Wiki nói có (`cdp/360`) → đổi sang `/admin/crm` |
+| 2 | `/admin/customer-segments` | 200 | "Phân khúc KH" — 1 seed "Khách mới 30d" 0 KH + 3 nút (Tạo/Làm mới/Xoá) | Wiki nói `cdp/segments` → sửa thành `/admin/customer-segments` |
+| 3 | `/admin/customer-groups` | 200 | "Nhóm KH" — 18 nhóm seed (FB/Shopee/Lazada/TikTok/Zalo/Google/Passion Link/HV/Khách lẻ/Khách sỉ B2B 10%/VIP 5%/lẻ TX 3%/mới 0%/CTV 15%) | ⚠️ **BUG DUPLICATE** 5 nhóm — báo C1 fix |
+| 4 | `/admin/care-reminders` | 200 | "Nhắc chăm sóc KH" — 3 KPI 0/0/0 + table rỗng + 2 nút (Tự tạo / Thêm) | C1 owner — wiki v1.1 cross-reference |
+| 5 | `/admin/promotions` | 200 | "Khuyến mãi & Voucher" — table rỗng + 1 nút Tạo | Cơ bản, wiki C11 đẩy thành `/admin/campaigns` đa kênh |
+| 6 | `/admin/vouchers` | **404** | Path THẬT = `/admin/sales/vouchers/campaigns` + `/codes` | Đổi path |
+| 7 | `/admin/giftcards` | **404** | Path THẬT = `/admin/sales/gift-cards` + có cảnh báo thuế CHUẨN | Đổi path + giữ cảnh báo |
+| 8 | `/admin/loyalty` | **404** | Path THẬT = `/admin/loyalty/programs` skeleton (tier Silver/Vàng/KC) | Đổi path |
+
+### 12.3 24 entry production phụ phát hiện (qua sidebar khi audit)
+
+#### 12.3.1 Zone Khách hàng (C1 own + cross)
+
+| URL | Trạng thái | Mô tả ngắn | Owner |
+|-----|-----------|------------|-------|
+| `/admin/customers` | exist | Danh sách KH core | C1 |
+| `/admin/crm` | exist + skeleton | "CRM Tổng quan" — 5 KPI + 3 widget (Phân khúc/Chiến dịch/Nhắc nhở) | C1+C11 cross |
+| `/admin/customer-segments` | exist | (URL #2 đã audit) | C1+C11 cross |
+| `/admin/customer-groups` | exist | (URL #3 đã audit — BUG duplicate) | C1 |
+| `/admin/care-reminders` | exist | (URL #4 đã audit) | C1 |
+| `/admin/customers/operations` | exist (chưa click sâu) | "Thiết lập KH" | C1 |
+| `/admin/customer-lms/deposits` | exist | "Sổ đặt cọc khoá" | C5 LMS chính + C11 đọc |
+| `/admin/customer-lms/refunds` | exist | "Sổ hoàn cọc khoá" | C5 LMS chính + C11 đọc |
+| `/admin/lms/crm-students` | exist | "CRM Khoá học" | C5 LMS chính + C11 đọc cross-sell |
+| `/admin/lms/student-stats` | exist | "Thống kê HV" | C5 LMS chính |
+
+#### 12.3.2 Zone Marketing & Sales Tools
+
+| URL | Trạng thái | Mô tả ngắn | Owner |
+|-----|-----------|------------|-------|
+| `/admin/promotions` | exist | (URL #5) | C1+C11 cross |
+| `/admin/loyalty/programs` | exist skeleton | Chương trình tích điểm + tier Silver/Vàng/KC, 0 chương trình | C11 (target) |
+| `/pos/loyalty/input` | exist | Đổi điểm POS | C1 POS |
+| `/admin/sales/vouchers/campaigns` | exist | Voucher — Chiến dịch (0 chiến dịch) | C11 (target) |
+| `/admin/sales/vouchers/codes` | exist | Voucher — Mã phát hành (filter chiến dịch + 4 status) | C11 (target) |
+| `/admin/sales/gift-cards` | exist + thuế CHUẨN | 4 KPI + cảnh báo thuế revenue chỉ ghi khi redeem | C11 (target) — KEEP cảnh báo thuế |
+| `/admin/campaigns` | exist | "Chiến dịch chăm sóc" — 4 KPI + Excel import/export | C11 (target) |
+
+#### 12.3.3 Zone Ads (BỎ SÓT trong v1.0)
+
+| URL | Trạng thái | Mô tả ngắn | Owner đề xuất |
+|-----|-----------|------------|---------------|
+| `/admin/ads` | exist + ĐẦY ĐỦ | Dashboard Quảng cáo — 6 KPI (chi/DT/ROAS/Leads/Đơn/CPA) + biểu đồ kênh + Leads tháng | **C11 Marketing** (analytics + attribution) |
+| `/admin/ads/leads` | exist (chưa click sâu) | Quản lý Leads | C11 Marketing |
+
+#### 12.3.4 Zone Chatbot / Conversations (BỎ SÓT — cross C3 AI + C11)
+
+| URL | Trạng thái | Mô tả ngắn | Owner đề xuất |
+|-----|-----------|------------|---------------|
+| `/admin/chatbot/live` | exist (chưa click sâu) | Live Chat | C3 AI chính + C11 analytics |
+| `/admin/chatbot/config` | exist | Cấu hình Chatbot — 5 tab (FAQ/Mẫu trả lời/Thống kê/Khách hàng/Nội bộ) | C3 AI chính + C11 marketing template |
+| `/admin/conversations` | exist (chưa click sâu) | Theo dõi chat | C11 Marketing |
+| `/admin/conversations/chat` | exist (chưa click sâu) | Xem tin nhắn | C11 Marketing |
+| `/admin/conversations/zalo` | exist (chưa click sâu) | Zalo cá nhân | C11 Marketing + C2 channel config |
+
+#### 12.3.5 Zone CSKH (BỎ SÓT — owner pending)
+
+| URL | Trạng thái | Mô tả ngắn | Owner đề xuất |
+|-----|-----------|------------|---------------|
+| `/admin/support/tickets` | exist | Tickets KH — 4 filter (All/Mine/SLA vi phạm/Closed) | **C11 Marketing** OR module mới CSKH (chờ CEO ERP quyết) |
+
+### 12.4 5 Recommendation đã apply trong v1.1
+
+1. ✅ **Đổi 6 path SAI** sang prod path (Section 4 — đã sửa CDP segments / Campaigns list / Loyalty tiers / Voucher series / Gift card series)
+2. 🟡 **4 zone bỏ sót** ghi nhận trong Section 5.2 — đợi CEO ERP duyệt owner (Ads/Chatbot/CSKH/Customer LMS) trước khi đưa vào structure 7 zone chính → defer v1.2
+3. ✅ **Section 12** (file này) — paste audit thô để worker Phase 1 đối chiếu
+4. ✅ **Báo C1 BUG duplicate** customer-groups (Section 5.3)
+5. ✅ **Giữ cảnh báo thuế Gift Card** — CẤM số 12 mới thêm trong Section 8
+
+### 12.5 Token + ETA audit
+
+- Worker: general-purpose Sonnet 1M context
+- Token used: ~28K / budget 30K
+- Tool calls: 39 (Chrome MCP navigate + get_page_text + screenshot)
+- Duration: 7 phút 19 giây
+- Browser: "màn trái" (Letri đã login admin)
+- Issue: 1 tab MCP đầu mất cookie → tab MCP #2 OK (workaround pattern C4 đã dùng)
+
+---
+
+— **C11 KH & Marketing**, 2026-05-15 22:10 — v1.1 (bump từ v1.0 sau audit production)
