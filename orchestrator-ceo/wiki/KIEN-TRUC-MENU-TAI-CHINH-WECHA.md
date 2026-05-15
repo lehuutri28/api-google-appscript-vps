@@ -1,517 +1,272 @@
-# KIẾN TRÚC MENU TÀI CHÍNH WECHA — v1.0
+# KIẾN TRÚC MENU TÀI CHÍNH WECHA — v2.0
 
-**Phiên bản**: v1.0  
-**Ngày**: 2026-05-15  
-**Tác giả**: C4 Finance (Worker Sonnet 4.6) — bám audit MISA verified 32 lượt Chrome MCP  
-**Áp dụng cho**: Khu Tài chính trong ERP Wecha (Apps Script POS-FNB-V4 + NestJS backend)  
-**Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — zone NGHIỆP VỤ → nhóm Tài Chính  
-**Nguồn MISA**: actapp.misa.vn — 17 menu verified thực tế (15 phân hệ + 2 menu phụ) + 109+ mục cấp 2  
-**Chuẩn kế toán**: TT 99/2025/TT-BTC (áp dụng từ 01/01/2026, thay TT 200/2014)
-
----
-
-## 1. TỔNG QUAN
-
-### 1.1 Vị trí trong hệ thống
-
-```
-ERP Wecha
-└─ Zone NGHIỆP VỤ
-   └─ KHU TÀI CHÍNH (8 zone × 54 entry)
-      ├─ Zone 1: TỔNG QUAN & DASHBOARD
-      ├─ Zone 2: TIỀN & NGÂN HÀNG
-      ├─ Zone 3: MUA HÀNG & BÁN HÀNG
-      ├─ Zone 4: HOÁ ĐƠN & THUẾ
-      ├─ Zone 5: KHO & TÀI SẢN
-      ├─ Zone 6: GIÁ THÀNH & LƯƠNG
-      ├─ Zone 7: SỔ SÁCH, BÁO CÁO & TỔNG HỢP
-      └─ Zone 8: ĐẶC THÙ WECHA (không có ở MISA)
-```
-
-### 1.2 Kiến trúc thực tế ERP Wecha
-
-> **QUAN TRỌNG**: ERP Wecha Tài chính KHÔNG phải Next.js. Hệ thống thực tế gồm:
-> - **Frontend**: Google Apps Script SPA (file `.html` trong POS-FNB-V4)
-> - **Backend**: NestJS REST (module `finance` 12 endpoint + module `tax` 11 endpoint + module `bank-webhooks` 2 endpoint)
-> - **Hiện có**: 2 trang tài chính (06-ThuChi + 03-Thue) + tab BaoCao (05, partial)
-> - **Chưa có**: GL ledger, HĐĐT, đối soát ngân hàng đầy đủ, xuất MISA
-
-Path entry trong wiki này ghi theo pattern:
-- `Apps Script: <tên tab>` — trang đã có trong SPA POS-FNB-V4
-- `Apps Script (cần build): <tên tab>` — tab mới cần tạo trong SPA
-- `Backend: <METHOD /endpoint>` — REST endpoint đã có / cần tạo
-
-### 1.3 Multi-tenant & 5 tầng dữ liệu
-
-Khu Tài chính PHẢI tôn trọng 5 tầng phân cấp:
-
-```
-Tenant (Wecha Group)
-  └─ Company (Vua An Toàn - pháp nhân)
-     ├─ CSDL (ổ đĩa theo loại giao dịch)
-     │   ├─ CSDL CHÍNH — toàn bộ data
-     │   ├─ CSDL XUẤT THUẾ — chỉ giao dịch có hóa đơn VAT
-     │   └─ CSDL KHÔNG HOÁ ĐƠN — bán lẻ tiền mặt
-     └─ Branch (5 chi nhánh)
-        ├─ CT / DN / HN / HCM (4 CN bán hàng)
-        └─ NMVAT (nhà máy SX — chỉ 5 KH B2B: PLHCM/PLHN/PLCT/PLDN/KH_AV)
-```
-
-Mọi UI Tài chính: header dropdown chọn **Công ty → CSDL → Chi nhánh** trước khi xem số liệu.
+**Phiên bản**: v2.0 (rewrite từ v1.0 bám production reality)
+**Ngày**: 2026-05-15 21:30
+**Tác giả**: C4 Finance (Worker Sonnet 4.6)
+**Lý do bump**: v1.0 (commit 6b4c004, 18:30) viết theo MISA theory chỉ khớp 14/54 entry (26%) với production. v2.0 bám 13 entry production verified Chrome MCP 16 lượt + 5 screenshot UI live + MISA AVA 32 lượt.
+**Áp dụng cho**: Khu Tài chính ERP Wecha — Next.js + NestJS backend (erp.wecha.vn)
+**Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — zone NGHIỆP VỤ → nhóm Tài chính - Kế toán
+**Chuẩn kế toán**: TT 99/2025/TT-BTC — đã active production ("Dồn tích TT99")
 
 ---
 
-## 2. MOCKUP ASCII — SUB-LAYOUT KHU TÀI CHÍNH
+## Section 1 — PRODUCTION HIỆN TẠI (verified Chrome MCP 16 lượt)
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│ HEADER  [Vua An Toàn ▼] [CSDL Chính 2026 ▼] [Chi nhánh: Tất cả ▼]│
-├──────────────────┬──────────────────────────────────────────────────┤
-│ SIDEBAR DỌC TRÁI │  VÙNG NỘI DUNG CHÍNH (chiếm ~75% màn hình)     │
-│                  │                                                  │
-│ 💹 TÀI CHÍNH     │  Tuỳ entry được chọn ở sidebar trái             │
-│                  │                                                  │
-│ 📊 TỔNG QUAN     │                                                  │
-│   Dashboard      │                                                  │
-│   Đồ thị DT-CP   │                                                  │
-│   Nợ phải thu/trả│                                                  │
-│   Tồn kho nhanh  │                                                  │
-│   Phân tích TC   │                                                  │
-│                  │                                                  │
-│ 💵 TIỀN & NH     │                                                  │
-│   Thu tiền mặt   │                                                  │
-│   Chi tiền mặt   │                                                  │
-│   Kiểm kê quỹ    │                                                  │
-│   Thu tiền gửi   │                                                  │
-│   Chi tiền gửi   │                                                  │
-│   Đối chiếu NH   │                                                  │
-│                  │                                                  │
-│ 🛒 MUA & BÁN     │                                                  │
-│   Đơn đặt hàng   │                                                  │
-│   Hợp đồng MH    │                                                  │
-│   Nhận hàng      │                                                  │
-│   Trả lại MH     │                                                  │
-│   Báo giá        │                                                  │
-│   Hợp đồng BH    │                                                  │
-│   Ghi nhận DT    │                                                  │
-│   Thu-Trả HĐ     │                                                  │
-│                  │                                                  │
-│ 🧾 HOÁ ĐƠN & THUẾ│                                                  │
-│   Phát hành HĐĐT │                                                  │
-│   HĐ đầu vào     │                                                  │
-│   Mẫu hoá đơn    │                                                  │
-│   Thuế GTGT      │                                                  │
-│   Thuế TNCN      │                                                  │
-│   Thuế TNDN      │                                                  │
-│   Thuế TTĐB      │                                                  │
-│   Báo cáo thuế   │                                                  │
-│                  │                                                  │
-│ 📦 KHO & TÀI SẢN │                                                  │
-│   Nhập-Xuất kho  │                                                  │
-│   Chuyển kho     │                                                  │
-│   Tính giá xuất  │                                                  │
-│   Kiểm kê kho    │                                                  │
-│   Tài sản CĐ     │                                                  │
-│   Khấu hao       │                                                  │
-│   CCDC phân bổ   │                                                  │
-│                  │                                                  │
-│ 🏭 GIÁ THÀNH     │                                                  │
-│   Giá thành SX   │                                                  │
-│   Chấm công      │                                                  │
-│   Tính lương     │                                                  │
-│   Hạch toán lương│                                                  │
-│   Trả lương      │                                                  │
-│   Nộp BHXH       │                                                  │
-│                  │                                                  │
-│ 📋 SỔ & BÁO CÁO  │                                                  │
-│   Sổ cái         │                                                  │
-│   Sổ nhật ký     │                                                  │
-│   KQKD (P&L)     │                                                  │
-│   Bảng cân đối   │                                                  │
-│   Lưu chuyển TT  │                                                  │
-│   BC TC TT99     │                                                  │
-│   Kết chuyển L/L │                                                  │
-│   Khoá sổ        │                                                  │
-│   Xuất MISA AMIS │                                                  │
-│                  │                                                  │
-│ ♻️ ĐẶC THÙ WECHA │                                                  │
-│   BC NMVAT B2B   │                                                  │
-│   Lợi nhuận CN   │                                                  │
-│   Cấu hình MISA  │                                                  │
-│   AVA Tài chính  │                                                  │
-└──────────────────┴──────────────────────────────────────────────────┘
-```
+### Sub-layout Tài chính (Pattern A)
+
+ERP Wecha production dùng sub-layout riêng cho khu Tài chính:
+
+- **Header sub-layout**: dropdown CSDL (`VUA AN TOÀN 2026`) + NĂM TÀI CHÍNH (`2026`) + CHẾ ĐỘ KẾ TOÁN (`Dồn tích TT99`) + button "Sổ quỹ hôm nay" + "Dashboard TC"
+- **Sidebar phụ dọc**: 7 nhóm (ẩn sidebar chính 10 nhóm khi ở khu Tài chính)
+- **Footer**: VUA AN TOÀN 2026 / Chi Nhánh HCM / Kế toán
+- **Crystal Glass**: matcha green #4CAF50 highlight entry active + tea gold #D4A373 icon accent + nâu #8B5E3C BG
+
+### 13 entry production (9 nhóm × 13 entry)
+
+| Nhóm | Entry | URL | Trạng thái |
+|---|---|---|---|
+| **ROOT** | Tổng quan TC | `/admin/finance` | 🟢 OK — 4 KPI (DT/CP/LN/Dòng tiền) + 2 chart (DT-CP-LN tháng + Dòng tiền tháng) + Phân tích tuổi nợ |
+| **DÒNG TIỀN** | Sổ quỹ | `/admin/cashbook` | 🟡 partial — CRUD + 9 category + filter Loại thuế/Category + Import/Export Excel. CẦN REFACTOR sang Pattern A + AUDIT 25 phiếu chưa phân loại |
+| DÒNG TIỀN | Đề nghị thanh toán | `/admin/finance/payment-requests` | 🟢 OK — Workflow 6 trạng thái (Nháp/Chờ KTT/Chờ PGĐ/Đã duyệt/Đã chi/Từ chối) |
+| **THANH TOÁN** | Thanh toán | `/admin/payments` | 🟢 OK — Lịch sử GD + 4 KPI + filter status + cổng TT |
+| THANH TOÁN | Cấu hình TT | `/admin/payments/config` | 🟢 OK — 4 cổng: VNPay/MoMo/Chuyển khoản/COD (chưa cấu hình — skeleton) |
+| **HOÁ ĐƠN** | Hoá đơn ĐT | `/admin/einvoice` | 🟡 partial — Skeleton filter 5 status. CẦN REFACTOR sang Pattern A + cấu hình NCC |
+| HOÁ ĐƠN | Cấu hình HĐĐT | `/admin/einvoice/providers` | 🟡 partial — Skeleton NCC (MISA/Viettel/VNPT chưa cấu hình). CẦN REFACTOR Pattern A |
+| **CÔNG NỢ** | Công nợ | `/admin/debts` | 🟡 partial — Hiển thị KH B2B/VIP (Tổng chi tiêu + Số đơn). UI note rõ "Ghi nhận công nợ chi tiết sẽ phát triển ở phiên bản tiếp theo". CẦN REFACTOR Pattern A |
+| **BÁO CÁO** | Tổng hợp thuế | `/admin/cashbook/tax-summary` | 🟢 OK — Phân loại thuế sổ quỹ (Chịu/Không/Chưa) + So sánh 5 chi nhánh + Export CSV |
+| BÁO CÁO | Cấu hình thuế | `/admin/finance/tax-rates` | 🟢 OK — 9 tax rate đầy đủ (xem bên dưới) |
+| **MISA AMIS** | MISA Export | `/admin/finance/misa-export` | 🟢 OK — 8 mẫu Excel + filter ngày + button Tải Excel + hướng dẫn import MISA AMIS |
+| MISA AMIS | MISA Import | `/admin/finance/misa-import` | 🟢 OK — Wizard 5 bước (Chọn loại/Upload/Map cột/Xác nhận/Kết quả) 8 loại dữ liệu |
+| **TÀI SẢN (TSCĐ)** | Tài sản | `/admin/assets` | 🟢 OK — 5 KPI + "Chạy khấu hao" + CRUD + Import/Export Excel + filter Trạng thái (Hoạt động/Bảo trì/Thanh lý/Đã bán) |
+
+**Tổng**: 9 entry 🟢 OK + 4 entry 🟡 partial (cần refactor Pattern A hoặc build CRUD)
+
+### 9 tax rate production (bám memory `project_thu_phai_phan_loai_chiu_thue`)
+
+| # | Category | Thuế suất | Ghi chú |
+|---|---|---|---|
+| 1 | other | 0% | Chưa phân loại |
+| 2 | vốn góp | 0% | KHÔNG chịu thuế |
+| 3 | hoàn NCC | 0% | KHÔNG chịu thuế |
+| 4 | hoàn thuế | 0% | KHÔNG chịu thuế |
+| 5 | bồi thường BH | 0% | KHÔNG chịu thuế |
+| 6 | course (khoá học) | 10% | VAT |
+| 7 | lãi NH | 5% | TNCN riêng |
+| 8 | cho thuê TS | 10% | Nhóm V riêng |
+| 9 | DT VAT | 10% | Doanh thu bán hàng |
+
+### 5 chi nhánh quản trị (hiện trên tax-summary)
+
+CT / NMVAT / HN / DN / HCM
+
+### 8 template MISA Export (verified UI `/admin/finance/misa-export`)
+
+| # | Template | File | Filter |
+|---|---|---|---|
+| 1 | Đơn hàng bán | `MISA_DonHangBan.xlsx` | Từ-Đến ngày |
+| 2 | Khách hàng | `MISA_KhachHang.xlsx` | Snapshot |
+| 3 | Nhà cung cấp | `MISA_NhaCungCap.xlsx` | Snapshot |
+| 4 | Hàng hoá | `MISA_HangHoa.xlsx` | Snapshot |
+| 5 | Sổ quỹ | `MISA_SoQuy.xlsx` | Từ-Đến ngày |
+| 6 | Hoá đơn điện tử | `MISA_HoaDonDienTu.xlsx` | Từ-Đến ngày |
+| 7 | Công nợ khách hàng | `MISA_CongNoKhachHang.xlsx` | Ngày chốt |
+| 8 | Tồn kho | `MISA_TonKho.xlsx` | Ngày chốt + dropdown Kho (Tất cả/Bán/Sản xuất/Đào tạo) |
 
 ---
 
-## 3. CHI TIẾT 8 ZONE × 54 ENTRY
+## Section 2 — MISA AVA pattern REFERENCE (CHỈ làm reference inspiration, KHÔNG copy nguyên xi)
 
-### ZONE 1: TỔNG QUAN & DASHBOARD (5 entry)
+### Tổng quan MISA AVA (actapp.misa.vn — verified 32 lượt Chrome MCP)
 
-> Khớp MISA: `/app/Overview/dashboard` + `/app/FAN/Revenue`
+**17 menu cấp 1** (15 phân hệ kế toán + 2 menu phụ) + **109+ mục cấp 2 verified**.
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 1 | Dashboard 8 KPI tài chính | `Apps Script (cần build): Tab Dashboard` + `Backend: GET /finance/profit-loss` | `finance.dashboard.view` | 🔴 chưa có (endpoint profit-loss có, UI chưa) | `/app/Overview/dashboard` |
-| 2 | Đồ thị DT – CP – LN 12 tháng | `Apps Script (cần build): Tab Dashboard > Chart` + `Backend: GET /finance/profit-loss` | `finance.dashboard.chart` | 🔴 chưa có UI | `/app/Overview/dashboard` |
-| 3 | Nợ phải thu – phải trả theo hạn | `Apps Script (cần build): Tab CongNo` + `Backend: (cần build GET /finance/receivables)` | `finance.dashboard.debt` | 🔴 chưa có | `/app/Overview/dashboard` |
-| 4 | Hàng tồn kho nhanh + bán chạy | `Apps Script (cần build): Tab Dashboard > Inventory` + `Backend: (cross-module inventory)` | `finance.dashboard.inventory` | 🔴 chưa có | `/app/Overview/dashboard` |
-| 5 | Phân tích tài chính (4 tab: DT / Chỉ số / BC phân tích / AI) | `Apps Script (cần build): Tab PhanTich` | `finance.analytics.view` | 🔴 chưa có | `/app/FAN/Revenue` |
+### 15 phân hệ kế toán MISA
 
-**8 KPI cần hiển thị** (bám MISA verified): Tổng tiền / Tiền mặt / Tiền gửi / Phải thu / Phải trả / Doanh thu / Chi phí / Lợi nhuận.
+| # | Tên menu | URL | Số mục cấp 2 |
+|---|---|---|---|
+| 1 | AVA Kế Toán | `/app/AVA` | 21 tính năng AI |
+| 2 | Tổng quan | `/app/Overview` | 8 KPI + 4 chart |
+| 3 | Tiền mặt | `/app/CA` | 3 (Thu/Chi/Kiểm kê quỹ) |
+| 4 | Tiền gửi | `/app/BA` | 3 (Thu/Chi/Đối chiếu NH) |
+| 5 | Mua hàng | `/app/PU` | 8 mục |
+| 6 | Bán hàng | `/app/SA` | 8 mục |
+| 7 | Quản lý hóa đơn | `/app/IP` | 8 mục HĐĐT |
+| 8 | Kho | `/app/IN` | 7 mục |
+| 9 | Công cụ dụng cụ | `/app/SU` | 6 mục |
+| 10 | Tài sản cố định | `/app/FA` | 7 mục |
+| 11 | Tiền lương | `/app/PA` | 6 mục |
+| 12 | Thuế | `/app/TA` | 6 tab + 8 mẫu tờ khai |
+| 13 | Giá thành | `/app/JC` | 9 bước workflow SX |
+| 14 | Kết nối vay vốn | `/app/LOANS` | Marketplace (đặc thù MISA) |
+| 15 | Tổng hợp | `/app/GL` | 5 mục (GL ledger) |
 
----
+### 2 menu phụ MISA
 
-### ZONE 2: TIỀN & NGÂN HÀNG (6 entry)
+| # | Tên menu | URL | Nội dung |
+|---|---|---|---|
+| 16 | Báo cáo | `/app/RP/ReportList` | 13 nhóm + 20+ báo cáo cụ thể |
+| 17 | Phân tích tài chính | `/app/FAN/Revenue` | 4 tab (DT/Chỉ số/BC phân tích/AVA Phân tích) |
 
-> Khớp MISA: `/app/CA` (Tiền mặt) + `/app/BA` (Tiền gửi)
+### 21 tính năng AVA Kế Toán (verified `/app/AVA/AVASupport`)
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 6 | Thu tiền mặt | `Apps Script: Tab ThuChi > Tab "Sổ thu chi" > loại THU` + `Backend: POST /finance/thuchi` | `finance.cash.receive` | 🟢 đã có (06-ThuChi.html) | `/app/CA/CAProcess` |
-| 7 | Chi tiền mặt | `Apps Script: Tab ThuChi > Tab "Sổ thu chi" > loại CHI` + `Backend: POST /finance/thuchi` | `finance.cash.spend` | 🟢 đã có (06-ThuChi.html) | `/app/CA/CAProcess` |
-| 8 | Kiểm kê quỹ | `Apps Script (cần build): Tab ThuChi > Kiểm kê` | `finance.cash.audit` | 🔴 chưa có | `/app/CA/CAProcess` |
-| 9 | Thu tiền gửi ngân hàng | `Apps Script: Tab ThuChi > Tab "Ví tiền" > loại THU` + `Backend: POST /finance/thuchi` | `finance.bank.receive` | 🟡 partial (Ví tiền chưa gắn TK ngân hàng đủ) | `/app/BA/BAProcess` |
-| 10 | Chi tiền gửi ngân hàng | `Apps Script: Tab ThuChi > Tab "Ví tiền" > loại CHI` | `finance.bank.spend` | 🟡 partial | `/app/BA/BAProcess` |
-| 11 | Đối chiếu ngân hàng (CRITICAL) | `Apps Script (cần build): Tab DoiChieuNH` + `Backend: /bank-webhooks/sepay + /bank-webhooks/casso (đã có nhận IPN) + cần build GET /finance/reconcile` | `finance.bank.reconcile` | 🔴 chưa có UI đối chiếu (IPN nhận được nhưng chưa match tự động) | `/app/BA/BAProcess` |
+5 tính năng ưu tiên cho Wecha:
+1. Hỏi đáp với Chuyên gia kế toán AI (RAG)
+2. Gợi ý tài khoản hạch toán
+3. Tự động đối chiếu sao kê ngân hàng
+4. Tra cứu hàng hóa giảm thuế
+5. Kiểm tra chi phí (tự động phát hiện sai sót)
 
-**Lưu ý Zone 2**: Wecha dùng SePay + Casso làm bank gateway. Đối chiếu ngân hàng là GAP lớn nhất — IPN đã nhận nhưng chưa có giao diện match thủ công / tự động.
+16 tính năng còn lại: Cung cấp số liệu BC / Hướng dẫn hạch toán / Lập tờ khai thuế tự động / Lập chứng từ tự động / Phân bổ CCDC / Tính khấu hao / Kết chuyển lãi lỗ / Thêm KH-NCC / Phân tích BC định kỳ / Tự động hạch toán định kỳ / Gợi ý mặt hàng / Chuẩn hóa địa chỉ / Đối chiếu CN NCC / Hạch toán HĐĐT đầu vào/ra / Tìm kiếm nhanh BC.
 
----
+### 8 mẫu tờ khai thuế MISA (verified `/app/TA/TAList`)
 
-### ZONE 3: MUA HÀNG & BÁN HÀNG (8 entry)
+GTGT: 01/GTGT (khấu trừ tháng) / 02/GTGT (dự án đầu tư) / 03/GTGT (trực tiếp).
+TNCN: 05/KK-TNCN (tháng) / 05/QTT-TNCN (quyết toán năm).
+TNDN: 03/TNDN (quyết toán năm).
+TTĐB: 01/TTĐB (tháng).
+Tài nguyên: 01/TAIN (tháng).
 
-> Khớp MISA: `/app/PU` (Mua hàng) + `/app/SA` (Bán hàng)
+### Dashboard MISA (verified `/app/Overview/dashboard`)
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 12 | Đơn đặt hàng (mua) | `Apps Script (cần build): Tab MuaHang > DonMuaHang` | `finance.purchase.order` | 🔴 chưa có | `/app/PU/PUProcess` |
-| 13 | Hợp đồng mua hàng | `Apps Script (cần build): Tab MuaHang > HopDong` | `finance.purchase.contract` | 🔴 chưa có | `/app/PU/PUProcess` |
-| 14 | Nhận hàng hóa / dịch vụ | `Apps Script (cần build): Tab MuaHang > NhanHang` | `finance.purchase.receive` | 🔴 chưa có | `/app/PU/PUProcess` |
-| 15 | Trả lại hàng mua | `Apps Script (cần build): Tab MuaHang > TraLai` | `finance.purchase.return` | 🔴 chưa có | `/app/PU/PUProcess` |
-| 16 | Báo giá (bán) | `Apps Script (cần build): Tab BanHang > BaoGia` | `finance.sale.quote` | 🔴 chưa có | `/app/SA/SAProcess` |
-| 17 | Hợp đồng bán hàng | `Apps Script (cần build): Tab BanHang > HopDong` | `finance.sale.contract` | 🔴 chưa có | `/app/SA/SAProcess` |
-| 18 | Ghi nhận doanh thu | `Apps Script: Tab BaoCao (05, partial)` + `Backend: GET /finance/income-summary` | `finance.sale.revenue` | 🟡 partial (endpoint có, UI chỉ báo cáo đơn) | `/app/SA/SAProcess` |
-| 19 | Thu – Trả tiền theo hợp đồng | `Apps Script (cần build): Tab BanHang > ThuTienHD` | `finance.sale.payment` | 🔴 chưa có | `/app/SA/SAProcess` |
-
----
-
-### ZONE 4: HOÁ ĐƠN & THUẾ (8 entry)
-
-> Khớp MISA: `/app/IP` (Quản lý hóa đơn) + `/app/TA` (Thuế)
-
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 20 | Phát hành HĐĐT (hoá đơn điện tử) | `Apps Script (cần build): Tab HoaDon > PhatHanh` | `finance.einvoice.issue` | 🔴 chưa có (spec C4-EINVOICE-FLOW.md có, code chưa) | `/app/IP/IPProcess` |
-| 21 | Xử lý hoá đơn đầu vào | `Apps Script (cần build): Tab HoaDon > DauVao` | `finance.einvoice.input` | 🔴 chưa có | `/app/IP/IPProcess` |
-| 22 | Mẫu hoá đơn | `Apps Script (cần build): Tab HoaDon > MauHD` | `finance.einvoice.template` | 🔴 chưa có | `/app/IP/IPProcess` |
-| 23 | Thuế GTGT (tờ khai 01/02/03-GTGT) | `Apps Script: Tab Thue (03) > Tab "Tính thuế"` + `Backend: POST /tax/calculate` | `finance.tax.vat` | 🟡 partial (tính thuế hộ KD có, chưa hỗ trợ 3 mẫu tờ khai GTGT đầy đủ) | `/app/TA/TAList` |
-| 24 | Thuế TNCN (05/KK + 05/QTT) | `Apps Script: Tab Thue (03) > Tab "Tính thuế"` | `finance.tax.pit` | 🟡 partial (dự phóng năm có, mẫu QTT chưa) | `/app/TA/TAList` |
-| 25 | Thuế TNDN (03/TNDN quyết toán năm) | `Apps Script (cần build): Tab Thue > TNDN` | `finance.tax.cit` | 🔴 chưa có | `/app/TA/TAList` |
-| 26 | Thuế TTĐB (01/TTĐB tháng) | `Apps Script (cần build): Tab Thue > TTDB` | `finance.tax.excise` | 🔴 chưa có | `/app/TA/TAList` |
-| 27 | Báo cáo thuế (6 tab: Khai thuế / Giấy nộp tiền / Đối chiếu TCT / NCC rủi ro / Báo cáo / Đăng ký TK) | `Apps Script: Tab Thue (03) > Tab "Tổng quan" + "Xuất sổ"` | `finance.tax.report` | 🟡 partial (tổng quan + xuất sổ có, thiếu 4 tab còn lại) | `/app/TA/TAList` |
-
-**Lưu ý Zone 4 — PHÂN LOẠI THU CHỊU THUẾ**:
-- Input tính thuế BẮT BUỘC chỉ dùng thu có cờ `chiu_thue=TRUE`
-- KHÔNG dùng gross revenue làm input (xem memory `project_thu_phai_phan_loai_chiu_thue`)
-- Lãi tiền gửi NH: TNCN 5% riêng, KHÔNG gộp nhóm ngành chính
-- Cho thuê tài sản: Nhóm V 10%, tách riêng
+8 KPI: Tổng tiền / Tiền mặt / Tiền gửi / Phải thu / Phải trả / Doanh thu / Chi phí / Lợi nhuận.
+4 chart: Nợ phải thu theo hạn / Nợ phải trả theo hạn / DT-CP-LN 12 tháng / Hàng tồn kho + Bán chạy.
 
 ---
 
-### ZONE 5: KHO & TÀI SẢN (7 entry)
+## Section 3 — GAP analysis (production vs Wecha target)
 
-> Khớp MISA: `/app/IN` (Kho) + `/app/FA` (TSCĐ) + `/app/SU` (CCDC)
+### 5 nhu cầu thực tế — trạng thái production
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 28 | Nhập – Xuất kho | `Apps Script (cần build): Tab Kho > NhapXuat` + `Backend: POST /finance/thuchi (có nhập/xuất partial)` | `finance.inventory.inout` | 🟡 partial (TSCĐ entry có trong /finance/assets, kho hàng hóa chưa đủ) | `/app/IN/INProcess` |
-| 29 | Chuyển kho | `Apps Script (cần build): Tab Kho > ChuyenKho` | `finance.inventory.transfer` | 🔴 chưa có | `/app/IN/INProcess` |
-| 30 | Tính giá xuất kho | `Apps Script (cần build): Tab Kho > TinhGiaXuat` | `finance.inventory.cost` | 🔴 chưa có | `/app/IN/INProcess` |
-| 31 | Kiểm kê kho | `Apps Script (cần build): Tab Kho > KiemKe` | `finance.inventory.audit` | 🔴 chưa có | `/app/IN/INProcess` |
-| 32 | Tài sản cố định (ghi tăng / khấu hao / ghi giảm / kiểm kê) | `Apps Script (cần build): Tab TaiSan > TSCD` + `Backend: POST /finance/assets, GET /finance/assets` | `finance.asset.manage` | 🟡 partial (endpoint assets có, UI chưa) | `/app/FA/FAProcess` |
-| 33 | Khấu hao TSCĐ | `Apps Script (cần build): Tab TaiSan > KhauHao` | `finance.asset.depreciation` | 🔴 chưa có UI | `/app/FA/FAProcess` |
-| 34 | CCDC phân bổ (ghi tăng / phân bổ / điều chỉnh / ghi giảm) | `Apps Script (cần build): Tab TaiSan > CCDC` | `finance.asset.tools` | 🔴 chưa có | `/app/SU/SUProcess` |
+| # | Nhu cầu | Trạng thái production | Hành động |
+|---|---|---|---|
+| 1 | **Đối soát ngân hàng** | 🔴 Thiếu UI — BE có module `bank-webhooks` (SePay+Casso nhận IPN) nhưng KHÔNG có trang đối soát | BUILD MỚI `/admin/finance/bank-reconciliation` (Phase 1.1 P2) |
+| 2 | **Sổ cái TT 99/2025 (GL Ledger)** | 🔴 Thiếu hoàn toàn — KHÔNG có entry "Sổ cái" trong sidebar | BUILD MỚI `/admin/finance/general-ledger` (Phase 1.1 P4) |
+| 3 | **Báo cáo KQKD B02-DN** | 🟡 Partial — `/admin/finance` có 4 KPI tổng quan + 2 chart nhưng KHÔNG có trang KQKD riêng theo mẫu B02-DN breakdown chi nhánh | BUILD MỚI `/admin/finance/income-statement` (Phase 1.1 P5) |
+| 4 | **AVA AI 5 tính năng cốt lõi** | 🔴 Chưa có — production KHÔNG có AI assistant tài chính | Phase 3 build `/admin/finance/ai` |
+| 5 | **Pattern A/B unify** | 🟡 Inconsistent — 2 pattern tồn tại song song: Pattern A (sub-layout) áp cho `/admin/finance` + `/admin/finance/misa-export`, Pattern B (sidebar chính) áp cho `/admin/cashbook` + `/admin/einvoice` + `/admin/debts` + `/admin/payments` + `/admin/assets` | REFACTOR 5+ trang Pattern B → A (Phase 1.1 P0) |
 
----
+### GAP mapping production vs MISA reference
 
-### ZONE 6: GIÁ THÀNH & LƯƠNG (8 entry)
-
-> Khớp MISA: `/app/JC` (Giá thành) + `/app/PA` (Tiền lương)
-
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 35 | Giá thành sản xuất — Bước 1-4 (khai báo NVL + ĐTTHCP + chi phí dở dang + xuất kho NVL) | `Apps Script (cần build): Tab GiaThanhSX > Setup` | `finance.costing.setup` | 🔴 chưa có (chỉ NMVAT dùng — cross zone với Kho) | `/app/JC/JCProcess/JCProcessSimple` |
-| 36 | Giá thành sản xuất — Bước 5-9 (hạch toán CP + nhập kho TP + xác định kỳ + tính giá + kết chuyển) | `Apps Script (cần build): Tab GiaThanhSX > Tinh` | `finance.costing.calculate` | 🔴 chưa có | `/app/JC/JCProcess/JCProcessSimple` |
-| 37 | Lệnh sản xuất (cross-link sang Kho) | `Apps Script (cần build): Tab GiaThanhSX > LenhSX` | `finance.costing.workorder` | 🔴 chưa có | `/app/IN/INProcess` |
-| 38 | Chấm công | `Apps Script (cần build): Tab Luong > ChamCong` | `finance.payroll.attendance` | 🔴 chưa có (HR module chưa tồn tại) | `/app/PA/PASalaryProcess` |
-| 39 | Tính lương | `Apps Script (cần build): Tab Luong > TinhLuong` | `finance.payroll.calculate` | 🔴 chưa có | `/app/PA/PASalaryProcess` |
-| 40 | Hạch toán chi phí lương | `Apps Script (cần build): Tab Luong > HachToan` | `finance.payroll.journal` | 🔴 chưa có | `/app/PA/PASalaryProcess` |
-| 41 | Trả lương | `Apps Script (cần build): Tab Luong > TraLuong` | `finance.payroll.disburse` | 🔴 chưa có | `/app/PA/PASalaryProcess` |
-| 42 | Nộp BHXH / BHYT / BHTN | `Apps Script (cần build): Tab Luong > NopBH` | `finance.payroll.insurance` | 🔴 chưa có | `/app/PA/PASalaryProcess` |
-
-**Lưu ý Zone 6**: Giá thành (Zone 6 entry 35-37) chỉ áp dụng cho chi nhánh NMVAT. Các chi nhánh bán hàng CT/DN/HN/HCM KHÔNG có lệnh SX.
+| MISA AVA | ERP Wecha production | Đánh giá |
+|---|---|---|
+| 21 tính năng AVA AI | 🔴 Chưa có | Phase 3 |
+| 8 KPI + 4 chart Dashboard | 🟡 4 KPI + 2 chart (chart trống) | Phase 1.1 cải thiện |
+| Đối chiếu NH (`/app/BA`) | 🔴 UI chưa có (BE IPN có) | Phase 1.1 P2 |
+| GL Ledger (`/app/GL`) | 🔴 Chưa có | Phase 1.1 P4 |
+| 8 mẫu tờ khai thuế | 🔴 Chưa có | Phase 2 |
+| HĐĐT 8 quy trình | 🟡 Skeleton có, NCC chưa cấu hình | Phase 2 |
+| Sổ cái + Nhật ký | 🔴 Chưa có | Phase 1.1 P4 |
+| Báo cáo KQKD B02-DN | 🟡 Partial (4 KPI, không trang riêng) | Phase 1.1 P5 |
 
 ---
 
-### ZONE 7: SỔ SÁCH, BÁO CÁO & TỔNG HỢP (9 entry)
+## Section 4 — Phase 1-4 roadmap (bám DUYET-C4-PHASE1.1-REVISED-FINAL 21:15)
 
-> Khớp MISA: `/app/GL` (Tổng hợp) + `/app/RP/ReportList` (Báo cáo)
+### Phase 1.1 — 6 task (P0 unify + P1 AUDIT + P2/P4/P5 BUILD MỚI + P3 REFACTOR+AUDIT)
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | MISA URL |
-|---|-----------|--------------|-----------|------------|----------|
-| 43 | Sổ cái tài khoản (GL ledger — TT 99/2025) | `Apps Script (cần build): Tab SoSach > SoCai` + `Backend: (cần build — spec C4-ACCOUNTING-FLOW.md có, code chưa)` | `finance.gl.ledger` | 🔴 chưa có (GAP lớn nhất theo audit) | `/app/GL/GLProcess` |
-| 44 | Sổ nhật ký chung | `Apps Script (cần build): Tab SoSach > NhatKy` | `finance.gl.journal` | 🔴 chưa có | `/app/GL/GLProcess` |
-| 45 | Báo cáo KQKD (P&L — DT/CP/LN) | `Apps Script: Tab BaoCao (05, partial)` + `Backend: GET /finance/profit-loss` | `finance.report.pl` | 🟡 partial (endpoint có, UI đơn — thiếu breakdown CN, chưa so MISA) | `/app/RP/ReportList` |
-| 46 | Bảng cân đối kế toán | `Apps Script (cần build): Tab BaoCao > CanDoi` | `finance.report.balance` | 🔴 chưa có | `/app/RP/ReportList` |
-| 47 | Lưu chuyển tiền tệ | `Apps Script (cần build): Tab BaoCao > LuuChuyen` | `finance.report.cashflow` | 🔴 chưa có | `/app/RP/ReportList` |
-| 48 | Báo cáo TC theo TT 99/2025 | `Apps Script (cần build): Tab BaoCao > TT99` | `finance.report.tt99` | 🔴 chưa có | `/app/GL/GLProcess` |
-| 49 | Kết chuyển lãi lỗ | `Apps Script (cần build): Tab TongHop > KetChuyen` | `finance.gl.closing` | 🔴 chưa có | `/app/GL/GLProcess` |
-| 50 | Khoá sổ kỳ kế toán | `Apps Script (cần build): Tab TongHop > KhoaSo` | `finance.gl.lockperiod` | 🔴 chưa có | `/app/GL/GLProcess` |
-| 51 | Xuất MISA AMIS — ⚠️ CRITICAL | `Apps Script (cần build): Tab TongHop > XuatMISA` + `Backend: (cần build GET /finance/export/misa)` | `finance.gl.export_misa` | 🔴 chưa có (mapping cột ERP→MISA chưa có endpoint) | `/app/RP/ReportList` |
+**Đã duyệt**: DUYET-C4-PHASE1.1-REVISED-FINAL (21:15 CEO ERP)
 
-**CRITICAL — Entry 51 Xuất MISA AMIS**:
-- Sai 1 cột (vd: "Doanh thu chịu thuế" sang "Doanh thu thuần") → khai thuế sai → phạt 1.5-3x thuế thiếu
-- Sai mã TK kế toán theo TT 99/2025 → sai bút toán → reject MISA
-- Sai format số/ngày (locale VN: phẩy thập phân) → MISA parse fail
-- Phải audit mapping cột BẮT BUỘC trước mỗi kỳ kế toán
+| Task | Nội dung | Action | URL |
+|---|---|---|---|
+| **P0** | Unify Pattern B → A | REFACTOR 5+ trang sang sub-layout Pattern A | `/admin/cashbook` + `/admin/einvoice` + `/admin/debts` + `/admin/payments` + `/admin/assets` + `/admin/cashbook/tax-summary` + `/admin/finance/tax-rates` |
+| **P1** | AUDIT 8 mẫu MISA Export | AUDIT mapping cột 8 file `MISA_*.xlsx` — CRITICAL, sai = phạt thuế 1.5-3x | `/admin/finance/misa-export` |
+| **P2** | BUILD Bank Reconciliation | BUILD MỚI trang đối soát NH — kết hợp BE `bank-webhooks` + UI matching phiếu thu cashbook | `/admin/finance/bank-reconciliation` |
+| **P3** | AUDIT+FIX Cashbook workflow | AUDIT workflow phân loại tự động 25 phiếu thu chưa phân loại thuế (warning banner cam-vàng UI) | `/admin/cashbook` |
+| **P4** | BUILD GL Ledger | BUILD MỚI sổ cái TT 99/2025 — hạch toán kép Dr/Cr | `/admin/finance/general-ledger` |
+| **P5** | BUILD KQKD B02-DN | BUILD MỚI trang KQKD trang riêng — P&L mẫu B02-DN TT 99/2025 breakdown chi nhánh | `/admin/finance/income-statement` |
 
----
+**Constraint chung Phase 1.1**:
+- Mọi trang mới dùng Pattern A (sub-layout header CSDL/Năm/Chế độ + sidebar 7 nhóm dọc)
+- Crystal Glass: matcha green #4CAF50 + tea gold #D4A373 + nâu #8B5E3C + Be Vietnam Pro/Lexend
+- Mọi thao tác ghi audit log immutable (user_id + timestamp + before/after)
+- Perm gate: `finance.bank_recon.view` / `finance.ledger.view` / `finance.pnl.view`
+- Multi-tenant: lấy context từ dropdown CSDL + Chi nhánh, KHÔNG hardcode
 
-### ZONE 8: ĐẶC THÙ WECHA — không có ở MISA (4 entry) ♻️
+### Phase 2 — Cải thiện partial + HĐĐT + Thuế
 
-| # | Tên entry | Path thực tế | Perm code | Trạng thái | Lý do đặc thù |
-|---|-----------|--------------|-----------|------------|--------------|
-| 52 | Báo cáo NMVAT — 5 KH B2B | `Apps Script (cần build): Tab BaoCao > NMVAT` + `Backend: GET /finance/nmvat-report` | `finance.nmvat.report` | 🔴 chưa có | NMVAT chỉ phục vụ PLHCM/PLHN/PLCT/PLDN/KH_AV — cần báo cáo riêng SỈ B2B |
-| 53 | Lợi nhuận theo chi nhánh | `Apps Script (cần build): Tab BaoCao > LNChiNhanh` + `Backend: GET /finance/profit-loss (đã có — cần breakdown by branch)` | `finance.analytics.branch_pnl` | 🟡 partial (endpoint có, chưa breakdown 5 CN) | Wecha 5 CN cần so sánh LN từng CN riêng |
-| 54 | Cấu hình mapping cột MISA | `Apps Script (cần build): Tab CauHinh > MappingMISA` | `finance.config.misa_mapping` | 🔴 chưa có | Quản lý mapping ERP field → MISA column — thay đổi khi MISA update |
-| 55 | AVA Tài chính (AI assistant — 5 tính năng ưu tiên) | `Apps Script (cần build): Tab AVA` | `finance.ava.chat` | 🔴 chưa có | Bắt chước MISA AVA Kế Toán: hỏi đáp / báo cáo tự động / gợi ý hạch toán / đối chiếu NH / tra cứu giảm thuế |
+**Mục tiêu**: Phủ tính năng compliance pháp lý + hoàn thiện entry partial.
 
-**5 tính năng AVA ưu tiên** (bắt chước MISA `/app/AVA`):
-1. Hỏi đáp với AI kế toán (RAG từ Knowledge Base Wecha)
-2. Cung cấp số liệu báo cáo tức thì
-3. Gợi ý tài khoản hạch toán
-4. Tự động đối chiếu sao kê ngân hàng
-5. Phân tích báo cáo định kỳ (gửi email/Zalo tóm tắt)
+| Nhóm | Nội dung |
+|---|---|
+| HĐĐT | Cấu hình NCC (MISA/Viettel/VNPT) + 8 quy trình HĐĐT bám MISA `/app/IP/IPProcess` |
+| Công nợ | BUILD CRUD ghi nhận công nợ chi tiết (UI production đã note "phiên bản tiếp theo") |
+| Thuế | 8 mẫu tờ khai (01/02/03-GTGT + 05-TNCN + 03-TNDN + 01-TTĐB + 01-TAIN) |
+| Dashboard | Thêm 4 KPI (Phải thu/Phải trả/DT thuế/Lãi NH) + fill data 2 chart trống |
 
----
+### Phase 3 — AVA Kế Toán (5 tính năng cốt lõi)
 
-## 4. GAP ANALYSIS — 4 CẤP
+**Mục tiêu**: Tích hợp Chatbot V3 + RAG vào sub-menu `/admin/finance/ai`.
 
-### Tổng quan GAP
+| # | Tính năng AVA |
+|---|---|
+| 1 | Hỏi đáp kế toán AI (RAG từ Knowledge Base Wecha) |
+| 2 | Gợi ý tài khoản hạch toán |
+| 3 | Tự động đối chiếu sao kê ngân hàng |
+| 4 | Tra cứu hàng hóa giảm thuế |
+| 5 | Cảnh báo phát hiện sai sót chi phí |
 
-| Trạng thái | Số entry | % |
-|-----------|----------|---|
-| 🟢 Đã có đầy đủ | 3 | 5.5% |
-| 🟡 Partial (có một phần, cần hoàn thiện) | 9 | 16.4% |
-| 🔴 Chưa có (cần build mới) | 40 | 72.7% |
-| ♻️ Đặc thù Wecha | 4 | 7.3% |
-| **Tổng** | **54** | **100%** |
+### Phase 4 — Compliance TT 99/2025 + Audit log immutable
 
-### Chi tiết GAP theo zone
+**Mục tiêu**: Hoàn thiện sổ sách + compliance pháp lý đầy đủ.
 
-| Zone | 🟢 | 🟡 | 🔴 | ♻️ | Ghi chú |
-|------|----|----|----|----|---------|
-| 1 Tổng quan & Dashboard | 0 | 0 | 5 | 0 | Build hoàn toàn mới |
-| 2 Tiền & Ngân hàng | 2 | 2 | 2 | 0 | ThuChi OK, đối chiếu NH là GAP lớn |
-| 3 Mua hàng & Bán hàng | 0 | 1 | 7 | 0 | Build gần hoàn toàn mới |
-| 4 Hoá đơn & Thuế | 0 | 3 | 5 | 0 | Thuế hộ KD có, HĐĐT chưa có |
-| 5 Kho & Tài sản | 0 | 2 | 5 | 0 | assets endpoint có, UI chưa |
-| 6 Giá thành & Lương | 0 | 0 | 8 | 0 | Build hoàn toàn mới (ưu tiên thấp) |
-| 7 Sổ sách, BC & Tổng hợp | 0 | 1 | 8 | 0 | GL ledger là GAP nguy hiểm nhất |
-| 8 Đặc thù Wecha | 0 | 1 | 1 | 4 | Wecha-specific |
-
-### Top 5 GAP nguy hiểm cần xử lý trước
-
-1. **Xuất MISA AMIS** (Zone 7, entry 51) — Sai = phạt thuế nhà nước. Phải build trước kỳ kế toán quý.
-2. **Đối chiếu ngân hàng** (Zone 2, entry 11) — IPN đã nhận nhưng không có UI match. Tiền vào không đối chiếu = thất thoát ẩn.
-3. **Sổ cái GL ledger TT 99/2025** (Zone 7, entry 43) — Không có GL = mọi báo cáo tài chính chính thức đều sai bản chất.
-4. **Phân loại thu chịu thuế** (xuyên suốt Zone 2+4+7) — Gross revenue KHÔNG được làm input tính thuế.
-5. **Báo cáo KQKD breakdown theo chi nhánh** (Zone 7, entry 45 + Zone 8, entry 53) — Wecha 5 CN cần so sánh riêng.
+| Nhóm | Nội dung |
+|---|---|
+| Sổ sách | Sổ nhật ký chung + Bảng cân đối kế toán + Lưu chuyển tiền tệ |
+| Khoá sổ | Kết chuyển lãi lỗ + Khoá sổ kỳ kế toán + Báo cáo TC TT 99/2025 |
+| Audit log | Immutable log mọi thao tác: MISA Export / Khoá sổ / Override `chiu_thue` / Kết chuyển L/L |
+| Multi-tenant | Verify tenant_id + RLS đúng schema toàn bộ khu Tài chính (5 chi nhánh) |
+| NMVAT | Báo cáo NMVAT 5 KH B2B riêng (PLHCM/PLHN/PLCT/PLDN/KH_AV) |
 
 ---
 
-## 5. ROADMAP TRIỂN KHAI — 4 PHASE
+## Section 5 — Lịch sử thay đổi
 
-### Phase 1 — Quick Win (4-6 tuần) — Ưu tiên DÙNG ĐƯỢC ngay
-
-**Mục tiêu**: Hoàn thiện những gì đã partial → có thể dùng thực tế.
-
-| Entry | Việc cần làm | Backend | Frontend |
-|-------|-------------|---------|----------|
-| Đối chiếu NH (entry 11) | Build UI match giao dịch SePay/Casso với phiếu thu | Build `GET /finance/reconcile` | Tab mới trong 06-ThuChi.html |
-| Phân tích tài chính 4 tab (entry 5) | Build tab Phân tích DT/CP/LN theo tháng + chi nhánh | Dùng `GET /finance/profit-loss` (đã có) | Tab mới trong 05-BaoCao.html |
-| Thuế GTGT 3 mẫu tờ khai (entry 23) | Hoàn thiện 3 mẫu 01/02/03-GTGT + Giấy nộp tiền | Dùng `/tax/calculate` (đã có) | Hoàn thiện 03-Thue.html |
-| Báo cáo KQKD breakdown CN (entry 45) | Thêm breakdown 5 chi nhánh | Cập nhật `GET /finance/profit-loss` | Hoàn thiện 05-BaoCao.html |
-| Dashboard 8 KPI (entry 1-2) | Build tab Dashboard tổng quan | Dùng endpoint có sẵn | Tab Dashboard mới |
-
-**Deliverable Phase 1**: Kế toán có thể xem P&L theo CN, đối chiếu NH thủ công, xuất sơ bộ tờ khai thuế GTGT.
+| Phiên bản | Ngày | Thay đổi |
+|---|---|---|
+| v1.0 | 2026-05-15 18:30 | C4 viết bám MISA theory 8 zone × 54 entry. Nguồn: audit MISA AVA 32 lượt Chrome MCP. CEO ERP duyệt 18:30 (commit 6b4c004). Chưa audit production. |
+| v2.0 | 2026-05-15 21:30 | C4 rewrite bám production reality sau Chrome MCP audit 16 lượt + 5 screenshot UI live. Phát hiện v1.0 lệch production 74% (chỉ khớp 14/54 entry — 26%). Production thực có 13 entry hoạt động. MISA pattern hạ cấp xuống reference. CEO ERP duyệt 21:00 (DUYET-C4-REWRITE-WIKI-V2). |
 
 ---
 
-### Phase 2 — Core Finance Build (2-3 tháng)
+## Section 6 — 7 CẤM đặc thù Tài chính (giữ từ v1.0)
 
-**Mục tiêu**: Xây dựng sổ sách chính thức theo TT 99/2025 + hoá đơn điện tử.
-
-| Nhóm | Entry | Ưu tiên |
-|------|-------|---------|
-| Xuất MISA AMIS | Entry 51 — mapping cột ERP→MISA | 🔴 CRITICAL — build trước kỳ thuế |
-| GL Ledger | Entry 43-44 — Sổ cái + Sổ nhật ký TT 99/2025 | 🔴 GAP nguy hiểm |
-| HĐĐT | Entry 20-22 — Phát hành + mẫu HĐ | 🔴 Bắt buộc pháp lý |
-| Kho | Entry 28-31 — Nhập/Xuất/Chuyển/Kiểm kê kho | 🟡 NMVAT cần trước |
-| BC Tài chính | Entry 46-48 — Bảng cân đối + Lưu chuyển TT + TT99 | 🔴 Cần cho quyết toán |
-
----
-
-### Phase 3 — Extended Finance (3-6 tháng)
-
-**Mục tiêu**: Phủ đủ 80% tính năng MISA core.
-
-| Nhóm | Entry |
-|------|-------|
-| Mua hàng & Bán hàng | Entry 12-19 (đơn MH, HĐ, nhận hàng, báo giá) |
-| TSCĐ & CCDC | Entry 32-34 (khấu hao, phân bổ CCDC) |
-| Tổng hợp | Entry 49-50 (Kết chuyển lãi lỗ, Khoá sổ) |
-| NMVAT báo cáo B2B | Entry 52 |
-| Thuế TNDN & TTĐB | Entry 25-26 |
-
----
-
-### Phase 4 — AVA AI + Advanced (6 tháng+)
-
-**Mục tiêu**: Tích hợp AI assistant + Giá thành SX + Lương đầy đủ.
-
-| Nhóm | Entry |
-|------|-------|
-| AVA Tài chính | Entry 55 — 5 tính năng AI (hỏi đáp / BC tự động / gợi ý hạch toán / đối chiếu NH / tra cứu thuế) |
-| Giá thành SX | Entry 35-37 (9 bước workflow, chỉ NMVAT) |
-| Lương & BHXH | Entry 38-42 (chấm công / tính lương / trả lương / bảo hiểm) |
-| Mapping MISA config UI | Entry 54 |
-
----
-
-## 6. PERMISSIONS — MÃ PHÂN QUYỀN MỚI
-
-Tất cả perm code trong khu Tài chính theo pattern `finance.<zone>.<action>`:
-
-```
-# Zone 1 — Dashboard
-finance.dashboard.view
-finance.dashboard.chart
-finance.dashboard.debt
-finance.dashboard.inventory
-finance.analytics.view
-
-# Zone 2 — Tiền & Ngân hàng
-finance.cash.receive
-finance.cash.spend
-finance.cash.audit
-finance.bank.receive
-finance.bank.spend
-finance.bank.reconcile          ← CRITICAL — chỉ kế toán trưởng + admin
-
-# Zone 3 — Mua hàng & Bán hàng
-finance.purchase.order
-finance.purchase.contract
-finance.purchase.receive
-finance.purchase.return
-finance.sale.quote
-finance.sale.contract
-finance.sale.revenue
-finance.sale.payment
-
-# Zone 4 — Hoá đơn & Thuế
-finance.einvoice.issue          ← CRITICAL — chỉ kế toán + admin
-finance.einvoice.input
-finance.einvoice.template
-finance.tax.vat
-finance.tax.pit
-finance.tax.cit
-finance.tax.excise
-finance.tax.report
-
-# Zone 5 — Kho & Tài sản
-finance.inventory.inout
-finance.inventory.transfer
-finance.inventory.cost
-finance.inventory.audit
-finance.asset.manage
-finance.asset.depreciation
-finance.asset.tools
-
-# Zone 6 — Giá thành & Lương
-finance.costing.setup           ← CHỈ NMVAT
-finance.costing.calculate       ← CHỈ NMVAT
-finance.costing.workorder       ← CHỈ NMVAT
-finance.payroll.attendance
-finance.payroll.calculate
-finance.payroll.journal
-finance.payroll.disburse        ← CRITICAL — chỉ admin tài chính
-finance.payroll.insurance
-
-# Zone 7 — Sổ sách & Báo cáo
-finance.gl.ledger               ← CRITICAL — chỉ kế toán trưởng
-finance.gl.journal
-finance.report.pl
-finance.report.balance
-finance.report.cashflow
-finance.report.tt99
-finance.gl.closing              ← CRITICAL — chỉ kế toán trưởng
-finance.gl.lockperiod           ← CRITICAL — chỉ admin + Letri
-finance.gl.export_misa          ← CRITICAL — chỉ kế toán trưởng
-
-# Zone 8 — Đặc thù Wecha
-finance.nmvat.report
-finance.analytics.branch_pnl
-finance.config.misa_mapping     ← CRITICAL — chỉ admin
-finance.ava.chat
-```
-
-**Tổng: 39 perm code mới** cho khu Tài chính.
-
-**CRITICAL perm** (7 perm chỉ cấp cho kế toán trưởng / admin):
-- `finance.bank.reconcile` / `finance.einvoice.issue` / `finance.gl.ledger` / `finance.gl.closing` / `finance.gl.lockperiod` / `finance.gl.export_misa` / `finance.config.misa_mapping`
-
----
-
-## 7. CẤM ĐẶC THÙ TÀI CHÍNH
-
-### 7.1 CẤM tuyệt đối (vi phạm = phạt thuế nhà nước)
-
-- **CẤM dùng gross revenue làm input tính thuế** — chỉ dùng thu có cờ `chiu_thue=TRUE`
+- **CẤM dùng gross revenue làm input tính thuế** — chỉ dùng thu có cờ `chiu_thue=TRUE` (memory `project_thu_phai_phan_loai_chiu_thue`)
 - **CẤM cộng vốn góp / hoàn NCC / hoàn thuế / bồi thường BH vào doanh thu chịu thuế**
-- **CẤM tính lãi tiền gửi NH theo nhóm ngành chính** — phải TNCN 5% riêng
-- **CẤM tính cho thuê tài sản chung với bán hàng** — phải tách Nhóm V 10%
-- **CẤM hardcode mapping cột MISA** — mapping phải cấu hình được (Zone 8, entry 54)
-- **CẤM xuất MISA AMIS chưa qua audit mapping cột** trước mỗi kỳ kế toán
-
-### 7.2 CẤM về dữ liệu NMVAT
-
-- **CẤM gán khách hàng không phải PLHCM/PLHN/PLCT/PLDN/KH_AV vào chi nhánh NMVAT**
-- Báo cáo NMVAT (entry 52) chỉ show data 5 KH B2B — KHÔNG lẫn với bán lẻ
-
-### 7.3 CẤM về bảo mật dữ liệu
-
-- **CẤM paste MST / tài khoản ngân hàng / số dư thực vào file wiki / chat**
-- **CẤM export Excel/PDF trong môi trường audit** — chỉ xem cấu trúc
-- **Audit log bắt buộc** cho mọi thao tác: Xuất MISA / Khoá sổ / Override `chiu_thue` thủ công / Kết chuyển lãi lỗ
-
-### 7.4 CẤM về kiến trúc
-
-- **CẤM ghi đường dẫn Next.js** (`/admin/finance/*`) cho các tính năng Finance hiện tại — thực tế là Apps Script SPA
-- **CẤM bỏ qua dropdown chọn Công ty → CSDL → Chi nhánh** trước khi hiển thị số liệu tài chính
-- **CẤM tự ý drizzle-kit push** — mọi schema thay đổi qua migration SQL số tăng dần
-- **CẤM động container n8n** (port 5678) khi deploy module tài chính
+- **CẤM hardcode mapping cột MISA** — sai = phạt thuế nhà nước 1.5-3x (memory `project_misa_amis_excel_export_critical`)
+- **CẤM gán KH không phải 5 B2B vào NMVAT** (memory `project_nmvat_only_5_b2b_customers`)
+- **CẤM paste MST / TKNH / số tiền thật vào file MD hoặc chat**
+- **CẤM `drizzle-kit push` prod** — mọi schema change qua migration SQL số tăng dần
+- **CẤM sửa `sidebar.tsx` chính trực tiếp** — CEO ERP gộp tập trung
+- Audit log immutable BẮT BUỘC mọi thao tác: thuế / sổ cái / MISA export / khoá sổ / kết chuyển lãi lỗ
 
 ---
 
-## 8. LỊCH SỬ THAY ĐỔI
+## Section 7 — Reference
 
-| Phiên bản | Ngày | Tác giả | Nội dung |
-|-----------|------|---------|---------|
-| v1.0 | 2026-05-15 | C4 Finance (Worker Sonnet 4.6) | Khởi tạo — bám 100% audit MISA verified 17 menu × 109+ mục cấp 2 (32 lượt Chrome MCP, C4 thực hiện). ERP thực tế = Apps Script POS-FNB-V4 (KHÔNG Next.js). 8 zone × 54 entry. GAP: 🟢3 / 🟡9 / 🔴40 / ♻️4. 39 perm code mới. |
+### Memory rules áp dụng
+
+- `feedback_letri_no_code_jargon_strict` — giao tiếp với Letri
+- `project_misa_amis_excel_export_critical` — CRITICAL audit mapping cột MISA
+- `project_thu_phai_phan_loai_chiu_thue` — phân loại thu chịu thuế / không
+- `project_nmvat_only_5_b2b_customers` — NMVAT chỉ 5 KH B2B
+- `project_company_layer_architecture` — 5 tầng Tenant/Company/CSDL/Branch/Warehouse
+- `feedback_no_duplicate_sidebar_entries` — CẤM duplicate sidebar entry
+- `reference_misa_pattern_company_data` — MISA pattern chuẩn
+
+### File audit C4 (nguồn v2.0)
+
+- `ceos/c4-finance/AUDIT-PRODUCTION-ERP-WECHA-FINANCE-20260515.md` — 13 entry production × 9 nhóm (16 lượt Chrome MCP)
+- `ceos/c4-finance/AUDIT-UI-FINANCE-LIVE-20260515.md` — 5 screenshot + Pattern A/B + 5 nguyên tắc
+- `ceos/c4-finance/AUDIT-MISA-CLOUD-20260515.md` — 17 menu MISA AVA × 109+ mục cấp 2 (32 lượt Chrome MCP)
+
+### File phê duyệt CEO ERP
+
+- `DUYET-C4-WIKI-V1-ORDER-PHASE1.1` — duyệt v1.0 + order Phase 1.1 ban đầu
+- `DUYET-C4-SUPP-MO-TRINH-DUYET-XEM-UI` — duyệt bổ sung audit UI 5 trang
+- `DUYET-C4-REWRITE-WIKI-V2` — duyệt rewrite v2.0 bám production reality
+- `DUYET-C4-PHASE1.1-REVISED-FINAL` — duyệt Phase 1.1 revised (P0 unify + P1 AUDIT + P2/P4/P5 BUILD + P3 REFACTOR)
 
 ---
 
-*Tài liệu kỹ thuật nội bộ — KHÔNG share ra ngoài tổ chức.*  
+*Tài liệu kỹ thuật nội bộ — KHÔNG share ra ngoài tổ chức.*
 *Mọi câu hỏi về nghiệp vụ: báo C4 Finance. Mọi câu hỏi về kiến trúc: báo Opus CEO.*
