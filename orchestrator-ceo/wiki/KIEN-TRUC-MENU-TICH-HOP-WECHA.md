@@ -1,11 +1,13 @@
 # 🔌 KIẾN TRÚC MENU TÍCH HỢP — Wecha ERP
 
-**Phiên bản**: v1.0
-**Ngày**: 2026-05-15
+**Phiên bản**: v1.1
+**Ngày**: 2026-05-15 (v1.0 lúc 18:52 → v1.1 lúc 21:30 sau Production Audit)
 **Owner**: C2 Integration
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) v2.4 — sẽ thêm mục 11 "Tích hợp" khi Letri duyệt
 **Khu**: NGHIỆP VỤ (cùng cấp Bán hàng / Tài chính / Sản xuất / LMS / KH+Marketing)
-**Trạng thái**: DRAFT — chờ Letri duyệt v1.0
+**Trạng thái**: DRAFT — chờ Letri duyệt v1.1 (4 câu hỏi)
+**Production Audit**: [`AUDIT-PRODUCTION-INTEGRATION-20260515.md`](../ceos/c2-integration/AUDIT-PRODUCTION-INTEGRATION-20260515.md) — lệch v1.0 ~40-50%
+**Bài học**: Theo luật `feedback_verify_production_before_wiki.md` (Letri ép 21:18 sau case C4 wiki sai 74%)
 
 ---
 
@@ -231,31 +233,35 @@ Tích hợp Wecha (root /admin/integration)                   ← CẤP 1: Root 
 
 ## 📊 4. CHI TIẾT 6 ZONE × 25 ENTRY
 
-### Zone 1: 🛒 SÀN TMĐT (5 entry)
+### Zone 1: 🛒 SÀN TMĐT (6 entry — v1.1 thêm Facebook + sửa path)
 
-| Entry | Mô tả 1 dòng | Path | Perm | Status |
+| Entry | Mô tả 1 dòng | Path THỰC tế production | Perm | Status v1.1 |
 |---|---|---|---|---|
-| Shopee — Cấu hình kết nối | API key + sync 2 chiều đơn/tồn kho/giá | `/admin/integration/shopee` | `integration.shopee.view` | 🔴 chưa có |
-| Lazada — Cấu hình kết nối | Tương tự Shopee, dùng OAuth2 Lazada | `/admin/integration/lazada` | `integration.lazada.view` | 🔴 chưa có |
-| Tiki — Cấu hình kết nối | Client ID + secret + webhook tracking đơn | `/admin/integration/tiki` | `integration.tiki.view` | 🔴 chưa có |
-| TikTok Shop — Cấu hình | Sync đơn + livestream inventory + creator affiliate | `/admin/integration/tiktok-shop` | `integration.tts.view` | 🔴 chưa có |
-| Mapping SKU × sàn | Map SKU nội bộ (893xxx barcode) ↔ SKU từng sàn | `/admin/integration/marketplace-mapping` | `integration.mapping.view` | 🔴 chưa có |
+| Shopee — Cấu hình & Đồng bộ | API key (Partner ID/Key + Shop ID + Access Token) + Đồng bộ sản phẩm/tồn kho + Lịch sử + 10 đơn gần nhất | `/admin/platform-shopee` | `integration.shopee.view` | 🟢 **OK** (audit 21:30 thấy UI đầy đủ) |
+| Lazada — Cấu hình & Đồng bộ | OAuth2 (App Key/Secret) + Đồng bộ + Lịch sử | `/admin/platform-lazada` | `integration.lazada.view` | 🟢 **OK** |
+| Tiki — Cấu hình & Đồng bộ | Client ID/Secret + Test + Đồng bộ + Lịch sử | `/admin/platform-tiki` | `integration.tiki.view` | 🟢 **OK** |
+| TikTok Shop VAT — Cấu hình | Online-orders đã wire kênh "TikTok Shop VAT" (BE ready) — UI cấu hình chưa verify | `/admin/platform-tiktok` (PROPOSED — verify Phase 2 audit) | `integration.tts.view` | 🟡 **PARTIAL** (BE wire, UI ?) |
+| **Facebook Wecha — Cấu hình** ⭐ MỚI v1.1 | Online-orders đã wire kênh "Facebook Wecha" (Marketplace/Shop/Messenger commerce?) — verify Phase 2 | `/admin/platform-facebook` (PROPOSED) | `integration.facebook.view` | 🟡 **PARTIAL** (BE wire, UI ?) |
+| Mapping SKU × sàn | Map SKU nội bộ (893xxx barcode) ↔ SKU từng sàn | `/admin/integration/marketplace-mapping` (PROPOSED) | `integration.mapping.view` | 🔴 chưa có |
 
-**Ranh giới với C1 (Bán hàng)**: ERP master `3.5.2 Marketplace` đã có `/admin/platform-shopee/lazada/tiki` — đó là TRANG NGHIỆP VỤ xem đơn từng sàn theo ngày/trạng thái. Module Tích hợp khác hoàn toàn = CẤU HÌNH API key + rule sync 2 chiều + mapping SKU.
+**Ranh giới với C1 (Bán hàng)** — v1.1 UPDATE: ERP master `3.5.2 Marketplace` ghi `/admin/platform-shopee/lazada/tiki` — **THỰC TẾ production các trang này CHÍNH LÀ trang Cấu hình & Đồng bộ** (KHÔNG phải "trang nghiệp vụ xem đơn" như em ghi v1.0). Đơn hàng từng sàn xem ở `/admin/online-orders` chung (đã có 6 kênh: POS / Shopee / Lazada / TikTok / Facebook / Zalo OA). Module Tích hợp = SUB-LAYOUT bao trùm `/admin/platform-*` (KHÔNG migrate path).
 
 ---
 
-### Zone 2: 💳 THANH TOÁN (5 entry)
+### Zone 2: 💳 THANH TOÁN (6 entry — v1.1 thêm COD + sửa status)
 
-| Entry | Mô tả 1 dòng | Path | Perm | Status |
+**Pattern production**: 1 trang `/admin/payments/config` × 4 card cổng (VNPay/MoMo/Chuyển khoản/COD), click "Cấu hình" mở modal/sub-page riêng. WIKI v1.0 đề xuất tách 5 trang riêng — chọn pattern nào (Q3 cho Letri).
+
+| Entry | Mô tả 1 dòng | Path THỰC tế production | Perm | Status v1.1 |
 |---|---|---|---|---|
-| VNPay — Cấu hình cổng | Merchant code + Hash secret + Return URL + IPN URL | `/admin/integration/payment-vnpay` | `integration.payment.vnpay.view` | 🔴 chưa có |
-| MoMo — Cấu hình cổng | partnerCode + accessKey + secretKey + ipnURL | `/admin/integration/payment-momo` | `integration.payment.momo.view` | 🔴 chưa có |
-| ZaloPay — Cấu hình cổng | app_id + key1 + key2 + callback_url | `/admin/integration/payment-zalopay` | `integration.payment.zalopay.view` | 🔴 chưa có |
-| Chuyển khoản TPBank — Webhook bank-in | Nhận event giao dịch IN từ TPBank + HMAC verify | `/admin/integration/bank-tpbank` | `integration.payment.bank.view` | 🟡 skeleton (C4 audit: có code `bank-webhooks` trong POS-FNB-V4 backend) |
-| Đối soát thanh toán đa kênh | So khớp giao dịch bank ↔ đơn ERP (tìm lệch) | `/admin/integration/payment-reconciliation` | `integration.payment.reconcile.view` | 🔴 chưa có |
+| VNPay — Cấu hình cổng | Merchant code + Hash secret + Return URL + IPN URL | `/admin/payments/config` → click `[Cấu hình]` card VNPay | `integration.payment.vnpay.view` | 🟡 **PARTIAL** (card có, form chi tiết chưa verify) |
+| MoMo — Cấu hình cổng | partnerCode + accessKey + secretKey + ipnURL | `/admin/payments/config` → card MoMo | `integration.payment.momo.view` | 🟡 **PARTIAL** |
+| Chuyển khoản (bao gồm TPBank) — Webhook bank-in | Nhận event giao dịch IN từ bank + HMAC verify | `/admin/payments/config` → card "Chuyển khoản" | `integration.payment.bank.view` | 🟡 **PARTIAL** (UI có, C4 audit phát hiện code `bank-webhooks` trong POS-FNB-V4 backend) |
+| **COD — Tiền mặt khi nhận hàng** ⭐ MỚI v1.1 | Cấu hình chính sách COD (phí thu hộ, ngưỡng cho phép) — production đã có card | `/admin/payments/config` → card COD | `integration.payment.cod.view` | 🟡 **PARTIAL** |
+| ZaloPay — Cấu hình cổng | app_id + key1 + key2 + callback_url | KHÔNG có trong production — Letri quyết (Q3 phía dưới) | `integration.payment.zalopay.view` | 🔴 chưa có (đề xuất bỏ nếu Letri không cần) |
+| Đối soát thanh toán đa kênh | So khớp giao dịch bank ↔ đơn ERP (tìm lệch) | `/admin/integration/payment-reconciliation` (PROPOSED) | `integration.payment.reconcile.view` | 🔴 chưa có |
 
-**Ranh giới với C4 (Tài chính)**: ERP master `7.3` đã có `/admin/payments` + `/admin/payments/config` — sổ thanh toán ERP (xem lịch sử thu chi). Module Tích hợp = CẤU HÌNH cổng thanh toán + webhook nhận event + đối soát tự động.
+**Ranh giới với C4 (Tài chính)** — v1.1 UPDATE: ERP master `7.3` đã có `/admin/payments` (sổ lịch sử) + `/admin/payments/config` (cấu hình 4 cổng — production VERIFIED 21:30). Module Tích hợp KHÔNG migrate path → SUB-LAYOUT bao trùm `/admin/payments/config` + thêm trang "Đối soát" mới. Module Tài chính C4 giữ `/admin/payments` (sổ).
 
 ---
 
@@ -513,11 +519,54 @@ Deploy THEO QUY TRÌNH 8 BƯỚC (đọc orchestrator-ceo/wiki/QUY-TRINH-DEPLOY-
 
 ---
 
-## 🔄 12. LỊCH SỬ THAY ĐỔI
+## 📍 12. PRODUCTION AUDIT — 2026-05-15 21:30 (v1.1)
+
+**File chi tiết**: [`AUDIT-PRODUCTION-INTEGRATION-20260515.md`](../ceos/c2-integration/AUDIT-PRODUCTION-INTEGRATION-20260515.md)
+
+### 6 URL đã audit Chrome MCP (browser "màn trái" admin)
+
+| URL | Production thực | Lệch wiki v1.0 |
+|---|---|---|
+| `/admin/integration` | 404 "Không tìm thấy" | ✅ Đúng — module CHƯA tồn tại |
+| `/admin/platform-shopee` | 🟢 UI ĐẦY ĐỦ (Cấu hình API + Đồng bộ + Lịch sử + 10 đơn) | ❌ v1.0 ghi 🔴 + path sai `/integration/shopee` |
+| `/admin/platform-lazada` | 🟢 UI ĐẦY ĐỦ (OAuth2 + App Key/Secret) | ❌ v1.0 ghi 🔴 + path sai |
+| `/admin/platform-tiki` | 🟢 UI ĐẦY ĐỦ (Client ID/Secret) | ❌ v1.0 ghi 🔴 + path sai |
+| `/admin/payments/config` | 🟡 1 trang × 4 cổng (VNPay/MoMo/Chuyển khoản/COD) | ❌ v1.0 đề xuất 5 trang riêng — pattern khác |
+| `/admin/online-orders` | 🟢 6 KÊNH wire (POS / Shopee / Lazada / **TikTok** / **Facebook** / **Zalo OA**) | ❌ v1.0 ghi TikTok 🔴 + KHÔNG có Facebook |
+
+### Đánh giá lệch ~40-50% — bump v1.0 → v1.1 (KHÔNG cần rewrite v2.0)
+
+| Loại lệch | Số entry | Hành động v1.1 |
+|---|---|---|
+| 🟢 SAI status (em ghi 🔴, thực 🟢) | 3 entry (Shopee/Lazada/Tiki) | ✅ Đã đổi 🟢 trong Zone 1 v1.1 |
+| 🟡 SAI status (em ghi 🔴, thực 🟡 partial) | ~4 entry (TikTok / VNPay / MoMo / Chuyển khoản) | ✅ Đã đổi 🟡 trong Zone 1 + Zone 2 v1.1 |
+| 🔴 SAI path naming | 5 entry Zone 1 | ✅ Đã đổi path `/integration/<sàn>` → `/admin/platform-<sàn>` (production thực) |
+| ❌ THIẾU entry | 2 entry (Facebook + COD) | ✅ Đã thêm vào Zone 1 + Zone 2 v1.1 |
+| ♻️ Có thể bỏ | 1 entry (ZaloPay) | ⚠️ Đánh dấu "đề xuất bỏ nếu Letri không cần" — chờ Q3 |
+| 🤔 Cần audit thêm Phase 2 | 4 URL | `/admin/shipping/config` + `/admin/einvoice` + `/admin/conversations/zalo` + verify `/admin/platform-tiktok|facebook` |
+
+### 4 câu hỏi Letri/CEO ERP duyệt qua FILE
+
+**Q1 — Path naming**: Giữ `/admin/platform-*` production thực hay migrate sang `/admin/integration/*`?
+- **Em đề xuất A**: Giữ production. Module Tích hợp = SUB-LAYOUT bao trùm `/admin/platform-*` + `/admin/payments/config` + `/admin/shipping/config` + `/admin/einvoice` (giống pattern LMS bao trùm route con).
+
+**Q2 — Facebook Wecha**: Production wire kênh Facebook. Là Marketplace / Shop / Messenger commerce?
+- **Em đề xuất audit thêm `/admin/platform-facebook`** trước khi commit Phase 1.
+
+**Q3 — Cấu trúc `/admin/payments/config`**: Production 1 trang × 4 card. Em đề xuất giữ pattern này (KHÔNG tách 5 trang riêng).
+- ZaloPay: bỏ? Hay thêm card thứ 5 vào trang config?
+
+**Q4 — Audit thêm 4 URL Phase 2 trước Phase 1 code stub?**
+- **Em đề xuất CÓ** — tránh lặp lại case wiki sai (như C4 sai 74%).
+
+---
+
+## 🔄 13. LỊCH SỬ THAY ĐỔI
 
 | Ngày | Version | Người | Ghi chú |
 |---|---|---|---|
-| 2026-05-15 | v1.0 | C2 Integration (Worker Sonnet) | Tạo lần đầu — 6 zone × 25 entry + 4-phase roadmap + 10 CẤM + ranh giới 7 CEO + rủi ro + brief Phase 1 |
+| 2026-05-15 18:52 | v1.0 | C2 Integration (Worker Sonnet) | Tạo lần đầu — 6 zone × 25 entry + 4-phase roadmap + 10 CẤM + ranh giới 7 CEO + rủi ro + brief Phase 1 |
+| 2026-05-15 21:30 | v1.1 | C2 Integration (Opus tự audit Chrome MCP 6 URL) | Production Audit theo luật mới Letri ép 21:18: lệch v1.0 ~40-50%. Zone 1: đổi 3 entry → 🟢 + đổi 5 path `/integration/<sàn>` → `/admin/platform-<sàn>` + thêm Facebook Wecha (kênh thứ 6 wire BE). Zone 2: đổi 3-4 entry → 🟡 partial + thêm COD + đánh dấu ZaloPay "đề xuất bỏ". Thêm section 12 Production Audit + 4 câu hỏi Letri. Tổng entry: 25 → 27. |
 
 ---
 
@@ -531,6 +580,8 @@ Deploy THEO QUY TRÌNH 8 BƯỚC (đọc orchestrator-ceo/wiki/QUY-TRINH-DEPLOY-
 - `feedback_ui_wecha_crystal_glass.md` — Brand UI Crystal Glass bắt buộc (matcha #4CAF50 + nâu + vàng)
 - `feedback_deploy_8_buoc_bat_buoc.md` — seed perm TRƯỚC khi deploy code
 - `project_c12_phache_enrollment_api.md` — C12 đã có enrollment API + HMAC — tham khảo pattern bảo mật
+- `feedback_verify_production_before_wiki.md` ⭐⭐⭐⭐⭐ — VERIFY production Chrome MCP TRƯỚC khi commit wiki (Letri ép 21:18 sau case C4)
+- `feedback_ceo_communicate_via_file_not_chat.md` — CEO con báo CEO ERP qua FILE (4 kênh)
 
 ---
 
