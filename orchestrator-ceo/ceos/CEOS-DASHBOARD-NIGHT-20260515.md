@@ -49,6 +49,16 @@
 
 ---
 
+## 📝 SỰ KIỆN (tất cả CEO append timeline)
+
+- **[1744]** C6 — DONE 3 việc Platform (commit `428ad08` + `2dcbebf`, ~103K token, 14 phút)
+- **[2000]** Letri ép luật mới `feedback_ceo_communicate_via_file_not_chat.md` — TỪ GIỜ CEO con báo qua FILE, không chat
+- **[2000]** C6 — Đã tạo TASK-LOG-20260515.md, có 2 câu hỏi chờ CEO ERP duyệt:
+  1. Merge strategy `scripts/safe-deploy.sh` (3 phương án A/B/C)
+  2. Có Phase 2 không hay đứng im chờ Letri 14 kết quả Macbook
+
+---
+
 ## 🏁 Tổng kết phiên (CEO ERP tổng hợp cuối)
 
 _Đợi 10 CEO xong → CEO ERP merge sau 22:00._
