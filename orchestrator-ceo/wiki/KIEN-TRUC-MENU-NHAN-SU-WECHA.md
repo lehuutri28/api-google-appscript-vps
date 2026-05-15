@@ -1,6 +1,7 @@
-# KIEN TRUC MENU — NHAN SU HR (Wecha) v1.0
+# KIEN TRUC MENU — NHAN SU HR (Wecha) v1.1
 
-**Ngay**: 2026-05-15 | **Tac gia**: C9 HR (worker Sonnet 4.6) | **Trang thai**: v1.0 — khoi tao
+**Ngay**: 2026-05-15 | **Tac gia**: C9 HR (worker Sonnet 4.6) | **Trang thai**: v1.1 — bump sau audit production thuc te
+**Audit**: [`AUDIT-PRODUCTION-HR-20260515.md`](../ceos/c9-hr/AUDIT-PRODUCTION-HR-20260515.md) — 6 URL all 🟢, lech ~45%
 
 ---
 
@@ -236,174 +237,217 @@ Luu y: Day khac voi LMS Passion Link. LMS `/admin/lms/*` = dao tao khach hang (h
 
 ---
 
-## 4. GAP 4 CAP
+## 4. GAP 4 CAP — REWRITE v1.1 (audit production thuc te 15/5/2026)
 
-### Ghi chu quan trong
+### Phuong phap audit
 
-**GAP danh gia theo:**
-- API modules: grep `/Users/letri/Projects/erp-project/claude/pos-system/apps/api/src/modules/hr*`
-- Web pages: grep `/Users/letri/Projects/erp-project/claude/pos-system/apps/web/src/app/(dashboard)/admin/hr/*`
-- Cac path chua ton tai trong web/api duoc danh gia 🔴
-
----
-
-### Tong ket theo zone
-
-| Zone | 🟢 Co roi | 🟡 Partial | 🔴 Chua co | ♻️ Refactor |
-|------|-----------|-----------|-----------|-------------|
-| 1. Ho so NV | 2 (employees, [id]) | 1 (cv) | 3 (contracts, family, audit) | 0 |
-| 2. Cham cong | 4 (attendance, shifts, shift-schedule, attendance-report) | 0 | 2 (overtime, business-trip) | 0 |
-| 3. Luong 3P | 2 (salary, salary/history) | 0 | 1 (payslips) | 3 (position, competency, payroll) |
-| 4. BHXH & TNCN | 0 | 0 | 4 (declarations, reports, withholding, settlement) | 0 |
-| 5. Dao tao noi bo | 0 | 0 | 4 (schedule, lessons, certifications, results) | 0 |
-| 6. Danh gia HS | 3 (kpi, competency, salary/reviews) | 1 (promotion) | 0 | 0 |
-| 7. Tuyen dung | 0 | 0 | 4 (jobs, candidates, interviews, onboarding) | 0 |
-| **Tong** | **11** | **2** | **18** | **3** |
+- Browser MCP "màn trái" (Letri admin login san) → navigate 6 URL → get_page_text + read_page
+- File audit chi tiet: [`AUDIT-PRODUCTION-HR-20260515.md`](../ceos/c9-hr/AUDIT-PRODUCTION-HR-20260515.md)
+- Phat hien lon: production CO 28 entry HR THAT trong sidebar chinh (KHONG sub-layout) — nhieu hon wiki nhung VI PHAM rule `feedback_no_duplicate_sidebar_entries.md`
 
 ---
 
-### Chi tiet gap theo muc do khan
+### 4.1 Sidebar HR THUC TE production (28 entry — read tu /admin/hr)
 
-#### 🟢 Co roi (11 entry — folder + page.tsx + module.ts xac nhan)
+**CANH BAO**: 28 entry HR dang nam trong sidebar CHINH ERP (group "Nhân sự HR" expand/collapse — button ref_166 → ref_206). Khi build sub-layout sidebar phu DOC, PHAI an 28 entry nay khoi sidebar chinh (giong pattern C5 LMS Phase 1).
 
-| Entry | API module | Web page |
-|-------|-----------|----------|
-| Danh sach NV | hr-employees | /admin/hr/employees |
-| Ho so chi tiet | hr-employees | /admin/hr/employees/[id] |
-| Bang cham cong | hr-attendance | /admin/hr/attendance |
-| Dang ky ca | — | /admin/hr/shifts |
-| Phan ca | — | /admin/hr/shift-schedule |
-| Bao cao cham cong | hr-attendance | /admin/hr/attendance-report |
-| Bang luong | hr-salary | /admin/hr/salary/history |
-| Luong thang | hr-salary | /admin/hr/salary |
-| Muc tieu KPI | hr-kpi | /admin/hr/kpi (va cac sub: periods/tasks/assignments/results/jobs/settings) |
-| Danh gia nang luc | hr-competency | /admin/hr/competency (va sub: results/reviews) |
-| De xuat tang luong | — | /admin/hr/salary/reviews |
+| # | Entry production | URL prod | Wiki entry | Status |
+|---|------------------|----------|------------|--------|
+| 1 | Tổng quan HR | /admin/hr | (ngam) | 🟢 |
+| 2 | Nhân viên | /admin/hr/employees | 1.1 Danh sach NV | 🟢 |
+| 3 | Phòng ban | /admin/hr/departments | (KHONG co) | ♻️ them wiki |
+| 4 | Ca làm việc | /admin/hr/shifts | 2.2 Dang ky ca | 🟢 |
+| 5 | Phân ca | /admin/hr/shift-schedule | 2.3 Phan ca | 🟢 |
+| 6 | Chấm công | /admin/hr/attendance | 2.1 Bang cham cong | 🟢 |
+| 7 | Báo cáo CC | /admin/hr/attendance-report | 2.6 | 🟢 |
+| 8 | Dashboard KPI | /admin/hr/kpi | 6.1 Muc tieu KPI | 🟢 |
+| 9 | Công việc KPI | /admin/hr/kpi/jobs | (KHONG) | ♻️ |
+| 10 | Phân việc | /admin/hr/kpi/assignments | (KHONG) | ♻️ |
+| 11 | Kỳ đánh giá | /admin/hr/kpi/periods | (KHONG) | ♻️ |
+| 12 | Tasks KPI | /admin/hr/kpi/tasks | (KHONG) | ♻️ |
+| 13 | Kết quả | /admin/hr/kpi/results | (KHONG) | ♻️ |
+| 14 | Cài đặt KPI | /admin/hr/kpi/settings | (KHONG) | ♻️ |
+| 15 | Bảng lương | /admin/hr/salary | 3.4 Luong thang | 🟢 (rename) |
+| 16 | Xét tăng lương | /admin/hr/salary/reviews | 6.3 De xuat tang luong | 🟢 |
+| 17 | Khen thưởng | /admin/hr/rewards | (KHONG) | ♻️ |
+| 18 | Đề cử thưởng | /admin/hr/rewards/nominate | (KHONG) | ♻️ |
+| 19 | Lương 3P | /admin/hr/payroll | 3.3 Performance | 🟢 (rename) |
+| 20 | Bảng KPI 3P | /admin/hr/kpi-board | (KHONG) | ♻️ |
+| 21 | Năng lực 360 | /admin/hr/competency | 6.2 Danh gia quy | 🟢 |
+| 22 | OKR Mục tiêu | /admin/hr/okr | (KHONG) | ♻️ |
+| 23 | Thông báo HR | /admin/hr/notifications | (KHONG) | ♻️ |
+| 24 | Giao việc | /admin/hr/tasks | (KHONG) | ♻️ |
+| 25 | Việc của tôi | /admin/hr/tasks/my | (KHONG) | ♻️ |
+| 26 | Danh mục CV | /admin/hr/work-catalog | (KHONG) | ♻️ |
+| 27 | Việc hàng ngày | /admin/hr/daily-board | (KHONG) | ♻️ |
+| 28 | Não công ty | /admin/knowledge | (link cross) | ♻️ chu thich |
 
-#### 🟡 Partial (2 entry)
+---
 
-| Entry | Van de |
-|-------|--------|
-| CV upload | Folder /admin/hr/employees/[id] co nhung sub-path /cv chua verify page.tsx ton tai |
-| Promotion | Dung chung /admin/hr/competency/reviews — can tach rieng khi scope mo rong |
+### 4.2 Wiki entry CHUA co trong production — 15 entry 🔴
 
-#### 🔴 Chua co — uu tien BUILD MOI (18 entry)
+**Uu tien cao (compliance BLLĐ 2019 + ND 145/2020 + TT 10/2020 BAT BUOC):**
 
-**Uu tien cao (compliance bat buoc):**
-- `/admin/hr/contracts` — Hop dong LD (TT 10/2020 bat buoc)
-- `/admin/hr/overtime` — OT tang ca (ND 145/2020 max 200h/nam)
-- `/admin/hr/bhxh/declarations` — Khai bao BHXH (30 ngay phai khai)
-- `/admin/hr/bhxh/reports` — Bang ke BHXH (doi chieu hang thang)
-- `/admin/hr/tax/withholding` — Khau tru TNCN (bat buoc tinh hang thang)
-- `/admin/hr/tax/settlement` — Quyet toan cuoi nam (hanh 31/3)
-- `/admin/hr/payslips` — Phieu luong (TT 10/2020 bat buoc co phieu luong)
+| Entry | Path de xuat | Compliance |
+|-------|--------------|------------|
+| Hop dong LD | /admin/hr/contracts | TT 10/2020 — ky toi da 2 lan co thoi han |
+| Phieu luong | /admin/hr/payslips | TT 10/2020 — phieu luong qua SSO portal |
+| OT tang ca | /admin/hr/overtime | ND 145/2020 — max 200h/nam, canh bao 80% |
+| Khai bao BHXH | /admin/hr/bhxh/declarations | 30 ngay phai khai tang/giam |
+| Bang ke BHXH | /admin/hr/bhxh/reports | doi chieu hang thang |
+| Khau tru TNCN | /admin/hr/tax/withholding | luy tien 7 bac |
+| Quyet toan cuoi nam | /admin/hr/tax/settlement | truoc 31/3 |
+| Position (P1) | /admin/hr/salary/position | 3P split co dinh vi tri |
+| Person (P2) | /admin/hr/salary/competency | 3P split nang luc |
 
-**Uu tien trung (chuc nang HR can thiet):**
-- `/admin/hr/employees/[id]/family` — Thong tin gia dinh (giam tru gia canh TNCN)
-- `/admin/hr/employees/[id]/audit` — Audit log NV
-- `/admin/hr/business-trip` — Cong tac
-- `/admin/hr/recruitment/jobs` — Job posting
-- `/admin/hr/recruitment/candidates` — Ho so ung vien
-- `/admin/hr/recruitment/interviews` — Lich phong van
-- `/admin/hr/recruitment/onboarding` — Onboarding
+**Uu tien trung — chuc nang HR can thiet:**
 
-**Uu tien thap (nice-to-have Phase 4):**
-- `/admin/hr/training/schedule` — Lich dao tao NV
-- `/admin/hr/training/lessons` — Bai hoc noi bo
-- `/admin/hr/training/certifications` — Bang cap chung chi
-- `/admin/hr/training/results` — Ket qua dao tao
+| Entry | Path |
+|-------|------|
+| Thong tin gia dinh | /admin/hr/employees/[id]/family |
+| Audit log NV | /admin/hr/employees/[id]/audit |
+| CV upload | /admin/hr/employees/[id]/cv |
+| Cong tac | /admin/hr/business-trip |
 
-#### ♻️ Refactor (3 entry — hr-salary + hr-payroll can REWORK theo memory)
+**Uu tien thap — Phase 4 (nice-to-have):**
 
-| Entry | Van de | De xuat |
-|-------|--------|---------|
-| Position (vi tri) | hr-salary flat, chua tach P1 | Them field: position_grade, position_amount |
-| Person (nang luc) | hr-salary flat, chua tach P2 | Them field: competency_level, competency_amount |
-| Performance (hieu suat) | hr-payroll chua link kpi_score → P3 | Them field: kpi_period_id, kpi_score, performance_amount |
+| Entry | Path |
+|-------|------|
+| Tuyen dung 4 trang | /admin/hr/recruitment/jobs, candidates, interviews, onboarding |
+| Dao tao noi bo 4 trang | /admin/hr/training/schedule, lessons, certifications, results |
 
-**Schema can them vao hr_salary (KHONG dung drizzle-kit push — phai migration SQL):**
+---
+
+### 4.3 ♻️ REFACTOR — schema 3P (van giu nguyen tu v1.0)
+
+Schema can them vao `hr_salary` (KHONG dung drizzle-kit push — PHAI migration SQL so tang dan):
+
 ```
-position_grade       TEXT      -- bac luong vi tri (A1-A5, B1-B5...)
+position_grade       TEXT      -- P1: bac luong vi tri (A1-A5, B1-B5)
 position_amount      DECIMAL   -- P1
-competency_level     TEXT      -- bac nang luc
+competency_level     TEXT      -- P2: bac nang luc
 competency_amount    DECIMAL   -- P2
-kpi_period_id        UUID FK   -- ky KPI
+kpi_period_id        UUID FK   -- link kpi/periods
 kpi_score            DECIMAL   -- % KPI hoan thanh
 performance_amount   DECIMAL   -- P3
-allowance_meal       DECIMAL   -- phu cap an trua
-allowance_transport  DECIMAL   -- phu cap xang xe
-allowance_phone      DECIMAL   -- phu cap dien thoai
-bonus_13th           DECIMAL   -- thuong thang 13
-deduction_bhxh       DECIMAL   -- khau tru BHXH NV 8%
-deduction_bhyt       DECIMAL   -- khau tru BHYT NV 1.5%
-deduction_bhtn       DECIMAL   -- khau tru BHTN NV 1%
-deduction_tncn       DECIMAL   -- khau tru thue TNCN
-gross_total          DECIMAL   -- tong truoc thue
-net_total            DECIMAL   -- tong thuc lanh
+allowance_meal       DECIMAL
+allowance_transport  DECIMAL
+allowance_phone      DECIMAL
+bonus_13th           DECIMAL
+deduction_bhxh       DECIMAL   -- 8% NV
+deduction_bhyt       DECIMAL   -- 1.5% NV
+deduction_bhtn       DECIMAL   -- 1% NV
+deduction_tncn       DECIMAL
+gross_total          DECIMAL
+net_total            DECIMAL
 ```
 
----
-
-## 5. ROADMAP PHASE 1-4
-
-### Phase 1 (Tuan 1-2) — Sub-layout sidebar + 4 trang core
-
-**Muc tieu:** NV co the su dung HR hang ngay.
-
-Build moi:
-- `apps/web/src/app/(dashboard)/admin/hr/layout.tsx` — layout HR
-- `apps/web/src/components/hr/HrSidebar.tsx` — sidebar 7 zone × 34 entry
-- Mo rong `isInSubLayout()` trong `(dashboard)/layout.tsx` them `/admin/hr` (pattern C5 da co)
-- Nut "← Quay menu ERP" o dau HrSidebar
-
-4 trang core bat buoc:
-1. `/admin/hr/employees` — Danh sach NV (🟢 co roi, giu y)
-2. `/admin/hr/attendance` — Bang cham cong (🟢 co roi)
-3. `/admin/hr/salary` — Luong thang (🟢 co roi)
-4. `/admin/hr/contracts` — Hop dong LD (🔴 BUILD MOI — compliance bat buoc)
-
-Test: mo 🟢 trang hien co → sidebar phu hien + highlight dung + nut quay menu hoat dong.
+**Trang thai schema production hien tai (audit /admin/hr/salary):**
+- Co: TÊN BẬC / CẤP / LƯƠNG MIN / LƯƠNG MAX (khai niem "Bậc lương" — co the map vao position_grade)
+- Co: MÃ NV / NHÂN VIÊN / BẬC / LƯƠNG CB / PHỤ CẤP / TỔNG (flat, chua tach P1/P2/P3)
+- Tai /admin/hr/payroll: cau hinh "Ngay cong 26 / Thuong co ban 1tr / BHXH NLD 10.5% / BHXH NSDLD 21.5%" (khop luat) + table "Ky luong" voi GROSS/NET
+- **Verify can lam**: rate BHXH co read tu `hr_compliance_config` table khong? Hay hardcode trong code?
 
 ---
 
-### Phase 2 (Tuan 3-4) — Luong 3P engine + TNCN
+### 4.4 Tong ket lech vs wiki v1.0
 
-**Muc tieu:** Tinh luong dung — compliance.
+| Category | Count | % |
+|----------|-------|---|
+| 🟢 Match wiki | 11 entry | ~32% |
+| ♻️ Production co them — wiki bo sung | 15 entry | ~45% |
+| 🔴 Wiki co — production chua | 15 entry (7 compliance bat buoc) | ~45% |
 
-- REWORK hr-salary: them P1/P2/P3 field (migration SQL)
-- REWORK hr-payroll: formula P1+P2+P3+phu cap; tinh BHXH/BHYT/BHTN tu config
-- BUILD: `/admin/hr/payslips` — Phieu luong (SSO portal, KHONG email)
-- BUILD: `/admin/hr/tax/withholding` — Khau tru TNCN luy tien 7 bac
-- BUILD: `/admin/hr/employees/[id]/family` — Thong tin gia dinh (giam tru gia canh)
-- BUILD: `/admin/hr/employees/[id]/audit` — Audit log immutable
-
-Compliance check: luong nhan vien >= luong toi thieu vung V1 HCM (4.96 trieu/thang).
+**Lech tong ~45%** — bump v1.0 → v1.1 (giu khung, rewrite section 4 + 5)
 
 ---
 
-### Phase 3 (Tuan 5-6) — BHXH module + Cham cong OT
+## 5. ROADMAP PHASE 1-4 — REWRITE v1.1 (bam trang thai production thuc te)
 
-**Muc tieu:** Compliance bao hiem + chon cong day du.
+### Phase 1 (Tuan 1-2) — TACH sidebar phu + dep data test + verify config
 
-- BUILD: `/admin/hr/bhxh/declarations` — Khai bao tang/giam NV (30 ngay deadline)
-- BUILD: `/admin/hr/bhxh/reports` — Bang ke BHXH thang
-- BUILD: `/admin/hr/tax/settlement` — Quyet toan TNCN cuoi nam (truoc 31/3)
-- BUILD: `/admin/hr/overtime` — OT tang ca voi limit 200h/nam + canh bao
-- BUILD: `/admin/hr/business-trip` — Cong tac
-- Tich hop e-BHXH (neu co API tu co quan BHXH)
+**Trang thai prod**: 28 entry HR dang nam trong sidebar CHINH ERP, KHONG co sub-layout.
+
+**Muc tieu:** Tach 28 entry vao sub-layout DOC + dep data rac + verify compliance config.
+
+Build moi (P0):
+- `apps/web/src/app/(dashboard)/admin/hr/layout.tsx` — layout HR voi `<HrSidebar />`
+- `apps/web/src/components/hr/HrSidebar.tsx` — sidebar phu DOC sticky 240px (8 zone × 28 entry production thuc te)
+- Mo rong `isInSubLayout()` trong `(dashboard)/layout.tsx` them prefix `/admin/hr` → AN nhom "Nhân sự HR" khoi sidebar chinh (pattern C5 LMS)
+- Nut "← Quay menu ERP" o dau HrSidebar (Crystal Glass tea gold)
+
+Verify (P0):
+- Compliance config BHXH 10.5%/21.5% o /admin/hr/payroll: doc tu `hr_compliance_config` table HAY hardcode? Neu hardcode → TASK migration tao table + seed
+- Bang luong "Xuất Excel" o /admin/hr/employees: co watermark + password? Neu khong → P1 fix
+
+Don data test (P0):
+- /admin/hr/departments co row "QA-I-PB-Test" rac → spawn task xoa khoi prod
+
+Test acceptance:
+- Mo /admin/hr → sidebar chinh AN nhom "Nhân sự HR", sidebar phu HIEN ben trai 240px voi 28 entry
+- Click bat ky link nao trong sub-sidebar → URL update + highlight dung
+- Click "← Quay menu ERP" → /admin (sidebar chinh hien lai)
 
 ---
 
-### Phase 4 (Tuan 7-8) — Tuyen dung + Dao tao noi bo
+### Phase 2 (Tuan 3-4) — Compliance BAT BUOC: HDLD + Phieu luong + 3P split
 
-**Muc tieu:** Vong doi NV day du tu ung tuyen → nghi viec.
+**Trang thai prod**: hr_salary flat (TEN BAC/CAP/MIN/MAX/CB/PC/TONG), khong co P1/P2/P3 field. /admin/hr/payroll skeleton co cau hinh + ky luong nhung chua co engine.
 
-- BUILD: `/admin/hr/recruitment/jobs` — Job posting
-- BUILD: `/admin/hr/recruitment/candidates` — Ho so ung vien
-- BUILD: `/admin/hr/recruitment/interviews` — Lich phong van
-- BUILD: `/admin/hr/recruitment/onboarding` — Onboarding
-- BUILD: `/admin/hr/training/*` — 4 trang dao tao noi bo
-- Link chung chi dao tao → P2 (nang luc) tu dong cap nhat
+**Muc tieu:** Tuan thu TT 10/2020 + ND 145/2020 + 3P framework.
+
+Build P0 (compliance — sai = phat 5-150tr):
+- `/admin/hr/contracts` — Hop dong LD: ky toi da 2 lan co thoi han, lan 3 PHAI khong xac dinh thoi han, archive >5 nam, KHONG xoa
+- `/admin/hr/payslips` — Phieu luong qua SSO portal noi bo (KHONG email/Zalo public)
+- `/admin/hr/employees/[id]/family` — Thong tin gia dinh (giam tru gia canh TNCN 4.4tr/nguoi)
+- `/admin/hr/employees/[id]/audit` — Audit log immutable
+
+REWORK schema (P0 — KHONG drizzle-kit push, PHAI migration SQL):
+- Them 16 field 3P vao `hr_salary` (xem section 4.3)
+- Engine `/admin/hr/payroll`: formula P1+P2+P3+phu cap, khau tru BHXH/BHYT/BHTN/TNCN, sinh ky luong → GROSS/NET
+- Khau tru TNCN luy tien 7 bac (5/10/15/20/25/30/35%) — BUILD `/admin/hr/tax/withholding`
+
+Compliance check tu dong:
+- Canh bao khi luong NV < luong toi thieu vung V1 HCM (4.96tr/thang)
+- Canh bao khi OT NV >= 80% gioi han 200h/nam (160h)
+- Canh bao khi HDLD co thoi han da ky 2 lan, lan 3 PHAI khong xac dinh
+
+---
+
+### Phase 3 (Tuan 5-6) — BHXH module + OT + Cong tac
+
+**Trang thai prod**: chua co bat ky module BHXH/OT/cong tac nao.
+
+Build P1:
+- `/admin/hr/bhxh/declarations` — Khai bao tang/giam lao dong (30 ngay deadline) + form Phu luc 01-TS
+- `/admin/hr/bhxh/reports` — Bang ke BHXH thang + export PDF doi chieu co quan
+- `/admin/hr/tax/settlement` — Quyet toan TNCN cuoi nam (mau 02/QTT-TNCN cho NV, 05/QTT-TNCN cho DN, deadline 31/3)
+- `/admin/hr/overtime` — OT request/approve flow + canh bao 80% gioi han + tinh OT pay (x1.5 ngay thuong, x2.0 nghi/le)
+- `/admin/hr/business-trip` — Phu cap cong tac theo quy che noi bo + bien ban xac nhan
+
+Tich hop (neu co API e-BHXH chinh phu):
+- Push declarations qua API e-BHXH
+- Receive ack + reconcile
+
+---
+
+### Phase 4 (Tuan 7-8) — KPI/OKR engine + Khen thuong + Tuyen dung + Dao tao
+
+**Trang thai prod**: KPI co skeleton 7 sub-page (jobs/assignments/periods/tasks/results/settings/dashboard), nhung chua biet engine hoat dong toi dau. Khen thuong/OKR/Giao viec/Viec hang ngay/Danh muc CV co URL nhung chua audit chi tiet.
+
+Audit them (Phase 4.1):
+- Audit chi tiet 7 sub-page KPI: tao ky → giao tasks → cham diem → ket qua → link sang P3
+- Audit OKR: muc tieu cap cong ty/phong ban/ca nhan
+- Audit /admin/hr/tasks (Giao viec) — co kanban/list mode? Link voi KPI?
+- Audit /admin/hr/competency Nang luc 360 — co engine 360 do thuc su?
+
+Build P2 (mo rong ho sinh thai):
+- Tuyen dung 4 trang: `/admin/hr/recruitment/jobs|candidates|interviews|onboarding`
+- Dao tao noi bo 4 trang: `/admin/hr/training/schedule|lessons|certifications|results`
+- Link chung chi dao tao → P2 (Nang luc) tu dong cap nhat
+
+Tich hop:
+- Promotion flow: KPI score >= 80% 4 quy → trigger de xuat tang luong (audit log immutable)
 
 ---
 
@@ -494,11 +538,44 @@ hr.recruitment.onboarding.view / hr.recruitment.onboarding.complete
 
 ---
 
-## 8. LICH SU
+## 8. PRODUCTION AUDIT (15/5/2026)
+
+**Audit thuc te qua Chrome MCP browser "màn trái" (Letri admin login san) — 6 URL all 🟢 render OK:**
+
+| URL | Status | DOM tom tat |
+|-----|--------|-------------|
+| /admin/hr | 🟢 | Tong quan + 4 KPI card + Phong ban + Thao tac nhanh |
+| /admin/hr/employees | 🟢 | Filter PB+TT, 4 button (Them/Tai mau/Nhap Excel/Xuat Excel), table 9 cot, 0 NV |
+| /admin/hr/attendance | 🟢 | Calendar T2-CN×31 ngay, 8 chu thich trang thai, 3 button cham cong |
+| /admin/hr/salary | 🟢 | 2 panel (Bac luong + Luong NV) — flat schema, chua co P1/P2/P3 |
+| /admin/hr/payroll | 🟢 | Cau hinh 4 tham so (BHXH 10.5%/21.5% KHOP luat) + Ky luong table |
+| /admin/hr/departments | 🟢 | 2 panel (Phong ban + Chuc danh) — co data test "QA-I-PB-Test" can don |
+
+**Phat hien chinh:**
+1. Production CO 28 entry HR THAT (richer than wiki nhung VI PHAM rule sidebar — dang nam o sidebar chinh, can tach sub-layout)
+2. Production THIEU 15 entry wiki dang yeu cau (7 entry compliance BLLĐ/TT 10 BAT BUOC: HDLD, Phieu luong, BHXH×2, TNCN×2, OT)
+3. Schema hr_salary FLAT — chua tach P1/P2/P3, can REWORK
+4. /admin/hr/payroll DA HIEN sang ten "Bảng lương 3P" + cau hinh BHXH dung % luat → engine skeleton san
+5. KPI/OKR/Khen thuong/Giao viec/Nang luc 360 — production co nhung wiki v1.0 chua note
+
+**File audit chi tiet**: [`AUDIT-PRODUCTION-HR-20260515.md`](../ceos/c9-hr/AUDIT-PRODUCTION-HR-20260515.md)
+
+**Khuyen nghi cho C9:**
+- P0: tach 28 entry vao sub-layout (Phase 1)
+- P0: build 7 trang compliance bat buoc (Phase 2-3)
+- P0: REWORK schema 3P (migration SQL)
+- P0: verify BHXH rate doc tu DB hay hardcode
+- P1: don data test "QA-I-PB-Test"
+- P1: verify Excel export co watermark + password
+
+---
+
+## 9. LICH SU
 
 | Ngay | Tac gia | Thay doi |
 |------|---------|----------|
 | 2026-05-15 | C9 HR (worker Sonnet 4.6) | v1.0 — khoi tao 7 zone × 34 entry + compliance BLLĐ 2019 + ND 145/2020 + TT 10/2020 + BHXH/TNCN. GAP analysis thuc te: grep web/api code. 11 🟢 / 2 🟡 / 18 🔴 / 3 ♻️ |
+| 2026-05-15 | C9 HR (audit worker) | v1.1 — bump sau audit production thuc te 6 URL bang Chrome MCP "màn trái". Lech ~45%. REWRITE section 4 (GAP — 28 entry prod + 15 entry wiki chua co) + section 5 (Roadmap bam thuc te). THEM section 9 PRODUCTION AUDIT. Phat hien: prod RICHER (KPI/OKR/Khen thuong/Giao viec) nhung VI PHAM sidebar rule + THIEU compliance BAT BUOC. |
 
 ---
 
