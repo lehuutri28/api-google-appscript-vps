@@ -307,6 +307,14 @@ export class FinanceService {
       );
     }
 
+    // Validate chiu_thue_override BẮT BUỘC khi category THU có chiuThue=true
+    // Ngăn root cause 25 phiếu NULL override — P3 AUDIT-WB-MISA-COT-CASHBOOK-20260515
+    if (dto.loai === 'THU' && cat.chiuThue === true && dto.chiu_thue_override === undefined) {
+      throw new BadRequestException(
+        `Phiếu thu danh mục "${cat.name}" có cờ chịu thuế — bắt buộc chọn chiu_thue_override (true/false). Không được để trống.`,
+      );
+    }
+
     const phieu = this.thuChiRepo.create({
       ngay: dto.ngay,
       loai: dto.loai,

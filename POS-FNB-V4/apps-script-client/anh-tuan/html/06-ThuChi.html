@@ -155,9 +155,31 @@
     <input type="hidden" id="tc-modal-loai" value="THU">
     <div class="field">
       <label>Danh mục</label>
-      <select id="tc-category" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+      <select id="tc-category" onchange="onTcCategoryChange()" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
         <option>Đang tải...</option>
       </select>
+    </div>
+
+    <!-- Cờ chịu thuế — BẮT BUỘC khi danh mục THU có chiuThue=true -->
+    <div id="tc-chiu-thue-block" style="display:none;margin-top:4px;padding:12px 14px;border-radius:var(--radius-md);border:2px solid #ef4444;background:rgba(239,68,68,0.08);">
+      <div style="font-size:12px;font-weight:700;color:#ef4444;margin-bottom:10px;letter-spacing:.3px;">
+        ⚠️ BẮT BUỘC — Phiếu thu này có chịu thuế không?
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 0;">
+        <input type="radio" name="tc-chiu-thue" id="tc-chiu-thue-yes" value="true" style="width:16px;height:16px;accent-color:#4caf50;">
+        <span style="font-size:13px;color:rgba(255,255,255,0.9);">
+          ⚖️ <strong>Chịu thuế</strong> — tính vào doanh thu thuế
+        </span>
+      </label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 0;">
+        <input type="radio" name="tc-chiu-thue" id="tc-chiu-thue-no" value="false" style="width:16px;height:16px;accent-color:#ef4444;">
+        <span style="font-size:13px;color:rgba(255,255,255,0.9);">
+          🚫 <strong>Không chịu thuế</strong> — loại trừ khỏi doanh thu thuế (cần giải trình)
+        </span>
+      </label>
+      <div style="margin-top:8px;font-size:11px;color:rgba(239,68,68,0.8);">
+        Chọn sai → báo cáo thuế SAI → phạt 1.5–3x thuế thiếu (TT 40/2021)
+      </div>
     </div>
     <div class="field-row">
       <div class="field">
@@ -187,7 +209,8 @@
 </div>
 
 <script>
-var tcState = { wallets: [], categories: {}, selectedWallet: null };
+// tcState.categoryMap: { [id]: { chiuThue: bool } } — để check khi đổi danh mục
+var tcState = { wallets: [], categories: {}, categoryMap: {}, selectedWallet: null };
 
 window.onMount_thuchi = function() {
   loadWalletsForTc();
@@ -233,14 +256,25 @@ function loadWalletsForTc() {
     renderWalletChips();
   });
   GAS.getThuChiCategories(function(cats) {
-    tcState.categories = cats || {};
+    var arr = Array.isArray(cats) ? cats : [].concat(cats && cats.thu || []).concat(cats && cats.chi || []);
+    var grouped = { thu: [], chi: [] };
+    tcState.categoryMap = {};
+    arr.forEach(function(c) {
+      var key = (c.loai || '').toUpperCase();
+      if (key === 'THU') grouped.thu.push(c);
+      else if (key === 'CHI') grouped.chi.push(c);
+      tcState.categoryMap[c.id] = { chiuThue: !!c.chiuThue };
+    });
+    tcState.categories = grouped;
+
     var sel = document.getElementById('tc-category');
     if (!sel) return;
     var loai = document.getElementById('tc-modal-loai').value;
-    var items = (loai === 'THU' ? cats.thu : cats.chi) || [];
+    var items = (loai === 'THU' ? grouped.thu : grouped.chi) || [];
     sel.innerHTML = items.map(function(c) {
-      return '<option value="' + c.id + '">' + c.icon + ' ' + c.name + '</option>';
+      return '<option value="' + c.id + '">' + (c.icon || '') + ' ' + c.name + '</option>';
     }).join('');
+    onTcCategoryChange();
   });
 }
 
@@ -324,11 +358,29 @@ function loadTcList() {
   });
 }
 
+function onTcCategoryChange() {
+  var loai = document.getElementById('tc-modal-loai').value;
+  var block = document.getElementById('tc-chiu-thue-block');
+  if (!block) return;
+  if (loai !== 'THU') { block.style.display = 'none'; return; }
+  var sel = document.getElementById('tc-category');
+  var catId = sel && sel.value;
+  var catInfo = catId && tcState.categoryMap[catId];
+  var needsTaxFlag = !!(catInfo && catInfo.chiuThue);
+  block.style.display = needsTaxFlag ? 'block' : 'none';
+  if (!needsTaxFlag) {
+    document.querySelectorAll('input[name="tc-chiu-thue"]').forEach(function(r) { r.checked = false; });
+  }
+}
+
 function openTcModal(loai) {
   document.getElementById('tc-modal-loai').value = loai;
   document.getElementById('tc-modal-title').textContent = loai === 'THU' ? '+ Thu tiền' : '+ Chi tiền';
   document.getElementById('tc-so-tien').value = '';
   document.getElementById('tc-mo-ta').value = '';
+  // Reset radio + block
+  document.querySelectorAll('input[name="tc-chiu-thue"]').forEach(function(r) { r.checked = false; });
+  document.getElementById('tc-chiu-thue-block').style.display = 'none';
   // Set today
   var today = new Date();
   document.getElementById('tc-ngay').value = today.getFullYear() + '-' +
@@ -339,6 +391,7 @@ function openTcModal(loai) {
   sel.innerHTML = cats.map(function(c) {
     return '<option value="' + c.id + '">' + (c.icon||'') + ' ' + c.name + '</option>';
   }).join('');
+  onTcCategoryChange();
   document.getElementById('modal-tc').classList.remove('hidden');
 }
 
@@ -347,21 +400,48 @@ function closeTcModal() { document.getElementById('modal-tc').classList.add('hid
 function saveTcPhieu() {
   var soTien = parseInt(document.getElementById('tc-so-tien').value || 0, 10);
   if (!soTien) { showBanner('warning', 'Nhập số tiền.'); return; }
+
+  var loai = document.getElementById('tc-modal-loai').value;
+  var catId = document.getElementById('tc-category').value;
+
+  // Validate chiu_thue_override nếu category THU có chiuThue=true
+  var chiuThueOverride = null;
+  var block = document.getElementById('tc-chiu-thue-block');
+  var blockVisible = block && block.style.display !== 'none';
+  if (blockVisible) {
+    var checked = document.querySelector('input[name="tc-chiu-thue"]:checked');
+    if (!checked) {
+      showBanner('warning', 'Vui lòng chọn "Chịu thuế" hoặc "Không chịu thuế" trước khi lưu.');
+      block.style.borderColor = '#dc2626';
+      block.style.background = 'rgba(220,38,38,0.15)';
+      setTimeout(function() {
+        block.style.borderColor = '#ef4444';
+        block.style.background = 'rgba(239,68,68,0.08)';
+      }, 1500);
+      return;
+    }
+    chiuThueOverride = checked.value === 'true';
+  }
+
   var btn = document.getElementById('btn-save-tc');
   setBtnLoading(btn, true);
-  GAS.createThuChi({
-    loai:        document.getElementById('tc-modal-loai').value,
-    category_id: document.getElementById('tc-category').value,
+
+  var payload = {
+    loai:        loai,
+    category_id: catId,
     so_tien:     soTien,
     wallet_id:   document.getElementById('tc-wallet-sel').value,
     ngay:        document.getElementById('tc-ngay').value,
     mo_ta:       document.getElementById('tc-mo-ta').value.trim()
-  }, function(r) {
+  };
+  if (blockVisible) payload.chiu_thue_override = chiuThueOverride;
+
+  GAS.createThuChi(payload, function(r) {
     setBtnLoading(btn, false);
     if (r && r.error) { showBanner('error', r.error); return; }
     closeTcModal();
     loadTcList();
-    showBanner('success', 'Đã lưu phiếu ' + document.getElementById('tc-modal-loai').value.toLowerCase() + '!');
+    showBanner('success', 'Đã lưu phiếu ' + loai.toLowerCase() + '!');
   }, function(err) {
     setBtnLoading(btn, false);
     showBanner('error', err.message);
