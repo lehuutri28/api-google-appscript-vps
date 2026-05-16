@@ -86,11 +86,13 @@
 - Phase 1 backward compat: GIỮ 2 cột này. Service đọc từ `hr_settings_bhxh_rate` rồi snapshot vào `hr_payroll` khi tạo. Phase 2 deprecate cột cũ.
 - → Hợp lý vì kỳ lương quá khứ tính rồi không bị thay đổi khi đổi config tương lai
 
-### 3.3 Verify số 21% vs 21.5%
-- File `bhxh/declarations/page.tsx` L11 ghi `nguoiSD: '21%'` (sai? hoặc đúng 21% không kèm BHTNLĐ-BNN?)
-- File `payroll/page.tsx` ghi `21.5`
-- File `bhxh/declarations/page.tsx` L76 ghi `21.5% (gồm 0.5% BHTNLĐ-BNN)` — đúng theo Luật
-- → **CÓ INCONSISTENCY 21 vs 21.5 trong code hiện tại** — Phase 1 phải fix luôn (chuẩn hoá theo Luật: 21.5% = 17.5 BHXH + 3 BHYT + 1 BHTN — đợi sai, cộng đủ phải = 22%. Đề nghị Letri verify số chính thức Cổng BHXH 2026)
+### 3.3 Verify số 21% vs 21.5% — ✅ RESOLVED 17/5 01:05
+- ~~File `bhxh/declarations/page.tsx` L11 ghi `nguoiSD: '21%'`~~
+- **Letri QUYẾT (chat 17/5 01:05): BHXH NSDLĐ = 21.5% ĐÚNG** (bao gồm 0.5% BHTNLĐ-BNN)
+- File L11 ghi `21%` = SAI → Phase 1 Việc B sửa thành `21.5%` (hoặc đọc từ config hook tốt hơn)
+- Migration 0190 backfill `bhxh_employer_rate = 0.215`, `bhxh_employee_rate = 0.105`
+- Worker Phase 1 BẮT BUỘC cite: "BHXH NSDLĐ=21.5% theo Letri 17/5 01:05"
+- Tracking: TASK-LOG entry `[0105]`
 
 ---
 
@@ -99,7 +101,7 @@
 1. **DUYỆT** approach Phase 1: Migration versioned → Refactor 4 FE → Build Settings trang → cùng pattern TNCN
 2. **ACK Zone 9 KPI** (wiki v1.1) hoặc REJECT (em sẽ rollback)
 3. **Quyết spawn Phase 1 khi nào**: 7h sáng nay 17/5 (theo DUYET) hay đợi Letri trả lời 6 câu hỏi gốc trước?
-4. **Verify số BHXH 2026** với Letri — 21% vs 21.5% inconsistency phải chốt
+4. ~~Verify số BHXH 2026~~ ✅ **ĐÃ RESOLVED 17/5 01:05** — Letri chốt **21.5% ĐÚNG**
 
 ---
 
