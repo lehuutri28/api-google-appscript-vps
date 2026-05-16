@@ -1,6 +1,6 @@
-# Kien truc Menu — THIET LAP NHAN SU (Wecha) v1.0
+# Kien truc Menu — THIET LAP NHAN SU (Wecha) v1.1
 
-**Ngay**: 2026-05-15 | **Tac gia**: C9 NHAN SU HR (agent general-purpose) | **Trang thai**: v1.0 — khoi tao sub-wiki
+**Ngay**: 2026-05-17 | **Tac gia**: C9 NHAN SU HR | **Trang thai**: v1.1 — bo sung Zone 9 Quy trinh cham KPI (Letri nhac thieu 2026-05-17 sang som)
 **Audit production**: [`AUDIT-HR-SETTINGS-PRODUCTION-20260515.md`](../ceos/c9-hr/AUDIT-HR-SETTINGS-PRODUCTION-20260515.md) — 3/4 URL 404 + 0 folder `settings/` HR + 0 module API → BUILD MOI 100%
 **Wiki cha**: [`KIEN-TRUC-MENU-NHAN-SU-WECHA.md`](./KIEN-TRUC-MENU-NHAN-SU-WECHA.md) v1.1 — sub-wiki nay expand Zone HE THONG (settings) cua HR
 **Tra loi 6 cau hoi Letri**: [`QUESTION-C9-HR-6-CAU-HOI-LETRI-20260515.md`](../ceos/c9-hr/QUESTION-C9-HR-6-CAU-HOI-LETRI-20260515.md) — moi cau map 1 cum config trong wiki nay
@@ -112,7 +112,7 @@
 
 ---
 
-## 3. CHI TIET 8 ZONE × 36 ENTRY
+## 3. CHI TIET 9 ZONE × 42 ENTRY (v1.1 — bo sung Zone 9 Quy trinh cham KPI)
 
 ### Zone 1 — NAM TAI CHINH HR (3 entry)
 
@@ -208,7 +208,22 @@
 
 ---
 
-**TONG: 3 + 4 + 4 + 5 + 6 + 5 + 5 + 4 = 36 entry** ✅
+### Zone 9 — QUY TRINH CHAM KPI (6 entry) — bo sung v1.1 sau Letri nhac thieu
+
+> **Tai sao tach rieng**: Zone 6 THUONG chi DEFINE **WHAT** (% thuong / dinh muc diem KPI 3P). Zone 9 dinh nghia **WHO + WHEN + HOW** — quy trinh cham KPI lien ket truc tiep voi `/admin/hr/performance` (Zone 6 wiki HR chinh — Danh gia hieu suat — production audit da liet).
+
+| # | Ten | Path | Perm | Mo ta | Audit |
+|---|-----|------|------|-------|-------|
+| 9.1 | Mau KPI theo chuc vu | /admin/hr/settings/kpi-template | hr.settings.kpi_template.view | Moi chuc vu 1 template KPI rieng (vd: NV Pha che = 10 tieu chi / Quan ly CN = 15 tieu chi / Ke toan = 8 tieu chi). Clone tu mau co san hoac tu them. Link voi Zone 2.2 (Bang chuc vu) | YES |
+| 9.2 | Trong so 4 nhom tieu chi | /admin/hr/settings/kpi-weights | hr.settings.kpi_weights.view | Quantity (san luong/doanh so) / Quality (chat luong/loi/hai long KH) / Time (dung han) / Behavior (tuan thu noi quy/team work). Tong = 100%. Moi chuc vu trong so khac nhau (vd Pha che: Quality 50% / NV ban: Quantity 60%) | YES |
+| 9.3 | Chu ky cham KPI | /admin/hr/settings/kpi-cycle | hr.settings.kpi_cycle.view | Cau hinh chu ky: **Thang** (NV ca/SX) / **Quy** (NV van phong) / **Nam** (Manager). Co the bat/tat tung chu ky. Cau hinh hien thi ket qua tinh thuong thang ngay/khi/sau chot ky | YES |
+| 9.4 | **Ai cham KPI** (config 4 cap) | /admin/hr/settings/kpi-evaluators | hr.settings.kpi_evaluators.approve | **CHO LETRI CHON 1 trong 4 mo hinh**: A. **CHI sep truc tiep** (don gian) / B. **Sep + tu danh gia** (NV cham truoc, Sep duyet) / C. **360 do** (Sep + dong nghiep + tu + cap duoi neu co) / D. **HR Manager chot** (Sep de xuat, HR Manager duyet). Mac dinh = B. Lien ket org chart Zone 1 wiki HR chinh | YES |
+| 9.5 | Quy trinh duyet KPI (workflow) | /admin/hr/settings/kpi-workflow | hr.settings.kpi_workflow.approve | Bao buoc qua 4 buoc: **CHAM** (NV/Sep cham) → **REVIEW** (Sep cap tren xem) → **DUYET** (HR Manager / CEO theo nguong tien) → **KHOA** (sau khoa khong sua, phai mo khoa moi audit). Config thoi han moi buoc (vd CHAM = 5 ngay sau chot ky, REVIEW = 3 ngay, DUYET = 2 ngay). Tu dong nhac qua noti | YES |
+| 9.6 | Phan hoi + Khang nghi NV | /admin/hr/settings/kpi-feedback-policy | hr.settings.kpi_feedback.view | Sau buoc DUYET, NV co X ngay (mac dinh 3 ngay) de xem diem + phan hoi. Neu khong dong y -> mo ticket khang nghi -> Manager review lai. Cau hinh: cho phep khang nghi? / so lan khang nghi toi da / nguoi xu khang nghi | YES |
+
+---
+
+**TONG: 3 + 4 + 4 + 5 + 6 + 5 + 5 + 4 + 6 = 42 entry** ✅ (v1.1 bo sung Zone 9)
 
 ---
 
@@ -407,6 +422,17 @@ hr.settings.transfer_schedule.view / .edit
 hr.settings.salary_visibility.view / .approve  -- KHONG co .edit
 hr.settings.period_lock.view / .approve
 hr.settings.excel_password.view / .approve
+hr.settings.config_audit.view  -- KHONG co .edit (immutable log)
+```
+
+### Zone 9 (6 perm — bo sung v1.1 Quy trinh cham KPI)
+```
+hr.settings.kpi_template.view / .edit           -- Mau KPI theo chuc vu (HR Manager edit)
+hr.settings.kpi_weights.view / .edit            -- Trong so 4 nhom tieu chi (HR Manager edit)
+hr.settings.kpi_cycle.view / .edit              -- Chu ky cham (HR Manager edit)
+hr.settings.kpi_evaluators.view / .approve      -- AI cham KPI — CHI CEO duyet mo hinh A/B/C/D
+hr.settings.kpi_workflow.view / .approve        -- Quy trinh duyet — CHI CEO duyet
+hr.settings.kpi_feedback.view / .edit           -- Phan hoi + khang nghi (HR Manager edit)
 hr.settings.config_audit.view  -- chi view audit log
 ```
 
@@ -472,6 +498,7 @@ hr.settings.config_audit.view  -- chi view audit log
 
 | Ngay | Tac gia | Thay doi |
 |------|---------|----------|
+| 2026-05-17 | C9 NHAN SU HR | **v1.1** — Bo sung **Zone 9 QUY TRINH CHAM KPI** (6 entry) sau khi Letri nhac thieu sang som: Zone 6 cu chi DEFINE WHAT (% thuong + dinh muc KPI 3P), CHUA dinh nghia WHO/WHEN/HOW. Zone 9 bo sung: 9.1 Mau KPI theo chuc vu / 9.2 Trong so 4 nhom tieu chi (Quantity/Quality/Time/Behavior) / 9.3 Chu ky cham (thang/quy/nam) / 9.4 **AI CHAM KPI 4 mo hinh** (Sep / Sep+tu / 360 / HR chot) — CHI CEO duyet / 9.5 Workflow 4 buoc (CHAM→REVIEW→DUYET→KHOA) — CHI CEO duyet / 9.6 Phan hoi + khang nghi NV. Tang 6 entry + 6 perm. Tong 8→9 zone, 36→42 entry. Schema bo sung 6 bang `hr_settings_kpi_*` (defer Phase 2). |
 | 2026-05-15 | C9 NHAN SU HR (agent general-purpose) | **v1.0 — khoi tao sub-wiki Thiet lap Nhan su**. 8 zone × 36 entry. 14 bang `hr_settings_*` versioned theo `effective_year`. 36 perm code (4 perm CHI CEO approve). 10 CAM dac thu. Audit production 4 URL — 3/4 404 → BUILD MOI 100%. Dap 6 cau hoi Letri map vao 8 zone (cau 1 → Zone 4 / cau 2 → Zone 5.5 / cau 3 → Zone 5.1+5.4 / cau 4 → Zone 6.1+6.2 / cau 5 → Zone 7 / cau 6 → Zone 8). Roadmap 6 ngay 4 Phase. |
 
 ---
