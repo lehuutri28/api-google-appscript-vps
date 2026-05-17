@@ -1,14 +1,14 @@
 # 💗 KIẾN TRÚC MENU KHÁCH HÀNG & MARKETING WECHA — 4 CẤP CHI TIẾT + NÚT CHỨC NĂNG + GAP
 
-**Phiên bản**: v1.2 (bump từ v1.1 sau audit sâu vòng 2 — 2 worker source-truth)
-**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10 → v1.2 23:50)
-**Owner**: C11 — CEO Khách hàng & Marketing (role mới, Letri đổi từ n8n sang Marketing 18:00 cùng ngày)
-**Áp dụng cho**: Module Marketing automation + CDP + Loyalty + NPS toàn Wecha (5 chi nhánh + Phache + Nguyenlieuantoan)
+**Phiên bản**: v1.3 (bump từ v1.2 sau Wave 10 — CEO ERP DUYỆT owner Ads + audit sâu Ads zone)
+**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10 → v1.2 23:50) → 2026-05-17 (v1.3 08:25)
+**Owner**: C11 — CEO Khách hàng & Marketing (role mới, Letri đổi từ n8n sang Marketing 15/5 18:00)
+**Áp dụng cho**: Module Marketing automation + CDP + Loyalty + NPS + **Ads** toàn Wecha (5 chi nhánh + Phache + Nguyenlieuantoan)
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — mục NGHIỆP VỤ
 **Mẫu clone**: [`KIEN-TRUC-MENU-LMS-WECHA.md`](./KIEN-TRUC-MENU-LMS-WECHA.md) v2.0
-**Trạng thái**: DRAFT — v1.2 sau audit sâu vòng 2 do Letri ép 23:10 ("rà từng nút từng menu, không phỏng đoán"). 2 worker general-purpose song song fallback source-truth audit (Chrome MCP profile lock single-instance — không share được 2 worker, đề xuất Opus config chrome-profile-2 dedicated).
-**Files audit nguồn v1.2**: `c11-marketing/AUDIT-DEEP-LOYALTY-VOUCHER-20260515.md` (Worker A — 22K token, 3 URL Loyalty+2 Voucher) + `c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` (Worker B — 17K token, 3 URL CRM+Campaign+Giftcard)
-**Lệch v1.1 vs production sâu**: ~15-30% chi tiết entry SAI factual — bump v1.2 nhỏ (KHÔNG cần v2.0). Sửa 8 entry + thêm 1 entry mới (Zone 1 từ 5→6) + thêm CẤM 13 + Section 12.5+12.6.
+**Trạng thái**: DRAFT — v1.3 sau khi CEO ERP DUYỆT owner 4 zone bỏ sót (file `c11-marketing/DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md` 17/5 07:55): Ads CHÍNH THỨC về C11 + Chatbot/Conversations → C3 + CSKH Tickets → C7 + Customer LMS → C5. C11 spawn 1 worker audit Ads zone vòng 3 (vẫn fallback source-truth do Chrome MCP profile lock chưa fix — đề xuất Opus setup `--isolated` flag).
+**Files audit nguồn v1.3**: `c11-marketing/AUDIT-DEEP-ADS-20260517.md` (Worker C — 17K token, 2 URL `/admin/ads` + `/admin/ads/leads`, 2 page.tsx + ads-tracking controller + 5 bảng schema `ads_*` + 3 migration)
+**Tăng trưởng v1.3**: 7 → **8 zone**, 32 → **38 entry** (Zone 8 Ads: 6 entry chính thức = 2🟢 prod đã có + 4🔴/🟡 build mới Phase 2). 4 BUG production ESCALATE (PII Lead raw + Form thêm Lead MISSING + Alert ack MISSING + 9/14 endpoint orphan).
 
 ---
 
@@ -284,11 +284,11 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
         └─ [📤 Xuất Excel]
 ```
 
-**Tổng**: 5+5+4+4+5+4+4 = **31 entry** trên 7 zone.
+**Tổng**: 6+5+4+4+5+4+4+6 = **38 entry** trên 8 zone (v1.2 tăng Zone 1 từ 5→6, v1.3 thêm Zone 8 Ads 6 entry).
 
 ---
 
-## 4. CHI TIẾT 7 ZONE — BẢNG ENTRY (path + perm + status)
+## 4. CHI TIẾT 8 ZONE — BẢNG ENTRY (path + perm + status)
 
 ### Zone 1: 👤 KH 360 (CDP) — 6 entry (v1.2: tách +1 entry CRM Dashboard root)
 
@@ -358,7 +358,20 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 | Funnel | Visual funnel Impression→Repeat | `/admin/marketing/reports/funnel` | `marketing.report.funnel` | 🔴 chưa có |
 | Cohort retention | Heatmap cohort M0-M12 | `/admin/marketing/reports/cohort` | `marketing.report.cohort` | 🔴 chưa có |
 
-**Tổng**: 5+5+4+4+5+4+4 = **31 entry**.
+### Zone 8: 📢 ADS (Quảng cáo trả phí) — 6 entry (v1.3 mới — DUYỆT CEO ERP 17/5 07:55)
+
+| Entry | Mô tả 1 dòng | Path | Perm | Status |
+|---|---|---|---|---|
+| Dashboard Quảng cáo (ROOT) | 6 KPI (Chi/DT/ROAS/Leads/Đơn/CPA) + 3 tab thời gian (today/week/month) + 2 panel kênh (horizontal stacked bar + table) + alerts + leads summary. 5 kênh: FB/Google/TikTok/Shopee/Lazada. View-only, KHÔNG form thêm chiến dịch | **`/admin/ads`** (path PROD đã exist, glass-card đầy đủ) | `marketing.ads.view` | 🟢 OK 100% |
+| Quản lý Leads | 4 KPI mini + 2 filter (status 5 stage + kênh 7 options gồm landing_page/chatbot) + table 8 cột (Tên/SĐT/Kênh/Campaign/Trạng thái/Giá trị/Thời gian/Action) + dropdown status workflow inline + pagination. **BUG production**: PII raw chưa mask (xem ESCALATE) + KHÔNG có form "+ Thêm Lead" tay + KHÔNG có nút sửa/xoá/đẩy-deal | **`/admin/ads/leads`** (path PROD đã exist) | `marketing.ads.leads.view` + `marketing.ads.leads.edit` | 🟡 partial (4 BUG production cần fix Phase 1.5) |
+| Quản lý Campaigns | CRUD campaign Ads: tên/kênh/budget/start-end + link ngân sách. Backend `/ads/campaign-stats` đã có endpoint (9/14 endpoint orphan) | `/admin/marketing/ads/campaigns` (build mới Phase 2) | `marketing.ads.campaigns.manage` | 🔴 BUILD Phase 2 |
+| Kế hoạch ngân sách Ads | Plan tuần × kênh × budget. Backend `/ads/budget-plans` + bảng `ads_budget_plans` đã có | `/admin/marketing/ads/budget-plans` (build mới Phase 2) | `marketing.ads.budget.manage` | 🔴 BUILD Phase 2 |
+| Phễu chuyển đổi Ads | Visual funnel Impression → Click → Lead → Order + conversion rate mỗi bước. Backend `/ads/funnel` đã có endpoint | `/admin/marketing/ads/funnel` (build mới Phase 2) | `marketing.ads.funnel.view` | 🟡 BUILD Phase 2 (BE sẵn, FE build) |
+| Báo cáo ROI Ads theo kênh | ROAS detail + weekly/monthly drill-down chi phí ↔ doanh thu attribute theo kênh. Backend `/ads/weekly` + `/ads/monthly` đã có endpoint | `/admin/marketing/ads/reports/roi` (build mới Phase 2) | `marketing.ads.reports.view` | 🟡 BUILD Phase 2 (BE sẵn, FE build) |
+
+**Optional Phase 3+** (KHÔNG đưa vào structure chính v1.3): Tích hợp token FB/Google/TikTok (`/admin/marketing/ads/integrations`) + Attribution multi-touch (`/admin/marketing/ads/attribution`) + Conversion API setup FB CAPI / Google Enhanced (`/admin/marketing/ads/conversion-api`).
+
+**Tổng**: 6+5+4+4+5+4+4+6 = **38 entry** trên 8 zone (v1.0=31 → v1.2=32 → v1.3=38).
 
 ---
 
@@ -373,18 +386,19 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 | 🔴 Build mới hoàn toàn — roadmap Phase 1-3 hợp lệ | 25 | Chưa có code | Toàn bộ Zone 3 Email + Zone 4 SMS-Zalo + Zone 6 Survey + Zone 7 Reports + Zone 1 Timeline/CLV/Churn + Zone 2 wizard/abtest/perf/calendar + Zone 5 referrals |
 | ♻️ Refactor namespace | 6 | Đổi path theo prod | Như mục 🟡 trên |
 
-### 5.2 PHÁT HIỆN — Production có 10 entry / 4 zone bỏ sót trong wiki v1.0
+### 5.2 4 ZONE BỎ SÓT v1.0 → CEO ERP DUYỆT OWNER 17/5 07:55 (v1.3 update)
 
-Audit production phát hiện **4 zone lớn đã exist** mà wiki v1.0 KHÔNG đề cập (xem Section 12 chi tiết):
+File DUYỆT: `c11-marketing/DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md`
 
-| # | Zone bỏ sót | Path production | Owner đề xuất | Severity |
+| # | Zone | Path production | Owner DUYỆT (v1.3) | Trạng thái wiki C11 |
 |---|---|---|---|---|
-| A | **Ads (Quảng cáo Facebook/Google)** | `/admin/ads` + `/admin/ads/leads` | C11 Marketing (analytics + attribution) | 🔴 missing |
-| B | **Chatbot & Conversations** | `/admin/chatbot/config` (FAQ AI 5 tab) + `/admin/chatbot/live` + `/admin/conversations/*` (chat/zalo personal) | C3 AI (config) + C11 Marketing (analytics) cross-owner | 🔴 missing |
-| C | **CSKH / Support Tickets** | `/admin/support/tickets` (4 filter All/Mine/SLA vi phạm/Closed) | C11 Marketing OR module mới CSKH (cần CEO ERP quyết) | 🔴 missing |
-| D | **Customer LMS cross-boundary** | `/admin/customer-lms/deposits` + `/admin/customer-lms/refunds` + `/admin/lms/crm-students` + `/admin/lms/student-stats` | C5 LMS chính + C11 Marketing đọc cross-sell | 🟡 cross-boundary |
+| A | **Ads** (Quảng cáo Facebook/Google/TikTok/Shopee/Lazada) | `/admin/ads` + `/admin/ads/leads` | ✅ **C11 Marketing** | **Đã đưa vào Section 4 Zone 8 chính thức v1.3** — KHÔNG còn "bỏ sót" |
+| B | **Chatbot** | `/admin/chatbot/config` + `/admin/chatbot/live` | ✅ **C3 AI** | Chuyển owner — C11 KHÔNG đụng. C3 audit Wave 10 |
+| C | **Conversations** (chat/zalo unified) | `/admin/conversations` + `/conversations/{chat,zalo}` | ✅ **C3 AI** | Chuyển owner — C11 KHÔNG đụng. C3 audit Wave 10 |
+| D | **CSKH / Support Tickets** | `/admin/support/tickets` (4 filter All/Mine/SLA vi phạm/Closed) | ✅ **C7 Kiến thức** | Chuyển owner (C7 mở rộng KB → CSKH module). C11 KHÔNG đụng |
+| E | **Customer LMS cross-boundary** | `/admin/customer-lms/{deposits,refunds}` + `/admin/lms/{crm-students,student-stats}` | ✅ **C5 LMS** chính | C11 đọc cross-sell qua event `lms.student.enrolled` Phase 2 — KHÔNG ghi schema |
 
-→ **Đợi CEO ERP duyệt owner** cho zone A/B/C trước khi đẩy vào wiki v1.2.
+→ **Section 5.2 v1.3 KHÔNG CÒN PENDING** — toàn bộ 4 zone bỏ sót v1.0 đã có owner DUYỆT.
 
 ### 5.3 BUG production phát hiện thêm (báo C1)
 
@@ -499,6 +513,16 @@ marketing.report.roi
 marketing.report.cac
 marketing.report.funnel
 marketing.report.cohort
+
+# Zone 8 — Ads (6) — v1.3 mới
+marketing.ads.view
+marketing.ads.leads.view
+marketing.ads.leads.edit
+marketing.ads.campaigns.manage
+marketing.ads.budget.manage
+marketing.ads.funnel.view
+marketing.ads.reports.view
+marketing.ads.ingest         # JWT scope cho POST /ads/daily-stats (đọc từ token FB/Google/TikTok)
 ```
 
 **Vai trò mẫu** (Phase 3 trang `/admin/marketing/roles`):
@@ -544,6 +568,21 @@ marketing.report.cohort
 
     Vi phạm = gian lận tích điểm + tổn thất doanh thu khuyến mãi. Mọi UI Phase 2 thay đổi mặc định này PHẢI có 2 lớp confirm + audit log.
 
+14. ❌ **4 RULE ADS ZONE ANTI-PATTERN** (phát hiện audit sâu v1.3 vòng 3 — Wave 10 — owner C11 DUYỆT 17/5):
+    - **PII Lead UI**: SĐT/email/tên Lead PHẢI mask khi paste vào MD/chat/log + UI `/admin/ads/leads` HIỆN ĐANG hiển thị raw `lead.phone` + `lead.name` → đề xuất Phase 1.5 wrap mask theo perm `customer.pii.view` (chỉ Manager + 2FA mới thấy raw). **BUG production**.
+    - **Budget Ads mask**: KHÔNG paste budget Ads thật vào MD audit / wiki / Slack. Pattern mask: `••• tr VND` hoặc `XXX,XXX,XXX VND`. UI production đã tự dùng `formatM`/`formatK` masked.
+    - **Token API**: Token FB/Google/TikTok/Shopee/Lazada PHẢI lưu trong `secrets-marketing.env` (như Phache C12 SERVICE_TOKEN), KHÔNG hardcode trong code/wiki/MD. Endpoint `POST /ads/daily-stats` ingest cần JWT scope `marketing.ads.ingest` (không public).
+    - **ON-OFF Campaign**: Worker/CEO con KHÔNG tự bật/tắt campaign thật qua FB/Google API. Chỉ đề xuất → Letri YES → C11 thực thi. KHÔNG để worker general-purpose có quyền call ad-platform API trực tiếp.
+
+    Vi phạm = leak PII KH + tốn budget ads sai + lộ token API = thiệt hại trực tiếp doanh thu + vi phạm NĐ 13 PDPA.
+
+15. ❌ **GIFT CARD REVENUE GHI KHI REDEEM, KHÔNG KHI BÁN** (CEO ERP DUYỆT thành memory rule `feedback_giftcard_revenue_redeem_only.md` ⭐⭐⭐⭐⭐ — sẽ commit trong Wave 10):
+    - Khi BÁN gift card: ghi Nợ Tiền / Có **Phải trả** (deferred revenue) — `is_taxable=FALSE`, `is_revenue_recognized=FALSE`
+    - Khi REDEEM gift card: ghi Nợ **Phải trả** / Có Doanh thu + Có VAT — `is_revenue_recognized=TRUE`
+    - TT 78/2014 KHÔNG cho phép ghi revenue khi bán (chưa cung cấp hàng/dịch vụ thật) → vi phạm = sai sổ → phạt thuế 1.5-3x
+
+    Đây là extend của CẤM 12 (text cảnh báo UI) với hạch toán chi tiết. Mọi BE/FE module Gift Card BẮT BUỘC tuân.
+
 ---
 
 ## 9. ÁP LUẬT MỚI ẨN SIDEBAR CHÍNH (khi sang Phase 1)
@@ -574,6 +613,7 @@ const SUB_LAYOUT_PREFIXES = [
 |---|---|---|---|
 | 2026-05-15 19:15 | v1.0 | C11 (role mới Marketing — Letri đổi 18:00) | Tạo lần đầu sau khi Letri đổi role C11 từ n8n sang Marketing. 7 zone × 31 entry + ranh giới C1/C2/C3/C5. Phase 1-4 roadmap. 17 bảng schema mới. 10 CẤM đặc thù. Audit chi tiết 4 cấp. ⚠️ **CHƯA verify production**. |
 | 2026-05-15 22:10 | v1.1 | C11 + general-purpose worker (28K token Chrome MCP audit) | Sau khi Letri ép luật mới VERIFY production (memory `feedback_verify_production_before_wiki.md` 21:18) — C11 retro-fit. Audit 8 URL → file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md`. Lệch 39% (6 entry sai path 19% + 10 entry bỏ sót 32%). REWRITE SECTION (KHÔNG cần v2.0). Cập nhật: (1) đổi 6 path SAI sang prod path; (2) đánh dấu 5 entry 🟡 partial mới; (3) thêm Section 5.2 "4 zone production bỏ sót" (Ads/Chatbot/CSKH/Customer LMS) chờ CEO ERP duyệt owner; (4) thêm Section 5.3 BUG duplicate customer-groups (báo C1); (5) thêm CẤM số 11 + 12 (namespace prod + cảnh báo thuế giftcard); (6) thêm Section 12 chi tiết Production Audit; (7) lệnh-nhắc copy cảnh báo CTKT Gift Card từ prod. |
+| 2026-05-17 08:25 | v1.3 | C11 + 1 worker general-purpose (Worker C — 17K token, fallback source-truth — Chrome MCP profile lock VẪN single-instance) | Sau khi CEO ERP DUYỆT 17/5 07:55 (`DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md`) owner 4 zone bỏ sót: **Ads → C11 Marketing** chính thức + Chatbot/Conversations → C3 AI + CSKH Tickets → C7 Kiến thức + Customer LMS → C5 LMS. C11 spawn 1 worker audit Ads zone vòng 3 (2 URL `/admin/ads` + `/admin/ads/leads`, fallback source-truth do MCP vẫn lock). Update v1.3: (1) Thêm **Zone 8 ADS** chính thức Section 4 với 6 entry (2🟢 prod đã có + 4🔴/🟡 build mới Phase 2) + 3 optional Phase 3+; (2) Section 5.2 update — 4 zone bỏ sót đã có owner DUYỆT, Section KHÔNG còn pending; (3) Section 7 thêm 8 perm code mới Zone 8 (gồm `marketing.ads.ingest` JWT scope cho daily-stats); (4) **CẤM 14 mới** 4 anti-pattern Ads (PII Lead UI / Budget mask / Token API / ON-OFF Campaign); (5) **CẤM 15 mới** reference memory `feedback_giftcard_revenue_redeem_only.md` (CEO ERP commit) — Gift Card revenue khi REDEEM TT 78/2014; (6) Section 12.8 detail audit Ads vòng 3 + 4 BUG production ESCALATE (PII raw không mask + Form thêm Lead MISSING + Alert ack MISSING + 9/14 endpoint BE orphan); (7) Tổng entry 32 → **38 entry** trên **8 zone**. **Chrome MCP lock** vẫn chưa fix — đề xuất Opus `--isolated` flag. |
 | 2026-05-15 23:50 | v1.2 | C11 + 2 worker general-purpose song song (Worker A 22K + Worker B 17K = 39K token, fallback source-truth do Chrome MCP profile lock single-instance) | Sau khi Letri ép 23:10 "rà từng nút từng menu chưa rà, không phỏng đoán, chia nhiều worker". 2 worker audit 6 URL Marketing tools C11 sở hữu: Worker A 3 URL Loyalty+Voucher (`/admin/loyalty/programs` + `/admin/sales/vouchers/{campaigns,codes}`) + Worker B 3 URL CRM+Campaign+Giftcard (`/admin/crm` + `/admin/campaigns` + `/admin/sales/gift-cards`). Phát hiện: (1) wiki v1.1 SAI 3 entry FACTUAL — Zone 1 "View KH 360" nhập nhằng (prod `/admin/crm` là dashboard ROOT) → **TÁCH 2 entry** (Zone 1 từ 5→6 entry, tổng wiki 31→32); (2) Zone 2 "Tạo campaign wizard 5 bước" SAI status 🔴 (prod có form inline 6 field) → 🟡 partial; (3) Zone 5 Gift card SAI "thiếu bulk + QR" (prod CÓ bulk 1000 + 3 deliveryMethod gồm PDF QR) → 🟢 OK 95%; (4) thêm chi tiết spec 5 entry Zone 5 (badgeColor / 2 modal / 4 KPI program / 13 field campaign / 4 deliveryMethod / 4 status); (5) **CẤM 12 extend** với text CHÍNH XÁC 4 dòng cảnh báo thuế (trích `page.tsx` dòng 267-274); (6) thêm **CẤM 13** với 4 anti-pattern (no tích khi pay voucher/giftcard, no stack 2 voucher, no grace tier); (7) thêm Section 12.5+12.6 audit sâu vòng 2; (8) **2 BUG mới**: UX-LIMIT-200 (vouchers/codes cứng 200/page) + GAP EXPIRY POINT (form không có field expiry nhưng cron service tồn tại — Letri chốt). 4 zone bỏ sót (Ads/Chatbot/CSKH/Customer LMS) **VẪN CHỜ CEO ERP duyệt owner** — defer v1.3. |
 
 ---
@@ -590,6 +630,8 @@ const SUB_LAYOUT_PREFIXES = [
 - `../ceos/c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md` — audit Chrome MCP 8 URL chính + 24 entry phụ phát hiện (nguồn v1.1)
 - `../ceos/c11-marketing/AUDIT-DEEP-LOYALTY-VOUCHER-20260515.md` — Worker A audit sâu 3 URL Loyalty+Voucher (nguồn v1.2)
 - `../ceos/c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` — Worker B audit sâu 3 URL CRM+Campaign+Giftcard (nguồn v1.2)
+- `../ceos/c11-marketing/AUDIT-DEEP-ADS-20260517.md` — Worker C audit sâu 2 URL Ads zone (nguồn v1.3, Wave 10)
+- `../ceos/c11-marketing/DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md` — CEO ERP DUYỆT owner 4 zone bỏ sót (lý do v1.3)
 - `../ceos/BROADCAST-VERIFY-PRODUCTION-LUAT-MOI-20260515.md` — luật mới CEO ERP broadcast 5 C
 - Memory rules:
   - `feedback_marketing_no_pii_in_md.md` ⭐⭐⭐⭐⭐ — mask SĐT/email/CCCD trong MD/chat/log (C11 đề xuất 21:10)
@@ -733,6 +775,41 @@ Tổng wiki v1.2 update từ 2 worker:
 - 2 CẤM mới (extend 12 + add 13 với 4 anti-pattern)
 - Wiki tổng từ 31 → **32 entry** sau v1.2
 
+### 12.8 Audit Wave 10 (17/5 08:15) — Worker C: Ads zone (2 URL)
+
+**File nguồn**: `c11-marketing/AUDIT-DEEP-ADS-20260517.md` (240 dòng)
+**Worker**: general-purpose Sonnet — 17K token / 13 tool / 3 phút / fallback source-truth (Chrome MCP profile lock VẪN single-instance — đề xuất Opus `--isolated` flag)
+**Trigger**: CEO ERP DUYỆT 07:55 file `DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md` chuyển Ads zone về owner C11
+
+2 URL audit chi tiết:
+
+| URL | Phát hiện chính |
+|-----|-----------------|
+| `/admin/ads` (Dashboard) | **6 KPI** (Chi/DT/ROAS/Leads/Đơn/CPA — mask `••• tr` `••• k`) + **3 tab thời gian** (today/week/month) + **2 panel kênh** (horizontal stacked bar + table 6 cột) + alerts panel + leads summary card. **5 kênh chart**: FB / Google / TikTok / Shopee / Lazada (KHÔNG có Zalo Ads). View-only — header chỉ "Tải lại", KHÔNG có "+ Thêm chiến dịch". Crystal Glass ✅. → Zone 8 entry #1 🟢 OK |
+| `/admin/ads/leads` (Quản lý Leads) | **4 KPI mini** (Tổng/Mới/Đã chuyển/Đang chờ) + **2 filter** (status 5 stage: new/contacted/qualified/converted/lost + kênh 7 options gồm landing_page + chatbot) + **table 8 cột** (Tên/SĐT/Kênh/Campaign/Trạng thái/Giá trị/Thời gian/Action) + dropdown status workflow inline + pagination. **4 BUG production**: (a) PII raw `lead.phone` + `lead.name` chưa mask → vi phạm `feedback_marketing_no_pii_in_md.md` ở UI level; (b) Form "+ Thêm Lead" tay MISSING dù BE có `POST /ads/leads`; (c) Alert ack nút MISSING → alert stack mãi; (d) **9/14 endpoint BE orphan** (funnel/weekly/monthly/budget-plans CRUD/campaign-stats/alert ack/lead create) → Zone 8 entry #2 🟡 partial |
+
+**5 bảng schema `ads_*` C11 sở hữu** (đã tồn tại production):
+- `ads_channel_stats` (channel, date, branchId)
+- `ads_campaign_stats` (campaignId, channel, reportDate)
+- `ads_leads` (name, phone, sourceChannel, utmSource, status, orderValue, campaignName, createdAt)
+- `ads_budget_plans` (weekStart, channel, plannedBudget)
+- `ads_alerts` (severity, message, createdAt, ackAt)
+
+3 migration: `0028_course_ads_content.sql`, `0035_fb_ads_war_room_p1.sql`, `0039_fb_comment_lead.sql` (gợi ý FB comment crawler → lead pipeline).
+
+**4 BUG production ESCALATE CEO ERP** (defer Phase 1.5 Wave 10 fix):
+1. **BUG-ADS-PII-RAW**: UI `/admin/ads/leads` hiển thị SĐT/tên Lead raw → wrap mask theo perm `customer.pii.view` (chỉ Manager + 2FA thấy raw, marketing.viewer thấy `09•••567` / `NV. A...`)
+2. **BUG-ADS-FORM-MISSING**: BE có `POST /ads/leads` nhưng FE không có nút "+ Thêm Lead" → thêm modal form (Phase 1.5)
+3. **BUG-ADS-ALERT-ACK-MISSING**: Dashboard alerts panel có display nhưng KHÔNG có nút ack → BE có endpoint `PATCH /ads/alerts/:id/ack` chưa wire
+4. **BUG-ADS-ENDPOINT-ORPHAN**: 9/14 endpoint BE chưa wire UI (funnel/weekly/monthly/budget-plans CRUD/campaign-stats/alert ack/lead create) → roadmap Phase 2 build 4 entry chính thức (campaigns/budget-plans/funnel/ROI) + Phase 1.5 fix 2 nhỏ (form + ack)
+
+Tổng wiki v1.3 update từ Worker C:
+- Zone 8 ADS mới: 6 entry chính thức (2🟢 + 4🔴/🟡) + 3 optional Phase 3+
+- Section 5.2 — 4 zone bỏ sót đã có owner (Ads C11 / Chatbot+Conversations C3 / CSKH C7 / Customer LMS C5)
+- 8 perm code mới Zone 8
+- 2 CẤM mới (14 Ads anti-pattern + 15 Gift Card revenue redeem-only reference)
+- Wiki tổng từ 32 → **38 entry** sau v1.3
+
 ---
 
-— **C11 KH & Marketing**, 2026-05-15 23:50 — v1.2 (bump từ v1.1 sau audit sâu vòng 2, 2 worker fallback source-truth, 32 entry / 6 zone Marketing + 4 zone bỏ sót chờ owner CEO ERP)
+— **C11 KH & Marketing**, 2026-05-17 08:25 — v1.3 (bump từ v1.2 sau Wave 10 CEO ERP DUYỆT owner Ads → C11 + Chatbot/Conv → C3 + CSKH → C7 + LMS-cross → C5. Worker C audit source-truth, **38 entry / 8 zone**, 4 BUG production ESCALATE Phase 1.5)
