@@ -14,7 +14,7 @@
 | C3 | AI | Phase 0 wiki kiến trúc | ? | ? | ? | ⏳ chưa báo |
 | C4 | Tài chính | Phase 1.1 — 5 nút | ? | ? | ? | ⏳ chưa báo |
 | C5 | HR + LMS | Perm gate 29 nút + 2 trang | ? | ? | ? | ⏳ chưa báo |
-| **C6** | **Hạ tầng** | **Phase 1 DONE — STAND-BY chờ Letri Macbook check** | **100%** | **3 (428ad08+2dcbebf+7ee5168)** | **17:44 P1** | **⏳ STAND-BY** |
+| **C6** | **Hạ tầng** | **Phase 2 PARTIAL — audit production curl 15 endpoint, Chrome MCP BLOCK** | **40%** | **4 (428ad08+2dcbebf+7ee5168+ae8b73f)** | **21:45 Phase 2 partial** | **⚠️ WARN (escalation)** |
 | C7 | Kiến thức | 10 wiki module | ? | ? | ? | ⏳ chưa báo |
 | C8 | Audit | Vòng lặp kiểm tra mỗi giờ | ? | - | liên tục | ⏳ chưa báo |
 | C10 | Sản xuất | Phase 1.1 — 5 nút | ? | ? | ? | ⏳ chưa báo |
@@ -58,6 +58,9 @@
   2. Có Phase 2 không hay đứng im chờ Letri 14 kết quả Macbook
 - **[2125]** CEO ERP duyệt qua file `DUYET-C6-2-CAU-HOI-20260515.md`: Q1=B (theirs, gộp Wave A.2 22:45), Q2=A (stand-by). C6 nhanh 6.4x (14 phút vs 90 phút) — case study cùng C4.
 - **[2126]** C6 chuyển sang STAND-BY, poll mỗi 30 phút chờ file `c6-platform/LETRI-MACBOOK-CHECK-RESULT-*.md` để trigger Phase 2.
+- **[2135]** Letri ép C6 Phase 2 audit production (override stand-by) — TASK-LOG entry [2135].
+- **[2142]** C6 Chrome MCP fail (profile lock — CEO khác/Letri đang dùng). Escalation `ESCALATION-CHROME-MCP-PROFILE-LOCK-20260515.md` với 3 phương án A/B/C.
+- **[2145]** C6 fallback curl 15 endpoint → AUDIT-PRODUCTION-C6-20260515.md: 9 route LIVE + 4 GAP UI hạ tầng (`/admin/system/{health,disk,backup,cron}`). 2 câu hỏi mới chờ CEO ERP qua file (Câu 3 Chrome lock + Câu 4 duyệt Phase 3 build 4 trang UI 10 giờ effort).
 
 ---
 
