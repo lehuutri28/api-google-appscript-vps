@@ -1,13 +1,14 @@
 # 💗 KIẾN TRÚC MENU KHÁCH HÀNG & MARKETING WECHA — 4 CẤP CHI TIẾT + NÚT CHỨC NĂNG + GAP
 
-**Phiên bản**: v1.1 (bump từ v1.0 sau audit production)
-**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10)
+**Phiên bản**: v1.2 (bump từ v1.1 sau audit sâu vòng 2 — 2 worker source-truth)
+**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10 → v1.2 23:50)
 **Owner**: C11 — CEO Khách hàng & Marketing (role mới, Letri đổi từ n8n sang Marketing 18:00 cùng ngày)
 **Áp dụng cho**: Module Marketing automation + CDP + Loyalty + NPS toàn Wecha (5 chi nhánh + Phache + Nguyenlieuantoan)
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — mục NGHIỆP VỤ
 **Mẫu clone**: [`KIEN-TRUC-MENU-LMS-WECHA.md`](./KIEN-TRUC-MENU-LMS-WECHA.md) v2.0
-**Trạng thái**: DRAFT — v1.1 sau audit production Chrome MCP (file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md` — 8 URL audit + 24 entry production phát hiện thêm)
-**Lệch v1.0 vs production**: **39%** (6 entry sai path 19% + 10 entry production wiki bỏ sót 32% → bump v1.1 rewrite section, KHÔNG cần rewrite v2.0)
+**Trạng thái**: DRAFT — v1.2 sau audit sâu vòng 2 do Letri ép 23:10 ("rà từng nút từng menu, không phỏng đoán"). 2 worker general-purpose song song fallback source-truth audit (Chrome MCP profile lock single-instance — không share được 2 worker, đề xuất Opus config chrome-profile-2 dedicated).
+**Files audit nguồn v1.2**: `c11-marketing/AUDIT-DEEP-LOYALTY-VOUCHER-20260515.md` (Worker A — 22K token, 3 URL Loyalty+2 Voucher) + `c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` (Worker B — 17K token, 3 URL CRM+Campaign+Giftcard)
+**Lệch v1.1 vs production sâu**: ~15-30% chi tiết entry SAI factual — bump v1.2 nhỏ (KHÔNG cần v2.0). Sửa 8 entry + thêm 1 entry mới (Zone 1 từ 5→6) + thêm CẤM 13 + Section 12.5+12.6.
 
 ---
 
@@ -289,11 +290,12 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 ## 4. CHI TIẾT 7 ZONE — BẢNG ENTRY (path + perm + status)
 
-### Zone 1: 👤 KH 360 (CDP) — 5 entry
+### Zone 1: 👤 KH 360 (CDP) — 6 entry (v1.2: tách +1 entry CRM Dashboard root)
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
-| View KH 360 | Hồ sơ KH tổng hợp 5 tab (hồ sơ/giao dịch/marketing/loyalty/note) | `/admin/marketing/cdp/360` | `marketing.cdp.view` | 🔴 chưa có |
+| **CRM Dashboard tổng quan** (v1.2 mới) | Dashboard ROOT toàn shop: 5 KPI (Tổng KH + KH mới 30d + Sinh nhật hôm nay + Cần CS + Tổng điểm loyalty) + BirthdayWidget + 3 card (Phân khúc/Chiến dịch/Nhắc nhở) link sang 3 trang chuyên. 6 API call song song, lọc theo branchId | **`/admin/crm`** (path PROD đã exist, glass-card + tea-gold) | `crm.dashboard.view` | 🟢 OK 100% |
+| View KH 360 (per-customer) | Hồ sơ 1 KH tổng hợp 5 tab (hồ sơ/giao dịch/marketing/loyalty/note) — KHÁC với CRM Dashboard root | `/admin/marketing/cdp/360/:customerId` (build mới Phase 2) | `marketing.cdp.view` | 🔴 chưa có |
 | Timeline tương tác | Timeline dọc các touchpoint của 1 KH theo thời gian | `/admin/marketing/cdp/timeline` | `marketing.cdp.timeline` | 🔴 chưa có |
 | Segmentation AI | Quản segment + rule builder + AI suggest | **`/admin/customer-segments`** (path PROD đã exist, seed 1 phân khúc "Khách mới 30d") + extend `/admin/marketing/cdp/segments/ai` cho AI suggest Phase 3 | `marketing.cdp.segment` | 🟡 partial — base có rule builder + 3 nút (Tạo/Làm mới/Xoá), thiếu AI suggest |
 | CLV dự báo | Customer Lifetime Value dự báo từ AI C3 | `/admin/marketing/cdp/clv` | `marketing.cdp.clv` | 🔴 chưa có |
@@ -303,8 +305,8 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
-| List campaign | Danh sách campaign đa kênh + trạng thái | **`/admin/campaigns`** (path PROD đã exist — "Chiến dịch chăm sóc" 4 KPI + Excel import/export) | `marketing.campaign.view` | 🟡 partial — base list có, thiếu filter trạng thái Draft/Running/Done |
-| Tạo campaign | Wizard 5 bước tạo campaign mới | `/admin/campaigns/new` (mở rộng prod path) | `marketing.campaign.create` | 🔴 build mới wizard 5 bước |
+| List campaign | 4 KPI (Tổng/Đang chạy/Hoàn thành/Tổng KH đã gửi) + Excel I/O (component `ExcelButtons`) + table 7 cột (Tên/Loại/Mục tiêu/Đã gửi-Tổng/Trạng thái/Ngày tạo/Thao tác). 5 status badge: Nháp/Đã lên lịch/Đang chạy/Hoàn thành/Đã huỷ. Action dòng: ▶️ Chạy (chỉ draft/scheduled, có confirm dialog + endpoint POST `/campaigns/:id/run`) + 👁 Xem | **`/admin/campaigns`** (path PROD đã exist) | `marketing.campaign.view` | 🟡 partial — base ĐẦY ĐỦ, **thiếu filter trạng thái** ở header (5 status đã có badge nhưng chưa filter) |
+| Tạo campaign | Form INLINE TOGGLE 6 field (gộp 4 step Thông tin+Đối tượng+Nội dung+Lịch trong 1 trang, **KHÔNG wizard 5 bước**, KHÔNG sub-route `/new`): Tên/Loại (**7 kênh**: SMS/Email/Zalo/Gọi điện/Sinh nhật/Tái tiếp cận/Khuyến mãi)/Phân khúc (**6 preset**: Tất cả/VIP/Bất hoạt/Mới/Chi tiêu cao/Sinh nhật)/Nội dung textarea/Ngày gửi datetime-local/Submit | **`/admin/campaigns` (form inline trong cùng trang)** — KHÔNG dùng `/new` | `marketing.campaign.create` | 🟡 partial — form gộp 4 step ĐÃ CÓ, **thiếu step Review** trước submit. Phase 2 cân nhắc refactor multi-step modal nếu cần Review formal |
 | A/B test | Quản A/B test variant + thắng-thua | `/admin/marketing/campaigns/ab-tests` (namespace mới — build mới Phase 3) | `marketing.campaign.abtest` | 🔴 chưa có |
 | Performance | KPI funnel send→open→click→convert | `/admin/marketing/campaigns/performance` (build mới Phase 3) | `marketing.campaign.perf` | 🔴 chưa có |
 | Calendar | Lịch campaign theo tháng/tuần | `/admin/marketing/campaigns/calendar` (build mới Phase 3) | `marketing.campaign.calendar` | 🔴 chưa có |
@@ -331,11 +333,12 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
-| Tier setup | Cấu hình tier Silver/Vàng/Kim Cương (theo seed prod) + thêm Bronze/Platinum nếu cần | **`/admin/loyalty/programs`** (path PROD đã exist skeleton — gộp tier + chương trình trong 1 trang. KHÔNG tách `/admin/marketing/loyalty/tiers` riêng) | `loyalty.program.view` | 🟡 partial — skeleton 0 chương trình, có UI khung tier |
-| Point rules | Earn/Burn/Expiry rule điểm thưởng | `/admin/loyalty/programs#rules` (tab trong loyalty/programs) hoặc `/admin/loyalty/point-rules` Phase 2 | `loyalty.rule.view` | 🔴 chưa có UI dành riêng |
-| Voucher series | Series voucher + bulk gen + audit | **`/admin/sales/vouchers/campaigns`** (path PROD chiến dịch) + **`/admin/sales/vouchers/codes`** (path PROD mã phát hành — đã có filter chiến dịch + 4 status Active/Used/Expired/Revoked). KHÔNG đẩy vào namespace `/admin/marketing/loyalty/vouchers` | `sales.voucher.view` | 🟡 partial — 2 trang đã exist, 0 chiến dịch seed |
-| Referral campaign | CD giới thiệu bạn bè + anti-fraud | `/admin/marketing/loyalty/referrals` (namespace mới — build Phase 3) | `marketing.loyalty.referral` | 🔴 chưa có |
-| Gift card series | Series gift card + bulk + QR. **CTKT thuế**: revenue CHỈ ghi khi redeem (KHÔNG ghi khi bán) — production đã có cảnh báo chuẩn, wiki cần giữ | **`/admin/sales/gift-cards`** (path PROD đã exist + 4 KPI + cảnh báo thuế chuẩn). KHÔNG tách `/admin/marketing/loyalty/gift-cards` | `sales.giftcard.view` | 🟡 partial — base + thuế OK, thiếu bulk gen series + QR in giấy |
+| Tier setup | Chương trình tích điểm + tier hierarchy. **Layout single-view dọc**: Selector chương trình (pill group, active matcha #4CAF50) → 4 KPI (Tỷ lệ tích điểm `X.X điểm/1000đ` + Quy đổi `1000 điểm = X.XXXđ` + Đổi tối thiểu + Reset tier `31/12 hàng năm` hardcode) → Tier grid 3 cột mỗi card có `badgeColor` cụ thể (Silver #C0C0C0 / Gold #FFD700 / Diamond #B9F2FF) + 3 dòng metadata (Chi tiêu năm ≥ X / Giảm % / Voucher sinh nhật). **2 modal**: "Tạo chương trình" 4 field (Mã/Tên/Earn rate default 0.00050/Redeem rate default 10) + "Thêm hạng" 6 field (Mã/Tên/Chi tiêu min/Giảm %/Voucher SN/Màu hex). Default `excludeVoucher=true` + `excludeGiftcard=true` (KHÔNG tích điểm khi pay voucher hoặc giftcard). | **`/admin/loyalty/programs`** (path PROD đã exist) | `loyalty.program.view` | 🟡 partial — UI ĐẦY ĐỦ, 0 chương trình seed thực tế |
+| Point rules | Earn/Burn rule NẰM TRONG modal "Tạo chương trình" (Earn rate + Redeem rate field). **GAP**: Form Point rules KHÔNG có field expiry điểm nhưng cron service tồn tại — Letri chốt thêm field UI hoặc xác nhận điểm KHÔNG expire | Cùng `/admin/loyalty/programs` (modal con) hoặc `/admin/loyalty/point-rules` Phase 2 (nếu Letri ép tách UI) | `loyalty.rule.view` | 🟡 partial — earn/redeem có, **thiếu expiry UI** |
+| Voucher series campaigns | Chiến dịch voucher — Table 8 cột + modal "Tạo chiến dịch" **13 field**: 2 type (PERCENT/FIXED_VND) + 4 scope (ALL/F_AND_B/COURSE/B2B) + 2 stack flag (`stackWithOtherVoucher` default false) + datetime-local startAt/expireAt + maxDiscount + minSubtotal + perCustomerLimit + totalLimit | **`/admin/sales/vouchers/campaigns`** | `sales.voucher.campaign.view` | 🟡 partial — UI ĐẦY ĐỦ, 0 chiến dịch seed |
+| Voucher series codes | Mã phát hành — 2 filter (campaign + status) + nút Tải + table 6 cột + 4 status badge (ACTIVE/USED/EXPIRED/REVOKED computed runtime) + Action **Revoke chỉ trên ACTIVE**. Generate codes max **10.000 mã/lần** (modal trong campaigns). **BUG UX-LIMIT-200**: trang cứng `limit=200` query → campaign 5000 mã chỉ thấy 200 → CẦN pagination/infinite scroll | **`/admin/sales/vouchers/codes`** | `sales.voucher.code.view` | 🟡 partial — UI có 95%, **BUG pagination 200/page** |
+| Referral campaign | CD giới thiệu bạn bè + anti-fraud (chặn cùng SĐT/địa chỉ/IP) | `/admin/marketing/loyalty/referrals` (namespace mới — build Phase 3) | `marketing.loyalty.referral` | 🔴 chưa có |
+| Gift card management (v1.2 đổi tên từ "series") | 4 KPI (Tổng phát hành/Balance còn lại/Đã redeem ghi DT/Chờ kích hoạt) + **Bulk gen** modal MAX **1000 thẻ/lần** + **4 mệnh giá preset** (100k/200k/500k/1tr — KHÔNG có 50k) + **3 deliveryMethod** (PDF QR / Email / Zalo OA) + PIN bcrypt khoá 5 lần. Visual preview card matcha-gold-nâu CHUẨN brand. **Note**: production gọi từng thẻ riêng (mã `GC-XXXX`), KHÔNG có "campaign series" như voucher. **CTKT thuế**: cảnh báo CHUẨN trong UI (xem CẤM 12+13 Section 8) | **`/admin/sales/gift-cards`** | `sales.giftcard.view` | 🟢 **OK 95%** (v1.2 fix: v1.1 ghi SAI "thiếu bulk + QR") — chỉ verify PDF QR render thực + cân nhắc thêm preset 50k |
 
 ### Zone 6: 📝 NPS / Survey / Feedback — 4 entry
 
@@ -524,7 +527,22 @@ marketing.report.cohort
 9. ❌ **KHÔNG cho phép unsubscribe link bị disable** — bắt buộc footer mọi email có 1-click unsubscribe (CAN-SPAM + NĐ 13).
 10. ❌ **KHÔNG dùng AI generate nội dung gửi KH thật mà không có human review** — staging duyệt trước send. Lưu reviewer_id vào audit.
 11. ❌ **KHÔNG ép entry production sẵn có vào namespace `/admin/marketing/*`** — nếu prod đã đặt ở `/admin/crm`, `/admin/campaigns`, `/admin/sales/vouchers/*`, `/admin/loyalty/programs`, `/admin/sales/gift-cards`, `/admin/customer-segments` thì giữ nguyên. Vi phạm = duplicate sidebar (memory `feedback_no_duplicate_sidebar_entries.md` ⭐⭐⭐⭐⭐). Chỉ dùng namespace `/admin/marketing/*` cho entry build mới chưa exist (CDP timeline, Email flows, SMS broadcast, Survey, Reports ROI...).
-12. ❌ **KHÔNG bỏ cảnh báo CTKT thuế Gift Card** — production đã có warning chuẩn (revenue ghi khi REDEEM, KHÔNG ghi khi BÁN). Vi phạm = sai sổ kế toán → vi phạm TT 99/2025 + có thể bị phạt thuế.
+12. ❌ **KHÔNG bỏ cảnh báo CTKT thuế Gift Card** — production đã có warning CHÍNH XÁC (text trích từ `apps/web/src/app/(dashboard)/admin/sales/gift-cards/page.tsx` dòng 267-274):
+
+    > ⚠️ Ghi nhận doanh thu Gift Card theo đúng quy định thuế:
+    > Khi bán thẻ → phiếu thu `is_taxable=FALSE` (chưa ghi DT).
+    > Khi KH dùng thanh toán → mới ghi nhận DT `is_revenue_recognized=TRUE`.
+    > Sai quy trình = khai thuế sai → phạt 1.5–3x thuế thiếu.
+
+    Mọi CEO/Worker code Gift Card BẮT BUỘC giữ logic này. CẤM ghi DT khi bán thẻ. C4 Kế Toán + C11 Marketing đồng owner audit log redeem events.
+
+13. ❌ **4 RULE LOYALTY-VOUCHER ANTI-PATTERN** (phát hiện audit sâu v1.2 23:30 — từ default config production):
+    - KHÔNG tích điểm khi thanh toán bằng voucher (`excludeVoucher=true` default trong loyalty program)
+    - KHÔNG tích điểm khi thanh toán bằng gift card (`excludeGiftcard=true` default)
+    - KHÔNG cho stack 2 voucher cùng đơn (`stackWithOtherVoucher=false` default trong voucher campaign)
+    - KHÔNG gia hạn tier — Reset tụt 1/1 hàng năm (`Reset tier 31/12` hardcode), KHÔNG grace period
+
+    Vi phạm = gian lận tích điểm + tổn thất doanh thu khuyến mãi. Mọi UI Phase 2 thay đổi mặc định này PHẢI có 2 lớp confirm + audit log.
 
 ---
 
@@ -556,6 +574,7 @@ const SUB_LAYOUT_PREFIXES = [
 |---|---|---|---|
 | 2026-05-15 19:15 | v1.0 | C11 (role mới Marketing — Letri đổi 18:00) | Tạo lần đầu sau khi Letri đổi role C11 từ n8n sang Marketing. 7 zone × 31 entry + ranh giới C1/C2/C3/C5. Phase 1-4 roadmap. 17 bảng schema mới. 10 CẤM đặc thù. Audit chi tiết 4 cấp. ⚠️ **CHƯA verify production**. |
 | 2026-05-15 22:10 | v1.1 | C11 + general-purpose worker (28K token Chrome MCP audit) | Sau khi Letri ép luật mới VERIFY production (memory `feedback_verify_production_before_wiki.md` 21:18) — C11 retro-fit. Audit 8 URL → file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md`. Lệch 39% (6 entry sai path 19% + 10 entry bỏ sót 32%). REWRITE SECTION (KHÔNG cần v2.0). Cập nhật: (1) đổi 6 path SAI sang prod path; (2) đánh dấu 5 entry 🟡 partial mới; (3) thêm Section 5.2 "4 zone production bỏ sót" (Ads/Chatbot/CSKH/Customer LMS) chờ CEO ERP duyệt owner; (4) thêm Section 5.3 BUG duplicate customer-groups (báo C1); (5) thêm CẤM số 11 + 12 (namespace prod + cảnh báo thuế giftcard); (6) thêm Section 12 chi tiết Production Audit; (7) lệnh-nhắc copy cảnh báo CTKT Gift Card từ prod. |
+| 2026-05-15 23:50 | v1.2 | C11 + 2 worker general-purpose song song (Worker A 22K + Worker B 17K = 39K token, fallback source-truth do Chrome MCP profile lock single-instance) | Sau khi Letri ép 23:10 "rà từng nút từng menu chưa rà, không phỏng đoán, chia nhiều worker". 2 worker audit 6 URL Marketing tools C11 sở hữu: Worker A 3 URL Loyalty+Voucher (`/admin/loyalty/programs` + `/admin/sales/vouchers/{campaigns,codes}`) + Worker B 3 URL CRM+Campaign+Giftcard (`/admin/crm` + `/admin/campaigns` + `/admin/sales/gift-cards`). Phát hiện: (1) wiki v1.1 SAI 3 entry FACTUAL — Zone 1 "View KH 360" nhập nhằng (prod `/admin/crm` là dashboard ROOT) → **TÁCH 2 entry** (Zone 1 từ 5→6 entry, tổng wiki 31→32); (2) Zone 2 "Tạo campaign wizard 5 bước" SAI status 🔴 (prod có form inline 6 field) → 🟡 partial; (3) Zone 5 Gift card SAI "thiếu bulk + QR" (prod CÓ bulk 1000 + 3 deliveryMethod gồm PDF QR) → 🟢 OK 95%; (4) thêm chi tiết spec 5 entry Zone 5 (badgeColor / 2 modal / 4 KPI program / 13 field campaign / 4 deliveryMethod / 4 status); (5) **CẤM 12 extend** với text CHÍNH XÁC 4 dòng cảnh báo thuế (trích `page.tsx` dòng 267-274); (6) thêm **CẤM 13** với 4 anti-pattern (no tích khi pay voucher/giftcard, no stack 2 voucher, no grace tier); (7) thêm Section 12.5+12.6 audit sâu vòng 2; (8) **2 BUG mới**: UX-LIMIT-200 (vouchers/codes cứng 200/page) + GAP EXPIRY POINT (form không có field expiry nhưng cron service tồn tại — Letri chốt). 4 zone bỏ sót (Ads/Chatbot/CSKH/Customer LMS) **VẪN CHỜ CEO ERP duyệt owner** — defer v1.3. |
 
 ---
 
@@ -569,11 +588,16 @@ const SUB_LAYOUT_PREFIXES = [
 - `../ceos/c2-integration/BRIEF-C2-INTEGRATION-WIKI-PHASE0-20260515.md` — channel Zalo/SMS/Email (C2 expose)
 - `../ceos/c3-ai/` — AI core service (C3 expose `predict` API)
 - `../ceos/c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md` — audit Chrome MCP 8 URL chính + 24 entry phụ phát hiện (nguồn v1.1)
+- `../ceos/c11-marketing/AUDIT-DEEP-LOYALTY-VOUCHER-20260515.md` — Worker A audit sâu 3 URL Loyalty+Voucher (nguồn v1.2)
+- `../ceos/c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` — Worker B audit sâu 3 URL CRM+Campaign+Giftcard (nguồn v1.2)
 - `../ceos/BROADCAST-VERIFY-PRODUCTION-LUAT-MOI-20260515.md` — luật mới CEO ERP broadcast 5 C
 - Memory rules:
   - `feedback_marketing_no_pii_in_md.md` ⭐⭐⭐⭐⭐ — mask SĐT/email/CCCD trong MD/chat/log (C11 đề xuất 21:10)
-  - `feedback_verify_production_before_wiki.md` ⭐⭐⭐⭐⭐ — luật mới 21:18 (lý do bump v1.1)
+  - `feedback_verify_production_before_wiki.md` ⭐⭐⭐⭐⭐ — luật 21:18 (lý do bump v1.1)
+  - `feedback_test_each_button_before_deploy.md` ⭐⭐⭐⭐⭐ — TEST từng nút (lý do bump v1.2 — vòng 2 click sâu thay vì phỏng đoán)
   - `feedback_no_duplicate_sidebar_entries.md` ⭐⭐⭐⭐⭐ — KHÔNG duplicate entry (lý do CẤM 11)
+  - `feedback_must_read_rules_skills_before_task.md` ⭐⭐ — 5 bước chuẩn bị TRƯỚC task (áp dụng vòng 2)
+  - `feedback_worker_token_economy.md` — chia worker, ≤30K/task (áp dụng spawn 2 worker song song)
   - `feedback_n8n_docker_dont_touch.md` — CẤM động n8n
   - `project_2_websites_sync_to_erp.md` — Phache + Nguyenlieuantoan sync KH về ERP
   - `feedback_ui_module_owner_fix_immediately.md` — UI khu marketing thuộc C11 → C11 tự fix
@@ -660,7 +684,7 @@ Lệch v1.0 vs production = **39%**. Section này là **nguồn truthwiki v1.1**
 4. ✅ **Báo C1 BUG duplicate** customer-groups (Section 5.3)
 5. ✅ **Giữ cảnh báo thuế Gift Card** — CẤM số 12 mới thêm trong Section 8
 
-### 12.5 Token + ETA audit
+### 12.5 Token + ETA audit vòng 1 (22:00)
 
 - Worker: general-purpose Sonnet 1M context
 - Token used: ~28K / budget 30K
@@ -669,6 +693,46 @@ Lệch v1.0 vs production = **39%**. Section này là **nguồn truthwiki v1.1**
 - Browser: "màn trái" (Letri đã login admin)
 - Issue: 1 tab MCP đầu mất cookie → tab MCP #2 OK (workaround pattern C4 đã dùng)
 
+### 12.6 Audit sâu vòng 2 (23:30) — Worker A: Loyalty + 2 Voucher
+
+**File nguồn**: `c11-marketing/AUDIT-DEEP-LOYALTY-VOUCHER-20260515.md` (326 dòng)
+**Worker**: general-purpose Sonnet — 22K token / 20 tool / 4 phút / fallback source-truth
+
+3 URL audit chi tiết:
+
+| URL | Phát hiện chính ảnh hưởng wiki |
+|-----|-------------------------------|
+| `/admin/loyalty/programs` | 4 KPI cụ thể (Tỷ lệ tích / Quy đổi / Đổi tối thiểu / Reset 31/12) + Tier grid badgeColor (Silver #C0C0C0 / Gold #FFD700 / Diamond #B9F2FF) + 2 modal (Tạo program 4 field + Thêm hạng 6 field). Default `excludeVoucher=true` + `excludeGiftcard=true` → CẤM 13.1 + 13.2 |
+| `/admin/sales/vouchers/campaigns` | Modal 13 field — 2 type (PERCENT/FIXED_VND) + 4 scope (ALL/F_AND_B/COURSE/B2B) + 2 stack flag. Generate codes max 10.000/lần. `stackWithOtherVoucher=false` default → CẤM 13.3 |
+| `/admin/sales/vouchers/codes` | 2 filter + 4 status badge (ACTIVE/USED/EXPIRED/REVOKED computed runtime) + Revoke chỉ trên ACTIVE. **BUG UX-LIMIT-200** cứng 200/page chưa pagination |
+
+3 BUG/GAP ESCALATE:
+1. **UX-LIMIT-200** — vouchers/codes cần pagination/infinite scroll
+2. **GAP EXPIRY POINT** — form không field expiry nhưng cron service tồn tại → Letri chốt
+3. **MINOR datetime-local** — modal có giờ phút nhưng table chỉ hiện dd/mm/yyyy
+
+Lý do fallback source-truth: Chrome DevTools MCP single-instance lock — Worker A đã chiếm `/Users/letri/.cache/chrome-devtools-mcp/chrome-profile` từ 23:31 → Worker B fail attach. Đề xuất CEO ERP/Opus config `chrome-profile-2` dedicated cho song song hoặc serialize 2 worker.
+
+### 12.7 Audit sâu vòng 2 (23:30) — Worker B: CRM + Campaign + Giftcard
+
+**File nguồn**: `c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` (373 dòng)
+**Worker**: general-purpose Sonnet — 17K token / 28 tool / 5.5 phút / fallback source-truth
+
+3 URL audit chi tiết:
+
+| URL | Phát hiện chính ảnh hưởng wiki |
+|-----|-------------------------------|
+| `/admin/crm` | **Dashboard ROOT** (KHÔNG phải per-customer 360 view như wiki v1.1 mô tả): 5 KPI shop + BirthdayWidget + 3 widget link sang segments/campaigns/care-reminders. 6 API call song song lọc theo branchId. → TÁCH Zone 1 thành 2 entry |
+| `/admin/campaigns` | **Form INLINE TOGGLE 6 field (KHÔNG wizard 5 bước)** — 7 kênh (SMS/Email/Zalo/Call/Birthday/Re-engage/Promotion) + 6 segment preset (Tất cả/VIP/Bất hoạt/Mới/Chi tiêu cao/Sinh nhật). Action ▶️ Chạy có confirm + endpoint POST `/campaigns/:id/run` → đổi status Zone 2 Tạo campaign 🔴 → 🟡 |
+| `/admin/sales/gift-cards` | **Bulk gen 1000 thẻ + 3 deliveryMethod (PDF QR / Email / Zalo OA) + PIN bcrypt 5 lần ĐÃ CÓ** (wiki v1.1 nói thiếu = SAI) + 4 mệnh giá preset 100k/200k/500k/1tr (KHÔNG có 50k). Visual preview matcha-gold-nâu. Cảnh báo CTKT thuế text CHÍNH XÁC 4 dòng → CẤM 12 extend |
+
+Tổng wiki v1.2 update từ 2 worker:
+- Zone 1 từ 5 → 6 entry (+CRM Dashboard root)
+- 3 entry SAI factual đã fix (View KH 360 / Tạo campaign / Gift card)
+- 5 entry Zone 5 update chi tiết spec đầy đủ
+- 2 CẤM mới (extend 12 + add 13 với 4 anti-pattern)
+- Wiki tổng từ 31 → **32 entry** sau v1.2
+
 ---
 
-— **C11 KH & Marketing**, 2026-05-15 22:10 — v1.1 (bump từ v1.0 sau audit production)
+— **C11 KH & Marketing**, 2026-05-15 23:50 — v1.2 (bump từ v1.1 sau audit sâu vòng 2, 2 worker fallback source-truth, 32 entry / 6 zone Marketing + 4 zone bỏ sót chờ owner CEO ERP)
