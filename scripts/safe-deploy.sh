@@ -11,7 +11,8 @@
 # Pre-flight checks (run BEFORE any SSH):
 #   1. Block if local .env.local has localhost in NEXT_PUBLIC_*
 #   2. Verify SSH access to VPS
-#   3. Require explicit "YES DEPLOY" confirmation (unless --dry-run)
+#   3. Disk threshold check (memory feedback_check_disk_before_deploy.md ⭐⭐⭐⭐⭐)
+#   4. Require explicit "YES DEPLOY" confirmation (unless --dry-run)
 #
 # 5-Step deploy (on VPS):
 #   1. tar backup  — real snapshot (NOT cp -al hard-link)
@@ -20,6 +21,13 @@
 #   4. copy env from old + VERIFY no localhost in production env
 #   5. atomic swap + pnpm install + rm cache + build + pm2 restart
 #
+# Enhancements (Wave 10 18/5/2026):
+#   E1. Verify migration files đầy đủ sau rsync (≥5 lines each)
+#   E2. Pre-deploy disk threshold check (>90% BLOCK, >80% WARN)
+#   E3. 502 Bad Gateway warning after retry loop
+#   E4. Log timeline deploy → /var/log/pos-system-deploys.log
+#   E5. Call auto-cleanup-disk.sh before STEP 1 tar
+#
 # Verify:
 #   /api/health 200, /login 200, NO "localhost:4000" embedded in JS bundle
 #   Auto-rollback if any check fails.
@@ -27,6 +35,7 @@
 # Lessons encoded:
 #   - 2026-04-21 16:17: NEXT_PUBLIC_API_URL=localhost embed bug
 #   - 2026-04-26: rsync direct without 5-step, tsbuildinfo cache, Redis not installed
+#   - 2026-05-15: disk 100% full → postgres crash → prod DOWN 502 30 phút
 #   - cp -al hard-link is NOT a real backup — use tar czf or mv + rsync new
 
 set -euo pipefail
@@ -101,7 +110,33 @@ if [ "$DRY_RUN" = false ]; then
 fi
 ok "SSH OK"
 
-# ─── PRE-FLIGHT 3: Explicit confirmation ───────────────────────────────────────
+# ─── PRE-FLIGHT 3: Disk threshold check (memory feedback_check_disk_before_deploy.md ⭐⭐⭐⭐⭐) ─
+# Incident 15/5/2026: đĩa 100% full → postgres crash → prod DOWN 502 30 phút
+# E2: disk check tích hợp vào pre-flight (Wave 10 18/5/2026)
+info "Pre-flight 3: checking VPS disk usage ..."
+if [ "$DRY_RUN" = false ]; then
+  DISK=$(ssh -o ConnectTimeout=8 "$VPS" "df / | awk 'NR==2 {gsub(/%/,\"\"); print \$5}'" 2>/dev/null || echo "")
+  if [ -z "$DISK" ]; then
+    fail "ABORT: không lấy được disk usage từ VPS"
+    exit 1
+  fi
+  echo "  VPS disk usage: ${DISK}%"
+  if [ "$DISK" -gt 90 ]; then
+    fail "🔴 BLOCK DEPLOY: Disk VPS ${DISK}% (>90%) — phải dọn TRƯỚC"
+    fail "  Chạy: bash scripts/auto-cleanup-disk.sh"
+    exit 1
+  elif [ "$DISK" -gt 80 ]; then
+    log "⚠️  CẢNH BÁO: Disk VPS ${DISK}% (>80%) — đang gần đầy"
+    read -r -p "  Gõ 'CONFIRM' để vẫn tiếp tục deploy: " disk_ans
+    [ "$disk_ans" = "CONFIRM" ] || { info "Aborted — disk pre-check"; exit 0; }
+  else
+    ok "Disk VPS ${DISK}% — OK (<80%)"
+  fi
+else
+  info "[DRY-RUN] Would check VPS disk threshold (>90% BLOCK, >80% WARN)"
+fi
+
+# ─── PRE-FLIGHT 4: Explicit confirmation ───────────────────────────────────────
 if [ "$DRY_RUN" = false ]; then
   echo ""
   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -116,11 +151,28 @@ if [ "$DRY_RUN" = false ]; then
     info "Aborted by user."
     exit 0
   fi
+
+  # E4: log timeline deploy — START
+  DEPLOY_LOG_REMOTE="/var/log/pos-system-deploys.log"
+  LOG_ENTRY_START="[$(date '+%F %T')] START deploy branch=${BRANCH} ts=${TS}"
+  ssh "$VPS" "echo '${LOG_ENTRY_START}' >> ${DEPLOY_LOG_REMOTE}" 2>/dev/null || true
 else
   echo ""
   info "[DRY-RUN] Would deploy branch=${BRANCH} to ${VPS}:${REMOTE_DIR}"
   info "[DRY-RUN] All steps printed below, NOTHING executed on VPS."
   echo ""
+fi
+
+# E5: pre-deploy cleanup (gọi auto-cleanup-disk.sh dọn backup cũ trước tar mới)
+if [ "$DRY_RUN" = false ]; then
+  info "E5: Pre-deploy cleanup (auto-cleanup-disk.sh) ..."
+  if [ -x "$(dirname "$0")/auto-cleanup-disk.sh" ]; then
+    bash "$(dirname "$0")/auto-cleanup-disk.sh" 2>&1 | tail -5 || info "(cleanup script lỗi, bỏ qua)"
+  else
+    info "(auto-cleanup-disk.sh không có hoặc không executable, bỏ qua)"
+  fi
+else
+  info "[DRY-RUN] Would call auto-cleanup-disk.sh (E5)"
 fi
 
 # ─── STEP 1: tar backup on VPS ─────────────────────────────────────────────────
@@ -168,6 +220,31 @@ else
   # NOTE: .env.production INCLUDED (track git, là source of truth cho production NEXT_PUBLIC URL)
 fi
 ok "STEP 3 done — code synced (env+env.local excluded, .env.production INCLUDED từ git)"
+
+# E1: verify migration files đầy đủ (lesson race rsync chưa xong → migration rỗng)
+info "E1: verify migration files đầy đủ sau rsync ..."
+if [ "$DRY_RUN" = false ]; then
+  MIGRATION_DIR="${REMOTE_DIR}-new/apps/api/src/database/migrations"
+  MIN_LINES=5
+  BAD_FILES=$(ssh "$VPS" "
+    if [ ! -d ${MIGRATION_DIR} ]; then echo 'NO_DIR'; exit 0; fi
+    for f in ${MIGRATION_DIR}/*.sql; do
+      [ -f \"\$f\" ] || continue
+      lc=\$(wc -l < \"\$f\")
+      if [ \"\$lc\" -lt ${MIN_LINES} ]; then
+        echo \"\$f: \$lc lines\"
+      fi
+    done
+  " 2>/dev/null)
+  if [ -n "$BAD_FILES" ] && [ "$BAD_FILES" != "NO_DIR" ]; then
+    fail "ABORT E1: migration file < ${MIN_LINES} dòng (rsync chưa xong?):"
+    echo "$BAD_FILES" >&2
+    exit 1
+  fi
+  ok "E1 PASS — tất cả migration ≥ ${MIN_LINES} dòng"
+else
+  info "[DRY-RUN] Would E1 verify migration files ≥ 5 lines each"
+fi
 
 # ─── STEP 4: copy env from old folder + VERIFY no localhost ────────────────────
 info "STEP 4: Copying production env files + verifying content ..."
@@ -217,12 +294,19 @@ run_remote "swap + build + restart" \
   cd ${REMOTE_DIR}
   echo '[install]'
   pnpm install --frozen-lockfile 2>&1 | tail -5
-  echo '[clear build cache — fix tsbuildinfo + .next stale]'
-  rm -rf apps/api/dist apps/api/tsconfig.tsbuildinfo apps/web/.next apps/web/tsconfig.tsbuildinfo
-  echo '[build api — wait until done]'
-  pnpm --filter api build 2>&1 | tail -8
+  echo '[clear ALL build cache — fix tsbuildinfo + .next + .swc + node_modules/.cache (lesson Wave 6 19:26 silent skip dto files)]'
+  rm -rf apps/api/dist apps/api/tsconfig.tsbuildinfo apps/web/.next apps/web/tsconfig.tsbuildinfo apps/api/.swc apps/web/.swc apps/api/node_modules/.cache apps/web/node_modules/.cache node_modules/.cache 2>/dev/null
+  echo '[build api with raw tsc — bypass nest CLI incremental bug]'
+  cd apps/api && npx tsc -p tsconfig.json 2>&1 | tail -10
+  cd ../..
   if [ ! -f apps/api/dist/main.js ]; then
-    echo 'ERR: api build did NOT produce dist/main.js — abort'
+    echo 'ERR: api tsc did NOT produce dist/main.js — abort'
+    ls apps/api/dist/ 2>&1 | head -5
+    exit 1
+  fi
+  echo '[verify dist/modules/media/dto exists — critical for boot]'
+  if [ ! -d apps/api/dist/modules/media/dto ]; then
+    echo 'ERR: dist/modules/media/dto MISSING — nest build silent skip bug — abort'
     exit 1
   fi
   echo '[build web — wait until BUILD_ID exists]'
@@ -238,10 +322,10 @@ run_remote "swap + build + restart" \
   fi
   echo '[restart pm2]'
   pm2 restart pos-api pos-web --wait-ready 2>&1 | head -5
-  sleep 8
+  sleep 15
   pm2 ls
   "
-ok "STEP 5 done — processes restarted"
+ok "STEP 5 done — processes restarted (waited 15s for Nest boot — Wave 5+ có nhiều module, boot ~5-10s)"
 
 # ─── VERIFY ────────────────────────────────────────────────────────────────────
 if [ "$DRY_RUN" = true ]; then
@@ -252,9 +336,30 @@ if [ "$DRY_RUN" = true ]; then
   exit 0
 fi
 
-info "Verifying production health ..."
-API_HEALTH=$(curl -sw '%{http_code}' -o /dev/null --max-time 15 "${HEALTH_URL}/api/health" 2>/dev/null || echo "000")
-WEB_LOGIN=$(curl -sw '%{http_code}' -o /dev/null --max-time 15 "${HEALTH_URL}/login" 2>/dev/null || echo "000")
+# Retry health check 6 lần × 5s = 30s total tolerance for slow boot
+# Tránh false rollback khi Nest boot chậm (lesson Wave 6 16/5/2026)
+info "Verifying production health (retry 6× × 5s) ..."
+API_HEALTH="000"
+WEB_LOGIN="000"
+for try in 1 2 3 4 5 6; do
+  API_HEALTH=$(curl -sw '%{http_code}' -o /dev/null --max-time 10 "${HEALTH_URL}/api/health" 2>/dev/null || echo "000")
+  WEB_LOGIN=$(curl -sw '%{http_code}' -o /dev/null --max-time 10 "${HEALTH_URL}/login" 2>/dev/null || echo "000")
+  if [ "$API_HEALTH" = "200" ] && [ "$WEB_LOGIN" = "200" ]; then
+    info "Health OK after ${try} attempt(s)"
+    break
+  fi
+  if [ "$try" -lt 6 ]; then
+    info "Attempt ${try}/6: api=${API_HEALTH} web=${WEB_LOGIN} — waiting 5s before retry"
+    sleep 5
+  fi
+done
+
+# E3: đếm streak 502 — nếu phát hiện 502 Bad Gateway sau toàn bộ retry → warning cụ thể
+# (auto-rollback sẽ xảy ra ở khối FAIL=true bên dưới nếu không 200)
+if [ "$API_HEALTH" = "502" ] || [ "$WEB_LOGIN" = "502" ]; then
+  fail "E3: phát hiện 502 Bad Gateway — pm2 chưa boot xong hoặc nginx upstream fail"
+fi
+
 # Check if localhost:4000 is embedded in the page (JS bundle URL bug)
 EMBED_LOCALHOST=$(curl -s --max-time 15 "${HEALTH_URL}/login" | grep -c 'localhost:4000' 2>/dev/null || true)
 
@@ -270,9 +375,16 @@ FAIL=false
 [ "$WEB_LOGIN"  != "200" ]   && { fail "/login returned ${WEB_LOGIN} (expected 200)";       FAIL=true; }
 [ "$EMBED_LOCALHOST" != "0" ] && { fail "localhost:4000 found in /login page — env bug!";   FAIL=true; }
 
+# E4 log variable setup (reuse trong cả SUCCESS và ROLLBACK)
+DEPLOY_LOG_REMOTE="/var/log/pos-system-deploys.log"
+
 if [ "$FAIL" = false ]; then
   echo ""
   ok "DEPLOY SUCCESS — production healthy"
+
+  # E4: log thành công
+  ssh "$VPS" "echo '[$(date '+%F %T')] SUCCESS deploy branch=${BRANCH} ts=${TS} api=${API_HEALTH} web=${WEB_LOGIN}' >> ${DEPLOY_LOG_REMOTE}" 2>/dev/null || true
+
   echo ""
   echo "Rollback command (if needed later):"
   echo "  ssh ${VPS} 'mv ${REMOTE_DIR} ${REMOTE_DIR}.broken-${TS} && mv ${REMOTE_DIR}.old-${TS} ${REMOTE_DIR} && pm2 restart pos-api pos-web'"
@@ -288,5 +400,9 @@ else
     echo 'Rollback complete'
   "
   fail "Rolled back to pre-deploy state. Check logs above."
+
+  # E4: log rollback
+  ssh "$VPS" "echo '[$(date '+%F %T')] ROLLBACK deploy branch=${BRANCH} ts=${TS} api=${API_HEALTH} web=${WEB_LOGIN}' >> ${DEPLOY_LOG_REMOTE}" 2>/dev/null || true
+
   exit 1
 fi
