@@ -1,7 +1,7 @@
 # 💗 KIẾN TRÚC MENU KHÁCH HÀNG & MARKETING WECHA — 4 CẤP CHI TIẾT + NÚT CHỨC NĂNG + GAP
 
-**Phiên bản**: v1.3 (bump từ v1.2 sau Wave 10 — CEO ERP DUYỆT owner Ads + audit sâu Ads zone)
-**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10 → v1.2 23:50) → 2026-05-17 (v1.3 08:25)
+**Phiên bản**: v1.4 (bump từ v1.3 sau Letri báo 8 BUG `/admin/customers` 18/5 — C11 tự audit source-truth do worker rate-limited)
+**Ngày**: 2026-05-15 (v1.0 19:15 → v1.1 22:10 → v1.2 23:50) → 2026-05-17 (v1.3 08:25) → 2026-05-18 (v1.4 11:50)
 **Owner**: C11 — CEO Khách hàng & Marketing (role mới, Letri đổi từ n8n sang Marketing 15/5 18:00)
 **Áp dụng cho**: Module Marketing automation + CDP + Loyalty + NPS + **Ads** toàn Wecha (5 chi nhánh + Phache + Nguyenlieuantoan)
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) — mục NGHIỆP VỤ
@@ -9,6 +9,7 @@
 **Trạng thái**: DRAFT — v1.3 sau khi CEO ERP DUYỆT owner 4 zone bỏ sót (file `c11-marketing/DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md` 17/5 07:55): Ads CHÍNH THỨC về C11 + Chatbot/Conversations → C3 + CSKH Tickets → C7 + Customer LMS → C5. C11 spawn 1 worker audit Ads zone vòng 3 (vẫn fallback source-truth do Chrome MCP profile lock chưa fix — đề xuất Opus setup `--isolated` flag).
 **Files audit nguồn v1.3**: `c11-marketing/AUDIT-DEEP-ADS-20260517.md` (Worker C — 17K token, 2 URL `/admin/ads` + `/admin/ads/leads`, 2 page.tsx + ads-tracking controller + 5 bảng schema `ads_*` + 3 migration)
 **Tăng trưởng v1.3**: 7 → **8 zone**, 32 → **38 entry** (Zone 8 Ads: 6 entry chính thức = 2🟢 prod đã có + 4🔴/🟡 build mới Phase 2). 4 BUG production ESCALATE (PII Lead raw + Form thêm Lead MISSING + Alert ack MISSING + 9/14 endpoint orphan).
+**Tăng trưởng v1.4**: 38 → **39 entry** (Zone 1 thêm 1 entry "Phân bổ KH × Chi nhánh" — feature N:N customer × branch). 8 BUG/MISSING `/admin/customers` ESCALATE (2 P0 BUG: dropdown CN dead + Kho noise / 4 P1 Feature: multi-branch + perm + bulk + Excel multi-CN / 2 P2 Enhance: filter tỉnh + auto last order). 4 perm code mới (`customers.branch.assign` + `.bulk` + `.secret.view` + `.secret.set`). Schema 100% READY ở production (`customer_branches` N:N migration 0070+0101 + `customers.province_code` migration 0070) — chỉ UI MISSING. File: `c11-marketing/AUDIT-FEEDBACK-KHACH-HANG-PHAN-BO-CN-20260518.md` + `ESCALATION-C11-CUSTOMERS-BRANCH-ASSIGN-20260518.md` (5 Q chờ CEO ERP duyệt).
 
 ---
 
@@ -284,17 +285,18 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
         └─ [📤 Xuất Excel]
 ```
 
-**Tổng**: 6+5+4+4+5+4+4+6 = **38 entry** trên 8 zone (v1.2 tăng Zone 1 từ 5→6, v1.3 thêm Zone 8 Ads 6 entry).
+**Tổng**: 7+5+4+4+5+4+4+6 = **39 entry** trên 8 zone (v1.2 tăng Zone 1 từ 5→6, v1.3 thêm Zone 8 Ads 6 entry, v1.4 tăng Zone 1 từ 6→7 thêm "Phân bổ KH × CN").
 
 ---
 
 ## 4. CHI TIẾT 8 ZONE — BẢNG ENTRY (path + perm + status)
 
-### Zone 1: 👤 KH 360 (CDP) — 6 entry (v1.2: tách +1 entry CRM Dashboard root)
+### Zone 1: 👤 KH 360 (CDP) — 7 entry (v1.4: thêm +1 "Phân bổ KH × CN" sau Letri báo 18/5)
 
 | Entry | Mô tả 1 dòng | Path | Perm | Status |
 |---|---|---|---|---|
 | **CRM Dashboard tổng quan** (v1.2 mới) | Dashboard ROOT toàn shop: 5 KPI (Tổng KH + KH mới 30d + Sinh nhật hôm nay + Cần CS + Tổng điểm loyalty) + BirthdayWidget + 3 card (Phân khúc/Chiến dịch/Nhắc nhở) link sang 3 trang chuyên. 6 API call song song, lọc theo branchId | **`/admin/crm`** (path PROD đã exist, glass-card + tea-gold) | `crm.dashboard.view` | 🟢 OK 100% |
+| **Phân bổ KH × Chi nhánh** (v1.4 mới — Letri báo 18/5) | Modal + bulk action gán/xoá N:N KH × CN. 1 KH có nhiều CN, đánh dấu `isPrimary` cho CN chính. Hỗ trợ: thủ công / Excel bulk (cột `branchCodes` CSV "HCM,HN") / auto theo last order (Phase 2). ACL bí mật: `isSecret` + `assignedToUserId` (gán cho 1 sales cụ thể chống cướp khách — migration 0101) | **`/admin/customers`** (modal trong page core) + endpoint `POST /customers/:id/branches` + `POST /customers/bulk-assign-branches` | `customers.branch.assign` + `.bulk` + `.secret.view` + `.secret.set` (4 perm mới) | 🟡 partial — schema N:N 100% OK (migration 0070+0101) + endpoint bulkImport có, **UI 0%** (chờ Phase 1.5 wave kế) |
 | View KH 360 (per-customer) | Hồ sơ 1 KH tổng hợp 5 tab (hồ sơ/giao dịch/marketing/loyalty/note) — KHÁC với CRM Dashboard root | `/admin/marketing/cdp/360/:customerId` (build mới Phase 2) | `marketing.cdp.view` | 🔴 chưa có |
 | Timeline tương tác | Timeline dọc các touchpoint của 1 KH theo thời gian | `/admin/marketing/cdp/timeline` | `marketing.cdp.timeline` | 🔴 chưa có |
 | Segmentation AI | Quản segment + rule builder + AI suggest | **`/admin/customer-segments`** (path PROD đã exist, seed 1 phân khúc "Khách mới 30d") + extend `/admin/marketing/cdp/segments/ai` cho AI suggest Phase 3 | `marketing.cdp.segment` | 🟡 partial — base có rule builder + 3 nút (Tạo/Làm mới/Xoá), thiếu AI suggest |
@@ -371,7 +373,7 @@ Khách hàng & Marketing (root)                              ← CẤP 1: Sideba
 
 **Optional Phase 3+** (KHÔNG đưa vào structure chính v1.3): Tích hợp token FB/Google/TikTok (`/admin/marketing/ads/integrations`) + Attribution multi-touch (`/admin/marketing/ads/attribution`) + Conversion API setup FB CAPI / Google Enhanced (`/admin/marketing/ads/conversion-api`).
 
-**Tổng**: 6+5+4+4+5+4+4+6 = **38 entry** trên 8 zone (v1.0=31 → v1.2=32 → v1.3=38).
+**Tổng**: 7+5+4+4+5+4+4+6 = **39 entry** trên 8 zone (v1.0=31 → v1.2=32 → v1.3=38 → v1.4=39).
 
 ---
 
@@ -523,6 +525,12 @@ marketing.ads.budget.manage
 marketing.ads.funnel.view
 marketing.ads.reports.view
 marketing.ads.ingest         # JWT scope cho POST /ads/daily-stats (đọc từ token FB/Google/TikTok)
+
+# Zone 1 — Phân bổ KH × CN (4) — v1.4 mới (Letri báo 18/5)
+customers.branch.assign         # Gán/xoá CN cho 1 KH (CRUD customer_branches row)
+customers.branch.assign.bulk    # Thao tác hàng loạt (Excel import / bulk modal / cron auto)
+customers.branch.secret.view    # Xem flag isSecret + secretReason (ACL bí mật migration 0101)
+customers.branch.secret.set     # Đánh dấu KH bí mật / gán cho 1 sales (assignedToUserId)
 ```
 
 **Vai trò mẫu** (Phase 3 trang `/admin/marketing/roles`):
@@ -613,6 +621,7 @@ const SUB_LAYOUT_PREFIXES = [
 |---|---|---|---|
 | 2026-05-15 19:15 | v1.0 | C11 (role mới Marketing — Letri đổi 18:00) | Tạo lần đầu sau khi Letri đổi role C11 từ n8n sang Marketing. 7 zone × 31 entry + ranh giới C1/C2/C3/C5. Phase 1-4 roadmap. 17 bảng schema mới. 10 CẤM đặc thù. Audit chi tiết 4 cấp. ⚠️ **CHƯA verify production**. |
 | 2026-05-15 22:10 | v1.1 | C11 + general-purpose worker (28K token Chrome MCP audit) | Sau khi Letri ép luật mới VERIFY production (memory `feedback_verify_production_before_wiki.md` 21:18) — C11 retro-fit. Audit 8 URL → file `c11-marketing/AUDIT-PRODUCTION-CRM-MARKETING-20260515.md`. Lệch 39% (6 entry sai path 19% + 10 entry bỏ sót 32%). REWRITE SECTION (KHÔNG cần v2.0). Cập nhật: (1) đổi 6 path SAI sang prod path; (2) đánh dấu 5 entry 🟡 partial mới; (3) thêm Section 5.2 "4 zone production bỏ sót" (Ads/Chatbot/CSKH/Customer LMS) chờ CEO ERP duyệt owner; (4) thêm Section 5.3 BUG duplicate customer-groups (báo C1); (5) thêm CẤM số 11 + 12 (namespace prod + cảnh báo thuế giftcard); (6) thêm Section 12 chi tiết Production Audit; (7) lệnh-nhắc copy cảnh báo CTKT Gift Card từ prod. |
+| 2026-05-18 11:50 | v1.4 | C11 tự audit source-truth (worker general-purpose rate-limited — fallback C11 ~12K token) | Sau khi Letri báo TRỰC TIẾP qua chat + screenshot live `/admin/customers` 8 BUG/MISSING: (1) chưa có nút "Phân bổ KH × CN" / (2) RBAC perm phân bổ ai? / (3) bulk checkbox / (4) filter tỉnh/thành / (5) auto-assign theo last order / (6) **🔴 BUG dropdown CN dead — DS không load** / (7) **🔴 Kho noise dư thừa trên DS KH** / (8) Excel bulk + template multi-CN. C11 audit source-truth (Chrome MCP vẫn lock vòng 4) verify từng BUG. **Phát hiện key**: Schema 100% READY (migration 0070 + 0101 đã có `customer_branches` N:N + ACL bí mật + `customers.province_code` + endpoint `POST /customers/bulk-import` BE đã tồn tại), CHỈ THIẾU UI. Update v1.4: (1) Zone 1 tăng 6→**7 entry** thêm "Phân bổ KH × Chi nhánh" tham chiếu schema 0070+0101; (2) Section 7 thêm 4 perm code mới (`customers.branch.assign/.bulk/.secret.view/.secret.set`); (3) Section 12.9 PRODUCTION AUDIT 8 BUG chi tiết + đề xuất Phase 1.5 fix #6+#7 NGAY (45p) + Phase 1.5 wave kế #1+#2+#3+#8 (~1-2 ngày) + Phase 2 #4+#5; (4) ESCALATION 5 câu hỏi CEO ERP. Tổng entry 38→**39 entry** trên **8 zone**. |
 | 2026-05-17 08:25 | v1.3 | C11 + 1 worker general-purpose (Worker C — 17K token, fallback source-truth — Chrome MCP profile lock VẪN single-instance) | Sau khi CEO ERP DUYỆT 17/5 07:55 (`DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md`) owner 4 zone bỏ sót: **Ads → C11 Marketing** chính thức + Chatbot/Conversations → C3 AI + CSKH Tickets → C7 Kiến thức + Customer LMS → C5 LMS. C11 spawn 1 worker audit Ads zone vòng 3 (2 URL `/admin/ads` + `/admin/ads/leads`, fallback source-truth do MCP vẫn lock). Update v1.3: (1) Thêm **Zone 8 ADS** chính thức Section 4 với 6 entry (2🟢 prod đã có + 4🔴/🟡 build mới Phase 2) + 3 optional Phase 3+; (2) Section 5.2 update — 4 zone bỏ sót đã có owner DUYỆT, Section KHÔNG còn pending; (3) Section 7 thêm 8 perm code mới Zone 8 (gồm `marketing.ads.ingest` JWT scope cho daily-stats); (4) **CẤM 14 mới** 4 anti-pattern Ads (PII Lead UI / Budget mask / Token API / ON-OFF Campaign); (5) **CẤM 15 mới** reference memory `feedback_giftcard_revenue_redeem_only.md` (CEO ERP commit) — Gift Card revenue khi REDEEM TT 78/2014; (6) Section 12.8 detail audit Ads vòng 3 + 4 BUG production ESCALATE (PII raw không mask + Form thêm Lead MISSING + Alert ack MISSING + 9/14 endpoint BE orphan); (7) Tổng entry 32 → **38 entry** trên **8 zone**. **Chrome MCP lock** vẫn chưa fix — đề xuất Opus `--isolated` flag. |
 | 2026-05-15 23:50 | v1.2 | C11 + 2 worker general-purpose song song (Worker A 22K + Worker B 17K = 39K token, fallback source-truth do Chrome MCP profile lock single-instance) | Sau khi Letri ép 23:10 "rà từng nút từng menu chưa rà, không phỏng đoán, chia nhiều worker". 2 worker audit 6 URL Marketing tools C11 sở hữu: Worker A 3 URL Loyalty+Voucher (`/admin/loyalty/programs` + `/admin/sales/vouchers/{campaigns,codes}`) + Worker B 3 URL CRM+Campaign+Giftcard (`/admin/crm` + `/admin/campaigns` + `/admin/sales/gift-cards`). Phát hiện: (1) wiki v1.1 SAI 3 entry FACTUAL — Zone 1 "View KH 360" nhập nhằng (prod `/admin/crm` là dashboard ROOT) → **TÁCH 2 entry** (Zone 1 từ 5→6 entry, tổng wiki 31→32); (2) Zone 2 "Tạo campaign wizard 5 bước" SAI status 🔴 (prod có form inline 6 field) → 🟡 partial; (3) Zone 5 Gift card SAI "thiếu bulk + QR" (prod CÓ bulk 1000 + 3 deliveryMethod gồm PDF QR) → 🟢 OK 95%; (4) thêm chi tiết spec 5 entry Zone 5 (badgeColor / 2 modal / 4 KPI program / 13 field campaign / 4 deliveryMethod / 4 status); (5) **CẤM 12 extend** với text CHÍNH XÁC 4 dòng cảnh báo thuế (trích `page.tsx` dòng 267-274); (6) thêm **CẤM 13** với 4 anti-pattern (no tích khi pay voucher/giftcard, no stack 2 voucher, no grace tier); (7) thêm Section 12.5+12.6 audit sâu vòng 2; (8) **2 BUG mới**: UX-LIMIT-200 (vouchers/codes cứng 200/page) + GAP EXPIRY POINT (form không có field expiry nhưng cron service tồn tại — Letri chốt). 4 zone bỏ sót (Ads/Chatbot/CSKH/Customer LMS) **VẪN CHỜ CEO ERP duyệt owner** — defer v1.3. |
 
@@ -632,6 +641,8 @@ const SUB_LAYOUT_PREFIXES = [
 - `../ceos/c11-marketing/AUDIT-DEEP-CRM-CAMPAIGN-GIFTCARD-20260515.md` — Worker B audit sâu 3 URL CRM+Campaign+Giftcard (nguồn v1.2)
 - `../ceos/c11-marketing/AUDIT-DEEP-ADS-20260517.md` — Worker C audit sâu 2 URL Ads zone (nguồn v1.3, Wave 10)
 - `../ceos/c11-marketing/DUYET-C11-WAVE9-OWNER-4-ZONE-BO-SOT-20260517.md` — CEO ERP DUYỆT owner 4 zone bỏ sót (lý do v1.3)
+- `../ceos/c11-marketing/AUDIT-FEEDBACK-KHACH-HANG-PHAN-BO-CN-20260518.md` — C11 audit source-truth 8 BUG `/admin/customers` (nguồn v1.4, Letri báo 18/5)
+- `../ceos/c11-marketing/ESCALATION-C11-CUSTOMERS-BRANCH-ASSIGN-20260518.md` — 5 câu hỏi chờ CEO ERP duyệt scope Phase 1.5
 - `../ceos/BROADCAST-VERIFY-PRODUCTION-LUAT-MOI-20260515.md` — luật mới CEO ERP broadcast 5 C
 - Memory rules:
   - `feedback_marketing_no_pii_in_md.md` ⭐⭐⭐⭐⭐ — mask SĐT/email/CCCD trong MD/chat/log (C11 đề xuất 21:10)
@@ -812,4 +823,67 @@ Tổng wiki v1.3 update từ Worker C:
 
 ---
 
-— **C11 KH & Marketing**, 2026-05-17 08:25 — v1.3 (bump từ v1.2 sau Wave 10 CEO ERP DUYỆT owner Ads → C11 + Chatbot/Conv → C3 + CSKH → C7 + LMS-cross → C5. Worker C audit source-truth, **38 entry / 8 zone**, 4 BUG production ESCALATE Phase 1.5)
+### 12.9 Audit feedback Letri 18/5 (vòng 4 — `/admin/customers` 8 BUG/MISSING)
+
+**File nguồn**: `c11-marketing/AUDIT-FEEDBACK-KHACH-HANG-PHAN-BO-CN-20260518.md` + `ESCALATION-C11-CUSTOMERS-BRANCH-ASSIGN-20260518.md`
+**Method**: C11 tự audit source-truth (worker general-purpose rate-limited)
+**Token**: ~12K (read 4 file source + grep 2 lệnh + write 2 MD)
+**Trigger**: Letri báo TRỰC TIẾP qua chat + screenshot live trang `/admin/customers` (sub-layout Khách hàng & Marketing)
+
+#### 12.9.1 Bảng tổng hợp 8 BUG verify
+
+| # | Tag | Letri báo | Status | Schema | UI | Phase |
+|---|-----|-----------|--------|--------|-----|-------|
+| 1 | F1-MULTI-BRANCH | Chưa có nút "Phân bổ KH × CN" | ✅ CONFIRM | 100% (mig 0070+0101) | 0% | Phase 1.5 wave kế |
+| 2 | F2-PERM | Quyền phân bổ là ai chưa rõ | ✅ CONFIRM | - | 4 perm missing | Phase 1.5 wave kế |
+| 3 | F3-BULK-SELECT | Tích chọn checkbox missing | ✅ CONFIRM | - | 0% | Phase 1.5 wave kế |
+| 4 | F4-FILTER-ADDR | Chọn theo tỉnh/thành chưa có | ⚠️ PARTIAL | 100% (mig 0070 `province_code`+`province_name`+index) | 0% filter dropdown | Phase 2 |
+| 5 | F5-AUTO-LAST-ORDER | Theo last order branch chưa có | ⚠️ PARTIAL | `assignmentSource` field READY | service compute 0% | Phase 2 |
+| 6 | B6-DROPDOWN-DEAD | 🔴 Click CN → DS đứng im | ⚠️ AMBIGUOUS source OK | - | runtime fix (bỏ debounce + spinner) | Phase 1.5 NGAY |
+| 7 | B7-KHO-NOISE | 🔴 Kho dư thừa trên DS KH | ✅ CONFIRM | - | conditional hide header global | Phase 1.5 NGAY |
+| 8 | F8-EXCEL-BULK | Excel bulk + template multi-CN | ⚠️ PARTIAL | BulkImportModal OK, endpoint OK | cột `branchCodes` missing + service.bulkImport handle branch missing | Phase 1.5 wave kế |
+
+#### 12.9.2 Schema READY trong production (verify migration)
+
+```
+migration 0070_customer_province_and_branches.sql:
+  - customers.province_code VARCHAR(10)
+  - customers.province_name VARCHAR(100)
+  - idx_customers_tenant_province (tenant_id, province_code)
+  - customer_branches (id, tenantId, customerId, branchId, isPrimary, assignedAt, assignedBy, assignmentSource, notes)
+
+migration 0101_customer_branches_secret.sql:
+  - customer_branches.isSecret BOOLEAN
+  - customer_branches.secretReason TEXT
+  - customer_branches.assignedToUserId UUID FK users
+  - customer_branches.assignedToAssignedAt TIMESTAMP
+
+migration 0073_customer_names_and_codes.sql:
+  - customers.customer_code (business identifier)
+```
+
+BE endpoint:
+- `POST /customers/bulk-import` (controller line 112, service line 340) — đã tồn tại
+- `POST /customers/:id/branches` — cần verify
+- `POST /customers/bulk-assign-branches` — cần build cho Phase 1.5
+
+#### 12.9.3 ESCALATION 5 câu hỏi CEO ERP (file ESCALATION-C11-CUSTOMERS-BRANCH-ASSIGN-20260518.md)
+
+- **Q1**: Ownership `customer_branches` table — C11 CRUD trực tiếp hay qua API service C1?
+- **Q2**: Phase 1.5 fix #6+#7 NGAY (~45p) — C11 self hay CEO ERP brief?
+- **Q3**: Severity #5 auto-last-order — Phase 2 hay urgent?
+- **Q4**: Excel template `customers-bulk.xlsx` 6 cột — C11 tự design?
+- **Q5**: B6 runtime verify — deploy fix rồi Letri F5 test, hay chờ Chrome MCP unlock?
+
+#### 12.9.4 Chrome MCP profile lock VẪN tồn tại (vòng 4 liên tục)
+
+- Vòng 1 (15/5 22:00) ban đầu source-truth
+- Vòng 2 (15/5 23:50) 2 worker song song lock
+- Vòng 3 (17/5 08:25) 1 worker lock
+- Vòng 4 (18/5 11:50) worker rate-limited + lock liên tục
+
+→ Đề xuất CEO ERP urgent setup `--isolated` flag chrome-profile-2 dedicated cho MCP tách khỏi browser Letri.
+
+---
+
+— **C11 KH & Marketing**, 2026-05-18 11:50 — v1.4 (bump từ v1.3 sau Letri báo 8 BUG `/admin/customers` 18/5. C11 tự audit source-truth do worker rate-limited. **39 entry / 8 zone**, Zone 1 +1 entry "Phân bổ KH × CN", 4 perm mới, 8 BUG ESCALATE Phase 1.5)
