@@ -347,3 +347,71 @@ Letri ép test kỹ → em re-test 5 trang đã claim "OK" để verify thật s
 **C4 STAND-BY chờ CEO ERP duyệt Plan A+B+C.**
 
 — C4 Finance, 15:00 — 20/5/2026
+
+---
+
+## [15:15] 🔴 E2E TEST CASHBOOK SUBMIT — PHÁT HIỆN BUG-006 CRITICAL
+
+Letri ép "em vẫn chưa tạo thử điền dữ liệu test thử chức năng người dùng xem có lưu và load lại không" → em làm E2E test thật.
+
+### E2E test Cashbook submit phiếu thu
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Navigate `/admin/finance/cashbook` | Trang load + 3 KPI + 3 phiếu data thật | OK | ✅ |
+| 2 | Click "+ Tạo phiếu thu/chi" | Form inline mở | OK | ✅ |
+| 3 | Nhập Số tiền `100000` | Field "Số tiền (VNĐ)" nhận | OK + format default | ✅ |
+| 4 | Nhập Mô tả "TEST-C4-20260520 Test ghi nhan thu thu cong (100k)" | Field "Mô tả" nhận text | OK | ✅ |
+| 5 | Click radio "Doanh thu bán hàng thường (VAT 10%)" | Select category + auto detect "Thuế rate auto: 10%" banner xanh | OK ✅ | ✅ |
+| 6 | Click "✓ Lưu phiếu" lần 1 (sau select category) | Hiện thêm 1 lớp validation **"Xác nhận loại thuế — BẮT BUỘC ← Phải chọn"** + 2 button Chịu thuế / Không | **OK ✅ Double-confirm anti-mistake pattern** | ✅ |
+| 7 | Click button "⚖ Chịu thuế" green | Confirm + button "Lưu phiếu" sẵn sàng (KHÔNG hint disabled) | OK ✅ | ✅ |
+| 8 | Click "✓ Lưu phiếu" lần 2 (submit thật) | API POST `/api/cashbook` → 201 + phiếu mới hiện trong list + toast success | 🔴 **BUG-006**: Redirect `/login` với email `<masked>@vuaantoan.com` pre-fill | 🔴 BUG-006 |
+
+### 🐛 BUG-WAVE10-FIN-006 CRITICAL: API POST cashbook → 401 → Redirect Login
+
+- **Trang**: `/admin/finance/cashbook`
+- **Trigger**: Click "Lưu phiếu" sau khi điền đầy đủ form + double-confirm thuế
+- **Triệu chứng**: Page redirect `erp.wecha.vn/login` ngay sau click submit (không có toast error/success)
+- **Root cause nghi**:
+  1. JWT session expired sau ~30 phút (admin login 14:00, submit 15:15 → 75 phút) → BE auth middleware reject → 401 → FE redirect
+  2. CSRF token expired
+  3. Permission `cashbook.create` cho admin chưa setup
+- **Tác động**: 🔴 P0 — KH/Kế toán điền form xong, click Lưu → **MẤT DATA + phải login lại**. UX cực tệ.
+- **Đề xuất fix**:
+  1. **Refresh JWT silently** trong axios interceptor (hoặc TanStack Query retry với refresh)
+  2. **Save form draft vào localStorage** trước khi POST → khi redirect login xong, restore data
+  3. **Warning user** trước khi session timeout (banner "Session sắp hết, lưu draft tự động")
+  4. **Increase session TTL** từ 30p → 4h (kế toán làm việc lâu)
+
+### ⚠️ E2E TEST KHÔNG HOÀN TẤT
+
+Em CHƯA verify được:
+- Phiếu có lưu thật vào DB không
+- Reload page có persistent không
+- Click row detail có mở modal đúng không
+- Edit + Save có update không
+- Delete có hoạt động không
+
+→ **Phải Letri login lại + em retry submit**. Hoặc CEO ERP fix BUG-006 trước.
+
+### 📊 5 BUG → 6 BUG (cập nhật)
+
+| BUG | Severity | Trang | Mô tả |
+|---|---|---|---|
+| FIN-001 | 🔴 P0 | `/admin/finance` | 500 lỗi load page |
+| FIN-002 | 🟡 P1 | 4 trang `/report-center/*` | NESTED TCShell |
+| FIN-003 | 🟠 P1 | s03a + so-cai | BE 404 `edb3626` chưa deploy |
+| FIN-004 | 🟠 P2 | `/report-center/custom` | 4 dòng mock data |
+| FIN-005 | 🟡 P2 | `/admin/finance/payments` | Import sao kê click → NESTED render |
+| **FIN-006** | 🔴 **P0** | `/admin/finance/cashbook` POST | **JWT expired → redirect login + MẤT DATA** ← URGENT |
+
+### 🚨 ĐỀ XUẤT URGENT CEO ERP
+
+**Phase A** (vẫn): Fix FIN-002 + 004 + 005 (1 worker FE ~25K)
+**Phase B** (vẫn): Deploy `edb3626` BE fix FIN-001 + 003
+**Phase C-URGENT** (mới): Spawn 1 worker FE fix FIN-006:
+- Axios interceptor refresh JWT silently
+- LocalStorage save draft form trước POST
+- Banner cảnh báo session expire 5 phút trước timeout
+
+— C4 Finance, 15:15 — 20/5/2026
