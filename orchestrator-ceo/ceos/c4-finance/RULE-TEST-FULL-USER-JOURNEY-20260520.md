@@ -1,4 +1,9 @@
-# 🧪 LUẬT TEST FULL USER JOURNEY ⭐⭐⭐⭐⭐ — 20/5/2026
+# 🧪 LUẬT TEST FULL USER JOURNEY ⭐⭐⭐⭐⭐ — 20/5/2026 (v1.1 thêm CRUD thật)
+
+> **v1.1 update 15:25**: Letri ép thêm 4 nguyên tắc mới (11, 12, 13, 14) — TEST CRUD THẬT + Verify Persistent DB + Edge case THẬT + KHÔNG kết luận "OK" nếu chỉ happy path.
+> Phát hiện BUG-006 (JWT 30p expired → submit fail MẤT DATA) sau khi áp dụng nguyên tắc 11.
+
+
 
 **Đề xuất**: C4 Finance qua escalation
 **CEO ERP duyệt**: pending
@@ -78,6 +83,98 @@ C4 ngày 20/5 test 13 trang Tài chính → kết luận "5 trang OK" CHỈ BẰ
 - Screen reader announce đúng (aria-label / role)
 - Color contrast đủ (Crystal Glass tea-green dark mode — verify với WCAG 2.1 AA)
 - Focus indicator visible
+
+### Nguyên tắc 11 — TEST CRUD THẬT — TẠO THẬT, SỬA THẬT, XOÁ THẬT (Letri ép 15:25)
+
+**Letri nguyên văn**: "em vẫn chưa tạo thử điền dữ liệu test thử chức năng người dùng xem có lưu và load lại không" + "nhớ thêm luật test điều dữ liệu thật thêm thật"
+
+→ TEST KHÔNG dừng ở "điền form → click button → screenshot". PHẢI:
+
+**Bước CREATE thật**:
+1. Điền form đầy đủ với data TEST (prefix `TEST-C4-YYYYMMDD-HHMM`, số nhỏ 100k)
+2. Submit thật → wait API response
+3. **Verify 5 layer**:
+   - Toast success / error message
+   - Form đóng (modal close hoặc clear inline)
+   - Record mới HIỆN TRONG LIST với timestamp đúng
+   - Reload page → record VẪN CÒN (persistent DB)
+   - Nếu có tab/filter → switch tab → switch lại → vẫn còn (state preserved)
+
+**Bước UPDATE thật**:
+1. Click row vừa tạo → mở modal/inline edit
+2. Sửa 1 field (ví dụ tăng số tiền 100k → 150k hoặc đổi mô tả)
+3. Save → verify update reflected trong list
+4. Reload → verify persistent
+
+**Bước DELETE thật** (nếu có quyền soft delete):
+1. Click button delete row mình tạo
+2. Confirm dialog → click OK
+3. Verify row vanish khỏi list
+4. Reload → vẫn vanish
+
+**Bước RACE CONDITION / DOUBLE SUBMIT**:
+1. Click submit 2 lần liên tục → verify KHÔNG tạo 2 record duplicate
+2. Hoặc submit rồi click back browser → click forward → verify không submit lại
+
+**Bước CONCURRENT EDIT** (nếu app multi-user):
+1. Mở 2 tab cùng record → tab 1 sửa → tab 2 reload → verify thấy update tab 1
+2. Hoặc lock optimistic warning
+
+**Bước SECURITY / PERMISSION**:
+1. Logout → navigate trực tiếp URL → verify redirect login
+2. Tạo record từ user A → login user B → verify record A visible/hidden theo RBAC
+
+---
+
+### Nguyên tắc 12 — VERIFY PERSISTENT DB (KHÔNG chỉ render UI)
+
+Sau CREATE/UPDATE/DELETE thật:
+1. **Hard reload** (Cmd+Shift+R / Ctrl+Shift+R) clear cache → check record còn
+2. **Navigate đi navigate lại** route (tab khác → tab này) → check record còn
+3. **Logout → Login lại** → check record còn (loại trừ in-memory state)
+4. **Mở Chrome DevTools Network** → filter API call list endpoint → verify response chứa record mới
+
+→ "Record hiện trong list" KHÔNG = đã lưu DB. Có thể chỉ là client-side state. PHẢI verify 4 cách trên.
+
+---
+
+### Nguyên tắc 13 — TEST DATA EDGE CASE THẬT (KHÔNG chỉ "hợp lệ")
+
+**Số tiền âm/0/cực lớn**:
+- Nhập `-100000` → verify validation reject
+- Nhập `0` → verify validation reject (số tiền phải > 0)
+- Nhập `999999999999` (999 tỷ) → verify overflow check
+
+**Unicode tiếng Việt phức tạp**:
+- Mô tả "Thuế GTGT — Đường Biên Hoà — Lý do: phí trễ ⚠"
+- Emoji 🎉💰📊 → verify save/render OK
+- Combining diacritic "ếàâ" → verify hiển thị đúng
+
+**Datetime edge**:
+- Ngày 29/02/2024 (year leap) vs 29/02/2025 (KHÔNG leap) → verify reject
+- Ngày > hôm nay (tương lai) → verify warning hoặc reject
+- Timezone DST (28/3, 25/10) → verify giờ đúng
+
+**Foreign key reference**:
+- Chọn KH/NCC vừa bị xoá → verify form reject hoặc fallback
+- Chọn TK kế toán inactive → verify warning
+
+**Concurrent state**:
+- Đang điền form → BE migration apply mới → submit → verify backward compat
+
+---
+
+### Nguyên tắc 14 — KHÔNG được KẾT LUẬN "OK" nếu CHỈ test happy path
+
+Acceptance "TRANG HOÀN THIỆN" YÊU CẦU TỐI THIỂU 4 PASS:
+1. ✅ Load page render đúng (Crystal Glass + sidebar/header pill 1 lớp)
+2. ✅ CREATE thật + reload verify lưu
+3. ✅ UPDATE thật + reload verify update
+4. ✅ DELETE thật + reload verify xoá
+
+Nếu thiếu 1 trong 4 → **KHÔNG được nói "hoàn thiện"**, phải ghi "partial — chưa verify CRUD thật".
+
+---
 
 ### Nguyên tắc 10 — BÁO CÁO TEST QUA FILE + BẢNG ACCEPTANCE
 
