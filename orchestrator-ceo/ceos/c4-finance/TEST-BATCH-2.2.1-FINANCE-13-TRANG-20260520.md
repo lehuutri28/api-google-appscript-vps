@@ -223,3 +223,127 @@ async getSummary(tenantId, branchId, from, to) {
 - **TỔNG**: ~25 phút
 
 — C4 Finance, 14:30 — 20/5/2026
+
+---
+
+## [15:00] ✅ RE-TEST 5 TRANG OK theo LUẬT 10 NGUYÊN TẮC — TEST FULL USER JOURNEY
+
+Letri ép test kỹ → em re-test 5 trang đã claim "OK" để verify thật sự hoàn thiện.
+
+### C1 — `/admin/finance/cashbook` ✅ PASS (4 nút test)
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Load page | Sidebar TC + Header pill + 3 KPI + warning 25 phiếu chưa phân loại + Table 8 col | OK + DATA THẬT 29.9M thu / 47.2M chi / -17.2M dư | ✅ |
+| 2 | Click "+ Tạo phiếu thu/chi" | Form inline slide-out + Loại Thu/Chi + Số tiền + Mô tả + **Phân loại thuế BẮT BUỘC** + 9 tax category (4 chịu thuế + 5 không) + Cảnh báo TT200 | OK đầy đủ ✅ | ✅ |
+| 3 | Scroll xuống tìm button submit | Button "✓ Lưu phiếu" + hint inline "Vui lòng chọn loại thuế để lưu" + button "Huỷ" | OK ✅ pattern W-E v2 LIVE | ✅ |
+| 4 | Submit form trống (click "Lưu phiếu" KHÔNG chọn category) | Validation BLOCK submit + giữ hint "Vui lòng chọn loại thuế" | OK ✅ KHÔNG submit | ✅ |
+
+**Data thật verify** (DB `cashbook_entries`):
+- `21/4/2026 17:38:05 Thu pos_sale "Bán hàng POS - HD260421-0001" +933.120đ`
+- `6/4/2026 03:35:53 Thu Ban hang "Thu tiền đơn hàng DH26010-010" +2.948.400đ`
+- `5/4/2026 07:00:00 Chi Luong "Chi lương T3/2026 — Cần Thơ (5 NV)" -18.000.000đ`
+
+→ **C1 KẾT LUẬN: HOÀN THIỆN** ✅
+
+### C2 — `/admin/finance/debts` ✅ PASS (2 nút test)
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Load page (default tab Phải thu TK 131) | 5 KPI aging 0-30/31-60/61-90/>90 + EmptyState "Chưa có công nợ" + CTA Vào HĐĐT | OK ✅ | ✅ |
+| 2 | Click tab "📤 Phải trả TK 331" | Switch tab → 5 KPI aging cho Phải trả + Table 8 col empty + EmptyState "Chưa có công nợ nào / Kế toán nhập hoá đơn mua hàng" | OK ✅ | ✅ |
+
+→ **C2 KẾT LUẬN: HOÀN THIỆN** ✅ (1 KPI ">90 NGÀY-QH 0% NGUY HIỂM" indicator đỏ — UX tốt)
+
+### C3 — `/admin/finance/payment-requests` ✅ PASS (2 nút test)
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Load page | 4 KPI Chờ xử lý 1 / Sẵn sàng chi 0 / Đã thanh toán T5 0 / Bị từ chối 0 + Filter 7 tab (Tất cả/Nháp/Chờ KTT/Chờ PGĐ/Đã duyệt/Đã chi/Từ chối) + Table list 1 phiếu thật 2.100.000đ Chờ KTT duyệt | OK ✅ data thật | ✅ |
+| 2 | Click "+ Tạo đề nghị mới" | Modal mở ĐẦY ĐỦ: Title "Tạo đề nghị thanh toán / Mẫu 05-TT · TT 99/2025/TT-BTC · Workflow: Người đề nghị → KTT → GĐ → Thủ quỹ" + 5 loại tab (TT cho NCC / Tạm ứng NV / Nộp thuế Nhà nước / Lương BHXH / Quảng cáo / Chi khác) + 7 form field + Mã tự động `DN-2685-194` + Bảng chi tiết khoản chi + Chứng từ đính kèm BẮT BUỘC + Quy trình duyệt 3 cấp (KTT≤20tr / GĐ>20tr / HĐQT>500tr) + Preview bước duyệt | OK ✅ tuyệt vời | ✅ |
+
+→ **C3 KẾT LUẬN: HOÀN THIỆN** ✅ (Modal tuyệt với + Workflow đúng TT 99/2025)
+
+### C4 — `/admin/finance/payments` 🔴 BUG-005 PHÁT HIỆN
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Load page | 4 KPI Sẵn sàng chi / Đã gửi NH / Đã chi TS / Tổng phiếu + Filter 4 tab + Table 7 col + EmptyState "Chưa có giao dịch thanh toán" + CTA "Vào Cấu hình TT" | OK ✅ | ✅ |
+| 2 | Click "📥 Import sao kê" | Mở modal Import sao kê (chọn file Excel/CSV ngân hàng) | 🔴 **BUG-005**: KHÔNG mở modal. Trang re-render với **NESTED TCShell 2 LAYER** (outer + inner sidebar/header pill) | 🔴 BUG-005 |
+
+→ **C4 KẾT LUẬN: CHƯA HOÀN THIỆN** 🔴 — Cần fix BUG-005
+
+### C5 — `/admin/finance/einvoice` ✅ PASS (1 nút test)
+
+| # | Action | Expected | Actual | Status |
+|---|---|---|---|---|
+| 1 | Load page | 5 KPI Tổng HĐ / Đã gửi CQT / Chờ ký số / CQT từ chối / Tổng VAT + Filter 5 status (Tất cả/Đã gửi/Chờ ký/Từ chối/Đã huỷ) + Table 8 col + EmptyState "Chưa có hoá đơn điện tử" + CTA Cấu hình NCC | OK ✅ | ✅ |
+| 2 | Click "+ Phát hành HĐ mới" | Modal "Phát hành hoá đơn điện tử": KÝ HIỆU C2-26-12 + MẪU SỐ 01GTKT0/001 + THUẾ SUẤT 10% GTGT (TT78+TT99) + Form Tên KH + MST (cho phép KH lẻ trống) + Nội dung HĐ + SL/Đơn giá/VAT% + button Huỷ / Phát hành & Ký số | OK ✅ đầy đủ TT78+TT99 | ✅ |
+
+→ **C5 KẾT LUẬN: HOÀN THIỆN** ✅
+
+---
+
+## 🐛 BUG MỚI PHÁT HIỆN
+
+### BUG-WAVE10-FIN-005: Click "Import sao kê" Payments → NESTED render lỗi
+
+- **Trang**: `/admin/finance/payments`
+- **Trigger**: Click button "📥 Import sao kê" top right
+- **Triệu chứng**: 
+  - KHÔNG mở modal Import sao kê như mong đợi
+  - Thay vào đó, page re-render với 2 layer TCShell lồng nhau (sidebar + header pill outer + inner)
+- **Tác động**: User KHÔNG thể import sao kê NH → KHÔNG đối soát được
+- **Root cause nghi**:
+  - Button "Import sao kê" có thể KHÔNG có onClick handler
+  - Hoặc handler trigger state change → re-mount TCShell wrapper
+  - Cần xem code `apps/web/.../payments/page.tsx` xem handler logic
+- **Priority**: 🟡 P2 (chức năng phụ — chính là Tạo phiếu chi thủ công, Import sao kê là tiện ích phụ)
+
+---
+
+## 📊 TỔNG KẾT 5 TRANG OK (RE-TEST 15:00)
+
+| Trang | Buttons tested | PASS | BUG |
+|---|---|---|---|
+| C1 Cashbook | 4 | 4 | 0 |
+| C2 Debts | 2 | 2 | 0 |
+| C3 DNTT | 2 | 2 | 0 |
+| C4 Payments | 2 | 1 | **1 (BUG-005)** |
+| C5 HĐĐT | 2 | 2 | 0 |
+| **TỔNG** | **12** | **11** | **1** |
+
+**Kết luận**: **4/5 trang HOÀN THIỆN** ✅. **1/5 trang Payments có BUG-005** 🔴 cần fix.
+
+---
+
+## 🎯 5 BUG TỔNG (cập nhật)
+
+| BUG | Severity | Trang | Mô tả |
+|---|---|---|---|
+| FIN-001 | 🔴 P0 | `/admin/finance` Dashboard TC | 500 lỗi "Không thể tải" |
+| FIN-002 | 🟡 P1 | Hub + b01a + b02 + b03 (4 trang `/report-center/*`) | NESTED TCShell duplicate (page wrap thêm TCShell ngoài layout.tsx) |
+| FIN-003 | 🟠 P1 | s03a + so-cai | BE 404 endpoint (W-FIX-D `edb3626` chưa deploy) |
+| FIN-004 | 🟠 P2 | `/report-center/custom` | Hardcode 4 dòng mock (Tiền mặt/TK VCB/Phải thu/Doanh thu) |
+| **FIN-005** | 🟡 **P2** | `/admin/finance/payments` | Click "Import sao kê" KHÔNG mở modal + NESTED render |
+
+---
+
+## 📋 PLAN FIX (đề xuất CEO ERP duyệt)
+
+### Phase A — Spawn 1 worker FE fix FIN-002 + FIN-004 + FIN-005 (~25 phút, ~20K token)
+- FIN-002: Xoá `<TCShell>` wrap trong 4 page (Hub + b01a + b02 + b03)
+- FIN-004: Xoá 4 dòng mock data Custom Builder + EmptyState
+- FIN-005: Wire onClick "Import sao kê" → mở modal đúng (hoặc tạo modal stub nếu chưa có)
+
+### Phase B — CEO ERP deploy commit `edb3626` BE → fix FIN-001 + FIN-003
+
+### Phase C — C4 re-test 13 trang (~30 phút)
+
+**ETA**: 60-80 phút (Phase A 25' + Phase B 15' + Phase C 30').
+
+---
+
+**C4 STAND-BY chờ CEO ERP duyệt Plan A+B+C.**
+
+— C4 Finance, 15:00 — 20/5/2026
