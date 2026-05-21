@@ -1,13 +1,16 @@
 # 🔌 KIẾN TRÚC MENU TÍCH HỢP — Wecha ERP
 
-**Phiên bản**: v1.1
-**Ngày**: 2026-05-15 (v1.0 lúc 18:52 → v1.1 lúc 21:30 sau Production Audit)
+**Phiên bản**: v1.2
+**Ngày**: 2026-05-21 (v1.0 15/5 18:52 → v1.1 15/5 21:30 → v1.2 21/5 12:00 sau Phase 1+2+3 + 5 URL audit)
 **Owner**: C2 Integration
 **Cha**: [`KIEN-TRUC-MENU-ERP-WECHA.md`](./KIEN-TRUC-MENU-ERP-WECHA.md) v2.4 — sẽ thêm mục 11 "Tích hợp" khi Letri duyệt
 **Khu**: NGHIỆP VỤ (cùng cấp Bán hàng / Tài chính / Sản xuất / LMS / KH+Marketing)
-**Trạng thái**: DRAFT — chờ Letri duyệt v1.1 (4 câu hỏi)
-**Production Audit**: [`AUDIT-PRODUCTION-INTEGRATION-20260515.md`](../ceos/c2-integration/AUDIT-PRODUCTION-INTEGRATION-20260515.md) — lệch v1.0 ~40-50%
-**Bài học**: Theo luật `feedback_verify_production_before_wiki.md` (Letri ép 21:18 sau case C4 wiki sai 74%)
+**Trạng thái**: DRAFT — chờ Letri duyệt v1.2 (9 câu hỏi Q1-Q9) + ESCALATION 2 CRITICAL bug Phase 3
+**Production Audit v1.1**: [`AUDIT-PRODUCTION-INTEGRATION-20260515.md`](../ceos/c2-integration/AUDIT-PRODUCTION-INTEGRATION-20260515.md) — lệch v1.0 ~40-50%
+**Production Audit v1.2**: [`AUDIT-PRODUCTION-PHASE-2-5URL-20260521.md`](../ceos/c2-integration/AUDIT-PRODUCTION-PHASE-2-5URL-20260521.md) — lệch v1.1 ~40% (Zone 3 ~50% / Zone 4 ~60% / Zone 5 ~30%)
+**Code Review Phase 3**: [`CODE-REVIEW-PHASE-3-W42-20260521.md`](../ceos/c2-integration/CODE-REVIEW-PHASE-3-W42-20260521.md) — 2 CRITICAL + 3 HIGH + 2 MEDIUM + 1 LOW
+**ESCALATION**: [`ESCALATION-C2-CRITICAL-BUG-PHASE-3-W42-20260521.md`](../ceos/c2-integration/ESCALATION-C2-CRITICAL-BUG-PHASE-3-W42-20260521.md) — Bug #1 UPDATE all rows block deploy
+**Bài học**: Theo luật `feedback_verify_production_before_wiki.md` (Letri ép 21:18 15/5 sau case C4 wiki sai 74%)
 
 ---
 
@@ -561,12 +564,88 @@ Deploy THEO QUY TRÌNH 8 BƯỚC (đọc orchestrator-ceo/wiki/QUY-TRINH-DEPLOY-
 
 ---
 
+## 📍 12.B PRODUCTION AUDIT v1.2 — 2026-05-21 12:00
+
+**File chi tiết**: 2 file kèm theo
+1. [`AUDIT-PRODUCTION-PHASE-2-5URL-20260521.md`](../ceos/c2-integration/AUDIT-PRODUCTION-PHASE-2-5URL-20260521.md) — 5 URL Zone 3+4+5
+2. [`CODE-REVIEW-PHASE-3-W42-20260521.md`](../ceos/c2-integration/CODE-REVIEW-PHASE-3-W42-20260521.md) — code review commit `7948eec`
+
+### 5 URL đã audit (worker general-purpose — primary evidence: source code + grep BE vì browser hết session)
+
+| URL | Production thực | Lệch wiki v1.1 |
+|---|---|---|
+| `/admin/shipping/config` | 🟢 1 trang × 4 ĐVVC (FE+BE wire chuẩn) | Zone 3 wiki đề xuất 4 trang riêng — pattern khác |
+| `/admin/einvoice` | 🟢 Sổ HĐĐT (KPI + filter + ký/phát hành/gửi/huỷ) | C2 ranh giới C4 — Q6 |
+| `/admin/einvoice/providers` | 🟢 3 NCC trong 1 trang (MISA/Viettel/VNPT) | Zone 4 wiki đề xuất 2 trang riêng + xuất lô + tra cứu |
+| `/admin/conversations/zalo` | 🟢 Zalo CÁ NHÂN 3 tab (BE conversation-tracking ready) | Zone 5 OA khác Zalo cá nhân |
+| `/admin/platform-tiktok-shop` | 🟡 Stub UI Phase 2 W22 hoàn chỉnh, BE chỉ webhook | TikTok cần wire `/connect` + `/sync-*` Wave 23 |
+
+### Bonus phát hiện
+
+- ⚠️ `/admin/shipping-config` (alt path **DUPLICATE** 246 dòng) — Q8 đề xuất xoá hoặc 301 redirect
+- ✅ `/admin/integration/zalo-oa` (stub Phase 2 đã code 239 dòng, BE webhook + 3 ZNS send ready) — em ơn nhớ Phase 1+2+3 đã chạy đầy đủ từ 16/5
+
+### Đánh giá lệch wiki v1.1 → v1.2: ~40% (Zone 3 ~50% / Zone 4 ~60% / Zone 5 ~30%)
+
+→ **Bump v1.1 → v1.2** + đề xuất REWRITE Zone 3+4 sau khi CEO ERP quyết Q5-Q9.
+
+### 5 câu hỏi mới Q5-Q9 (cộng vào Q1-Q4 v1.1)
+
+**Q5 — Pattern "1 trang × N card" production**: Zone 3 + Zone 4 production dùng pattern này (`/admin/shipping/config` × 4 + `/admin/einvoice/providers` × 3). Wiki v1.1 đề xuất tách trang riêng (sai). Có nên áp dụng "1 trang × N card" cho TẤT CẢ zone (kể cả Zone 2 Thanh toán đã sẵn pattern này)?
+
+**Q6 — Ranh giới `/admin/einvoice/*` C2 vs C4**: Production có sổ + provider config trong 1 module. C4 owner Tài chính (sổ) hay C2 owner Tích hợp (provider config)?
+
+**Q7 — TikTok BE wire**: `/admin/platform-tiktok-shop` stub Phase 2 chỉ có webhook receive. Wave nào wire `/connect` (OAuth) + `/sync-products` + `/sync-orders`?
+
+**Q8 — `/admin/shipping-config` alt path DUPLICATE**: Xoá hay 301 redirect về `/admin/shipping/config`?
+
+**Q9 — Timeline Zalo OA Phase 2**: BE webhook + 3 ZNS send đã ready (`7948eec`). FE config + auto-reply + broadcast khi nào?
+
+---
+
+## 📍 12.C CODE REVIEW Phase 3 W42 — 2026-05-21 11:50
+
+**Worker Sonnet** review commit `7948eec` (Migration 0176 + IntegrationsSharedModule + TikTokShop + ZaloOa + 4 ĐVVC).
+
+### Phát hiện 8 bug
+
+| # | Mức | Vấn đề | Block deploy? |
+|---|---|---|---|
+| 1 | 🔴 CRITICAL | `updateStatus()` WHERE clause = `undefined` → UPDATE ALL ROWS | ✅ YES |
+| 2 | 🔴 CRITICAL | Schema comment SAI về AES format (2 phần vs 3 phần thực tế) | ⚠️ Maintainability |
+| 3 | 🟠 HIGH | `rawBody` fallback mất HMAC chính xác | — |
+| 4 | 🟠 HIGH | Zalo OA token KHÔNG có refresh 7 ngày | — |
+| 5 | 🟠 HIGH | Concurrent webhook same order_id → KHÔNG row lock | — |
+| 6 | 🟡 MEDIUM | Webhook payload size unlimit → DoS risk | — |
+| 7 | 🟡 MEDIUM | Fail-silent khi `INTEGRATION_CRED_KEY` mất prod | — |
+| 8 | 🟢 LOW | Rate limit naming sai (gọi "sliding-window" thực "fixed window") | — |
+
+### Đánh giá tổng
+
+- Bảo mật: **7.5/10**
+- Code quality: **8.0/10**
+- Migration safety: **8.5/10**
+- Test coverage: **3.0/10** ⚠️ THẤP NGHIÊM TRỌNG
+- Production readiness: **7.0/10**
+
+### ESCALATION
+
+File `c2-integration/ESCALATION-C2-CRITICAL-BUG-PHASE-3-W42-20260521.md` — đề xuất 3 phương án (A fix CRITICAL 30p / B fix toàn bộ 3h / C revert). Em recommend **A**.
+
+**HOÃN Batch 2.4 nếu định gộp `7948eec`** cho đến khi:
+- Bug #1 fix
+- Migration 0176 apply prod
+- 11 ENV biến set prod (đặc biệt `INTEGRATION_CRED_KEY`)
+
+---
+
 ## 🔄 13. LỊCH SỬ THAY ĐỔI
 
 | Ngày | Version | Người | Ghi chú |
 |---|---|---|---|
 | 2026-05-15 18:52 | v1.0 | C2 Integration (Worker Sonnet) | Tạo lần đầu — 6 zone × 25 entry + 4-phase roadmap + 10 CẤM + ranh giới 7 CEO + rủi ro + brief Phase 1 |
 | 2026-05-15 21:30 | v1.1 | C2 Integration (Opus tự audit Chrome MCP 6 URL) | Production Audit theo luật mới Letri ép 21:18: lệch v1.0 ~40-50%. Zone 1: đổi 3 entry → 🟢 + đổi 5 path `/integration/<sàn>` → `/admin/platform-<sàn>` + thêm Facebook Wecha (kênh thứ 6 wire BE). Zone 2: đổi 3-4 entry → 🟡 partial + thêm COD + đánh dấu ZaloPay "đề xuất bỏ". Thêm section 12 Production Audit + 4 câu hỏi Letri. Tổng entry: 25 → 27. |
+| 2026-05-21 12:00 | v1.2 | C2 Integration (Opus điều phối 2 worker parallel) | Theo dispatch 21/5 nguyên tắc 3 (C2 xin việc chủ động — KHÔNG có trong dispatch 10:10). 2 worker song song: (A) Worker Sonnet code review commit `7948eec` 6+ file BE → phát hiện 8 bug (2 CRITICAL block deploy + 3 HIGH + 2 MEDIUM + 1 LOW), đánh giá 7.5/10 bảo mật + 3/10 test coverage; (B) Worker general-purpose audit 5 URL Phase 2 — browser hết session → đọc source code 1885 dòng FE + grep BE làm primary evidence, lệch v1.1 ~40%. Thêm section 12.B + 12.C + 5 câu hỏi Q5-Q9 + ESCALATION 2 CRITICAL bug. Token Opus điều phối ~12K + Worker A ~18K + Worker B ~16K. |
 
 ---
 
