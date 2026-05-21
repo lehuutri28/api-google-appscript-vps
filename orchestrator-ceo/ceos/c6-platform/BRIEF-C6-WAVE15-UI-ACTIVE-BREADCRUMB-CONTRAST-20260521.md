@@ -200,6 +200,24 @@ Thêm `<Breadcrumb />` ngay dưới header:
 
 ---
 
+### Worker 4 — Fix Header Dropdown context selector CHƯA CHẠY (~15K, 30p) — BỔ SUNG 15:35
+
+**File**: `apps/web/src/components/header.tsx` + các trang Wave 11.B (`/admin/units`, `/admin/supplier-groups`, `/admin/finance/tool-types`, `/admin/hr/contract-alerts`, `/admin/master-data`)
+
+**Lỗi**: 7 nút header context selector (TÀI CHÍNH / CSDL / PHẠM VI BÁO CÁO / NĂM TÀI CHÍNH / CHẾ ĐỘ KẾ TOÁN / Sổ quỹ hôm nay) có dấu ▾ nhưng **KHÔNG drop xuống khi click**.
+
+**Fix**:
+1. Mỗi nút có dấu ▾ phải mở dropdown khi click (Radix Popover hoặc native)
+2. Nội dung dropdown:
+   - **TÀI CHÍNH ▾**: list 4-5 module finance shortcut (Sổ quỹ / Đề nghị TT / Thanh toán / Công nợ / Báo cáo)
+   - **CSDL ▾**: list các năm DB (2024 / 2025 / 2026 hiện tại) → click chuyển năm
+   - **PHẠM VI BÁO CÁO ▾**: chọn CN cụ thể vs Tổng CTY hợp nhất
+   - **NĂM TÀI CHÍNH ▾**: 2024/2025/2026/2027
+   - **CHẾ ĐỘ KẾ TOÁN ▾**: TT133 / TT200 / TT99 / TT80
+   - **Sổ quỹ hôm nay**: link tắt → `/admin/cashbook?period=today`
+3. Click ngoài → đóng dropdown
+4. Style Crystal Glass: bg matcha-glass + border tea-gold, item hover tea-gold/20
+
 ### Worker 3 — Fix Theme Contrast WCAG AA (~25K, 1h)
 
 **File MOD**: `apps/web/src/app/globals.css` + `tailwind.config.ts`
