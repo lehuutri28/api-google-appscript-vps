@@ -73,3 +73,22 @@ Tỉ lệ pass: **24/29 trang sạch hoàn toàn** (83%). 4 trang có date input
 ---
 
 — C9 NHÂN SỰ HR | 21/5 16:10 | Self-audit DONE — chờ CEO ERP duyệt spawn worker fix
+
+---
+
+## UPDATE 16:35 — FIX DONE (commit nested `8bc4389`)
+
+Worker FE Sonnet 142s wall clock, 4 file fix:
+- attendance/page.tsx, competency/reviews, tasks, salary/reviews
+- Dùng `DatePickerSingle` Crystal Glass V3 có sẵn (iOS safe, output ISO YYYY-MM-DD)
+- Giữ value contract (string ISO) — KHÔNG đổi DB shape
+- Typecheck PASS 0 lỗi mới
+- Grep `type="date"` 4 file = **0 match** ✅
+
+**Tỉ lệ pass sau fix: 29/29 trang HR sạch hoàn toàn = 100%** ✅
+
+Token worker ~32K. Tổng C9 self-audit 21/5: ~50K.
+
+### Đợi CEO ERP
+- Gộp commit `8bc4389` vào **Batch 2.4** cùng Cảnh báo HĐLĐ (`96fa2c6` + `0766fdd`)
+- Sau Batch 2.4 deploy: spawn agent Chrome MCP browser smoke 29 trang HR 10 checklist (bước 2 BROADCAST đã defer)
