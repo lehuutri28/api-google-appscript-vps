@@ -37,13 +37,16 @@
 
 ## 🅒 C2 Integration — 9 trang sàn TMĐT
 
-**Trang test**:
-- [/admin/integrations](https://erp.wecha.vn/admin/integrations) (Dashboard chính)
-- [/admin/integrations/shopee](https://erp.wecha.vn/admin/integrations/shopee)
-- [/admin/integrations/lazada](https://erp.wecha.vn/admin/integrations/lazada)
-- [/admin/integrations/tiki](https://erp.wecha.vn/admin/integrations/tiki)
-- [/admin/integrations/zalo-oa](https://erp.wecha.vn/admin/integrations/zalo-oa)
-- [/admin/integrations/ghn](https://erp.wecha.vn/admin/integrations/ghn) + ghtk + viettelpost + jt
+**Trang test** (FIX URL singular sau C2 escalation):
+- [/admin/integration](https://erp.wecha.vn/admin/integration) (Dashboard chính — singular)
+- [/admin/platform-shopee](https://erp.wecha.vn/admin/platform-shopee)
+- [/admin/platform-lazada](https://erp.wecha.vn/admin/platform-lazada)
+- [/admin/platform-tiki](https://erp.wecha.vn/admin/platform-tiki)
+- [/admin/platform-tiktok-shop](https://erp.wecha.vn/admin/platform-tiktok-shop)
+- [/admin/integration/zalo-oa](https://erp.wecha.vn/admin/integration/zalo-oa)
+- [/admin/integration/sms](https://erp.wecha.vn/admin/integration/sms)
+- [/admin/integration/email-templates](https://erp.wecha.vn/admin/integration/email-templates)
+- [/admin/shipments/ghn](https://erp.wecha.vn/admin/shipments/ghn) + ghtk + viettel-post + jt
 
 **Verify**:
 - 9 trang xoá hết setTimeout giả + MOCK → wire BE thật endpoint config CRUD
