@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Nhập Excel Khách hàng · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1a0e; font-family: 'Be Vietnam Pro', 'Nunito', sans-serif; color: #E8E0D0; }
+  #root { width: 100%; height: 100%; }
+  button, input { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,28,15,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(201,168,76,0.55); }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const STEPS_DEF = ['Tải file', 'Mapping cột', 'Preview & kiểm tra', 'Kết quả'];
+
+// Mapping dữ liệu mô phỏng (36 cột từ Excel MISA)
+const MAPPING_ROWS = [
+  { excel:'Mã khách hàng', erp:'customer_code', match:100, required:true },
+  { excel:'Tên khách hàng', erp:'full_name', match:100, required:true },
+  { excel:'Loại KH', erp:'customer_type', match:92 },
+  { excel:'Điện thoại', erp:'phone', match:98, required:true },
+  { excel:'Email', erp:'email', match:100 },
+  { excel:'Website', erp:'website', match:100 },
+  { excel:'CMND/CCCD', erp:'id_number', match:87 },
+  { excel:'Ngày cấp CMND', erp:'id_issue_date', match:82 },
+  { excel:'Nơi cấp', erp:'id_issue_place', match:78 },
+  { excel:'Quốc gia', erp:'country', match:95 },
+  { excel:'Tỉnh/Thành phố', erp:'province_name', match:88 },
+  { excel:'Quận/Huyện', erp:'district_name', match:85 },
+  { excel:'Phường/Xã', erp:'ward_name', match:82 },
+  { excel:'Địa chỉ', erp:'address', match:100 },
+  { excel:'Địa điểm giao hàng', erp:'delivery_address', match:91 },
+  { excel:'Mã số thuế', erp:'tax_code', match:97 },
+  { excel:'TK kế toán', erp:'accounting_account', match:84 },
+  { excel:'TK phải trả', erp:'payable_account', match:79 },
+  { excel:'Điều khoản TT', erp:'payment_term', match:76 },
+  { excel:'Số ngày nợ', erp:'credit_days', match:83 },
+  { excel:'Hạn mức nợ', erp:'credit_limit', match:88 },
+  { excel:'STK ngân hàng', erp:'bank_account_number', match:94 },
+  { excel:'Tên NH', erp:'bank_name', match:91 },
+  { excel:'Chi nhánh NH', erp:'bank_branch', match:85 },
+  { excel:'Nhóm KH', erp:'group_id', match:86 },
+  { excel:'Xưng hô', erp:'contact_salutation', match:80 },
+  { excel:'Người liên hệ', erp:'contact_name', match:90 },
+  { excel:'SĐT di động NLH', erp:'contact_mobile', match:88 },
+  { excel:'Mã NV chăm sóc', erp:'sales_employee_code', match:91 },
+  { excel:'Phân loại KH', erp:'classification', match:95 },
+  { excel:'Nguồn KH', erp:'source', match:92 },
+  { excel:'Tên nhận HĐ', erp:'invoice_recipient_name', match:87 },
+  { excel:'Email nhận HĐ', erp:'invoice_recipient_email', match:93 },
+  { excel:'SĐT nhận HĐ', erp:'invoice_recipient_phone', match:89 },
+  { excel:'Ngày sinh', erp:'birthday', match:96 },
+  { excel:'Ghi chú', erp:'notes', match:78 },
+];
+
+// Preview data 10 dòng đầu
+const PREVIEW_ROWS = [
+  { code:'KH-0101', name:'CTY TNHH CAFE SAIGON', phone:'02•••100', email:'c***o@cafe.vn', tax:'03•••789', status:'ok', note:'' },
+  { code:'KH-0102', name:'Nguyễn Văn A...', phone:'09•••234', email:'n***a@gmail.com', tax:'', status:'warn', note:'Trùng SĐT với KH-0088' },
+  { code:'KH-0103', name:'HỘ KD TRUNG NGHĨA', phone:'09•••456', email:'t***h@yahoo.com', tax:'03•••001', status:'ok', note:'' },
+  { code:'KH-0104', name:'Lê Thị B...', phone:'07•••789', email:'le_b_invalid', tax:'', status:'err', note:'Email sai định dạng' },
+  { code:'KH-0105', name:'CTY TNHH FOOD PLUS', phone:'02•••200', email:'f***p@food.vn', tax:'03•••455', status:'ok', note:'' },
+  { code:'KH-0106', name:'Phạm Văn C...', phone:'09•••567', email:'p***c@gmail.com', tax:'', status:'warn', note:'SĐT thiếu 1 số — format lạ' },
+  { code:'KH-0107', name:'CTY CP MILK WORLD', phone:'02•••300', email:'m***w@milk.vn', tax:'03•••222', status:'ok', note:'' },
+  { code:'KH-0108', name:'Hoàng Thị D...', phone:'03•••111', email:'h***d@hotmail.com', tax:'', status:'ok', note:'' },
+  { code:'KH-0109', name:'HỘ KD PHÚ AN', phone:'09•••888', email:'p***a@gmail.com', tax:'', status:'warn', note:'Trùng email với KH-0055' },
+  { code:'KH-0110', name:'CTY TNHH FRESH TEA', phone:'02•••400', email:'f***t@fresh.vn', tax:'03•••777', status:'ok', note:'' },
+];
+
+const DB_COLS = [
+  'customer_code','full_name','phone','email','customer_type','is_supplier','is_internal',
+  'classification','source','is_active','contact_mobile','website','fax','id_number',
+  'id_issue_date','id_issue_place','passport_number','country','province_name','district_name',
+  'ward_name','address','delivery_address','postal_code','invoice_recipient_name',
+  'invoice_recipient_email','invoice_recipient_phone','invoice_address','invoice_tax_code',
+  'tax_code','accounting_account','payable_account','payment_term','credit_days','credit_limit',
+  'bank_account_number','bank_name','bank_branch','group_id','contact_salutation','contact_name',
+  'sales_employee_code','region','birthday','notes',
+];
+
+function Btn({ children, onClick, variant='default', disabled, icon, style:sx={} }) {
+  const base = { display:'inline-flex', alignItems:'center', gap:6, padding:'8px 16px', borderRadius:8, fontSize:13, fontWeight:600, cursor:disabled?'not-allowed':'pointer', border:'none', transition:'all 0.15s', opacity:disabled?0.5:1, ...sx };
+  const variants = {
+    default: { background:'rgba(255,255,255,0.07)', color:TC.textP, border:'1px solid rgba(255,255,255,0.12)' },
+    primary: { background:TC.green, color:'#fff' },
+    gold: { background:TC.gold, color:'#1a0e00' },
+  };
+  return <button style={{ ...base, ...variants[variant] }} onClick={disabled?undefined:onClick}>{icon}<>{children}</></button>;
+}
+
+/* Bước 1 — Upload */
+function Step1({ onNext, file, setFile }) {
+  const [drag, setDrag] = React.useState(false);
+  const handleDrop = (e) => {
+    e.preventDefault(); setDrag(false);
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  };
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:16, animation:'fadeIn 0.2s' }}>
+      <div
+        onDragEnter={()=>setDrag(true)} onDragLeave={()=>setDrag(false)}
+        onDragOver={e=>e.preventDefault()} onDrop={handleDrop}
+        style={{ border:`2px dashed ${drag?TC.gold:'rgba(201,168,76,0.35)'}`, borderRadius:16, padding:'48px 24px', textAlign:'center', background:drag?'rgba(201,168,76,0.06)':'rgba(10,22,10,0.3)', transition:'all 0.2s', cursor:'pointer' }}
+        onClick={()=>{ if(!file) { setFile({ name:'danh_sach_khach_hang_misa_36col.xlsx', size:142056 }); } }}>
+        {!file ? (
+          <>
+            <div style={{ fontSize:48, marginBottom:12 }}>📂</div>
+            <div style={{ fontSize:15, fontWeight:600, color:TC.textP, marginBottom:6 }}>Kéo thả file vào đây</div>
+            <div style={{ fontSize:13, color:TC.textS, marginBottom:16 }}>hoặc</div>
+            <div style={{ display:'inline-block', background:TC.green, color:'#fff', padding:'8px 20px', borderRadius:8, fontSize:13, fontWeight:600, cursor:'pointer' }}>Chọn file từ máy</div>
+            <div style={{ fontSize:11, color:TC.textM, marginTop:12 }}>Hỗ trợ: .xlsx, .xls, .csv · Tối đa 10MB</div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize:40, marginBottom:8 }}>📗</div>
+            <div style={{ fontSize:15, fontWeight:600, color:TC.greenLt }}>{file.name}</div>
+            <div style={{ fontSize:12, color:TC.textS, marginTop:4 }}>{(file.size/1024).toFixed(1)} KB · Phát hiện {MAPPING_ROWS.length} cột · 115 dòng dữ liệu</div>
+            <button onClick={e=>{e.stopPropagation();setFile(null);}} style={{ marginTop:12, background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.15)', borderRadius:6, padding:'4px 12px', color:TC.textS, cursor:'pointer', fontSize:12 }}>🔄 Đổi file</button>
+          </>
+        )}
+      </div>
+      <div style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 16px', background:'rgba(66,165,245,0.08)', borderRadius:10, border:'1px solid rgba(66,165,245,0.2)' }}>
+        <span style={{ fontSize:20 }}>💡</span>
+        <div style={{ fontSize:12, color:TC.textS }}>
+          Chưa có file? <span style={{ color:TC.gold, cursor:'pointer', textDecoration:'underline' }}>Tải file mẫu Excel MISA 36 cột</span> · hoặc <span style={{ color:TC.gold, cursor:'pointer', textDecoration:'underline' }}>file mẫu MISA 57 cột</span>
+        </div>
+      </div>
+      <div style={{ display:'flex', justifyContent:'flex-end' }}>
+        <Btn variant="primary" disabled={!file} onClick={onNext}>Tiếp theo — Mapping cột →</Btn>
+      </div>
+    </div>
+  );
+}
+
+/* Bước 2 — Mapping */
+function Step2({ onNext, onBack, mappings, setMappings }) {
+  const unmapped = MAPPING_ROWS.filter(r => r.required && !mappings[r.excel]);
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:12, animation:'fadeIn 0.2s' }}>
+      {unmapped.length > 0 && (
+        <div style={{ padding:'10px 14px', background:'rgba(229,57,53,0.1)', borderRadius:8, border:'1px solid rgba(229,57,53,0.3)', fontSize:12, color:'#ef9a9a' }}>
+          ⚠ {unmapped.length} cột bắt buộc chưa được mapping: {unmapped.map(r=>r.excel).join(', ')}
+        </div>
+      )}
+      <div style={{ fontSize:12, color:TC.textS, display:'flex', justifyContent:'space-between' }}>
+        <span>🟢 Match tốt (&gt;85%) · 🟡 Match khá · 🔴 Cần chọn thủ công · <strong style={{ color:TC.warn }}>🔒 Bắt buộc</strong></span>
+        <span>Đã map: {MAPPING_ROWS.length}/{MAPPING_ROWS.length} cột</span>
+      </div>
+      <div style={{ maxHeight:360, overflowY:'auto' }}>
+        <table style={{ width:'100%', borderCollapse:'collapse' }}>
+          <thead style={{ position:'sticky', top:0, zIndex:2 }}>
+            <tr style={{ background:'rgba(10,22,10,0.95)' }}>
+              <th style={{ padding:'8px 12px', color:TC.textS, fontSize:12, textAlign:'left', fontWeight:600, borderBottom:'1px solid rgba(90,130,60,0.3)' }}>Cột Excel (auto-detect)</th>
+              <th style={{ padding:'8px 12px', color:TC.textS, fontSize:12, textAlign:'left', fontWeight:600, borderBottom:'1px solid rgba(90,130,60,0.3)' }}>Cột ERP (65 cột)</th>
+              <th style={{ padding:'8px 12px', color:TC.textS, fontSize:12, textAlign:'center', fontWeight:600, borderBottom:'1px solid rgba(90,130,60,0.3)' }}>Độ khớp</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MAPPING_ROWS.map(row => {
+              const q = row.match;
+              const dotColor = q>=90 ? TC.greenLt : q>=75 ? TC.warn : TC.err;
+              return (
+                <tr key={row.excel} style={{ borderBottom:'1px solid rgba(90,130,60,0.1)' }}>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textP }}>
+                    {row.required && <span style={{ color:TC.warn, marginRight:4 }}>🔒</span>}
+                    {row.excel}
+                  </td>
+                  <td style={{ padding:'8px 12px' }}>
+                    <select value={row.erp} onChange={()=>{}} style={{ background:'rgba(10,22,10,0.7)', border:'1px solid rgba(120,160,80,0.35)', borderRadius:6, padding:'5px 8px', color:TC.textP, fontSize:12, width:'100%', cursor:'pointer' }}>
+                      <option value="">— Bỏ qua —</option>
+                      {DB_COLS.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </td>
+                  <td style={{ padding:'8px 12px', textAlign:'center' }}>
+                    <div style={{ display:'inline-flex', alignItems:'center', gap:4 }}>
+                      <span style={{ width:8, height:8, borderRadius:'50%', background:dotColor, display:'inline-block' }}/>
+                      <span style={{ fontSize:11, color:dotColor, fontFamily:'JetBrains Mono,monospace' }}>{q}%</span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display:'flex', justifyContent:'space-between' }}>
+        <Btn onClick={onBack}>← Quay lại</Btn>
+        <Btn variant="primary" onClick={onNext}>Xem preview →</Btn>
+      </div>
+    </div>
+  );
+}
+
+/* Bước 3 — Preview */
+function Step3({ onNext, onBack }) {
+  const [hovTip, setHovTip] = React.useState(null);
+  const stats = { ok:7, warn:2, err:1 };
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:12, animation:'fadeIn 0.2s' }}>
+      {/* Stats */}
+      <div style={{ display:'flex', gap:10 }}>
+        <div style={{ flex:1, background:'rgba(76,175,80,0.1)', borderRadius:8, padding:'10px 14px', border:'1px solid rgba(76,175,80,0.25)' }}>
+          <div style={{ fontSize:20, fontWeight:700, color:TC.greenLt }}>{stats.ok}/10</div>
+          <div style={{ fontSize:11, color:TC.textS }}>🟢 Hợp lệ</div>
+        </div>
+        <div style={{ flex:1, background:'rgba(245,166,35,0.1)', borderRadius:8, padding:'10px 14px', border:'1px solid rgba(245,166,35,0.25)' }}>
+          <div style={{ fontSize:20, fontWeight:700, color:TC.warn }}>{stats.warn}/10</div>
+          <div style={{ fontSize:11, color:TC.textS }}>🟡 Cảnh báo</div>
+        </div>
+        <div style={{ flex:1, background:'rgba(229,57,53,0.1)', borderRadius:8, padding:'10px 14px', border:'1px solid rgba(229,57,53,0.25)' }}>
+          <div style={{ fontSize:20, fontWeight:700, color:TC.err }}>{stats.err}/10</div>
+          <div style={{ fontSize:11, color:TC.textS }}>🔴 Lỗi</div>
+        </div>
+        <div style={{ flex:2, background:'rgba(90,130,60,0.08)', borderRadius:8, padding:'10px 14px', border:'1px solid rgba(90,130,60,0.2)' }}>
+          <div style={{ fontSize:13, color:TC.textS, marginBottom:4 }}>Đây là 10 dòng đầu (preview)</div>
+          <div style={{ fontSize:11, color:TC.textM }}>Tổng file: <strong style={{ color:TC.textP }}>115 dòng</strong> · Nhập thật khi bấm "Nhập dữ liệu"</div>
+        </div>
+      </div>
+
+      {/* Table preview */}
+      <div style={{ maxHeight:300, overflowX:'auto', overflowY:'auto' }}>
+        <table style={{ width:'100%', borderCollapse:'collapse', minWidth:750 }}>
+          <thead style={{ position:'sticky', top:0, zIndex:2 }}>
+            <tr style={{ background:'rgba(10,22,10,0.95)' }}>
+              {['#','Mã KH','Tên KH','SĐT','Email','MST','Trạng thái','Ghi chú'].map(h => (
+                <th key={h} style={{ padding:'8px 10px', color:TC.textS, fontSize:11, textAlign:'left', fontWeight:600, borderBottom:'1px solid rgba(90,130,60,0.3)', whiteSpace:'nowrap' }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {PREVIEW_ROWS.map((row,i) => {
+              const statusColor = { ok:TC.greenLt, warn:TC.warn, err:TC.err }[row.status];
+              const statusIcon = { ok:'🟢', warn:'🟡', err:'🔴' }[row.status];
+              return (
+                <tr key={row.code} style={{ borderBottom:'1px solid rgba(90,130,60,0.1)', background: row.status==='err'?'rgba(229,57,53,0.04)':row.status==='warn'?'rgba(245,166,35,0.04)':'transparent' }}>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:TC.textM, fontFamily:'mono' }}>{i+1}</td>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:TC.gold, fontFamily:'mono' }}>{row.code}</td>
+                  <td style={{ padding:'7px 10px', fontSize:12, color:TC.textP }}>{row.name}</td>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:TC.textP, fontFamily:'mono' }}>{row.phone}</td>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:TC.textS }}>{row.email}</td>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:TC.textS, fontFamily:'mono' }}>{row.tax || '—'}</td>
+                  <td style={{ padding:'7px 10px', textAlign:'center' }}>
+                    <span
+                      onMouseEnter={()=>setHovTip(i)} onMouseLeave={()=>setHovTip(null)}
+                      title={row.note} style={{ cursor:row.note?'help':'default', position:'relative' }}>
+                      {statusIcon}
+                      {hovTip===i && row.note && (
+                        <div style={{ position:'absolute', bottom:'calc(100% + 6px)', left:'50%', transform:'translateX(-50%)', background:'rgba(10,22,10,0.96)', border:'1px solid rgba(90,130,60,0.4)', borderRadius:8, padding:'6px 10px', fontSize:11, color:TC.textP, whiteSpace:'nowrap', zIndex:100, boxShadow:'0 4px 16px rgba(0,0,0,0.5)' }}>{row.note}</div>
+                      )}
+                    </span>
+                  </td>
+                  <td style={{ padding:'7px 10px', fontSize:11, color:statusColor }}>{row.note || '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <div style={{ fontSize:12, color:TC.textS }}>115 dòng sẽ được nhập · 1 dòng lỗi format sẽ bị bỏ qua</div>
+        <div style={{ display:'flex', gap:8 }}>
+          <Btn onClick={onBack}>← Sửa mapping</Btn>
+          <Btn variant="primary" onClick={onNext}>📥 Nhập dữ liệu</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Bước 4 — Kết quả */
+function Step4({ onClose }) {
+  const [closing, setClosing] = React.useState(false);
+  const stats = { success:95, dup:15, err:5 };
+  const total = stats.success + stats.dup + stats.err;
+  const pct = Math.round(stats.success/total*100);
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:16, alignItems:'center', padding:'16px 0', animation:'fadeIn 0.2s' }}>
+      <div style={{ fontSize:52 }}>🎉</div>
+      <div style={{ fontSize:18, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.greenLt }}>Nhập dữ liệu hoàn tất!</div>
+
+      {/* Stats lớn */}
+      <div style={{ display:'flex', gap:12, width:'100%' }}>
+        <div style={{ flex:1, background:'rgba(76,175,80,0.1)', borderRadius:12, padding:'20px', textAlign:'center', border:'1px solid rgba(76,175,80,0.25)' }}>
+          <div style={{ fontSize:40, fontWeight:800, color:TC.greenLt, fontFamily:"'Lexend',sans-serif" }}>{stats.success}</div>
+          <div style={{ fontSize:13, color:TC.textS, marginTop:4 }}>🟢 Nhập thành công</div>
+        </div>
+        <div style={{ flex:1, background:'rgba(245,166,35,0.1)', borderRadius:12, padding:'20px', textAlign:'center', border:'1px solid rgba(245,166,35,0.25)' }}>
+          <div style={{ fontSize:40, fontWeight:800, color:TC.warn, fontFamily:"'Lexend',sans-serif" }}>{stats.dup}</div>
+          <div style={{ fontSize:13, color:TC.textS, marginTop:4 }}>🟡 Trùng SĐT/email (bỏ qua)</div>
+        </div>
+        <div style={{ flex:1, background:'rgba(229,57,53,0.1)', borderRadius:12, padding:'20px', textAlign:'center', border:'1px solid rgba(229,57,53,0.25)' }}>
+          <div style={{ fontSize:40, fontWeight:800, color:TC.err, fontFamily:"'Lexend',sans-serif" }}>{stats.err}</div>
+          <div style={{ fontSize:13, color:TC.textS, marginTop:4 }}>🔴 Lỗi định dạng</div>
+        </div>
+      </div>
+
+      {/* Progress bar */}
+      <div style={{ width:'100%' }}>
+        <div style={{ height:8, background:'rgba(255,255,255,0.08)', borderRadius:99, overflow:'hidden' }}>
+          <div style={{ height:'100%', width:`${pct}%`, background:`linear-gradient(90deg,${TC.greenLt},${TC.gold})`, borderRadius:99, transition:'width 1s' }}/>
+        </div>
+        <div style={{ fontSize:12, color:TC.textS, textAlign:'center', marginTop:6 }}>Tỉ lệ thành công: <strong style={{ color:TC.greenLt }}>{pct}%</strong></div>
+      </div>
+
+      {/* Hành động */}
+      <div style={{ display:'flex', gap:10 }}>
+        <Btn onClick={()=>{ /* download error file */ }} icon="📥">Tải file lỗi ({stats.err} dòng)</Btn>
+        <Btn variant="primary" onClick={onClose}>Xem trong danh sách KH</Btn>
+      </div>
+
+      <div style={{ fontSize:11, color:TC.textM, textAlign:'center' }}>
+        15 dòng trùng SĐT/email đã bỏ qua · Tải file lỗi để sửa rồi nhập lại
+      </div>
+    </div>
+  );
+}
+
+function StepIndicator({ current }) {
+  return (
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:0, marginBottom:24, padding:'0 20px' }}>
+      {STEPS_DEF.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <React.Fragment key={s}>
+            <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+              <div style={{ width:32, height:32, borderRadius:'50%', background: done?TC.greenLt:active?TC.gold:'rgba(255,255,255,0.1)', border:`2px solid ${done?TC.greenLt:active?TC.gold:'rgba(255,255,255,0.15)'}`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:700, color:done||active?'#1a0e00':TC.textM, transition:'all 0.3s' }}>
+                {done ? '✓' : i+1}
+              </div>
+              <span style={{ fontSize:11, color:active?TC.gold:done?TC.greenLt:TC.textM, fontWeight:active?600:400, whiteSpace:'nowrap' }}>{s}</span>
+            </div>
+            {i < STEPS_DEF.length-1 && (
+              <div style={{ flex:1, height:2, background: done?TC.greenLt:'rgba(255,255,255,0.1)', marginBottom:18, transition:'background 0.3s' }}/>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [step, setStep] = React.useState(0);
+  const [file, setFile] = React.useState(null);
+  const [mappings, setMappings] = React.useState({});
+
+  const handleClose = () => setStep(0);
+
+  return (
+    <div style={{ display:'flex', height:'100vh', background:TC.bgBase, alignItems:'center', justifyContent:'center' }}>
+      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)' }}/>
+      <div style={{ ...TC.glass, borderRadius:18, width:860, maxHeight:'90vh', display:'flex', flexDirection:'column', overflow:'hidden', position:'relative', zIndex:10 }}>
+        {/* Header */}
+        <div style={{ padding:'20px 28px', borderBottom:'1px solid rgba(90,130,60,0.25)', flexShrink:0 }}>
+          <div style={{ fontSize:18, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.gold, marginBottom:4 }}>📥 Nhập khách hàng từ Excel</div>
+          <StepIndicator current={step}/>
+        </div>
+
+        {/* Body */}
+        <div style={{ flex:1, overflowY:'auto', padding:'20px 28px' }}>
+          {step===0 && <Step1 onNext={()=>setStep(1)} file={file} setFile={setFile}/>}
+          {step===1 && <Step2 onNext={()=>setStep(2)} onBack={()=>setStep(0)} mappings={mappings} setMappings={setMappings}/>}
+          {step===2 && <Step3 onNext={()=>setStep(3)} onBack={()=>setStep(1)}/>}
+          {step===3 && <Step4 onClose={handleClose}/>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

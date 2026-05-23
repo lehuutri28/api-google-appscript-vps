@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tiện ích Menu 14 mục · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1a0e; font-family: 'Be Vietnam Pro', 'Nunito', sans-serif; color: #E8E0D0; }
+  #root { width: 100%; height: 100%; }
+  button { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,28,15,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.35); border-radius: 4px; }
+  @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+  @keyframes slideRight { from { opacity:0; transform:translateX(-6px); } to { opacity:1; transform:none; } }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+// 14 mục Tiện ích chia 4 section
+const MENU_SECTIONS = [
+  {
+    id:'display', label:'Hiển thị',
+    items: [
+      { id:'col-settings', icon:'⚙️', label:'Tuỳ chỉnh cột bảng', shortcut:'Ctrl+,', desc:'Chọn/ẩn 65 cột (57 MISA + 8 Wecha)' },
+      { id:'saved-filter', icon:'🔍', label:'Bộ lọc đã lưu', shortcut:'', desc:'Áp dụng preset filter nhanh', hasSubmenu:true },
+    ]
+  },
+  {
+    id:'io', label:'Xuất / Nhập dữ liệu',
+    items: [
+      { id:'export-excel', icon:'📊', label:'Xuất Excel (chọn cột)', shortcut:'Ctrl+E', desc:'4 preset: Cơ bản / MISA 36 / MISA 57 / Tự chọn' },
+      { id:'export-csv', icon:'📋', label:'Xuất CSV (chọn cột)', shortcut:'', desc:'Nhẹ hơn, tương thích MISA nhập' },
+      { id:'export-pdf', icon:'📄', label:'Xuất PDF (in danh sách A4)', shortcut:'', desc:'Sử dụng thư viện jsPDF' },
+      { id:'import-excel', icon:'📥', label:'Nhập từ Excel', shortcut:'Ctrl+I', desc:'Wizard 4 bước: upload → map → preview → kết quả' },
+      { id:'sync-misa', icon:'🔄', label:'Đồng bộ MISA AMIS', shortcut:'', desc:'Đẩy lên hoặc kéo về từ MISA AMIS API', hasSubmenu:true },
+    ]
+  },
+  {
+    id:'bulk', label:'Thao tác hàng loạt',
+    requiresSelection:true,
+    items: [
+      { id:'bulk-edit', icon:'✏️', label:'Sửa hàng loạt 1 trường', shortcut:'', desc:'Đổi nhóm / loại / vùng cho N KH đã chọn', requiresSelection:true },
+      { id:'merge-dup', icon:'🔗', label:'Tìm + Gộp KH trùng', shortcut:'', desc:'Phát hiện trùng SĐT / email / CCCD rồi gộp', requiresSelection:true },
+      { id:'copy-codes', icon:'📋', label:'Copy mã KH đã chọn', shortcut:'Ctrl+C', desc:'Sao chép danh sách mã vào clipboard', requiresSelection:true },
+      { id:'print-template', icon:'🖨️', label:'In template 1 KH (A4)', shortcut:'Ctrl+P', desc:'Form thông tin KH chuẩn để in', requiresSelection:true },
+    ]
+  },
+  {
+    id:'other', label:'Khác',
+    items: [
+      { id:'audit-log', icon:'📜', label:'Nhật ký thay đổi', shortcut:'', desc:'Xem lịch sử chỉnh sửa khách hàng (audit_logs)' },
+      { id:'help', icon:'❓', label:'Hướng dẫn sử dụng', shortcut:'F1', desc:'Tài liệu hướng dẫn tính năng Khách hàng' },
+      { id:'report-bug', icon:'🐛', label:'Báo lỗi / Góp ý', shortcut:'', desc:'Gửi phản hồi về tính năng này' },
+    ]
+  },
+];
+
+const SAVED_FILTERS = ['VIP + Còn nợ', 'Học viên Passion Link', 'B2B HCM sỉ', 'Trùng SĐT'];
+const SYNC_SUBMENU = ['↑ Đẩy lên MISA AMIS', '↓ Kéo về từ MISA AMIS'];
+
+function App() {
+  const [menuOpen, setMenuOpen] = React.useState(true);
+  const [hovItem, setHovItem] = React.useState(null);
+  const [activeSubmenu, setActiveSubmenu] = React.useState(null);
+  const [selectedCount] = React.useState(0); // 0 = chưa chọn → disabled
+  const [toast, setToast] = React.useState(null);
+
+  const handleItemClick = (item) => {
+    if (item.requiresSelection && selectedCount === 0) return;
+    if (item.hasSubmenu) { setActiveSubmenu(activeSubmenu===item.id?null:item.id); return; }
+    setMenuOpen(false);
+    setToast(`Đã kích hoạt: ${item.label}`);
+    setTimeout(()=>setToast(null), 2500);
+  };
+
+  return (
+    <div style={{ display:'flex', height:'100vh', background:TC.bgBase, overflow:'hidden' }}>
+      {/* Sidebar giả lập nhỏ */}
+      <div style={{ width:56, borderRight:'1px solid rgba(90,130,60,0.2)', display:'flex', flexDirection:'column', alignItems:'center', padding:'16px 0', gap:12 }}>
+        {['🏠','🛍','👥','📦','💰','📊'].map((ic,i) => (
+          <div key={i} style={{ width:36, height:36, borderRadius:8, background:i===2?'rgba(201,168,76,0.15)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', fontSize:18 }}>{ic}</div>
+        ))}
+      </div>
+
+      {/* Main area */}
+      <div style={{ flex:1, display:'flex', flexDirection:'column', padding:24 }}>
+        {/* Breadcrumb */}
+        <div style={{ fontSize:11, color:TC.textS, marginBottom:8 }}>
+          <span style={{ color:TC.info }}>🏠 Trang chủ</span> / <span>Khách hàng</span> / <span style={{ color:TC.gold }}>Danh sách</span>
+        </div>
+        <div style={{ fontSize:20, fontWeight:700, fontFamily:"'Lexend',sans-serif", marginBottom:16 }}>Danh sách Khách hàng</div>
+
+        {/* Toolbar giả lập */}
+        <div style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 14px', ...TC.glass, borderRadius:10, marginBottom:20, flexWrap:'wrap' }}>
+          <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:7, padding:'7px 12px', color:TC.textS, cursor:'pointer', fontSize:13, fontWeight:500 }}>⚡ Hàng loạt</button>
+          <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:7, padding:'7px 12px', color:TC.textS, cursor:'pointer', fontSize:13, fontWeight:500 }}>🔽 Lọc</button>
+          <input placeholder="🔍 Tìm kiếm..." style={{ background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.3)', borderRadius:7, padding:'7px 12px', color:TC.textP, fontSize:13, width:200 }}/>
+          <div style={{ flex:1 }}/>
+          <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:7, padding:'7px 12px', color:TC.textS, cursor:'pointer', fontSize:13 }}>📊 Excel</button>
+          <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:7, padding:'7px 12px', color:TC.textS, cursor:'pointer', fontSize:13 }}>⚙️ Cột</button>
+
+          {/* NÚT TIỆN ÍCH */}
+          <div style={{ position:'relative' }}>
+            <button onClick={()=>setMenuOpen(!menuOpen)} style={{ background:menuOpen?TC.green:'rgba(255,255,255,0.07)', border:`1px solid ${menuOpen?'transparent':'rgba(255,255,255,0.1)'}`, borderRadius:7, padding:'7px 14px', color:menuOpen?'#fff':TC.textP, cursor:'pointer', fontSize:13, fontWeight:600, transition:'all 0.15s' }}>
+              🛠 Tiện ích {menuOpen?'▲':'▼'}
+            </button>
+
+            {/* DROPDOWN MENU — 14 mục */}
+            {menuOpen && (
+              <div style={{ position:'absolute', top:'calc(100% + 8px)', right:0, width:340, ...TC.glass, borderRadius:12, padding:'6px 0', zIndex:500, animation:'slideDown 0.15s' }}>
+                {/* Ghi chú trạng thái */}
+                {selectedCount === 0 && (
+                  <div style={{ padding:'6px 14px 4px', fontSize:11, color:TC.textM, fontStyle:'italic', borderBottom:'1px solid rgba(90,130,60,0.15)', marginBottom:4 }}>
+                    Chọn KH trong bảng để bật các chức năng hàng loạt
+                  </div>
+                )}
+
+                {MENU_SECTIONS.map((section, si) => (
+                  <div key={section.id}>
+                    {si > 0 && <div style={{ height:1, background:'rgba(90,130,60,0.2)', margin:'4px 0' }}/>}
+                    <div style={{ padding:'4px 14px 2px', fontSize:10, fontWeight:700, color:TC.textM, letterSpacing:'0.08em', textTransform:'uppercase' }}>
+                      {section.label}
+                      {section.requiresSelection && selectedCount>0 && <span style={{ marginLeft:6, color:TC.gold, fontSize:10 }}>{selectedCount} đã chọn</span>}
+                    </div>
+
+                    {section.items.map(item => {
+                      const disabled = item.requiresSelection && selectedCount === 0;
+                      const isHov = hovItem === item.id;
+                      const submenuOpen = activeSubmenu === item.id;
+
+                      return (
+                        <div key={item.id} style={{ position:'relative' }}>
+                          <div
+                            onMouseEnter={()=>setHovItem(item.id)}
+                            onMouseLeave={()=>setHovItem(null)}
+                            onClick={()=>handleItemClick(item)}
+                            style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 14px', cursor:disabled?'not-allowed':'pointer', background:isHov&&!disabled?'rgba(201,168,76,0.07)':'transparent', opacity:disabled?0.4:1, transition:'background 0.12s' }}>
+                            <span style={{ fontSize:15, width:20, textAlign:'center', flexShrink:0 }}>{item.icon}</span>
+                            <div style={{ flex:1, minWidth:0 }}>
+                              <div style={{ fontSize:13, fontWeight:500, color:disabled?TC.textM:isHov?TC.gold:TC.textP, transition:'color 0.12s' }}>{item.label}</div>
+                              {isHov && !disabled && (
+                                <div style={{ fontSize:11, color:TC.textS, marginTop:1, animation:'slideRight 0.1s' }}>{item.desc}</div>
+                              )}
+                            </div>
+                            {item.shortcut && (
+                              <span style={{ fontSize:10, color:TC.textM, fontFamily:'JetBrains Mono,monospace', background:'rgba(255,255,255,0.06)', padding:'2px 6px', borderRadius:4, border:'1px solid rgba(255,255,255,0.1)', whiteSpace:'nowrap' }}>{item.shortcut}</span>
+                            )}
+                            {item.hasSubmenu && <span style={{ fontSize:11, color:TC.textM }}>›</span>}
+                          </div>
+
+                          {/* Submenu inline */}
+                          {submenuOpen && item.id==='saved-filter' && (
+                            <div style={{ margin:'0 14px 6px', background:'rgba(10,22,10,0.5)', borderRadius:8, border:'1px solid rgba(90,130,60,0.25)', overflow:'hidden', animation:'slideDown 0.12s' }}>
+                              {SAVED_FILTERS.map(f => (
+                                <div key={f} onClick={()=>{setMenuOpen(false);setToast(`Áp bộ lọc: ${f}`);setTimeout(()=>setToast(null),2500);}} style={{ padding:'7px 12px', fontSize:12, color:TC.textP, cursor:'pointer', borderBottom:'1px solid rgba(90,130,60,0.15)' }}
+                                  onMouseEnter={e=>e.currentTarget.style.background='rgba(201,168,76,0.06)'}
+                                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                                  🔍 {f}
+                                </div>
+                              ))}
+                              <div style={{ padding:'6px 12px', fontSize:11, color:TC.textS, cursor:'pointer' }}>+ Tạo bộ lọc mới...</div>
+                            </div>
+                          )}
+
+                          {submenuOpen && item.id==='sync-misa' && (
+                            <div style={{ margin:'0 14px 6px', background:'rgba(10,22,10,0.5)', borderRadius:8, border:'1px solid rgba(90,130,60,0.25)', overflow:'hidden', animation:'slideDown 0.12s' }}>
+                              {SYNC_SUBMENU.map(s => (
+                                <div key={s} onClick={()=>{setMenuOpen(false);setToast(`Đang đồng bộ: ${s}...`);setTimeout(()=>setToast(null),2500);}} style={{ padding:'8px 12px', fontSize:12, color:TC.textP, cursor:'pointer', borderBottom:'1px solid rgba(90,130,60,0.15)' }}
+                                  onMouseEnter={e=>e.currentTarget.style.background='rgba(201,168,76,0.06)'}
+                                  onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                                  {s}
+                                </div>
+                              ))}
+                              <div style={{ padding:'6px 12px', fontSize:11, color:TC.textM }}>Cần cấu hình MISA API token · <span style={{ color:TC.gold, cursor:'pointer' }}>Cài đặt</span></div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                {/* Footer dropdown */}
+                <div style={{ padding:'6px 14px 4px', borderTop:'1px solid rgba(90,130,60,0.15)', marginTop:4 }}>
+                  <div style={{ fontSize:10, color:TC.textM }}>Tiện ích · 14 mục · Wecha ERP v3.2</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button style={{ background:TC.green, border:'none', borderRadius:7, padding:'7px 14px', color:'#fff', cursor:'pointer', fontSize:13, fontWeight:600 }}>➕ Thêm KH</button>
+        </div>
+
+        {/* Placeholder table */}
+        <div style={{ ...TC.glass, borderRadius:10, padding:'20px', flex:1, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:8 }}>
+          <div style={{ fontSize:32 }}>👆</div>
+          <div style={{ fontSize:14, color:TC.textS }}>Nhấn nút <strong style={{ color:TC.gold }}>🛠 Tiện ích</strong> ở toolbar để xem menu 14 mục</div>
+          <div style={{ fontSize:12, color:TC.textM }}>Hover vào từng mục để xem mô tả chi tiết</div>
+        </div>
+      </div>
+
+      {/* Overlay click-outside để đóng */}
+      {menuOpen && <div onClick={()=>setMenuOpen(false)} style={{ position:'fixed', inset:0, zIndex:499 }}/>}
+
+      {/* Toast */}
+      {toast && (
+        <div style={{ position:'fixed', bottom:24, right:24, background:TC.green, color:'#fff', padding:'12px 20px', borderRadius:10, fontSize:13, fontWeight:600, zIndex:1000, boxShadow:'0 4px 20px rgba(0,0,0,0.5)', animation:'slideDown 0.2s' }}>
+          ✅ {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

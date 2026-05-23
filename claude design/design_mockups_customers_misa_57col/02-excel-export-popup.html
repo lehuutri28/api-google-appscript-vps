@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Xuất Excel Khách hàng · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1a0e; font-family: 'Be Vietnam Pro', 'Nunito', sans-serif; color: #E8E0D0; }
+  #root { width: 100%; height: 100%; }
+  select, input, textarea, button { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,28,15,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(201,168,76,0.55); }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const PRESETS = [
+  {
+    id:'basic', label:'Cơ bản', count:10, icon:'📋',
+    desc:'10 cột thường dùng nhất',
+    cols:['Mã KH','Tên KH','SĐT','Email','Phân loại','Nhóm KH','Công nợ','Tổng chi tiêu','Trạng thái','Ngày tạo'],
+  },
+  {
+    id:'misa36', label:'MISA AMIS 36 cột', count:36, icon:'📑',
+    desc:'Chuẩn nhập MISA AMIS cơ bản (file mẫu Letri gửi 20/5)',
+    cols:['Mã KH','Tên KH','Loại','NCC?','Nội bộ?','Phân loại','SĐT','Email','Website','CMND/CCCD','Ngày cấp','Nơi cấp','Quốc gia','Tỉnh/TP','Q.Huyện','P.Xã','Địa chỉ','Giao hàng','Tên nhận HĐ','Email nhận HĐ','SĐT nhận HĐ','MST','TK 131','TK 331','Đ.khoản TT','Ngày nợ','Hạn mức','Tổng nợ','STK NH','Tên NH','Chi nhánh NH','Nhóm KH','Xưng hô','NLH chính','Mã NV','Ngày sinh'],
+  },
+  {
+    id:'misa57', label:'MISA AMIS 57 cột', count:57, icon:'📊',
+    desc:'Đầy đủ 57 cột chuẩn MISA (bao gồm 21 cột mở rộng Wave 12)',
+    cols:['... 57 cột đầy đủ — xem README để biết chi tiết ...'],
+    highlight:true,
+  },
+  {
+    id:'custom', label:'Tự chọn cột', count:null, icon:'⚙️',
+    desc:'Chọn thủ công từ 65 cột (57 MISA + 8 Wecha)',
+    cols:[],
+  },
+];
+
+const COL_GROUPS_SHORT = [
+  { id:'basic', label:'Thông tin cơ bản', icon:'👤', cols:['Mã KH','Tên KH','Loại KH','Là NCC','Là nội bộ','Phân loại','Nguồn','Trạng thái'] },
+  { id:'contact', label:'Liên hệ', icon:'📞', cols:['SĐT chính','SĐT NLH','Email','Website','Fax'] },
+  { id:'id', label:'Giấy tờ', icon:'🪪', cols:['CMND/CCCD','Ngày cấp','Nơi cấp','Hộ chiếu'] },
+  { id:'address', label:'Địa chỉ', icon:'📍', cols:['Quốc gia','Tỉnh/TP','Q.Huyện','P.Xã','Địa chỉ','Giao hàng','Mã bưu chính'] },
+  { id:'invoice', label:'Người nhận HĐ', icon:'🧾', cols:['Tên nhận HĐ','Email nhận HĐ','SĐT nhận HĐ','Địa chỉ HĐ','MST HĐ'] },
+  { id:'accounting', label:'Kế toán', icon:'💰', cols:['MST','TK 131','TK 331','Đ.khoản TT','Ngày nợ','Hạn mức','Tổng nợ','STK NH','Tên NH','CN NH'] },
+  { id:'tagging', label:'Phân nhóm & Tag', icon:'🏷', cols:['Nhóm KH','Xưng hô','NLH chính','Mã NV','Khu vực','Tags phân khúc','Cấp VIP','Tags tự do'] },
+  { id:'history', label:'Lịch sử & Audit', icon:'📊', cols:['Ngày sinh','Tổng chi tiêu','Tổng đơn','Đơn gần nhất','LH gần nhất','Điểm tích luỹ','Ngày tạo','Ngày cập nhật','Người tạo','Người sửa'] },
+  { id:'wecha', label:'Wecha Custom', icon:'🍵', cols:['Mã HV','Trạng thái HV','Tên PH','SĐT PH','Trường','Hình thức học','Nguồn khoá','NMVAT'] },
+];
+
+function Btn({ children, onClick, variant='default', disabled, style:sx={} }) {
+  const base = { display:'inline-flex', alignItems:'center', gap:6, padding:'8px 16px', borderRadius:8, fontSize:13, fontWeight:600, cursor:disabled?'not-allowed':'pointer', border:'none', transition:'all 0.15s', opacity:disabled?0.5:1, ...sx };
+  const variants = {
+    default: { background:'rgba(255,255,255,0.07)', color:TC.textP, border:'1px solid rgba(255,255,255,0.12)' },
+    primary: { background:TC.green, color:'#fff' },
+  };
+  return <button style={{ ...base, ...variants[variant] }} onClick={disabled?undefined:onClick}>{children}</button>;
+}
+
+function RadioPresetCard({ preset, selected, onSelect }) {
+  const isSelected = selected === preset.id;
+  return (
+    <div onClick={()=>onSelect(preset.id)} style={{ border:`2px solid ${isSelected?TC.gold:'rgba(90,130,60,0.25)'}`, borderRadius:12, padding:'14px 16px', cursor:'pointer', background: isSelected?'rgba(201,168,76,0.08)':'rgba(15,28,15,0.40)', transition:'all 0.15s', position:'relative' }}>
+      {preset.highlight && (
+        <div style={{ position:'absolute', top:-10, right:12, background:TC.gold, color:'#1a0e00', fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:99 }}>Khuyến nghị</div>
+      )}
+      <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
+        <div style={{ width:18, height:18, borderRadius:'50%', border:`2px solid ${isSelected?TC.gold:TC.textM}`, background:isSelected?TC.gold:'transparent', flexShrink:0, marginTop:2, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          {isSelected && <div style={{ width:7, height:7, borderRadius:'50%', background:'#1a0e00' }}/>}
+        </div>
+        <div style={{ flex:1 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <span>{preset.icon}</span>
+            <span style={{ fontSize:14, fontWeight:700, color: isSelected?TC.gold:TC.textP }}>{preset.label}</span>
+            {preset.count && <span style={{ fontSize:11, color:TC.textS, fontFamily:'JetBrains Mono,monospace' }}>({preset.count} cột)</span>}
+          </div>
+          <div style={{ fontSize:12, color:TC.textS, marginTop:4 }}>{preset.desc}</div>
+          {isSelected && preset.cols.length > 0 && (
+            <div style={{ marginTop:8, display:'flex', flexWrap:'wrap', gap:4 }}>
+              {preset.cols.slice(0,12).map(c => (
+                <span key={c} style={{ fontSize:10, background:'rgba(201,168,76,0.12)', color:TC.gold, padding:'2px 6px', borderRadius:4 }}>{c}</span>
+              ))}
+              {preset.cols.length > 12 && <span style={{ fontSize:10, color:TC.textM }}>+{preset.cols.length-12} cột khác...</span>}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CustomColPicker({ checked, setChecked }) {
+  const [activeGroup, setActiveGroup] = React.useState('basic');
+  const grp = COL_GROUPS_SHORT.find(g => g.id === activeGroup);
+  const totalSel = Object.values(checked).filter(Boolean).length;
+
+  return (
+    <div style={{ border:'1px solid rgba(90,130,60,0.25)', borderRadius:12, overflow:'hidden' }}>
+      <div style={{ padding:'10px 14px', background:'rgba(10,22,10,0.4)', fontSize:12, color:TC.textS, borderBottom:'1px solid rgba(90,130,60,0.2)' }}>
+        Chọn cột tự do — Đã chọn <strong style={{ color:TC.gold }}>{totalSel}</strong>/65 cột
+      </div>
+      <div style={{ display:'flex', height:260 }}>
+        {/* Tab nhóm trái */}
+        <div style={{ width:170, borderRight:'1px solid rgba(90,130,60,0.2)', overflowY:'auto', padding:'4px 0' }}>
+          {COL_GROUPS_SHORT.map(g => {
+            const sel = g.cols.filter(c => checked[g.id+'_'+c]).length;
+            return (
+              <div key={g.id} onClick={()=>setActiveGroup(g.id)} style={{ padding:'8px 12px', cursor:'pointer', background:activeGroup===g.id?'rgba(201,168,76,0.08)':'transparent', borderLeft:`2px solid ${activeGroup===g.id?TC.gold:'transparent'}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <span style={{ fontSize:11, color:activeGroup===g.id?TC.textP:TC.textS }}>{g.icon} {g.label}</span>
+                <span style={{ fontSize:10, color:TC.textM, fontFamily:'mono' }}>{sel}/{g.cols.length}</span>
+              </div>
+            );
+          })}
+        </div>
+        {/* Checkbox phải */}
+        <div style={{ flex:1, overflowY:'auto', padding:'8px 12px', display:'flex', flexDirection:'column', gap:4 }}>
+          {grp.cols.map(c => {
+            const key = grp.id+'_'+c;
+            return (
+              <label key={key} style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 8px', borderRadius:6, cursor:'pointer', background:'rgba(255,255,255,0.02)' }}>
+                <input type="checkbox" checked={!!checked[key]} onChange={e=>setChecked(p=>({...p,[key]:e.target.checked}))} style={{ accentColor:TC.gold }}/>
+                <span style={{ fontSize:12, color:TC.textP }}>{c}</span>
+              </label>
+            );
+          })}
+        </div>
+        {/* Preview thumbnail Excel */}
+        <div style={{ width:120, borderLeft:'1px solid rgba(90,130,60,0.2)', padding:8, display:'flex', flexDirection:'column', gap:3 }}>
+          <div style={{ fontSize:10, color:TC.textS, marginBottom:4 }}>Preview Excel</div>
+          {grp.cols.filter(c=>checked[grp.id+'_'+c]).slice(0,8).map((c,i) => (
+            <div key={c} style={{ fontSize:9, background:'rgba(201,168,76,0.06)', border:'1px solid rgba(201,168,76,0.15)', borderRadius:2, padding:'1px 4px', color:TC.gold, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+              {String.fromCharCode(65+i)} {c}
+            </div>
+          ))}
+          {grp.cols.filter(c=>checked[grp.id+'_'+c]).length > 8 && (
+            <div style={{ fontSize:9, color:TC.textM }}>+{grp.cols.filter(c=>checked[grp.id+'_'+c]).length-8} cột...</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [preset, setPreset] = React.useState('misa57');
+  const [format, setFormat] = React.useState('xlsx');
+  const [scope, setScope] = React.useState('all');
+  const [customCols, setCustomCols] = React.useState({});
+  const [exported, setExported] = React.useState(false);
+  const [open, setOpen] = React.useState(true);
+
+  if (!open) {
+    return (
+      <div style={{ display:'flex', height:'100vh', background:TC.bgBase, alignItems:'center', justifyContent:'center', flexDirection:'column', gap:16 }}>
+        <div style={{ fontSize:48 }}>✅</div>
+        <div style={{ fontSize:16, color:TC.gold, fontWeight:700 }}>Đã xuất file thành công!</div>
+        <div style={{ fontSize:13, color:TC.textS }}>File đang được tải xuống...</div>
+        <Btn onClick={()=>setOpen(true)} variant="primary">Mở lại popup</Btn>
+      </div>
+    );
+  }
+
+  const scopeLabels = { all:`Toàn bộ (1.673 KH)`, selected:`Đã chọn (3 KH)`, filter:`Theo bộ lọc hiện tại (248 KH)` };
+
+  return (
+    <div style={{ display:'flex', height:'100vh', background:TC.bgBase, alignItems:'center', justifyContent:'center' }}>
+      {/* Bg page giả lập */}
+      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.55)' }}/>
+
+      {/* Modal */}
+      <div style={{ ...TC.glass, borderRadius:18, width:820, maxHeight:'88vh', display:'flex', flexDirection:'column', overflow:'hidden', position:'relative', zIndex:10 }}>
+        {/* Header */}
+        <div style={{ padding:'20px 28px', borderBottom:'1px solid rgba(90,130,60,0.25)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+          <div>
+            <div style={{ fontSize:18, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.gold }}>📊 Xuất Excel Khách hàng</div>
+            <div style={{ fontSize:12, color:TC.textS, marginTop:2 }}>Chọn mẫu và định dạng xuất file</div>
+          </div>
+          <button onClick={()=>setOpen(false)} style={{ background:'none', border:'none', color:TC.textS, fontSize:22, cursor:'pointer' }}>✕</button>
+        </div>
+
+        {/* Body */}
+        <div style={{ flex:1, overflowY:'auto', padding:'20px 28px', display:'flex', flexDirection:'column', gap:20 }}>
+
+          {/* Section 1: Chọn mẫu */}
+          <div>
+            <div style={{ fontSize:13, fontWeight:700, color:TC.textP, marginBottom:12, display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ background:TC.green, color:'#fff', width:20, height:20, borderRadius:'50%', display:'inline-flex', alignItems:'center', justifyContent:'center', fontSize:11 }}>1</span>
+              Chọn mẫu xuất
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+              {PRESETS.map(p => <RadioPresetCard key={p.id} preset={p} selected={preset} onSelect={setPreset}/>)}
+            </div>
+          </div>
+
+          {/* Section 2: Tự chọn cột (chỉ hiện khi custom) */}
+          {preset === 'custom' && (
+            <div>
+              <div style={{ fontSize:13, fontWeight:700, color:TC.textP, marginBottom:12, display:'flex', alignItems:'center', gap:8 }}>
+                <span style={{ background:TC.green, color:'#fff', width:20, height:20, borderRadius:'50%', display:'inline-flex', alignItems:'center', justifyContent:'center', fontSize:11 }}>2</span>
+                Chọn cột tự do
+              </div>
+              <CustomColPicker checked={customCols} setChecked={setCustomCols}/>
+            </div>
+          )}
+
+          {/* Section 3: Định dạng */}
+          <div>
+            <div style={{ fontSize:13, fontWeight:700, color:TC.textP, marginBottom:10, display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ background:TC.green, color:'#fff', width:20, height:20, borderRadius:'50%', display:'inline-flex', alignItems:'center', justifyContent:'center', fontSize:11 }}>{preset==='custom'?3:2}</span>
+              Định dạng file
+            </div>
+            <div style={{ display:'flex', gap:10 }}>
+              {[
+                { id:'xlsx', label:'Excel (.xlsx)', desc:'Giữ nguyên format, màu sắc', icon:'📗' },
+                { id:'csv', label:'CSV (.csv)', desc:'Nhẹ hơn, tương thích MISA nhập', icon:'📄' },
+              ].map(f => (
+                <div key={f.id} onClick={()=>setFormat(f.id)} style={{ flex:1, border:`2px solid ${format===f.id?TC.gold:'rgba(90,130,60,0.25)'}`, borderRadius:10, padding:'12px 16px', cursor:'pointer', background:format===f.id?'rgba(201,168,76,0.06)':'transparent', display:'flex', alignItems:'center', gap:12 }}>
+                  <div style={{ width:18, height:18, borderRadius:'50%', border:`2px solid ${format===f.id?TC.gold:TC.textM}`, background:format===f.id?TC.gold:'transparent', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                    {format===f.id && <div style={{ width:7, height:7, borderRadius:'50%', background:'#1a0e00' }}/>}
+                  </div>
+                  <div>
+                    <div style={{ fontSize:13, fontWeight:600, color:format===f.id?TC.gold:TC.textP }}>{f.icon} {f.label}</div>
+                    <div style={{ fontSize:11, color:TC.textS }}>{f.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 4: Phạm vi */}
+          <div>
+            <div style={{ fontSize:13, fontWeight:700, color:TC.textP, marginBottom:10, display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ background:TC.green, color:'#fff', width:20, height:20, borderRadius:'50%', display:'inline-flex', alignItems:'center', justifyContent:'center', fontSize:11 }}>{preset==='custom'?4:3}</span>
+              Phạm vi xuất
+            </div>
+            <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
+              {['all','selected','filter'].map(s => (
+                <div key={s} onClick={()=>setScope(s)} style={{ border:`2px solid ${scope===s?TC.gold:'rgba(90,130,60,0.25)'}`, borderRadius:8, padding:'10px 16px', cursor:'pointer', background:scope===s?'rgba(201,168,76,0.06)':'transparent', display:'flex', alignItems:'center', gap:8, flex:1 }}>
+                  <div style={{ width:16, height:16, borderRadius:'50%', border:`2px solid ${scope===s?TC.gold:TC.textM}`, background:scope===s?TC.gold:'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                    {scope===s && <div style={{ width:6, height:6, borderRadius:'50%', background:'#1a0e00' }}/>}
+                  </div>
+                  <span style={{ fontSize:13, color:scope===s?TC.gold:TC.textS }}>{scopeLabels[s]}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div style={{ padding:'16px 28px', borderTop:'1px solid rgba(90,130,60,0.2)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+          <div style={{ fontSize:12, color:TC.textS }}>
+            Sẽ xuất: <strong style={{ color:TC.textP }}>{scopeLabels[scope]}</strong> · <strong style={{ color:TC.gold }}>{PRESETS.find(p=>p.id===preset)?.count ?? '?'} cột</strong> · định dạng <strong style={{ color:TC.info }}>.{format}</strong>
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <Btn onClick={()=>setOpen(false)}>Huỷ</Btn>
+            <Btn variant="primary" onClick={()=>{ setOpen(false); }}>📥 Xuất file</Btn>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Danh sách Khách hàng · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1a0e; font-family: 'Be Vietnam Pro', 'Nunito', sans-serif; color: #E8E0D0; }
+  #root { width: 100%; height: 100%; }
+  select, input, textarea, button { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,28,15,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(201,168,76,0.55); }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  font: "'Be Vietnam Pro','Nunito',sans-serif",
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+// 9 nhóm cột — 65 cột tổng (57 MISA + 8 Wecha)
+const COL_GROUPS = [
+  { id:'basic', label:'Thông tin cơ bản', icon:'👤', cols:[
+    { key:'customer_code', label:'Mã KH', required:true, default:true },
+    { key:'full_name', label:'Tên khách hàng', required:true, default:true },
+    { key:'customer_type', label:'Loại (Tổ chức/Cá nhân)', default:true },
+    { key:'is_supplier', label:'Là nhà cung cấp' },
+    { key:'is_internal', label:'Là đơn vị nội bộ' },
+    { key:'classification', label:'Phân loại KH', default:true },
+    { key:'source', label:'Nguồn KH' },
+    { key:'is_active', label:'Trạng thái hoạt động', default:true },
+  ]},
+  { id:'contact', label:'Liên hệ', icon:'📞', cols:[
+    { key:'phone', label:'SĐT chính', default:true },
+    { key:'contact_mobile', label:'SĐT người liên hệ' },
+    { key:'email', label:'Email', default:true },
+    { key:'website', label:'Website' },
+    { key:'fax', label:'Fax', missing:true },
+  ]},
+  { id:'id', label:'Giấy tờ tuỳ thân', icon:'🪪', cols:[
+    { key:'id_number', label:'Số CMND/CCCD' },
+    { key:'id_issue_date', label:'Ngày cấp' },
+    { key:'id_issue_place', label:'Nơi cấp' },
+    { key:'passport_number', label:'Số hộ chiếu', missing:true },
+  ]},
+  { id:'address', label:'Địa chỉ', icon:'📍', cols:[
+    { key:'country', label:'Quốc gia' },
+    { key:'province_name', label:'Tỉnh/TP' },
+    { key:'district_name', label:'Quận/Huyện' },
+    { key:'ward_name', label:'Phường/Xã' },
+    { key:'address', label:'Địa chỉ chi tiết' },
+    { key:'delivery_address', label:'Địa điểm giao hàng' },
+    { key:'postal_code', label:'Mã bưu chính', missing:true },
+  ]},
+  { id:'invoice', label:'Người nhận hoá đơn', icon:'🧾', cols:[
+    { key:'invoice_recipient_name', label:'Họ tên người nhận HĐ' },
+    { key:'invoice_recipient_email', label:'Email nhận HĐ' },
+    { key:'invoice_recipient_phone', label:'SĐT nhận HĐ' },
+    { key:'invoice_address', label:'Địa chỉ HĐ riêng', missing:true },
+    { key:'invoice_tax_code', label:'MST trên HĐ riêng', missing:true },
+  ]},
+  { id:'accounting', label:'Kế toán', icon:'💰', cols:[
+    { key:'tax_code', label:'Mã số thuế (MST)' },
+    { key:'accounting_account', label:'TK công nợ phải thu (131)' },
+    { key:'payable_account', label:'TK công nợ phải trả (331)' },
+    { key:'payment_term', label:'Điều khoản thanh toán' },
+    { key:'credit_days', label:'Số ngày được nợ' },
+    { key:'credit_limit', label:'Hạn mức công nợ' },
+    { key:'total_debt', label:'Tổng công nợ hiện tại', default:true },
+    { key:'bank_account_number', label:'Số tài khoản ngân hàng' },
+    { key:'bank_name', label:'Tên ngân hàng' },
+    { key:'bank_branch_province', label:'Chi nhánh + Tỉnh NH' },
+  ]},
+  { id:'tagging', label:'Phân nhóm & Tagging', icon:'🏷', cols:[
+    { key:'group_id', label:'Nhóm KH', default:true },
+    { key:'contact_salutation', label:'Xưng hô' },
+    { key:'contact_name', label:'Người liên hệ chính' },
+    { key:'sales_employee_code', label:'NV chăm sóc' },
+    { key:'region', label:'Khu vực/Vùng', missing:true },
+    { key:'segment_tags', label:'Tags phân khúc', missing:true },
+    { key:'vip_level', label:'Cấp VIP (0-5)', missing:true },
+    { key:'custom_tags', label:'Tags tự do', missing:true },
+  ]},
+  { id:'history', label:'Lịch sử & Audit', icon:'📊', cols:[
+    { key:'birthday', label:'Ngày sinh' },
+    { key:'total_spent', label:'Tổng đã chi tiêu', default:true },
+    { key:'total_orders', label:'Tổng số đơn' },
+    { key:'last_order_date', label:'Đơn gần nhất' },
+    { key:'last_contact_date', label:'Liên hệ gần nhất' },
+    { key:'loyalty_points', label:'Điểm tích luỹ' },
+    { key:'created_at', label:'Ngày tạo' },
+    { key:'updated_at', label:'Ngày cập nhật', missing:true },
+    { key:'created_by', label:'Người tạo', missing:true },
+    { key:'updated_by', label:'Người sửa', missing:true },
+  ]},
+  { id:'wecha', label:'Wecha Custom', icon:'🍵', cols:[
+    { key:'student_code', label:'Mã học viên' },
+    { key:'enrollment_status', label:'Trạng thái HV' },
+    { key:'parent_name', label:'Tên phụ huynh' },
+    { key:'parent_phone', label:'SĐT phụ huynh' },
+    { key:'school', label:'Trường học' },
+    { key:'learning_format', label:'Hình thức học' },
+    { key:'discovery_source', label:'Nguồn biết khoá học' },
+    { key:'in_nmvat_list', label:'Được đặt NL từ NMVAT' },
+  ]},
+];
+
+const DEMO_ROWS = [
+  { customer_code:'KH-0001', full_name:'CTY TNHH ABC FOOD', customer_type:'Tổ chức', phone:'09•••567', email:'c***o@abc.vn', classification:'wholesale', group:'Sỉ HCM', total_debt:'42.500.000', total_spent:'285.000.000', is_active:true, vip_level:3 },
+  { customer_code:'KH-0002', full_name:'Nguyễn Thị B...', customer_type:'Cá nhân', phone:'09•••123', email:'n***b@gmail.com', classification:'vip', group:'VIP', total_debt:'0', total_spent:'18.700.000', is_active:true, vip_level:5 },
+  { customer_code:'KH-0003', full_name:'HỘ KD CÔNG TOAN', customer_type:'Tổ chức', phone:'07•••890', email:'h***t@gmail.com', classification:'regular', group:'Lẻ HN', total_debt:'5.200.000', total_spent:'32.100.000', is_active:true, vip_level:1 },
+  { customer_code:'KH-0004', full_name:'Trần Văn D...', customer_type:'Cá nhân', phone:'03•••456', email:'t***d@outlook.com', classification:'ctv', group:'CTV Miền Nam', total_debt:'0', total_spent:'9.800.000', is_active:false, vip_level:0 },
+  { customer_code:'KH-0005', full_name:'CTY CP XNK VINA', customer_type:'Tổ chức', phone:'02•••000', email:'v***a@vina.com.vn', classification:'wholesale', group:'B2B HCM', total_debt:'128.000.000', total_spent:'1.250.000.000', is_active:true, vip_level:4 },
+];
+
+const SIDEBAR_ITEMS = [
+  { icon:'🏠', label:'Tổng quan', active:false },
+  { icon:'🛍', label:'Bán hàng', active:false },
+  { icon:'👥', label:'Khách hàng', active:true },
+  { icon:'📦', label:'Kho hàng', active:false },
+  { icon:'💰', label:'Tài chính', active:false },
+  { icon:'🎓', label:'LMS', active:false },
+  { icon:'📊', label:'Báo cáo', active:false },
+  { icon:'⚙️', label:'Cài đặt', active:false },
+];
+
+function Badge({ label, color, bg }) {
+  return <span style={{ padding:'2px 8px', borderRadius:99, fontSize:11, fontWeight:600, color, background:bg||'rgba(255,255,255,0.08)', display:'inline-block' }}>{label}</span>;
+}
+
+function KpiCard({ label, value, sub, color }) {
+  return (
+    <div style={{ ...TC.glass, borderRadius:12, padding:'16px 20px', flex:1, minWidth:160, borderLeft:`3px solid ${color}` }}>
+      <div style={{ fontSize:12, color:TC.textS, marginBottom:4 }}>{label}</div>
+      <div style={{ fontSize:22, fontWeight:700, color, fontFamily:"'Lexend',sans-serif" }}>{value}</div>
+      {sub && <div style={{ fontSize:11, color:TC.textM, marginTop:2 }}>{sub}</div>}
+    </div>
+  );
+}
+
+function Btn({ children, onClick, variant='default', icon, disabled, style:sx={} }) {
+  const base = { display:'inline-flex', alignItems:'center', gap:6, padding:'7px 14px', borderRadius:8, fontSize:13, fontWeight:600, cursor:disabled?'not-allowed':'pointer', border:'none', transition:'all 0.15s', opacity:disabled?0.5:1, ...sx };
+  const variants = {
+    default: { background:'rgba(255,255,255,0.07)', color:TC.textP, border:'1px solid rgba(255,255,255,0.12)' },
+    primary: { background:TC.green, color:'#fff' },
+    gold: { background:TC.gold, color:'#1a0e00' },
+    ghost: { background:'transparent', color:TC.textS, border:'1px solid rgba(255,255,255,0.08)' },
+  };
+  return <button style={{ ...base, ...variants[variant] }} onClick={disabled?undefined:onClick}>{icon && <span>{icon}</span>}{children}</button>;
+}
+
+function ColSettingsModal({ open, onClose }) {
+  const [activeGroup, setActiveGroup] = React.useState('basic');
+  const [checked, setChecked] = React.useState(() => {
+    const m = {};
+    COL_GROUPS.forEach(g => g.cols.forEach(c => { m[c.key] = c.default||false; }));
+    return m;
+  });
+  const [search, setSearch] = React.useState('');
+
+  if (!open) return null;
+
+  const grp = COL_GROUPS.find(g => g.id === activeGroup);
+  const filtered = grp.cols.filter(c => !search || c.label.toLowerCase().includes(search.toLowerCase()));
+  const totalSelected = Object.values(checked).filter(Boolean).length;
+
+  const toggleGroup = (val) => {
+    const keys = grp.cols.filter(c => !c.required).map(c => c.key);
+    setChecked(prev => { const n = {...prev}; keys.forEach(k => n[k] = val); return n; });
+  };
+
+  const selectAll = () => {
+    const n = {};
+    COL_GROUPS.forEach(g => g.cols.forEach(c => { n[c.key] = true; }));
+    setChecked(n);
+  };
+
+  const resetDefault = () => {
+    const n = {};
+    COL_GROUPS.forEach(g => g.cols.forEach(c => { n[c.key] = c.default||false; }));
+    setChecked(n);
+  };
+
+  return (
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center' }} onClick={onClose}>
+      <div style={{ ...TC.glass, borderRadius:16, width:720, maxHeight:'82vh', display:'flex', flexDirection:'column', overflow:'hidden' }} onClick={e=>e.stopPropagation()}>
+        {/* Header */}
+        <div style={{ padding:'18px 24px', borderBottom:'1px solid rgba(90,130,60,0.25)', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div>
+            <div style={{ fontSize:16, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.gold }}>Tuỳ chỉnh giao diện bảng</div>
+            <div style={{ fontSize:12, color:TC.textS, marginTop:2 }}>Đã chọn {totalSelected}/65 cột</div>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm cột..." style={{ background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.35)', borderRadius:8, padding:'6px 12px', color:TC.textP, fontSize:13, width:180 }}/>
+            <button onClick={onClose} style={{ background:'none', border:'none', color:TC.textS, fontSize:20, cursor:'pointer', lineHeight:1 }}>✕</button>
+          </div>
+        </div>
+
+        {/* Body — tabs dọc trái + cột bên phải */}
+        <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
+          {/* Tab dọc trái */}
+          <div style={{ width:190, borderRight:'1px solid rgba(90,130,60,0.2)', overflowY:'auto', padding:'8px 0' }}>
+            {COL_GROUPS.map(g => {
+              const sel = g.cols.filter(c => checked[c.key]).length;
+              return (
+                <div key={g.id} onClick={() => setActiveGroup(g.id)} style={{ padding:'10px 16px', cursor:'pointer', borderLeft:`3px solid ${activeGroup===g.id ? TC.gold : 'transparent'}`, background:activeGroup===g.id ? 'rgba(201,168,76,0.08)' : 'transparent', display:'flex', alignItems:'center', justifyContent:'space-between', transition:'all 0.12s' }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                    <span>{g.icon}</span>
+                    <span style={{ fontSize:12, fontWeight:activeGroup===g.id?600:400, color:activeGroup===g.id?TC.textP:TC.textS }}>{g.label}</span>
+                  </div>
+                  <span style={{ fontSize:10, color:TC.textM, fontFamily:'JetBrains Mono,monospace' }}>{sel}/{g.cols.length}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Cột phải — danh sách checkbox */}
+          <div style={{ flex:1, overflowY:'auto', padding:'12px 16px' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+              <span style={{ fontSize:12, fontWeight:600, color:TC.textS }}>{grp.icon} {grp.label}</span>
+              <div style={{ display:'flex', gap:8 }}>
+                <Btn onClick={()=>toggleGroup(true)} style={{ fontSize:11, padding:'4px 10px' }}>Chọn tất cả nhóm</Btn>
+                <Btn onClick={()=>toggleGroup(false)} style={{ fontSize:11, padding:'4px 10px' }}>Bỏ chọn nhóm</Btn>
+              </div>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:4 }}>
+              {filtered.map(col => (
+                <label key={col.key} title={col.required?'Cột bắt buộc — không thể ẩn':''} style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 10px', borderRadius:8, background:'rgba(255,255,255,0.03)', cursor:col.required?'not-allowed':'pointer', opacity:col.required?0.6:1, transition:'background 0.12s' }}
+                  onMouseEnter={e=>{ if(!col.required) e.currentTarget.style.background='rgba(201,168,76,0.06)'; }}
+                  onMouseLeave={e=>{ e.currentTarget.style.background='rgba(255,255,255,0.03)'; }}>
+                  <input type="checkbox" checked={!!checked[col.key]} disabled={col.required} onChange={e=>setChecked(p=>({...p,[col.key]:e.target.checked}))} style={{ accentColor:TC.gold, width:15, height:15 }}/>
+                  <span style={{ fontSize:12, color:TC.textP, flex:1 }}>{col.label}</span>
+                  {col.required && <span title="Bắt buộc" style={{ fontSize:10, color:TC.gold }}>🔒</span>}
+                  {col.missing && <span title="Chưa có trong DB — sẽ thêm Wave 12" style={{ fontSize:10, color:TC.warn }}>⚠</span>}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div style={{ padding:'14px 24px', borderTop:'1px solid rgba(90,130,60,0.2)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
+          <div style={{ display:'flex', gap:8 }}>
+            <Btn onClick={selectAll} style={{ fontSize:12 }}>Chọn tất cả 65</Btn>
+            <Btn onClick={resetDefault} style={{ fontSize:12 }}>Reset mặc định</Btn>
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <Btn onClick={onClose}>Huỷ</Btn>
+            <Btn variant="primary" onClick={onClose}>Lưu thiết lập</Btn>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VipStars({ level }) {
+  return (
+    <span style={{ fontSize:11 }}>
+      {[1,2,3,4,5].map(i => <span key={i} style={{ color: i<=level ? TC.gold : TC.textM }}>★</span>)}
+    </span>
+  );
+}
+
+function App() {
+  const [colModal, setColModal] = React.useState(false);
+  const [selectedRows, setSelectedRows] = React.useState([]);
+  const [page, setPage] = React.useState(1);
+  const total = 1673;
+
+  const toggleRow = (code) => setSelectedRows(p => p.includes(code) ? p.filter(x=>x!==code) : [...p, code]);
+
+  const classMap = {
+    regular: { label:'Thường', color:TC.textS, bg:'rgba(255,255,255,0.07)' },
+    vip: { label:'VIP', color:TC.gold, bg:'rgba(201,168,76,0.15)' },
+    wholesale: { label:'Sỉ', color:TC.info, bg:'rgba(66,165,245,0.12)' },
+    ctv: { label:'CTV', color:TC.cream, bg:'rgba(200,255,200,0.1)' },
+  };
+
+  return (
+    <div style={{ display:'flex', height:'100vh', background:TC.bgBase, overflow:'hidden' }}>
+      {/* Sidebar giả lập */}
+      <div style={{ width:220, borderRight:'1px solid rgba(90,130,60,0.25)', display:'flex', flexDirection:'column', padding:'16px 0', flexShrink:0, ...TC.glass }}>
+        <div style={{ padding:'8px 20px 20px', fontSize:18, fontWeight:800, fontFamily:"'Lexend',sans-serif", color:TC.gold }}>🍵 Wecha ERP</div>
+        {SIDEBAR_ITEMS.map(item => (
+          <div key={item.label} style={{ padding:'9px 20px', display:'flex', alignItems:'center', gap:10, cursor:'pointer', background:item.active?'rgba(201,168,76,0.12)':'transparent', borderLeft:item.active?`3px solid ${TC.gold}`:'3px solid transparent', borderRadius:item.active?'0 8px 8px 0':'0', color:item.active?TC.gold:TC.textS, fontSize:13, fontWeight:item.active?600:400 }}>
+            <span>{item.icon}</span>{item.label}
+          </div>
+        ))}
+      </div>
+
+      {/* Main content */}
+      <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+        {/* Breadcrumb + Page header */}
+        <div style={{ padding:'14px 24px', borderBottom:'1px solid rgba(90,130,60,0.2)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+          <div>
+            <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>
+              <span style={{ cursor:'pointer', color:TC.info }}>🏠 Trang chủ</span>
+              <span style={{ margin:'0 6px', color:TC.textM }}>/</span>
+              <span style={{ cursor:'pointer', color:TC.textP }}>Khách hàng</span>
+              <span style={{ margin:'0 6px', color:TC.textM }}>/</span>
+              <span style={{ color:TC.gold }}>Danh sách</span>
+            </div>
+            <div style={{ fontSize:20, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.textP }}>Danh sách Khách hàng</div>
+          </div>
+        </div>
+
+        {/* KPI cards */}
+        <div style={{ display:'flex', gap:12, padding:'12px 24px', flexShrink:0 }}>
+          <KpiCard label="Nợ quá hạn (>30 ngày)" value="238.4tr" sub="47 khách hàng" color={TC.err} />
+          <KpiCard label="Tổng phải thu" value="1.85 tỷ" sub="Tổng công nợ hiện tại" color={TC.warn} />
+          <KpiCard label="Đã thanh toán 30 ngày" value="920.5tr" sub="↑ 12% so tháng trước" color={TC.greenLt} />
+          <KpiCard label="Tổng khách hàng" value="1.673" sub="Đang hoạt động: 1.521" color={TC.info} />
+        </div>
+
+        {/* Toolbar */}
+        <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 24px', borderBottom:'1px solid rgba(90,130,60,0.15)', flexShrink:0, flexWrap:'wrap' }}>
+          <Btn icon="⚡">Thực hiện hàng loạt ▾</Btn>
+          <Btn icon="🔽">Lọc ▾</Btn>
+          <input placeholder="🔍 Tìm kiếm KH..." style={{ background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.35)', borderRadius:8, padding:'7px 12px', color:TC.textP, fontSize:13, width:220 }}/>
+          <div style={{ flex:1 }}/>
+          <Btn icon="📊">Excel</Btn>
+          <Btn icon="⚙️" onClick={()=>setColModal(true)}>Tuỳ chỉnh cột</Btn>
+          <Btn icon="🗺">Cập nhật địa chỉ</Btn>
+          <Btn icon="🛠">Tiện ích ▾</Btn>
+          <Btn variant="primary" icon="➕">Thêm khách hàng</Btn>
+        </div>
+
+        {/* Table area */}
+        <div style={{ flex:1, overflow:'auto', padding:'0 24px' }}>
+          <table style={{ width:'100%', borderCollapse:'separate', borderSpacing:'0 4px', minWidth:900 }}>
+            <thead>
+              <tr style={{ position:'sticky', top:0, zIndex:10 }}>
+                {['','Mã KH','Tên khách hàng','SĐT','Email','Phân loại','Nhóm KH','Công nợ','Tổng chi tiêu','VIP','Trạng thái',''].map((h,i) => (
+                  <th key={i} style={{ padding:'10px 12px', background:'rgba(10,22,10,0.95)', color:TC.textS, fontSize:12, fontWeight:600, textAlign:'left', borderBottom:'1px solid rgba(90,130,60,0.3)', whiteSpace:'nowrap', position:'sticky', top:0 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {DEMO_ROWS.map(row => {
+                const isSel = selectedRows.includes(row.customer_code);
+                const cls = classMap[row.classification] || classMap.regular;
+                return (
+                  <tr key={row.customer_code} style={{ background: isSel ? 'rgba(201,168,76,0.07)' : 'rgba(15,28,15,0.50)', cursor:'pointer', transition:'background 0.12s' }}
+                    onMouseEnter={e=>{ if(!isSel) e.currentTarget.style.background='rgba(90,130,60,0.12)'; }}
+                    onMouseLeave={e=>{ e.currentTarget.style.background = isSel?'rgba(201,168,76,0.07)':'rgba(15,28,15,0.50)'; }}>
+                    <td style={{ padding:'10px 12px', width:36 }}>
+                      <input type="checkbox" checked={isSel} onChange={()=>toggleRow(row.customer_code)} style={{ accentColor:TC.gold }}/>
+                    </td>
+                    <td style={{ padding:'10px 12px' }}>
+                      <span style={{ fontFamily:'JetBrains Mono,monospace', fontSize:12, color:TC.gold }}>{row.customer_code}</span>
+                    </td>
+                    <td style={{ padding:'10px 12px' }}>
+                      <div style={{ fontSize:13, fontWeight:600, color:TC.textP }}>{row.full_name}</div>
+                      <div style={{ fontSize:11, color:TC.textS }}>{row.customer_type}</div>
+                    </td>
+                    <td style={{ padding:'10px 12px', fontSize:13, color:TC.textP, fontFamily:'JetBrains Mono,monospace' }}>{row.phone}</td>
+                    <td style={{ padding:'10px 12px', fontSize:12, color:TC.textS }}>{row.email}</td>
+                    <td style={{ padding:'10px 12px' }}><Badge label={cls.label} color={cls.color} bg={cls.bg}/></td>
+                    <td style={{ padding:'10px 12px', fontSize:12, color:TC.textS }}>{row.group}</td>
+                    <td style={{ padding:'10px 12px', fontSize:13, color: row.total_debt==='0'?TC.greenLt:TC.warn, fontWeight:600 }}>{row.total_debt==='0'?'—':row.total_debt}</td>
+                    <td style={{ padding:'10px 12px', fontSize:13, color:TC.textP }}>{row.total_spent}</td>
+                    <td style={{ padding:'10px 12px' }}><VipStars level={row.vip_level}/></td>
+                    <td style={{ padding:'10px 12px' }}>
+                      <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:12, color:row.is_active?TC.greenLt:TC.textM }}>
+                        <span style={{ width:6, height:6, borderRadius:'50%', background:row.is_active?TC.greenLt:TC.textM, display:'inline-block' }}/>
+                        {row.is_active?'Hoạt động':'Ngừng'}
+                      </span>
+                    </td>
+                    <td style={{ padding:'10px 12px' }}>
+                      <div style={{ display:'flex', gap:4 }}>
+                        <button style={{ background:'rgba(255,255,255,0.06)', border:'none', borderRadius:6, padding:'4px 8px', color:TC.textS, cursor:'pointer', fontSize:12 }}>✏</button>
+                        <button style={{ background:'rgba(255,255,255,0.06)', border:'none', borderRadius:6, padding:'4px 8px', color:TC.textS, cursor:'pointer', fontSize:12 }}>👁</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer pagination */}
+        <div style={{ padding:'10px 24px', borderTop:'1px solid rgba(90,130,60,0.15)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+          <span style={{ fontSize:12, color:TC.textS }}>Tổng <strong style={{ color:TC.textP }}>{total.toLocaleString('vi-VN')}</strong> khách hàng · Trang {page}/168</span>
+          <div style={{ display:'flex', gap:4 }}>
+            {[1,2,3,'...',168].map((p,i) => (
+              <button key={i} onClick={()=>typeof p==='number'&&setPage(p)} style={{ background: p===page?TC.green:'rgba(255,255,255,0.06)', border:'none', borderRadius:6, padding:'5px 10px', color:p===page?'#fff':TC.textS, cursor:'pointer', fontSize:12 }}>{p}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Modal tuỳ chỉnh cột */}
+      <ColSettingsModal open={colModal} onClose={()=>setColModal(false)}/>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

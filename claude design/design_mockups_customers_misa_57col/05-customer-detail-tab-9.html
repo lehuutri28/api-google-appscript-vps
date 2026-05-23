@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Chi tiết Khách hàng · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1a0e; font-family: 'Be Vietnam Pro', 'Nunito', sans-serif; color: #E8E0D0; }
+  #root { width: 100%; height: 100%; }
+  button, input, select, textarea { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(15,28,15,0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.35); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(201,168,76,0.55); }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const TABS = [
+  { id:'basic', icon:'👤', label:'Thông tin cơ bản' },
+  { id:'contact', icon:'📞', label:'Liên hệ' },
+  { id:'id', icon:'🪪', label:'Giấy tờ' },
+  { id:'address', icon:'📍', label:'Địa chỉ' },
+  { id:'invoice', icon:'🧾', label:'Hoá đơn' },
+  { id:'accounting', icon:'💰', label:'Kế toán' },
+  { id:'tagging', icon:'🏷', label:'Phân nhóm' },
+  { id:'history', icon:'📊', label:'Lịch sử' },
+  { id:'wecha', icon:'🍵', label:'Wecha' },
+];
+
+// Demo data KH (PII mask)
+const KH = {
+  code:'KH-0002', name:'Nguyễn Thị B...', type:'Cá nhân', vip:5, active:true, classification:'vip',
+  phone:'09•••123', email:'n***b@gmail.com', mobile:'09•••124', website:'', fax:'',
+  id_number:'07•••456', id_issue_date:'15/08/2018', id_issue_place:'CA TPHCM',
+  passport:'', country:'Việt Nam', province:'TP. Hồ Chí Minh', district:'Quận 1',
+  ward:'Phường Bến Nghé', address:'123 Nguyễn Huệ', delivery_address:'15 Lê Lợi, Q1',
+  postal_code:'700000', invoice_name:'Nguyễn Thị B...', invoice_email:'n***b@gmail.com',
+  invoice_phone:'09•••123', invoice_address:'123 Nguyễn Huệ, Q1, HCM', invoice_tax:'',
+  tax_code:'', account_131:'1311', account_331:'3311', payment_term:'TT ngay', credit_days:0,
+  credit_limit:0, total_debt:0, bank_no:'••••5678', bank_name:'VCB - Vietcombank', bank_branch:'TPHCM',
+  group:'VIP', salutation:'Chị', contact_name:'Nguyễn Thị B...', contact_mobile:'09•••123',
+  sales_emp:'NV-Lan', region:'Miền Nam', segment_tags:['vip','loyal','course_buyer'],
+  vip_level:5, custom_tags:['phache_kh','nmvat_no'],
+  birthday:'1985-03-15', total_spent:18700000, total_orders:47,
+  last_order:'10/05/2026', last_contact:'20/05/2026', loyalty_points:1870,
+  created_at:'12/01/2024', updated_at:'20/05/2026', created_by:'Admin', updated_by:'NV.Lan',
+  // Wecha
+  student_code:'HV-2405-088', enrollment_status:'studying', parent_name:'',
+  parent_phone:'', school:'', learning_format:'offline', discovery_source:'Facebook',
+  in_nmvat:false,
+};
+
+const TIMELINE = [
+  { date:'20/05/2026', icon:'💰', text:'Thanh toán đơn ĐH-4455 · 2.500.000đ', color:'#4CAF50' },
+  { date:'15/05/2026', icon:'📦', text:'Đặt hàng ĐH-4455 · Trà Atiso đỏ 500g × 4', color:'#C9A84C' },
+  { date:'10/05/2026', icon:'📞', text:'Liên hệ chăm sóc bởi NV.Lan', color:'#42A5F5' },
+  { date:'05/05/2026', icon:'🎓', text:'Hoàn thành Module 3 — Khoá Pha Chế 552', color:'#D4813A' },
+  { date:'01/05/2026', icon:'💰', text:'Thanh toán học phí đợt 2 · 3.000.000đ', color:'#4CAF50' },
+  { date:'15/04/2026', icon:'🎁', text:'Nhận ưu đãi sinh nhật tháng 3 (quà 200K)', color:'#8B5E3C' },
+];
+
+function FieldRow({ label, value, mono, missing, editable=true, wide=false }) {
+  const isEmpty = !value || value === '' || value === 0;
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:4, minWidth: wide?'100%':180 }}>
+      <div style={{ fontSize:11, color:TC.textM, fontWeight:500, display:'flex', alignItems:'center', gap:4 }}>
+        {label}
+        {missing && <span title="Cột chưa có trong DB — Wave 12 sẽ thêm" style={{ fontSize:9, color:TC.warn }}>⚠ NEW</span>}
+      </div>
+      {editable ? (
+        <input defaultValue={isEmpty?'':value} placeholder={isEmpty?'Chưa có...':''}
+          style={{ background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.30)', borderRadius:7, padding:'7px 10px', color: isEmpty?TC.textM:TC.textP, fontSize:13, fontFamily: mono?'JetBrains Mono,monospace':TC.font, width:'100%' }}/>
+      ) : (
+        <div style={{ fontSize:13, color:isEmpty?TC.textM:TC.textP, fontFamily: mono?'JetBrains Mono,monospace':TC.font, padding:'7px 0' }}>{isEmpty?'—':value}</div>
+      )}
+    </div>
+  );
+}
+
+function TagBadge({ tag, color }) {
+  return <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 10px', borderRadius:99, fontSize:11, background:`${color}20`, color, border:`1px solid ${color}40`, fontWeight:500 }}>{tag}</span>;
+}
+
+/* TAB CONTENT */
+function TabBasic() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Mã khách hàng" value={KH.code} mono/>
+      <FieldRow label="Tên khách hàng" value={KH.name}/>
+      <FieldRow label="Loại (Tổ chức/Cá nhân)">
+        <select defaultValue={KH.type} style={{ background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.3)', borderRadius:7, padding:'7px 10px', color:TC.textP, fontSize:13, width:'100%' }}>
+          <option>Cá nhân</option><option>Tổ chức</option>
+        </select>
+      </FieldRow>
+      <FieldRow label="Phân loại KH" value={KH.classification}/>
+      <FieldRow label="Nguồn KH" value="Facebook"/>
+      <FieldRow label="Trạng thái" value="Đang hoạt động" editable={false}/>
+      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>Là nhà cung cấp?</div>
+        <label style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 0', cursor:'pointer' }}>
+          <input type="checkbox" style={{ accentColor:TC.gold, width:16, height:16 }}/>
+          <span style={{ fontSize:13, color:TC.textS }}>Tick nếu KH cũng là NCC</span>
+        </label>
+      </div>
+      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>Là đơn vị nội bộ?</div>
+        <label style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 0', cursor:'pointer' }}>
+          <input type="checkbox" style={{ accentColor:TC.gold, width:16, height:16 }}/>
+          <span style={{ fontSize:13, color:TC.textS }}>Tick nếu KH là nhân viên/đại lý</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function TabContact() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="SĐT chính" value={KH.phone} mono/>
+      <FieldRow label="SĐT di động (NLH)" value={KH.mobile} mono/>
+      <FieldRow label="Email" value={KH.email}/>
+      <FieldRow label="Website" value={KH.website}/>
+      <FieldRow label="Fax" value={KH.fax} missing/>
+    </div>
+  );
+}
+
+function TabId() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Số CMND/CCCD" value={KH.id_number} mono/>
+      <FieldRow label="Ngày cấp" value={KH.id_issue_date}/>
+      <FieldRow label="Nơi cấp" value={KH.id_issue_place}/>
+      <FieldRow label="Số hộ chiếu" value={KH.passport} mono missing/>
+    </div>
+  );
+}
+
+function TabAddress() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Quốc gia" value={KH.country}/>
+      <FieldRow label="Tỉnh/TP" value={KH.province}/>
+      <FieldRow label="Quận/Huyện" value={KH.district}/>
+      <FieldRow label="Phường/Xã" value={KH.ward}/>
+      <FieldRow label="Địa chỉ chi tiết" value={KH.address}/>
+      <FieldRow label="Địa điểm giao hàng" value={KH.delivery_address}/>
+      <FieldRow label="Mã bưu chính" value={KH.postal_code} mono missing/>
+    </div>
+  );
+}
+
+function TabInvoice() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Họ tên người nhận HĐ" value={KH.invoice_name}/>
+      <FieldRow label="Email nhận HĐ" value={KH.invoice_email}/>
+      <FieldRow label="SĐT nhận HĐ" value={KH.invoice_phone} mono/>
+      <FieldRow label="Địa chỉ HĐ riêng" value={KH.invoice_address} missing/>
+      <FieldRow label="MST trên HĐ riêng" value={KH.invoice_tax} mono missing/>
+    </div>
+  );
+}
+
+function TabAccounting() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Mã số thuế (MST)" value={KH.tax_code} mono/>
+      <FieldRow label="TK công nợ phải thu (131)" value={KH.account_131} mono/>
+      <FieldRow label="TK công nợ phải trả (331)" value={KH.account_331} mono/>
+      <FieldRow label="Điều khoản thanh toán" value={KH.payment_term}/>
+      <FieldRow label="Số ngày được nợ" value={KH.credit_days===0?'':KH.credit_days}/>
+      <FieldRow label="Hạn mức công nợ" value={KH.credit_limit===0?'':KH.credit_limit.toLocaleString('vi-VN')}/>
+      <FieldRow label="Tổng công nợ hiện tại" value={KH.total_debt===0?'0':KH.total_debt.toLocaleString('vi-VN')} editable={false}/>
+      <FieldRow label="Số TK ngân hàng" value={KH.bank_no} mono/>
+      <FieldRow label="Tên ngân hàng" value={KH.bank_name}/>
+      <FieldRow label="Chi nhánh NH" value={KH.bank_branch}/>
+    </div>
+  );
+}
+
+function TabTagging() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Nhóm KH" value={KH.group}/>
+      <FieldRow label="Xưng hô" value={KH.salutation}/>
+      <FieldRow label="Người liên hệ chính" value={KH.contact_name}/>
+      <FieldRow label="SĐT người liên hệ" value={KH.contact_mobile} mono/>
+      <FieldRow label="Mã NV chăm sóc" value={KH.sales_emp}/>
+      <FieldRow label="Khu vực/Vùng" value={KH.region} missing/>
+      <div style={{ gridColumn:'span 3', display:'flex', flexDirection:'column', gap:6 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500, display:'flex', alignItems:'center', gap:4 }}>
+          Tags phân khúc <span style={{ fontSize:9, color:TC.warn }}>⚠ NEW</span>
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+          {KH.segment_tags.map(t => <TagBadge key={t} tag={t} color={TC.info}/>)}
+          <span style={{ fontSize:12, color:TC.textS, cursor:'pointer', padding:'3px 8px', border:'1px dashed rgba(255,255,255,0.2)', borderRadius:99 }}>+ Thêm tag</span>
+        </div>
+      </div>
+      <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500, display:'flex', alignItems:'center', gap:4 }}>
+          Cấp VIP (0-5) <span style={{ fontSize:9, color:TC.warn }}>⚠ NEW</span>
+        </div>
+        <div style={{ display:'flex', gap:4, padding:'7px 0' }}>
+          {[0,1,2,3,4,5].map(n => (
+            <button key={n} style={{ width:32, height:32, borderRadius:6, border:`1px solid ${n<=KH.vip_level?TC.gold:'rgba(255,255,255,0.1)'}`, background:n<=KH.vip_level?'rgba(201,168,76,0.15)':'transparent', color:n<=KH.vip_level?TC.gold:TC.textM, fontSize:12, fontWeight:700, cursor:'pointer' }}>{n}</button>
+          ))}
+          <span style={{ fontSize:11, color:TC.textS, alignSelf:'center', marginLeft:4 }}>★★★★★</span>
+        </div>
+      </div>
+      <div style={{ gridColumn:'span 2', display:'flex', flexDirection:'column', gap:6 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500, display:'flex', alignItems:'center', gap:4 }}>
+          Tags tự do <span style={{ fontSize:9, color:TC.warn }}>⚠ NEW</span>
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+          {KH.custom_tags.map(t => <TagBadge key={t} tag={t} color={TC.coffee}/>)}
+          <span style={{ fontSize:12, color:TC.textS, cursor:'pointer', padding:'3px 8px', border:'1px dashed rgba(255,255,255,0.2)', borderRadius:99 }}>+ Thêm</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TabHistory() {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <FieldRow label="Ngày sinh" value={KH.birthday} editable={false}/>
+      <FieldRow label="Tổng đã chi tiêu" value={KH.total_spent.toLocaleString('vi-VN')+'đ'} editable={false}/>
+      <FieldRow label="Tổng số đơn hàng" value={KH.total_orders} editable={false}/>
+      <FieldRow label="Đơn gần nhất" value={KH.last_order} editable={false}/>
+      <FieldRow label="Liên hệ gần nhất" value={KH.last_contact} editable={false}/>
+      <FieldRow label="Điểm tích luỹ" value={KH.loyalty_points} editable={false}/>
+      <FieldRow label="Ngày tạo" value={KH.created_at} editable={false}/>
+      <FieldRow label="Ngày cập nhật" value={KH.updated_at} editable={false} missing/>
+      <FieldRow label="Người tạo" value={KH.created_by} editable={false} missing/>
+      <FieldRow label="Người sửa cuối" value={KH.updated_by} editable={false} missing/>
+    </div>
+  );
+}
+
+function TabWecha() {
+  const statusMap = { studying:'Đang học', prospecting:'Tiềm năng', enrolled:'Đã đăng ký', graduated:'Tốt nghiệp', dropped:'Bỏ học' };
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
+      <div style={{ gridColumn:'span 3', padding:'8px 12px', background:'rgba(201,168,76,0.06)', borderRadius:8, border:'1px solid rgba(201,168,76,0.2)', fontSize:12, color:TC.textS }}>
+        🍵 Các trường này là <strong style={{ color:TC.gold }}>đặc thù Wecha</strong> — không xuất sang MISA AMIS
+      </div>
+      <FieldRow label="Mã học viên" value={KH.student_code} mono/>
+      <FieldRow label="Trạng thái HV" value={statusMap[KH.enrollment_status]}/>
+      <FieldRow label="Hình thức học" value={KH.learning_format}/>
+      <FieldRow label="Tên phụ huynh" value={KH.parent_name}/>
+      <FieldRow label="SĐT phụ huynh" value={KH.parent_phone} mono/>
+      <FieldRow label="Trường học" value={KH.school}/>
+      <FieldRow label="Nguồn biết khoá học" value={KH.discovery_source}/>
+      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+        <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>Được đặt NL từ NMVAT?</div>
+        <label style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 0', cursor:'pointer' }}>
+          <input type="checkbox" defaultChecked={KH.in_nmvat} style={{ accentColor:TC.gold, width:16, height:16 }}/>
+          <span style={{ fontSize:13, color:TC.textS }}>Thuộc danh sách 5 KH B2B đặt được NL</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+const TAB_CONTENT = {
+  basic: TabBasic, contact: TabContact, id: TabId, address: TabAddress,
+  invoice: TabInvoice, accounting: TabAccounting, tagging: TabTagging,
+  history: TabHistory, wecha: TabWecha,
+};
+
+function App() {
+  const [activeTab, setActiveTab] = React.useState('basic');
+  const [saved, setSaved] = React.useState(false);
+  const TabComp = TAB_CONTENT[activeTab];
+
+  const handleSave = () => { setSaved(true); setTimeout(()=>setSaved(false), 2500); };
+
+  return (
+    <div style={{ display:'flex', height:'100vh', background:TC.bgBase, overflow:'hidden' }}>
+      {/* Sidebar */}
+      <div style={{ width:56, borderRight:'1px solid rgba(90,130,60,0.2)', display:'flex', flexDirection:'column', alignItems:'center', padding:'16px 0', gap:12, flexShrink:0 }}>
+        {['🏠','🛍','👥','📦','💰','📊'].map((ic,i) => (
+          <div key={i} style={{ width:36, height:36, borderRadius:8, background:i===2?'rgba(201,168,76,0.15)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>{ic}</div>
+        ))}
+      </div>
+
+      {/* Main */}
+      <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden' }}>
+        {/* Breadcrumb + Header KH */}
+        <div style={{ padding:'14px 24px', borderBottom:'1px solid rgba(90,130,60,0.2)', flexShrink:0 }}>
+          <div style={{ fontSize:11, color:TC.textS, marginBottom:8 }}>
+            <span style={{ color:TC.info, cursor:'pointer' }}>🏠 Trang chủ</span>
+            <span style={{ margin:'0 6px', color:TC.textM }}>/</span>
+            <span style={{ cursor:'pointer', color:TC.textP }}>Khách hàng</span>
+            <span style={{ margin:'0 6px', color:TC.textM }}>/</span>
+            <span style={{ cursor:'pointer', color:TC.textP }}>Danh sách</span>
+            <span style={{ margin:'0 6px', color:TC.textM }}>/</span>
+            <span style={{ color:TC.gold }}>{KH.code}</span>
+          </div>
+          <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+            {/* Avatar */}
+            <div style={{ width:52, height:52, borderRadius:'50%', background:`linear-gradient(135deg,${TC.green},${TC.gold})`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:22, fontWeight:700, color:'#fff', flexShrink:0 }}>
+              N
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                <div style={{ fontSize:18, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.textP }}>{KH.name}</div>
+                <span style={{ fontFamily:'JetBrains Mono,monospace', fontSize:12, color:TC.textM }}>{KH.code}</span>
+                {/* VIP stars */}
+                <span style={{ fontSize:14 }}>
+                  {[1,2,3,4,5].map(i=><span key={i} style={{ color: i<=KH.vip?TC.gold:TC.textM }}>★</span>)}
+                </span>
+                <span style={{ padding:'2px 8px', borderRadius:99, fontSize:11, fontWeight:600, background:'rgba(201,168,76,0.15)', color:TC.gold }}>VIP</span>
+                <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:12, color:TC.greenLt }}>
+                  <span style={{ width:6, height:6, borderRadius:'50%', background:TC.greenLt, display:'inline-block' }}/>Hoạt động
+                </span>
+              </div>
+              <div style={{ fontSize:12, color:TC.textS, marginTop:2 }}>
+                {KH.phone} · {KH.email} · Nhóm: {KH.group} · Chi tiêu: {KH.total_spent.toLocaleString('vi-VN')}đ
+              </div>
+            </div>
+            <div style={{ display:'flex', gap:8 }}>
+              <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'7px 14px', color:TC.textP, cursor:'pointer', fontSize:13, fontWeight:500 }}>✏ Sửa</button>
+              <button style={{ background:'rgba(229,57,53,0.12)', border:'1px solid rgba(229,57,53,0.3)', borderRadius:8, padding:'7px 14px', color:TC.err, cursor:'pointer', fontSize:13, fontWeight:500 }}>🗑 Xoá</button>
+            </div>
+          </div>
+        </div>
+
+        {/* Tab navigation */}
+        <div style={{ display:'flex', borderBottom:'1px solid rgba(90,130,60,0.2)', padding:'0 24px', flexShrink:0, overflowX:'auto' }}>
+          {TABS.map(tab => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button key={tab.id} onClick={()=>setActiveTab(tab.id)} style={{ display:'flex', alignItems:'center', gap:6, padding:'12px 14px', border:'none', background:'transparent', cursor:'pointer', borderBottom:`2px solid ${isActive?TC.gold:'transparent'}`, color:isActive?TC.gold:TC.textS, fontSize:13, fontWeight:isActive?600:400, whiteSpace:'nowrap', transition:'all 0.12s' }}>
+                <span>{tab.icon}</span>{tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content area */}
+        <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+          {/* Tab body */}
+          <div style={{ flex:1, overflowY:'auto', padding:'20px 24px' }}>
+            {TabComp && <TabComp/>}
+          </div>
+
+          {/* Timeline sidebar */}
+          <div style={{ width:300, borderLeft:'1px solid rgba(90,130,60,0.2)', display:'flex', flexDirection:'column', overflow:'hidden' }}>
+            <div style={{ padding:'14px 16px', borderBottom:'1px solid rgba(90,130,60,0.15)', fontSize:12, fontWeight:600, color:TC.textS }}>360° Timeline</div>
+            <div style={{ flex:1, overflowY:'auto', padding:'8px 0' }}>
+              {TIMELINE.map((ev, i) => (
+                <div key={i} style={{ display:'flex', gap:10, padding:'10px 16px', borderBottom:'1px solid rgba(90,130,60,0.1)' }}>
+                  <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2 }}>
+                    <div style={{ width:28, height:28, borderRadius:'50%', background:`${ev.color}20`, border:`1px solid ${ev.color}40`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, flexShrink:0 }}>{ev.icon}</div>
+                    {i < TIMELINE.length-1 && <div style={{ width:1, flex:1, background:'rgba(90,130,60,0.2)', minHeight:20 }}/>}
+                  </div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:12, color:TC.textP, lineHeight:1.4 }}>{ev.text}</div>
+                    <div style={{ fontSize:10, color:TC.textM, marginTop:2 }}>{ev.date}</div>
+                  </div>
+                </div>
+              ))}
+              <div style={{ padding:'8px 16px', fontSize:11, color:TC.textS, cursor:'pointer', textAlign:'center' }}>Xem thêm lịch sử...</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer fixed — Lưu/Huỷ */}
+        <div style={{ padding:'12px 24px', borderTop:'1px solid rgba(90,130,60,0.2)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0, ...TC.glass }}>
+          <div style={{ fontSize:12, color:TC.textS }}>
+            {saved ? <span style={{ color:TC.greenLt }}>✅ Đã lưu thay đổi!</span> : 'Chỉnh sửa trực tiếp các trường rồi bấm Lưu'}
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'8px 18px', color:TC.textP, cursor:'pointer', fontSize:13, fontWeight:500 }}>Huỷ thay đổi</button>
+            <button onClick={handleSave} style={{ background:TC.green, border:'none', borderRadius:8, padding:'8px 20px', color:'#fff', cursor:'pointer', fontSize:13, fontWeight:600 }}>💾 Lưu thay đổi</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Toast */}
+      {saved && (
+        <div style={{ position:'fixed', top:24, right:24, background:TC.greenLt, color:'#1a0e00', padding:'12px 20px', borderRadius:10, fontSize:13, fontWeight:700, zIndex:1000, boxShadow:'0 4px 20px rgba(0,0,0,0.5)' }}>
+          ✅ Đã lưu thành công!
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
