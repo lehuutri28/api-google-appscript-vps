@@ -44,18 +44,18 @@ const MENU_SECTIONS = [
   {
     id:'display', label:'Hiển thị',
     items: [
-      { id:'col-settings', icon:'⚙️', label:'Tuỳ chỉnh cột bảng', shortcut:'Ctrl+,', desc:'Chọn/ẩn 65 cột (57 MISA + 8 Wecha)' },
+      { id:'col-settings', icon:'⚙️', label:'Tuỳ chỉnh cột bảng', shortcut:'Ctrl+,', desc:'Chọn/ẩn 65 cột (57 chuẩn + 8 đặc thù Wecha)' },
       { id:'saved-filter', icon:'🔍', label:'Bộ lọc đã lưu', shortcut:'', desc:'Áp dụng preset filter nhanh', hasSubmenu:true },
     ]
   },
   {
     id:'io', label:'Xuất / Nhập dữ liệu',
     items: [
-      { id:'export-excel', icon:'📊', label:'Xuất Excel (chọn cột)', shortcut:'Ctrl+E', desc:'4 preset: Cơ bản / MISA 36 / MISA 57 / Tự chọn' },
-      { id:'export-csv', icon:'📋', label:'Xuất CSV (chọn cột)', shortcut:'', desc:'Nhẹ hơn, tương thích MISA nhập' },
+      { id:'export-excel', icon:'📊', label:'Xuất Excel (chọn cột)', shortcut:'Ctrl+E', desc:'4 preset: Cơ bản / Tiêu chuẩn 36 / Đầy đủ 57 / Tự chọn' },
+      { id:'export-csv', icon:'📋', label:'Xuất CSV (chọn cột)', shortcut:'', desc:'Nhẹ hơn, tương thích phần mềm kế toán' },
       { id:'export-pdf', icon:'📄', label:'Xuất PDF (in danh sách A4)', shortcut:'', desc:'Sử dụng thư viện jsPDF' },
       { id:'import-excel', icon:'📥', label:'Nhập từ Excel', shortcut:'Ctrl+I', desc:'Wizard 4 bước: upload → map → preview → kết quả' },
-      { id:'sync-misa', icon:'🔄', label:'Đồng bộ MISA AMIS', shortcut:'', desc:'Đẩy lên hoặc kéo về từ MISA AMIS API', hasSubmenu:true },
+      { id:'sync-misa', icon:'🔄', label:'Đồng bộ Phần mềm kế toán', shortcut:'', desc:'Đẩy lên hoặc kéo về từ API phần mềm kế toán', hasSubmenu:true },
     ]
   },
   {
@@ -79,7 +79,7 @@ const MENU_SECTIONS = [
 ];
 
 const SAVED_FILTERS = ['VIP + Còn nợ', 'Học viên Passion Link', 'B2B HCM sỉ', 'Trùng SĐT'];
-const SYNC_SUBMENU = ['↑ Đẩy lên MISA AMIS', '↓ Kéo về từ MISA AMIS'];
+const SYNC_SUBMENU = ['↑ Đẩy lên Phần mềm kế toán', '↓ Kéo về từ Phần mềm kế toán'];
 
 function App() {
   const [menuOpen, setMenuOpen] = React.useState(true);
@@ -194,7 +194,7 @@ function App() {
                                   {s}
                                 </div>
                               ))}
-                              <div style={{ padding:'6px 12px', fontSize:11, color:TC.textM }}>Cần cấu hình MISA API token · <span style={{ color:TC.gold, cursor:'pointer' }}>Cài đặt</span></div>
+                              <div style={{ padding:'6px 12px', fontSize:11, color:TC.textM }}>Cần cấu hình API kế toán token · <span style={{ color:TC.gold, cursor:'pointer' }}>Cài đặt</span></div>
                             </div>
                           )}
                         </div>

@@ -45,19 +45,19 @@ const PRESETS = [
     cols:['Mã KH','Tên KH','SĐT','Email','Phân loại','Nhóm KH','Công nợ','Tổng chi tiêu','Trạng thái','Ngày tạo'],
   },
   {
-    id:'misa36', label:'MISA AMIS 36 cột', count:36, icon:'📑',
-    desc:'Chuẩn nhập MISA AMIS cơ bản (file mẫu Letri gửi 20/5)',
+    id:'misa36', label:'Tiêu chuẩn 36 cột', count:36, icon:'📑',
+    desc:'Chuẩn nhập Phần mềm kế toán cơ bản (file mẫu Letri gửi 20/5)',
     cols:['Mã KH','Tên KH','Loại','NCC?','Nội bộ?','Phân loại','SĐT','Email','Website','CMND/CCCD','Ngày cấp','Nơi cấp','Quốc gia','Tỉnh/TP','Q.Huyện','P.Xã','Địa chỉ','Giao hàng','Tên nhận HĐ','Email nhận HĐ','SĐT nhận HĐ','MST','TK 131','TK 331','Đ.khoản TT','Ngày nợ','Hạn mức','Tổng nợ','STK NH','Tên NH','Chi nhánh NH','Nhóm KH','Xưng hô','NLH chính','Mã NV','Ngày sinh'],
   },
   {
-    id:'misa57', label:'MISA AMIS 57 cột', count:57, icon:'📊',
-    desc:'Đầy đủ 57 cột chuẩn MISA (bao gồm 21 cột mở rộng Wave 12)',
+    id:'misa57', label:'Đầy đủ 57 cột', count:57, icon:'📊',
+    desc:'Đầy đủ 57 cột chuẩn kế toán (bao gồm 21 cột mở rộng Wave 12)',
     cols:['... 57 cột đầy đủ — xem README để biết chi tiết ...'],
     highlight:true,
   },
   {
     id:'custom', label:'Tự chọn cột', count:null, icon:'⚙️',
-    desc:'Chọn thủ công từ 65 cột (57 MISA + 8 Wecha)',
+    desc:'Chọn thủ công từ 65 cột (57 chuẩn + 8 đặc thù Wecha)',
     cols:[],
   },
 ];
@@ -238,7 +238,7 @@ function App() {
             <div style={{ display:'flex', gap:10 }}>
               {[
                 { id:'xlsx', label:'Excel (.xlsx)', desc:'Giữ nguyên format, màu sắc', icon:'📗' },
-                { id:'csv', label:'CSV (.csv)', desc:'Nhẹ hơn, tương thích MISA nhập', icon:'📄' },
+                { id:'csv', label:'CSV (.csv)', desc:'Nhẹ hơn, tương thích phần mềm kế toán', icon:'📄' },
               ].map(f => (
                 <div key={f.id} onClick={()=>setFormat(f.id)} style={{ flex:1, border:`2px solid ${format===f.id?TC.gold:'rgba(90,130,60,0.25)'}`, borderRadius:10, padding:'12px 16px', cursor:'pointer', background:format===f.id?'rgba(201,168,76,0.06)':'transparent', display:'flex', alignItems:'center', gap:12 }}>
                   <div style={{ width:18, height:18, borderRadius:'50%', border:`2px solid ${format===f.id?TC.gold:TC.textM}`, background:format===f.id?TC.gold:'transparent', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
