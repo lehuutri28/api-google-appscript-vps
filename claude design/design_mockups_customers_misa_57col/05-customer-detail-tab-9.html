@@ -47,8 +47,126 @@ const TABS = [
   { id:'invoice', icon:'🧾', label:'Hoá đơn' },
   { id:'accounting', icon:'💰', label:'Kế toán' },
   { id:'tagging', icon:'🏷', label:'Phân nhóm' },
+  { id:'loyalty', icon:'💎', label:'Điểm + Ưu đãi' },
   { id:'history', icon:'📊', label:'Lịch sử' },
   { id:'wecha', icon:'🍵', label:'Wecha' },
+];
+
+// Nguồn KH có sẵn (load từ DB) — preset Wecha + custom NV thêm
+const SOURCE_OPTIONS = [
+  { value:'walk_in', label:'Đến cửa hàng', icon:'🚶', system:true },
+  { value:'facebook', label:'Facebook', icon:'📘', system:true },
+  { value:'zalo', label:'Zalo', icon:'💬', system:true },
+  { value:'tiktok', label:'TikTok', icon:'🎵', system:true },
+  { value:'shopee', label:'Shopee', icon:'🛒', system:true },
+  { value:'tiki', label:'Tiki', icon:'📦', system:true },
+  { value:'google_ads', label:'Google Ads', icon:'🔍', system:true },
+  { value:'referral', label:'Bạn giới thiệu', icon:'👥', system:true },
+  { value:'phache_web', label:'Website Phache', icon:'🌐', system:true },
+  { value:'event', label:'Sự kiện offline', icon:'🎪', system:false },
+  { value:'partner', label:'Đối tác', icon:'🤝', system:false },
+];
+
+// Nhóm KH có sẵn (load từ DB)
+const GROUP_OPTIONS = [
+  { value:'vip', label:'VIP', color:'#C9A84C', count:128, system:true },
+  { value:'wholesale', label:'Sỉ', color:'#42A5F5', count:34, system:true },
+  { value:'wholesale_factory', label:'Sỉ NM (Nhà máy)', color:'#8B5E3C', count:5, system:true },
+  { value:'ctv', label:'CTV (Cộng tác viên)', color:'#9C27B0', count:18, system:true },
+  { value:'regular', label:'Thường', color:'#9A9080', count:1284, system:true },
+  { value:'student', label:'Học viên Pha Chế', color:'#4CAF50', count:204, system:false },
+  { value:'b2b_5kh', label:'5 KH B2B đặc biệt', color:'#E53935', count:5, system:false },
+];
+
+// Nguồn biết khoá học (Wecha LMS)
+const COURSE_DISCOVERY_OPTIONS = [
+  { value:'facebook', label:'Facebook' },
+  { value:'tiktok', label:'TikTok' },
+  { value:'youtube', label:'YouTube' },
+  { value:'phache_web', label:'Website Phache' },
+  { value:'friend', label:'Bạn bè giới thiệu' },
+  { value:'graduate', label:'HV cũ giới thiệu' },
+  { value:'event', label:'Sự kiện offline' },
+  { value:'google', label:'Google tìm kiếm' },
+];
+
+// Dashboard tổng quan KH
+const DASHBOARD = {
+  // KPI chính (4 ô lớn)
+  totalOrders: 47,
+  totalProductsBought: 128,        // số SP đã mua (sum quantity)
+  uniqueProducts: 23,              // số SP khác nhau
+  totalPaid: 18700000,             // đã thanh toán
+  totalProfit: 6540000,            // lợi nhuận gộp KH này tạo ra
+  profitMargin: 35,                // %
+  // KPI phụ (6 ô nhỏ)
+  avgOrderValue: 397872,           // đơn TB
+  orderFrequency: 3.5,             // đơn/tháng
+  lastOrderDaysAgo: 13,            // ngày cuối mua
+  currentDebt: 0,                  // công nợ hiện tại
+  loyaltyPoints: 1870,             // điểm khả dụng
+  customerLifetime: 16,            // tháng đã là KH
+  // Top SP yêu thích
+  topProducts: [
+    { name:'Trà Atiso đỏ 500g', qty:18, value:5400000, icon:'🌺' },
+    { name:'Cà phê pha máy 1kg', qty:12, value:4800000, icon:'☕' },
+    { name:'Khoá Pha Chế 552', qty:1, value:3500000, icon:'🎓' },
+  ],
+  // Trend so với 3 tháng trước
+  trends: {
+    orders: { val:47, delta:+15, pct:+45 },        // tăng 15 đơn (+45%)
+    paid: { val:18700000, delta:+5200000, pct:+38 },
+    aov: { val:397872, delta:-12000, pct:-3 },     // AOV giảm nhẹ
+    frequency: { val:3.5, delta:+0.8, pct:+30 },
+  },
+  // Vấn đề + Cảnh báo (KH này có gì cần chú ý)
+  issues: [
+    { level:'warn', icon:'🎂', title:'Sinh nhật trong 8 ngày', desc:'15/03 — chưa có gợi ý quà cá nhân', cta:'Tạo quà' },
+    { level:'info', icon:'⏰', title:'10 ngày chưa mua hàng', desc:'Trung bình KH mua 9 ngày/đơn — sắp tới ngưỡng winback', cta:'Gửi voucher' },
+    { level:'warn', icon:'💎', title:'280 điểm sắp hết hạn', desc:'Hết hạn 30 ngày tới — nhắc đổi quà', cta:'Nhắc đổi' },
+    { level:'success', icon:'⬆️', title:'Còn 130 điểm lên Platinum', desc:'Cách tier trên 1 đơn ≥130K', cta:'Đề xuất KM' },
+  ],
+  // SLA tickets CSKH (chưa giải quyết)
+  openTickets: 0,                  // 0 = tốt
+  returnedOrders: 1,               // đơn hoàn (lifetime)
+  complaintHistory: 2,             // khiếu nại lifetime
+};
+
+// Loyalty + KM data cho KH này
+const LOYALTY = {
+  tier: 'Gold',
+  tierColor: '#C9A84C',
+  tierIcon: '🥇',
+  pointsCurrent: 1870,
+  pointsToNext: 130,
+  nextTier: 'Platinum',
+  rate: '100đ = 1 điểm · 1.000đ = 50K voucher',
+  lifetime: 4520,
+  pendingExpire: 280, // hết hạn trong 30 ngày
+  history: [
+    { date:'20/05/2026', type:'+', pts:25, reason:'Đơn ĐH-4455 (2.500K)', color:'#4CAF50' },
+    { date:'15/05/2026', type:'+', pts:30, reason:'Đơn ĐH-4421 (3.000K)', color:'#4CAF50' },
+    { date:'14/05/2026', type:'-', pts:50, reason:'Đổi voucher -50K', color:'#E53935' },
+    { date:'05/05/2026', type:'+', pts:120, reason:'Hoàn thành Module 3 khoá học', color:'#4CAF50' },
+    { date:'01/05/2026', type:'+', pts:30, reason:'Sinh nhật + đăng nhập 30 ngày liên tục', color:'#D4813A' },
+  ],
+};
+
+const VOUCHERS_AVAILABLE = [
+  { code:'VIP-50K-MAY', name:'Voucher VIP -50.000đ', pct:0, amount:50000, expire:'31/05/2026', condition:'Đơn từ 500K', match:'95%' },
+  { code:'BIRTH-15', name:'Sinh nhật T3 -15%', pct:15, amount:0, expire:'15/06/2026', condition:'Đơn tuỳ ý, max 100K', match:'100%' },
+  { code:'COURSE-200K', name:'Học viên Pha Chế -200K', pct:0, amount:200000, expire:'30/06/2026', condition:'Khoá học mới', match:'88%' },
+];
+
+const GIFT_CARDS = [
+  { code:'GC-AB72-9012', amount:500000, used:0, expire:'30/06/2026', source:'Quà sinh nhật T3/2026' },
+];
+
+const CAMPAIGNS_ELIGIBLE = [
+  { id:'birthday-mar', icon:'🎂', name:'Quà sinh nhật Tháng 3', desc:'Tặng combo quà 200K — hạn nhận đến 31/03', cta:'Gửi quà ngay', urgent:false, color:'#D4813A' },
+  { id:'vip-upsell', icon:'⬆️', name:'Upgrade Platinum (còn 130 điểm)', desc:'Mua thêm 1 đơn ≥130K hoặc đăng ký khoá học → đạt hạng Platinum', cta:'Đề xuất KM', urgent:false, color:'#C9A84C' },
+  { id:'winback-30d', icon:'🎯', name:'Win-back 30 ngày', desc:'KH chưa mua 30 ngày → gửi voucher -15% kích cầu (KH này 10 ngày)', cta:'Lên lịch nhắc', urgent:false, color:'#42A5F5' },
+  { id:'flash-sale', icon:'⚡', name:'Flash Sale 24h — Trà Atiso', desc:'Phù hợp lịch sử mua (đặt 4 lần Atiso) — giảm 20%, ưu tiên VIP', cta:'Gửi push Zalo', urgent:true, color:'#E53935' },
 ];
 
 // Demo data KH (PII mask)
@@ -101,6 +219,96 @@ function FieldRow({ label, value, mono, missing, editable=true, wide=false }) {
   );
 }
 
+/* SelectWithAdd — dropdown load options có sẵn + option cuối "+ Thêm mới..." */
+function SelectWithAdd({ label, value, options, onChange, addLabel='nguồn', accent=TC.gold, showCount=false, showIcon=true, showColor=false }) {
+  const [showModal, setShowModal] = React.useState(false);
+  const [newName, setNewName] = React.useState('');
+  const [newIcon, setNewIcon] = React.useState('🏷');
+  const [opts, setOpts] = React.useState(options);
+  const [selectedVal, setSelectedVal] = React.useState(value);
+
+  const handleChange = (e) => {
+    if (e.target.value === '__ADD_NEW__') {
+      setShowModal(true);
+      e.target.value = selectedVal; // revert
+      return;
+    }
+    setSelectedVal(e.target.value);
+    onChange && onChange(e.target.value);
+  };
+
+  const handleAdd = () => {
+    if (!newName.trim()) return;
+    const newOpt = { value: newName.toLowerCase().replace(/\s+/g, '_'), label: newName, icon: newIcon, color: accent, count: 0, system: false };
+    setOpts([...opts, newOpt]);
+    setSelectedVal(newOpt.value);
+    onChange && onChange(newOpt.value);
+    setNewName(''); setNewIcon('🏷');
+    setShowModal(false);
+  };
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+      <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>{label}</div>
+      <select value={selectedVal} onChange={handleChange}
+        style={{ background:'rgba(10,22,10,0.6)', border:`1px solid rgba(120,160,80,0.3)`, borderRadius:7, padding:'7px 10px', color:TC.textP, fontSize:13, width:'100%', cursor:'pointer' }}>
+        <option value="" disabled>-- Chọn {addLabel} --</option>
+        {opts.map(o => (
+          <option key={o.value} value={o.value}>
+            {showIcon && o.icon ? o.icon + ' ' : ''}{o.label}{showCount && o.count !== undefined ? ` (${o.count})` : ''}{!o.system ? ' · NV thêm' : ''}
+          </option>
+        ))}
+        <option value="__ADD_NEW__" style={{ color:accent, fontWeight:600 }}>➕ Thêm {addLabel} mới...</option>
+      </select>
+
+      {showModal && (
+        <div style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.65)', backdropFilter:'blur(8px)', display:'flex', alignItems:'center', justifyContent:'center' }} onClick={(e)=>{ if(e.target===e.currentTarget) setShowModal(false); }}>
+          <div style={{ ...TC.glass, padding:20, borderRadius:14, maxWidth:440, width:'90%' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
+              <div style={{ fontSize:15, fontWeight:600, color:TC.textP }}>➕ Thêm {addLabel} mới</div>
+              <button onClick={()=>setShowModal(false)} style={{ background:'none', border:'none', color:TC.textM, cursor:'pointer', fontSize:18 }}>✕</button>
+            </div>
+            <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+              <div>
+                <div style={{ fontSize:11, color:TC.textM, marginBottom:4 }}>Tên {addLabel} *</div>
+                <input value={newName} onChange={e=>setNewName(e.target.value)} autoFocus
+                  placeholder={`VD: ${addLabel === 'nguồn' ? 'Hội chợ Tết, Workshop barista...' : 'KH thân thiết, KH đại lý...'}`}
+                  style={{ width:'100%', background:'rgba(10,22,10,0.7)', border:`1px solid rgba(120,160,80,0.4)`, borderRadius:7, padding:'9px 12px', color:TC.textP, fontSize:13 }}/>
+              </div>
+              <div>
+                <div style={{ fontSize:11, color:TC.textM, marginBottom:4 }}>Icon (emoji)</div>
+                <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                  {['🏷','🎯','⭐','💎','🎓','🌐','📞','💬','🎪','🎁','🤝','🏪'].map(em => (
+                    <button key={em} onClick={()=>setNewIcon(em)}
+                      style={{ width:32, height:32, fontSize:16, background: newIcon===em?`${accent}30`:'rgba(10,22,10,0.5)', border:`1px solid ${newIcon===em?accent:'rgba(120,160,80,0.3)'}`, borderRadius:6, cursor:'pointer' }}>{em}</button>
+                  ))}
+                </div>
+              </div>
+              {showColor && (
+                <div>
+                  <div style={{ fontSize:11, color:TC.textM, marginBottom:4 }}>Màu nhãn</div>
+                  <div style={{ display:'flex', gap:6 }}>
+                    {[TC.gold, TC.greenLt, TC.info, TC.coffee, TC.amber, TC.err, '#9C27B0'].map(c => (
+                      <button key={c} style={{ width:24, height:24, background:c, borderRadius:'50%', border:'2px solid rgba(255,255,255,0.1)', cursor:'pointer' }}/>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div style={{ fontSize:10, color:TC.textM, padding:'6px 10px', background:'rgba(66,165,245,0.08)', border:'1px solid rgba(66,165,245,0.2)', borderRadius:6 }}>
+                💡 {addLabel === 'nguồn' ? 'Sau khi tạo, nguồn này sẽ xuất hiện trong filter "Lọc theo nguồn" cho tất cả KH.' : 'Sau khi tạo, NV có thể gán nhóm này cho KH khác. Có thể tạo chương trình KM riêng cho nhóm.'}
+              </div>
+            </div>
+            <div style={{ display:'flex', gap:8, justifyContent:'flex-end', marginTop:16 }}>
+              <button onClick={()=>setShowModal(false)} style={{ padding:'8px 16px', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, color:TC.textP, cursor:'pointer', fontSize:13 }}>Huỷ</button>
+              <button onClick={handleAdd} disabled={!newName.trim()} style={{ padding:'8px 18px', background: newName.trim()?accent:'rgba(255,255,255,0.05)', border:'none', borderRadius:8, color: newName.trim()?'#0d1a0e':TC.textM, cursor: newName.trim()?'pointer':'not-allowed', fontSize:13, fontWeight:600 }}>+ Tạo {addLabel}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TagBadge({ tag, color }) {
   return <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 10px', borderRadius:99, fontSize:11, background:`${color}20`, color, border:`1px solid ${color}40`, fontWeight:500 }}>{tag}</span>;
 }
@@ -117,7 +325,7 @@ function TabBasic() {
         </select>
       </FieldRow>
       <FieldRow label="Phân loại KH" value={KH.classification}/>
-      <FieldRow label="Nguồn KH" value="Facebook"/>
+      <SelectWithAdd label="Nguồn khách hàng" value="facebook" options={SOURCE_OPTIONS} addLabel="nguồn" accent={TC.gold}/>
       <FieldRow label="Trạng thái" value="Đang hoạt động" editable={false}/>
       <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
         <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>Là nhà cung cấp?</div>
@@ -206,7 +414,7 @@ function TabAccounting() {
 function TabTagging() {
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:14, animation:'fadeIn 0.2s' }}>
-      <FieldRow label="Nhóm KH" value={KH.group}/>
+      <SelectWithAdd label="Nhóm khách hàng" value="vip" options={GROUP_OPTIONS} addLabel="nhóm KH" accent={TC.gold} showCount showIcon={false} showColor/>
       <FieldRow label="Xưng hô" value={KH.salutation}/>
       <FieldRow label="Người liên hệ chính" value={KH.contact_name}/>
       <FieldRow label="SĐT người liên hệ" value={KH.contact_mobile} mono/>
@@ -275,7 +483,7 @@ function TabWecha() {
       <FieldRow label="Tên phụ huynh" value={KH.parent_name}/>
       <FieldRow label="SĐT phụ huynh" value={KH.parent_phone} mono/>
       <FieldRow label="Trường học" value={KH.school}/>
-      <FieldRow label="Nguồn biết khoá học" value={KH.discovery_source}/>
+      <SelectWithAdd label="Nguồn biết khoá học" value="facebook" options={COURSE_DISCOVERY_OPTIONS} addLabel="nguồn LMS" accent={TC.gold} showIcon={false}/>
       <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
         <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>Được đặt NL từ NMVAT?</div>
         <label style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 0', cursor:'pointer' }}>
@@ -287,10 +495,134 @@ function TabWecha() {
   );
 }
 
+function TabLoyalty() {
+  const tierProgress = (LOYALTY.pointsCurrent / (LOYALTY.pointsCurrent + LOYALTY.pointsToNext)) * 100;
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:14, animation:'fadeIn 0.2s' }}>
+      {/* HERO — Điểm tích luỹ + Tier */}
+      <div style={{ ...TC.glass, padding:'18px 20px', borderRadius:14, borderLeft:`4px solid ${LOYALTY.tierColor}` }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:20 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:14 }}>
+            <div style={{ fontSize:38 }}>{LOYALTY.tierIcon}</div>
+            <div>
+              <div style={{ fontSize:11, color:TC.textM, marginBottom:2 }}>HẠNG HIỆN TẠI</div>
+              <div style={{ fontSize:22, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:LOYALTY.tierColor }}>{LOYALTY.tier}</div>
+              <div style={{ fontSize:11, color:TC.textS, marginTop:2 }}>Tổng lifetime: {LOYALTY.lifetime.toLocaleString('vi-VN')} điểm</div>
+            </div>
+          </div>
+          <div style={{ textAlign:'right' }}>
+            <div style={{ fontSize:11, color:TC.textM }}>ĐIỂM KHẢ DỤNG</div>
+            <div style={{ fontSize:32, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.gold, lineHeight:1 }}>
+              {LOYALTY.pointsCurrent.toLocaleString('vi-VN')}
+            </div>
+            <div style={{ fontSize:11, color:TC.warn, marginTop:4 }}>⚠ {LOYALTY.pendingExpire} điểm sắp hết hạn trong 30 ngày</div>
+          </div>
+        </div>
+        <div style={{ marginTop:14 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', fontSize:11, color:TC.textS, marginBottom:5 }}>
+            <span>Tiến độ lên <strong style={{ color:TC.textP }}>{LOYALTY.nextTier}</strong></span>
+            <span>Còn <strong style={{ color:LOYALTY.tierColor }}>{LOYALTY.pointsToNext}</strong> điểm</span>
+          </div>
+          <div style={{ height:8, background:'rgba(255,255,255,0.06)', borderRadius:99, overflow:'hidden' }}>
+            <div style={{ width:`${tierProgress}%`, height:'100%', background:`linear-gradient(90deg, ${TC.green}, ${LOYALTY.tierColor})`, borderRadius:99 }}/>
+          </div>
+          <div style={{ fontSize:10, color:TC.textM, marginTop:6 }}>Quy đổi: {LOYALTY.rate}</div>
+        </div>
+      </div>
+
+      {/* 2 cột: Voucher + Gift Card | KM phù hợp */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        {/* Voucher khả dụng */}
+        <div style={{ ...TC.glass, padding:14, borderRadius:12 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+            <div style={{ fontSize:13, fontWeight:600, color:TC.textP }}>🎟 Voucher khả dụng ({VOUCHERS_AVAILABLE.length})</div>
+            <span style={{ fontSize:11, color:TC.gold, cursor:'pointer' }}>+ Cấp voucher mới</span>
+          </div>
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {VOUCHERS_AVAILABLE.map(v => (
+              <div key={v.code} style={{ padding:'10px 12px', background:'rgba(76,175,80,0.06)', border:'1px dashed rgba(76,175,80,0.3)', borderRadius:8 }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                  <span style={{ fontFamily:'JetBrains Mono,monospace', fontSize:11, color:TC.gold, fontWeight:600 }}>{v.code}</span>
+                  <span style={{ padding:'2px 8px', borderRadius:99, fontSize:10, fontWeight:600, background:'rgba(76,175,80,0.15)', color:TC.greenLt }}>Phù hợp {v.match}</span>
+                </div>
+                <div style={{ fontSize:13, color:TC.textP, marginTop:4, fontWeight:500 }}>{v.name}</div>
+                <div style={{ fontSize:11, color:TC.textS, marginTop:3 }}>
+                  {v.condition} · Hết hạn: <span style={{ color:TC.warn }}>{v.expire}</span>
+                </div>
+                <div style={{ display:'flex', gap:6, marginTop:6 }}>
+                  <button style={{ fontSize:11, padding:'4px 10px', background:'rgba(201,168,76,0.15)', border:'1px solid rgba(201,168,76,0.3)', borderRadius:6, color:TC.gold, cursor:'pointer' }}>📨 Gửi Zalo/SMS</button>
+                  <button style={{ fontSize:11, padding:'4px 10px', background:'transparent', border:'1px solid rgba(255,255,255,0.1)', borderRadius:6, color:TC.textS, cursor:'pointer' }}>📋 Copy mã</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Gift card */}
+          <div style={{ marginTop:14, paddingTop:12, borderTop:'1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ fontSize:12, fontWeight:600, color:TC.textP, marginBottom:8 }}>🎁 Gift Card đang giữ ({GIFT_CARDS.length})</div>
+            {GIFT_CARDS.map(g => (
+              <div key={g.code} style={{ padding:10, background:`linear-gradient(135deg, rgba(212,129,58,0.12), rgba(201,168,76,0.08))`, border:'1px solid rgba(212,129,58,0.25)', borderRadius:8 }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                  <div>
+                    <div style={{ fontFamily:'JetBrains Mono,monospace', fontSize:11, color:TC.amber }}>{g.code}</div>
+                    <div style={{ fontSize:18, fontWeight:700, color:TC.gold, fontFamily:"'Lexend',sans-serif", marginTop:2 }}>{g.amount.toLocaleString('vi-VN')}đ</div>
+                    <div style={{ fontSize:10, color:TC.textS, marginTop:2 }}>{g.source} · Hết hạn {g.expire}</div>
+                  </div>
+                  <div style={{ fontSize:24 }}>🎁</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* KM phù hợp cá nhân hoá */}
+        <div style={{ ...TC.glass, padding:14, borderRadius:12 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+            <div style={{ fontSize:13, fontWeight:600, color:TC.textP }}>🎯 Chương trình KM phù hợp ({CAMPAIGNS_ELIGIBLE.length})</div>
+            <span style={{ fontSize:10, color:TC.textM }}>Đề xuất bởi AI segment</span>
+          </div>
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {CAMPAIGNS_ELIGIBLE.map(c => (
+              <div key={c.id} style={{ padding:'10px 12px', background:`${c.color}10`, border:`1px solid ${c.color}30`, borderRadius:8, position:'relative' }}>
+                {c.urgent && <span style={{ position:'absolute', top:8, right:8, padding:'2px 7px', borderRadius:99, fontSize:9, fontWeight:700, background:TC.err, color:'#fff' }}>HOT 24H</span>}
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontSize:18 }}>{c.icon}</span>
+                  <div style={{ fontSize:13, fontWeight:600, color:TC.textP }}>{c.name}</div>
+                </div>
+                <div style={{ fontSize:11, color:TC.textS, marginTop:5, lineHeight:1.5 }}>{c.desc}</div>
+                <button style={{ marginTop:8, fontSize:11, padding:'5px 12px', background:c.color+'25', border:`1px solid ${c.color}50`, borderRadius:6, color:c.color, cursor:'pointer', fontWeight:500 }}>{c.cta}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Lịch sử tích/đổi điểm */}
+      <div style={{ ...TC.glass, padding:14, borderRadius:12 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+          <div style={{ fontSize:13, fontWeight:600, color:TC.textP }}>📊 Lịch sử tích / đổi điểm</div>
+          <span style={{ fontSize:11, color:TC.gold, cursor:'pointer' }}>Xem tất cả ({LOYALTY.history.length}+)</span>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+          {LOYALTY.history.map((h, i) => (
+            <div key={i} style={{ display:'flex', alignItems:'center', gap:12, padding:'8px 10px', background: i%2===0?'rgba(255,255,255,0.02)':'transparent', borderRadius:6 }}>
+              <span style={{ fontSize:10, color:TC.textM, minWidth:70 }}>{h.date}</span>
+              <span style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', minWidth:60, fontSize:13, fontWeight:700, color:h.color, fontFamily:"'Lexend',sans-serif" }}>
+                {h.type}{h.pts}
+              </span>
+              <span style={{ fontSize:12, color:TC.textS, flex:1 }}>{h.reason}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const TAB_CONTENT = {
   basic: TabBasic, contact: TabContact, id: TabId, address: TabAddress,
   invoice: TabInvoice, accounting: TabAccounting, tagging: TabTagging,
-  history: TabHistory, wecha: TabWecha,
+  loyalty: TabLoyalty, history: TabHistory, wecha: TabWecha,
 };
 
 function App() {
@@ -347,6 +679,112 @@ function App() {
             <div style={{ display:'flex', gap:8 }}>
               <button style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'7px 14px', color:TC.textP, cursor:'pointer', fontSize:13, fontWeight:500 }}>✏ Sửa</button>
               <button style={{ background:'rgba(229,57,53,0.12)', border:'1px solid rgba(229,57,53,0.3)', borderRadius:8, padding:'7px 14px', color:TC.err, cursor:'pointer', fontSize:13, fontWeight:500 }}>🗑 Xoá</button>
+            </div>
+          </div>
+        </div>
+
+        {/* Dashboard tổng quan KH — ngay sau header */}
+        <div style={{ padding:'14px 24px 0', flexShrink:0 }}>
+          {/* 4 KPI lớn */}
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:12, marginBottom:10 }}>
+            {/* Tổng đơn hàng */}
+            <div style={{ ...TC.glass, padding:'12px 14px', borderRadius:10, borderLeft:`3px solid ${TC.info}` }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>📦 TỔNG ĐƠN HÀNG</div>
+                <span style={{ fontSize:10, padding:'2px 6px', borderRadius:99, background:'rgba(76,175,80,0.15)', color:TC.greenLt, fontWeight:600 }}>+45% (90d)</span>
+              </div>
+              <div style={{ display:'flex', alignItems:'baseline', gap:6, marginTop:4 }}>
+                <div style={{ fontSize:26, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.textP, lineHeight:1 }}>{DASHBOARD.totalOrders}</div>
+                <div style={{ fontSize:11, color:TC.textS }}>đơn</div>
+              </div>
+              <div style={{ fontSize:10, color:TC.textM, marginTop:4 }}>Đơn gần nhất {DASHBOARD.lastOrderDaysAgo} ngày trước · TB {DASHBOARD.orderFrequency} đơn/tháng</div>
+            </div>
+
+            {/* Số lượng SP đã mua */}
+            <div style={{ ...TC.glass, padding:'12px 14px', borderRadius:10, borderLeft:`3px solid ${TC.coffee}` }}>
+              <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>🛍 SẢN PHẨM ĐÃ MUA</div>
+              <div style={{ display:'flex', alignItems:'baseline', gap:6, marginTop:4 }}>
+                <div style={{ fontSize:26, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.textP, lineHeight:1 }}>{DASHBOARD.totalProductsBought}</div>
+                <div style={{ fontSize:11, color:TC.textS }}>SP · {DASHBOARD.uniqueProducts} loại</div>
+              </div>
+              <div style={{ fontSize:10, color:TC.textM, marginTop:4 }}>Top: 🌺 Trà Atiso · ☕ Cà phê · 🎓 Khoá học</div>
+            </div>
+
+            {/* Tổng đã thanh toán */}
+            <div style={{ ...TC.glass, padding:'12px 14px', borderRadius:10, borderLeft:`3px solid ${TC.gold}` }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>💵 ĐÃ THANH TOÁN</div>
+                <span style={{ fontSize:10, padding:'2px 6px', borderRadius:99, background:'rgba(76,175,80,0.15)', color:TC.greenLt, fontWeight:600 }}>+38% (90d)</span>
+              </div>
+              <div style={{ display:'flex', alignItems:'baseline', gap:4, marginTop:4 }}>
+                <div style={{ fontSize:22, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.gold, lineHeight:1 }}>{(DASHBOARD.totalPaid/1000000).toFixed(1)}</div>
+                <div style={{ fontSize:13, color:TC.gold, fontWeight:600 }}>triệu</div>
+                <div style={{ fontSize:11, color:TC.textS }}>· đơn TB {(DASHBOARD.avgOrderValue/1000).toFixed(0)}K</div>
+              </div>
+              <div style={{ fontSize:10, color:TC.textM, marginTop:4 }}>Công nợ hiện tại: <span style={{ color:DASHBOARD.currentDebt>0?TC.err:TC.greenLt, fontWeight:600 }}>{DASHBOARD.currentDebt.toLocaleString('vi-VN')}đ</span></div>
+            </div>
+
+            {/* Tổng lợi nhuận */}
+            <div style={{ ...TC.glass, padding:'12px 14px', borderRadius:10, borderLeft:`3px solid ${TC.greenLt}` }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                <div style={{ fontSize:11, color:TC.textM, fontWeight:500 }}>📈 LỢI NHUẬN</div>
+                <span style={{ fontSize:10, padding:'2px 6px', borderRadius:99, background:'rgba(76,175,80,0.15)', color:TC.greenLt, fontWeight:600 }}>{DASHBOARD.profitMargin}% margin</span>
+              </div>
+              <div style={{ display:'flex', alignItems:'baseline', gap:4, marginTop:4 }}>
+                <div style={{ fontSize:22, fontWeight:700, fontFamily:"'Lexend',sans-serif", color:TC.greenLt, lineHeight:1 }}>{(DASHBOARD.totalProfit/1000000).toFixed(2)}</div>
+                <div style={{ fontSize:13, color:TC.greenLt, fontWeight:600 }}>triệu</div>
+              </div>
+              <div style={{ fontSize:10, color:TC.textM, marginTop:4 }}>Lifetime KH: {DASHBOARD.customerLifetime} tháng · điểm: {DASHBOARD.loyaltyPoints.toLocaleString('vi-VN')}</div>
+            </div>
+          </div>
+
+          {/* Vấn đề & cảnh báo */}
+          <div style={{ ...TC.glass, padding:'10px 14px', borderRadius:10, marginBottom:10 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8 }}>
+              <span style={{ fontSize:12, fontWeight:600, color:TC.textP }}>⚠ Vấn đề & cơ hội ({DASHBOARD.issues.length})</span>
+              <span style={{ fontSize:10, color:TC.textM }}>·</span>
+              <span style={{ fontSize:11, color:TC.textS }}>
+                Ticket CSKH chưa giải quyết: <strong style={{ color:DASHBOARD.openTickets>0?TC.err:TC.greenLt }}>{DASHBOARD.openTickets}</strong>
+                {' · '}Đơn hoàn lifetime: <strong style={{ color:TC.textP }}>{DASHBOARD.returnedOrders}</strong>
+                {' · '}Khiếu nại lifetime: <strong style={{ color:TC.textP }}>{DASHBOARD.complaintHistory}</strong>
+              </span>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:8 }}>
+              {DASHBOARD.issues.map((iss, i) => {
+                const colorMap = { warn:TC.warn, info:TC.info, success:TC.greenLt, error:TC.err };
+                const c = colorMap[iss.level];
+                return (
+                  <div key={i} style={{ padding:'8px 10px', background:`${c}08`, border:`1px solid ${c}30`, borderRadius:8, display:'flex', alignItems:'flex-start', gap:8 }}>
+                    <span style={{ fontSize:18, flexShrink:0 }}>{iss.icon}</span>
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <div style={{ fontSize:11, fontWeight:600, color:TC.textP, lineHeight:1.3 }}>{iss.title}</div>
+                      <div style={{ fontSize:10, color:TC.textS, marginTop:2, lineHeight:1.3 }}>{iss.desc}</div>
+                      <button style={{ marginTop:5, fontSize:10, padding:'3px 8px', background:`${c}20`, border:`1px solid ${c}40`, borderRadius:5, color:c, cursor:'pointer', fontWeight:500 }}>{iss.cta}</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* SP yêu thích quick view */}
+          <div style={{ ...TC.glass, padding:'10px 14px', borderRadius:10, marginBottom:10 }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+              <span style={{ fontSize:12, fontWeight:600, color:TC.textP }}>🏆 Top sản phẩm KH này mua nhiều nhất</span>
+              <span style={{ fontSize:10, color:TC.gold, cursor:'pointer' }}>Xem lịch sử đơn đầy đủ →</span>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:8 }}>
+              {DASHBOARD.topProducts.map((p, i) => (
+                <div key={i} style={{ padding:'8px 10px', background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.05)', borderRadius:7, display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontSize:22, flexShrink:0 }}>{p.icon}</span>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:12, color:TC.textP, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{p.name}</div>
+                    <div style={{ fontSize:10, color:TC.textS, marginTop:2 }}>
+                      <span style={{ color:TC.coffee, fontWeight:600 }}>{p.qty}</span>{p.qty > 1 ? ' lần' : ' khoá'} · {p.value.toLocaleString('vi-VN')}đ
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

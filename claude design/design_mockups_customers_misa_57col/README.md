@@ -14,7 +14,7 @@
 | `02-excel-export-popup.html` | Popup xuất Excel: 4 preset + chọn định dạng + phạm vi | Chọn radio preset, switch "Tự chọn" để mở picker cột |
 | `03-excel-import-wizard.html` | Wizard 4 bước nhập từ Excel | Click qua từng bước, hover tooltip lỗi bước 3 |
 | `04-tien-ich-menu-day-du.html` | Dropdown Tiện ích 14 mục, 4 section, submenu | Click "🛠 Tiện ích" để mở, hover từng mục thấy mô tả |
-| `05-customer-detail-tab-9.html` | Chi tiết KH 9 tab (8 nhóm MISA + 1 Wecha) | Click tab, bấm "Lưu thay đổi" |
+| `05-customer-detail-tab-9.html` | Chi tiết KH 10 tab (8 nhóm chuẩn + 💎 Điểm+Ưu đãi + Wecha) | Click tab, bấm "Lưu thay đổi" |
 
 ---
 
