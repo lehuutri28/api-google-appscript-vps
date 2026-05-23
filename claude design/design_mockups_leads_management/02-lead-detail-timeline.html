@@ -68,32 +68,69 @@ const SCORE_LOG = [
 ];
 
 const FIELDS_INFO = [
-  { group:'Cơ bản', fields:[
+  { group:'Cơ bản', icon:'👤', fields:[
+    { label:'Mã lead', value:'LD-2026-00187', mono:true },
     { label:'Họ tên', value:'Nguyễn Văn A...' },
-    { label:'Số điện thoại', value:'09•••123' },
+    { label:'Xưng hô', value:'Anh' },
+    { label:'Giới tính', value:'Nam' },
+    { label:'Năm sinh', value:'1992 (34 tuổi)' },
+    { label:'Nghề nghiệp', value:'Chủ quán cà phê' },
+    { label:'Loại lead', value:'LMS', badge:'#42A5F5' },
+    { label:'Trạng thái', value:'Quan tâm', badge:'#F5A623' },
+    { label:'Score', value:'75/100', accent:true },
+    { label:'Mức độ ưu tiên', value:'Cao', badge:'#E53935' },
+  ]},
+  { group:'Liên hệ', icon:'📞', fields:[
+    { label:'Số điện thoại', value:'09•••123', mono:true },
+    { label:'SĐT phụ', value:'02•••456', mono:true },
     { label:'Email', value:'n***a@gmail.com' },
-    { label:'Loại lead', value:'LMS' },
-    { label:'Trạng thái', value:'Quan tâm' },
-    { label:'Score', value:'75/100' },
+    { label:'Zalo', value:'09•••123 (Đã verify)' },
+    { label:'Facebook', value:'fb.com/n••••a' },
+    { label:'Địa chỉ', value:'Q.1, TP.HCM' },
+    { label:'Thời gian liên hệ tốt nhất', value:'19:00-21:00' },
+    { label:'Đã liên hệ', value:'4 lần (3 thành công)' },
   ]},
-  { group:'Nguồn', fields:[
-    { label:'Kênh', value:'Facebook' },
+  { group:'Nguồn', icon:'🎯', fields:[
+    { label:'Kênh', value:'Facebook Ads', badge:'#1877F2' },
     { label:'Campaign', value:'Lead Pha Chế 552' },
-    { label:'UTM Source', value:'facebook' },
-    { label:'UTM Medium', value:'cpc' },
-    { label:'UTM Campaign', value:'lead_phacha_552' },
+    { label:'Ad creative', value:'Video 30s - bartender pha latte art' },
+    { label:'UTM Source', value:'facebook', mono:true },
+    { label:'UTM Medium', value:'cpc', mono:true },
+    { label:'UTM Campaign', value:'lead_phacha_552', mono:true },
     { label:'UTM Content', value:'—' },
+    { label:'Landing page', value:'/khoa-pha-che-co-ban' },
+    { label:'Chi phí thu hút', value:'42.000đ' },
+    { label:'ROI dự kiến', value:'8.3x', accent:true },
   ]},
-  { group:'Phân công', fields:[
-    { label:'NV gán', value:'NV.Lan' },
-    { label:'Next follow-up', value:'Mai 9:00' },
+  { group:'Phân công + Sales', icon:'💼', fields:[
+    { label:'NV gán', value:'NV.Lan (Sale)', mono:false },
+    { label:'Người tạo', value:'AI Bot · 18/05' },
+    { label:'Next follow-up', value:'Mai 9:00 (📞 Call)', accent:true },
+    { label:'Phương thức follow-up ưu tiên', value:'Zalo + Call' },
+    { label:'Sản phẩm quan tâm', value:'Khoá 552 (cơ bản)' },
     { label:'Giá trị ước tính', value:'3.500.000đ' },
-    { label:'Ghi chú', value:'Khách quan tâm khoá 552, hỏi học phí và lịch khai giảng tháng 6' },
+    { label:'Khả năng chốt', value:'72% (theo model AI)' },
+    { label:'Số ngày trong pipeline', value:'5 ngày' },
+    { label:'Touchpoint count', value:'4 (Call×2 / Zalo×1 / Email×1)' },
+    { label:'Ghi chú quan trọng', value:'Khách quan tâm khoá 552, hỏi học phí và lịch khai giảng tháng 6. Cần báo giá rõ ràng + chính sách hoàn trả.', wide:true },
   ]},
-  { group:'Thời gian', fields:[
-    { label:'Ngày tạo', value:'18/05/2026 10:30' },
+  { group:'LMS đặc thù', icon:'🍵', fields:[
+    { label:'Khoá quan tâm', value:'Khoá 552 - Pha chế cơ bản 4 tuần' },
+    { label:'Khu vực học', value:'TP.HCM (chi nhánh Q.1)' },
+    { label:'Hình thức học', value:'Offline' },
+    { label:'Đã từng học khoá khác', value:'Chưa' },
+    { label:'Người giới thiệu', value:'—' },
+    { label:'Cọc giữ chỗ', value:'Chưa cọc' },
+    { label:'Lý do học pha chế', value:'Chuẩn bị mở quán cà phê' },
+  ]},
+  { group:'Thời gian', icon:'⏰', fields:[
+    { label:'Ngày tạo lead', value:'18/05/2026 10:30' },
+    { label:'Cập nhật cuối', value:'23/05/2026 08:15' },
     { label:'Lần cuối liên hệ', value:'23/05/2026 08:15' },
+    { label:'Lần đầu phản hồi', value:'18/05/2026 14:22' },
+    { label:'Thời gian phản hồi đầu', value:'3 giờ 52 phút' },
     { label:'Ngày chuyển đổi', value:'—' },
+    { label:'Hạn chốt mục tiêu', value:'30/06/2026 (còn 38 ngày)' },
   ]},
 ];
 
@@ -266,18 +303,31 @@ function TouchpointModal({ show, onClose }) {
 
 function TabInfo() {
   return (
-    <div>
+    <div style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:12 }}>
       {FIELDS_INFO.map(g=>(
-        <div key={g.group} style={{ ...TC.glass, borderRadius:12, padding:16, marginBottom:12 }}>
-          <div style={{ fontSize:12, fontWeight:700, color:TC.gold, textTransform:'uppercase',
-            letterSpacing:'0.06em', marginBottom:12, paddingBottom:8, borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
-            {g.group}
+        <div key={g.group} style={{ ...TC.glass, borderRadius:12, padding:16 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12, paddingBottom:8, borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
+            <span style={{ fontSize:16 }}>{g.icon||'📋'}</span>
+            <span style={{ fontSize:12, fontWeight:700, color:TC.gold, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+              {g.group}
+            </span>
+            <span style={{ marginLeft:'auto', fontSize:10, color:TC.textM }}>{g.fields.length} trường</span>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:'8px 14px' }}>
             {g.fields.map(f=>(
-              <div key={f.label}>
-                <div style={{ fontSize:11, color:TC.textS, marginBottom:3 }}>{f.label}</div>
-                <div style={{ fontSize:13, color:TC.textP, fontWeight:500 }}>{f.value}</div>
+              <div key={f.label} style={f.wide ? { gridColumn:'1/-1' } : undefined}>
+                <div style={{ fontSize:10, color:TC.textM, marginBottom:2, fontWeight:500 }}>{f.label}</div>
+                {f.badge ? (
+                  <span style={{ display:'inline-block', padding:'2px 8px', borderRadius:99, background:`${f.badge}25`, color:f.badge, fontSize:11, fontWeight:600 }}>{f.value}</span>
+                ) : (
+                  <div style={{
+                    fontSize: f.wide ? 12 : 13,
+                    color: f.accent ? TC.gold : TC.textP,
+                    fontWeight: f.accent ? 700 : 500,
+                    fontFamily: f.mono ? "'JetBrains Mono', monospace" : 'inherit',
+                    lineHeight: f.wide ? 1.5 : 1.3,
+                  }}>{f.value || '—'}</div>
+                )}
               </div>
             ))}
           </div>
@@ -417,21 +467,237 @@ const TABS = [
   { id:'files', label:'📄 Tài liệu', comp: TabFiles },
 ];
 
+// Modal Gán nhân viên (Letri 23/5)
+const SALES_TEAM = [
+  { id:'lan',   name:'NV.Lan',   role:'Sales Sr',  active:8,  closed:5, score:92, avail:true,  avatar:'L', specialty:'LMS, B2C' },
+  { id:'tuan',  name:'NV.Tuấn',  role:'Sales Sr',  active:12, closed:8, score:96, avail:true,  avatar:'T', specialty:'B2B, Doanh nghiệp' },
+  { id:'hoa',   name:'NV.Hoa',   role:'Sales Mid', active:6,  closed:3, score:78, avail:true,  avatar:'H', specialty:'Bán buôn, NMVAT' },
+  { id:'minh',  name:'NV.Minh',  role:'Sales Jr',  active:9,  closed:2, score:65, avail:false, specialty:'LMS, Walk-in' },
+  { id:'thuy',  name:'NV.Thuý',  role:'Sales Mid', active:7,  closed:4, score:84, avail:true,  avatar:'Th', specialty:'B2C, FB Ads' },
+  { id:'dat',   name:'NV.Đạt',   role:'Sales Jr',  active:5,  closed:2, score:71, avail:true,  avatar:'Đ', specialty:'Zalo OA, Landing' },
+];
+
+function AssignModal({ show, onClose }) {
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState('');
+  const [reason, setReason] = useState('');
+  const [notify, setNotify] = useState(true);
+  if (!show) return null;
+
+  const filtered = SALES_TEAM.filter(s =>
+    !search || s.name.toLowerCase().includes(search.toLowerCase()) || s.specialty.toLowerCase().includes(search.toLowerCase())
+  );
+  const currentAssignee = 'NV.Lan';
+
+  return (
+    <div style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.65)', backdropFilter:'blur(8px)', display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{ ...TC.glass, borderRadius:14, padding:0, width:680, maxWidth:'95vw', maxHeight:'90vh', display:'flex', flexDirection:'column', overflow:'hidden' }}>
+        {/* Header */}
+        <div style={{ padding:'14px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div>
+            <div style={{ fontSize:15, fontWeight:600, color:TC.textP }}>👤 Gán nhân viên phụ trách lead</div>
+            <div style={{ fontSize:11, color:TC.textS, marginTop:2 }}>Đang gán: <strong style={{ color:TC.gold }}>{currentAssignee}</strong> · LD-2026-00187 · Nguyễn Văn A...</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', color:TC.textM, cursor:'pointer', fontSize:18 }}>✕</button>
+        </div>
+
+        {/* Search */}
+        <div style={{ padding:'12px 20px', borderBottom:'1px solid rgba(255,255,255,0.04)' }}>
+          <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="🔍 Tìm tên NV hoặc chuyên môn (LMS, B2B, Zalo...)"
+            style={{ width:'100%', background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.3)', borderRadius:8, padding:'8px 12px', color:TC.textP, fontSize:13 }}/>
+        </div>
+
+        {/* List NV */}
+        <div style={{ flex:1, overflowY:'auto', padding:'10px 14px' }}>
+          {filtered.map(s => {
+            const isCurrent = s.name === currentAssignee;
+            const isSel = selected === s.id;
+            return (
+              <div key={s.id} onClick={()=>s.avail && setSelected(s.id)}
+                style={{
+                  display:'flex', alignItems:'center', gap:12, padding:'10px 12px', marginBottom:6,
+                  background: isSel ? 'rgba(76,175,80,0.12)' : isCurrent ? 'rgba(201,168,76,0.06)' : 'rgba(255,255,255,0.02)',
+                  border: `1px solid ${isSel ? 'rgba(76,175,80,0.5)' : isCurrent ? 'rgba(201,168,76,0.3)' : 'rgba(255,255,255,0.05)'}`,
+                  borderRadius:8, cursor: s.avail ? 'pointer' : 'not-allowed', opacity: s.avail ? 1 : 0.5,
+                }}>
+                {/* Avatar */}
+                <div style={{ width:36, height:36, borderRadius:'50%', background:`linear-gradient(135deg,${TC.green},${TC.gold})`,
+                  display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, fontWeight:700, color:'#fff', flexShrink:0 }}>
+                  {s.avatar || s.name.charAt(s.name.length-1)}
+                </div>
+                {/* Info */}
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                    <span style={{ fontSize:13, fontWeight:600, color:TC.textP }}>{s.name}</span>
+                    <span style={{ fontSize:10, padding:'1px 6px', borderRadius:99, background:'rgba(255,255,255,0.06)', color:TC.textS }}>{s.role}</span>
+                    {isCurrent && <span style={{ fontSize:10, padding:'1px 6px', borderRadius:99, background:'rgba(201,168,76,0.2)', color:TC.gold, fontWeight:600 }}>ĐANG GÁN</span>}
+                    {!s.avail && <span style={{ fontSize:10, padding:'1px 6px', borderRadius:99, background:'rgba(229,57,53,0.15)', color:TC.err }}>NGHỈ</span>}
+                  </div>
+                  <div style={{ fontSize:10, color:TC.textS, marginTop:3 }}>
+                    🎯 {s.specialty} · 🔥 {s.active} đang xử lý · ✅ {s.closed} chốt tháng
+                  </div>
+                </div>
+                {/* Score */}
+                <div style={{ textAlign:'right', minWidth:70 }}>
+                  <div style={{ fontSize:16, fontWeight:700, color: s.score>=85?TC.greenLt : s.score>=70?TC.gold : TC.warn, lineHeight:1 }}>{s.score}</div>
+                  <div style={{ fontSize:9, color:TC.textM, marginTop:2 }}>Performance</div>
+                </div>
+                {/* Radio */}
+                <div style={{ width:18, height:18, borderRadius:'50%', border:`2px solid ${isSel ? TC.greenLt : 'rgba(255,255,255,0.2)'}`,
+                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  {isSel && <div style={{ width:8, height:8, borderRadius:'50%', background:TC.greenLt }}/>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Reason + notify */}
+        <div style={{ padding:'10px 20px', borderTop:'1px solid rgba(255,255,255,0.04)' }}>
+          <label style={{ fontSize:11, color:TC.textS, display:'block', marginBottom:4 }}>Lý do gán (tuỳ chọn)</label>
+          <input value={reason} onChange={(e)=>setReason(e.target.value)} placeholder="VD: NV.Tuấn chuyên B2B + có khoảng trống lịch tuần này"
+            style={{ width:'100%', background:'rgba(10,22,10,0.6)', border:'1px solid rgba(120,160,80,0.3)', borderRadius:8, padding:'7px 10px', color:TC.textP, fontSize:12 }}/>
+          <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:8, cursor:'pointer' }}>
+            <input type="checkbox" checked={notify} onChange={(e)=>setNotify(e.target.checked)} style={{ accentColor:TC.gold }}/>
+            <span style={{ fontSize:11, color:TC.textS }}>Gửi thông báo Zalo + Email cho NV được gán</span>
+          </label>
+        </div>
+
+        {/* Footer */}
+        <div style={{ padding:'12px 20px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <span style={{ fontSize:11, color:TC.textM }}>{selected ? `✓ Đã chọn ${SALES_TEAM.find(s=>s.id===selected)?.name}` : 'Chưa chọn nhân viên'}</span>
+          <div style={{ display:'flex', gap:8 }}>
+            <button onClick={onClose} style={{ padding:'7px 14px', borderRadius:8, background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.12)', color:TC.textP, fontSize:13, cursor:'pointer' }}>Huỷ</button>
+            <button disabled={!selected || SALES_TEAM.find(s=>s.id===selected)?.name===currentAssignee}
+              onClick={()=>{ onClose(); }}
+              style={{ padding:'7px 18px', borderRadius:8,
+                background: selected && SALES_TEAM.find(s=>s.id===selected)?.name!==currentAssignee ? TC.greenLt : 'rgba(255,255,255,0.05)',
+                border:'none', color: selected ? '#0d1a0e' : TC.textM, fontSize:13, fontWeight:600,
+                cursor: selected && SALES_TEAM.find(s=>s.id===selected)?.name!==currentAssignee ? 'pointer' : 'not-allowed' }}>
+              ✓ Gán nhân viên
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal Đổi trạng thái
+const LEAD_STATUSES = [
+  { id:'new',        label:'Mới',         icon:'🆕', color:TC.info,    desc:'Lead vừa tạo, chưa contact' },
+  { id:'contacted',  label:'Đã liên hệ',  icon:'📞', color:'#42A5F5',  desc:'NV đã call/SMS/email, đang chờ phản hồi' },
+  { id:'interested', label:'Quan tâm',    icon:'👀', color:TC.warn,    desc:'Khách phản hồi tích cực, đang tìm hiểu' },
+  { id:'quoted',     label:'Báo giá',     icon:'💰', color:TC.gold,    desc:'Đã gửi báo giá, đang chờ KH quyết định' },
+  { id:'converted',  label:'Chuyển đổi',  icon:'✅', color:'#00C853',  desc:'KH chốt mua / đặt cọc → tạo Customer' },
+  { id:'lost',       label:'Mất',         icon:'❌', color:TC.err,     desc:'Không chốt được (từ chối / hết quan tâm)' },
+];
+
+function StatusModal({ show, onClose }) {
+  const [selected, setSelected] = useState('');
+  const [lostReason, setLostReason] = useState('');
+  if (!show) return null;
+  const currentStatus = 'interested';
+
+  return (
+    <div style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.65)', backdropFilter:'blur(8px)', display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{ ...TC.glass, borderRadius:14, width:560, maxWidth:'95vw', overflow:'hidden' }}>
+        <div style={{ padding:'14px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div>
+            <div style={{ fontSize:15, fontWeight:600, color:TC.textP }}>🔄 Đổi trạng thái lead</div>
+            <div style={{ fontSize:11, color:TC.textS, marginTop:2 }}>Hiện tại: <strong style={{ color:TC.warn }}>👀 Quan tâm</strong> · LD-2026-00187</div>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', color:TC.textM, cursor:'pointer', fontSize:18 }}>✕</button>
+        </div>
+
+        <div style={{ padding:16, display:'flex', flexDirection:'column', gap:6 }}>
+          {LEAD_STATUSES.map(s => {
+            const isCurrent = s.id === currentStatus;
+            const isSel = selected === s.id;
+            return (
+              <div key={s.id} onClick={()=>!isCurrent && setSelected(s.id)}
+                style={{
+                  display:'flex', alignItems:'center', gap:12, padding:'10px 12px',
+                  background: isSel ? `${s.color}15` : isCurrent ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.02)',
+                  border: `1px solid ${isSel ? s.color : isCurrent ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.05)'}`,
+                  borderRadius:8, cursor: isCurrent ? 'not-allowed' : 'pointer', opacity: isCurrent ? 0.5 : 1,
+                }}>
+                <span style={{ fontSize:20 }}>{s.icon}</span>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:13, fontWeight:600, color: s.color }}>
+                    {s.label} {isCurrent && <span style={{ fontSize:10, color:TC.textM, fontWeight:400, marginLeft:6 }}>(hiện tại)</span>}
+                  </div>
+                  <div style={{ fontSize:10, color:TC.textS, marginTop:2 }}>{s.desc}</div>
+                </div>
+                <div style={{ width:18, height:18, borderRadius:'50%', border:`2px solid ${isSel ? s.color : 'rgba(255,255,255,0.2)'}`,
+                  display:'flex', alignItems:'center', justifyContent:'center' }}>
+                  {isSel && <div style={{ width:8, height:8, borderRadius:'50%', background:s.color }}/>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {selected === 'lost' && (
+          <div style={{ padding:'0 20px 12px' }}>
+            <label style={{ fontSize:11, color:TC.err, display:'block', marginBottom:4, fontWeight:600 }}>Lý do mất khách * (bắt buộc khi đánh dấu Mất)</label>
+            <select value={lostReason} onChange={(e)=>setLostReason(e.target.value)}
+              style={{ width:'100%', background:'rgba(10,22,10,0.6)', border:'1px solid rgba(229,57,53,0.4)', borderRadius:8, padding:'7px 10px', color:TC.textP, fontSize:13 }}>
+              <option value="">-- Chọn lý do --</option>
+              <option value="price">Giá cao</option>
+              <option value="competitor">Chọn đối thủ</option>
+              <option value="no_need">Không còn nhu cầu</option>
+              <option value="timing">Chưa đúng thời điểm</option>
+              <option value="other">Lý do khác</option>
+            </select>
+          </div>
+        )}
+
+        <div style={{ padding:'12px 20px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', justifyContent:'flex-end', gap:8 }}>
+          <button onClick={onClose} style={{ padding:'7px 14px', borderRadius:8, background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.12)', color:TC.textP, fontSize:13, cursor:'pointer' }}>Huỷ</button>
+          <button disabled={!selected || (selected==='lost' && !lostReason)}
+            onClick={()=>{ onClose(); }}
+            style={{ padding:'7px 18px', borderRadius:8,
+              background: selected && !(selected==='lost' && !lostReason) ? TC.greenLt : 'rgba(255,255,255,0.05)',
+              border:'none', color: selected ? '#0d1a0e' : TC.textM, fontSize:13, fontWeight:600,
+              cursor: selected && !(selected==='lost' && !lostReason) ? 'pointer' : 'not-allowed' }}>
+            ✓ Đổi trạng thái
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [tab, setTab] = useState('info');
   const [showConvert, setShowConvert] = useState(false);
   const [showTouchModal, setShowTouchModal] = useState(false);
+  const [showAssign, setShowAssign] = useState(false);
+  const [showStatus, setShowStatus] = useState(false);
 
   const ActiveTab = TABS.find(t=>t.id===tab)?.comp || TabInfo;
   const SCORE_COLOR = s => s>=80?'#00C853':s>=60?'#4CAF50':s>=40?'#F5A623':'#E53935';
 
   return (
-    <div style={{ padding:'20px 24px', maxWidth:1100, margin:'0 auto' }}>
-      {/* Breadcrumb */}
-      <div style={{ fontSize:12, color:TC.textM, marginBottom:16, display:'flex', gap:6, alignItems:'center' }}>
-        <span>🏠</span><span>›</span>
+    <div style={{ padding:'20px 24px', width:'100%' }}>
+      {/* Breadcrumb + Back button (Letri 23/5) */}
+      <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14, fontSize:12, color:TC.textS, flexWrap:'wrap' }}>
+        <a href="01-leads-list.html" style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 12px',
+          background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.25)', borderRadius:8,
+          color:TC.gold, textDecoration:'none', fontWeight:500 }}
+          onMouseEnter={e=>{ e.currentTarget.style.background='rgba(201,168,76,0.2)'; }}
+          onMouseLeave={e=>{ e.currentTarget.style.background='rgba(201,168,76,0.1)'; }}>
+          ← Quay lại danh sách Leads
+        </a>
+        <a href="index.html" style={{ padding:'6px 10px', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)',
+          borderRadius:8, color:TC.textS, textDecoration:'none' }}>🏠 Mockups</a>
+        <span style={{ color:TC.textM }}>·</span>
         <a href="01-leads-list.html" style={{ color:TC.textS, textDecoration:'none' }}>Leads</a>
-        <span>›</span><span style={{ color:TC.textP }}>Chi tiết lead</span>
+        <span style={{ color:TC.textM }}>›</span>
+        <span style={{ color:TC.textP }}>Chi tiết lead</span>
       </div>
 
       {/* Header */}
@@ -486,12 +752,12 @@ function App() {
             background:'#00C853', border:'none', color:'#fff', fontSize:13, fontWeight:700 }}>
             ✅ Convert → Khách hàng
           </button>
-          <button style={{ padding:'9px 16px', borderRadius:10, background:'rgba(66,165,245,0.1)',
-            border:'1px solid rgba(66,165,245,0.3)', color:'#42A5F5', fontSize:13 }}>
+          <button onClick={()=>setShowAssign(true)} style={{ padding:'9px 16px', borderRadius:10, background:'rgba(66,165,245,0.1)',
+            border:'1px solid rgba(66,165,245,0.3)', color:'#42A5F5', fontSize:13, cursor:'pointer' }}>
             👤 Gán NV
           </button>
-          <button style={{ padding:'9px 16px', borderRadius:10, background:'rgba(201,168,76,0.1)',
-            border:'1px solid rgba(201,168,76,0.3)', color:TC.gold, fontSize:13 }}>
+          <button onClick={()=>setShowStatus(true)} style={{ padding:'9px 16px', borderRadius:10, background:'rgba(201,168,76,0.1)',
+            border:'1px solid rgba(201,168,76,0.3)', color:TC.gold, fontSize:13, cursor:'pointer' }}>
             🔄 Đổi status
           </button>
           <button onClick={()=>setShowTouchModal(true)} style={{ padding:'9px 16px', borderRadius:10,
@@ -524,6 +790,8 @@ function App() {
       {/* Modals */}
       <ConvertModal show={showConvert} onClose={()=>setShowConvert(false)}/>
       <TouchpointModal show={showTouchModal} onClose={()=>setShowTouchModal(false)}/>
+      <AssignModal show={showAssign} onClose={()=>setShowAssign(false)}/>
+      <StatusModal show={showStatus} onClose={()=>setShowStatus(false)}/>
     </div>
   );
 }

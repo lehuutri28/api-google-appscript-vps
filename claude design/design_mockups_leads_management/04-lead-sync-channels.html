@@ -291,12 +291,18 @@ const CHANNELS = [
 
 function App() {
   return (
-    <div style={{ padding:'20px 24px', maxWidth:1200, margin:'0 auto' }}>
-      {/* Breadcrumb */}
-      <div style={{ fontSize:12, color:TC.textM, marginBottom:16, display:'flex', gap:6, alignItems:'center' }}>
-        <span>🏠</span><span>›</span>
+    <div style={{ padding:'20px 24px', width:'100%' }}>
+      {/* Back + Breadcrumb (Letri 23/5) */}
+      <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14, fontSize:12, color:TC.textS, flexWrap:'wrap' }}>
+        <a href="01-leads-list.html" style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 12px',
+          background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.25)', borderRadius:8,
+          color:TC.gold, textDecoration:'none', fontWeight:500 }}>← Quay lại Leads</a>
+        <a href="index.html" style={{ padding:'6px 10px', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)',
+          borderRadius:8, color:TC.textS, textDecoration:'none' }}>🏠 Mockups</a>
+        <span style={{ color:TC.textM }}>·</span>
         <a href="01-leads-list.html" style={{ color:TC.textS, textDecoration:'none' }}>Leads</a>
-        <span>›</span><span style={{ color:TC.textP }}>Đồng bộ kênh</span>
+        <span style={{ color:TC.textM }}>›</span>
+        <span style={{ color:TC.textP }}>Đồng bộ kênh</span>
       </div>
       <h1 style={{ fontFamily:"'Lexend',sans-serif", fontSize:22, fontWeight:700, color:TC.gold, marginBottom:4 }}>
         Cấu hình Đồng bộ Kênh

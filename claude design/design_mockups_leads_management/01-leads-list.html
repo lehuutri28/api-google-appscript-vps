@@ -153,15 +153,243 @@ function FunnelChart() {
   );
 }
 
-function KpiCard({ icon, label, value, sub, subColor }) {
+// Báo cáo 1: Tiến độ kế hoạch lead trong ngày (so với target)
+function PlanProgressCard() {
+  const target = 10;      // Mục tiêu hôm nay
+  const current = 8;      // Đã có
+  const yesterday = 6;
+  const pct = Math.min(100, (current/target)*100);
+  const status = current >= target ? 'ahead' : current >= target*0.7 ? 'ontrack' : 'behind';
+  const statusMap = {
+    ahead: { label:'Vượt mục tiêu', color:'#00C853', icon:'🎉' },
+    ontrack: { label:'Đúng tiến độ', color:TC.greenLt, icon:'✅' },
+    behind: { label:'Chậm tiến độ', color:TC.warn, icon:'⚠️' },
+  };
+  const trendVsYesterday = current - yesterday;
+  // 7 ngày mini bar chart
+  const last7 = [6, 9, 11, 7, 8, 6, 8];
+  const maxV = Math.max(...last7, target);
+
   return (
-    <div style={{ ...TC.glass, borderRadius:12, padding:'16px 20px', flex:1 }}>
+    <div style={{ ...TC.glass, borderRadius:10, padding:'12px 14px' }}>
       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
-        <span style={{ fontSize:20 }}>{icon}</span>
-        <span style={{ fontSize:13, color:TC.textS }}>{label}</span>
+        <span style={{ fontSize:16 }}>🎯</span>
+        <span style={{ fontSize:12, color:TC.textP, fontWeight:600 }}>Tiến độ kế hoạch hôm nay</span>
+        <span style={{ marginLeft:'auto', fontSize:10, padding:'2px 7px', borderRadius:99,
+          background:`${statusMap[status].color}25`, color:statusMap[status].color, fontWeight:600 }}>
+          {statusMap[status].icon} {statusMap[status].label}
+        </span>
       </div>
-      <div style={{ fontSize:28, fontWeight:700, color:TC.textP, lineHeight:1 }}>{value}</div>
-      <div style={{ fontSize:12, color:subColor||TC.greenLt, marginTop:6 }}>{sub}</div>
+
+      {/* Số chính + target */}
+      <div style={{ display:'flex', alignItems:'baseline', gap:6, marginBottom:6 }}>
+        <span style={{ fontSize:24, fontWeight:700, color:statusMap[status].color, lineHeight:1 }}>{current}</span>
+        <span style={{ fontSize:13, color:TC.textS }}>/</span>
+        <span style={{ fontSize:13, color:TC.textS }}>{target} leads mục tiêu</span>
+        <span style={{ marginLeft:'auto', fontSize:11, color: trendVsYesterday>=0?TC.greenLt:TC.err }}>
+          {trendVsYesterday>=0?'↑':'↓'} {Math.abs(trendVsYesterday)} vs hôm qua ({yesterday})
+        </span>
+      </div>
+
+      {/* Progress bar */}
+      <div style={{ height:6, background:'rgba(255,255,255,0.06)', borderRadius:99, overflow:'hidden', marginBottom:8 }}>
+        <div style={{ width:`${pct}%`, height:'100%', background:`linear-gradient(90deg, ${TC.green}, ${statusMap[status].color})`, borderRadius:99 }}/>
+      </div>
+
+      {/* Mini bar 7 ngày — fix height % bằng cách đặt height px trực tiếp */}
+      <div style={{ display:'flex', alignItems:'flex-end', gap:3, height:32, position:'relative' }}>
+        {/* Đường target ngang */}
+        <div style={{ position:'absolute', left:0, right:0, bottom:`${(target/maxV)*32}px`, height:1, borderTop:`1px dashed ${TC.gold}50`, pointerEvents:'none' }}/>
+        {last7.map((v,i)=>{
+          const hpx = Math.max(2, (v/maxV)*32);
+          const isToday = i === 6;
+          return (
+            <div key={i} style={{ flex:1, height:`${hpx}px`,
+              background: isToday ? statusMap[status].color : 'rgba(201,168,76,0.4)',
+              borderRadius:'2px 2px 0 0',
+              transition:'all 0.3s'
+            }} title={`Ngày ${['T2','T3','T4','T5','T6','T7','CN'][i]}: ${v} leads`}/>
+          );
+        })}
+      </div>
+      <div style={{ fontSize:9, color:TC.textM, marginTop:3, textAlign:'right' }}>7 ngày gần nhất · target ──── {target}</div>
+    </div>
+  );
+}
+
+// Báo cáo 2: Hiệu quả kênh (top 5 — chốt nhiều + chi phí rẻ)
+function ChannelEffectivenessCard() {
+  // Sample data: 5 kênh xếp theo conversion rate
+  const channels = [
+    { id:'zalo', icon:'💬', name:'Zalo OA', leads:12, won:5, costPerLead:18000, costPerWon:43200, trend:'up' },
+    { id:'facebook', icon:'📘', name:'Facebook Ads', leads:18, won:4, costPerLead:42000, costPerWon:189000, trend:'flat' },
+    { id:'landing', icon:'🌐', name:'Landing Phache', leads:8, won:3, costPerLead:0, costPerWon:0, trend:'up' },
+    { id:'referral', icon:'👥', name:'Bạn giới thiệu', leads:5, won:2, costPerLead:50000, costPerWon:125000, trend:'flat' },
+    { id:'google', icon:'🔍', name:'Google Ads', leads:4, won:1, costPerLead:65000, costPerWon:260000, trend:'down' },
+  ];
+  // Best by conversion rate AND cheapest per won
+  const bestRate = channels.reduce((a,b) => (b.won/b.leads) > (a.won/a.leads) ? b : a);
+  const cheapest = channels.filter(c=>c.costPerWon>0).reduce((a,b) => b.costPerWon < a.costPerWon ? b : a);
+
+  const fmtVnd = (v) => v === 0 ? 'FREE' : (v >= 1000 ? `${(v/1000).toFixed(0)}K` : `${v}đ`);
+
+  return (
+    <div style={{ ...TC.glass, borderRadius:10, padding:'12px 14px' }}>
+      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+        <span style={{ fontSize:16 }}>🏆</span>
+        <span style={{ fontSize:12, color:TC.textP, fontWeight:600 }}>Hiệu quả kênh tháng này</span>
+        <span style={{ marginLeft:'auto', fontSize:10, color:TC.gold, cursor:'pointer' }}>Xem chi tiết →</span>
+      </div>
+
+      {/* 2 insight chip */}
+      <div style={{ display:'flex', gap:6, marginBottom:8 }}>
+        <div style={{ flex:1, padding:'6px 10px', background:'rgba(76,175,80,0.1)', border:'1px solid rgba(76,175,80,0.3)', borderRadius:6 }}>
+          <div style={{ fontSize:9, color:TC.textM, fontWeight:600, letterSpacing:0.3 }}>CHỐT NHIỀU NHẤT</div>
+          <div style={{ fontSize:11, fontWeight:600, color:TC.greenLt }}>{bestRate.icon} {bestRate.name} ({bestRate.won}/{bestRate.leads} = {Math.round(bestRate.won/bestRate.leads*100)}%)</div>
+        </div>
+        <div style={{ flex:1, padding:'6px 10px', background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.3)', borderRadius:6 }}>
+          <div style={{ fontSize:9, color:TC.textM, fontWeight:600, letterSpacing:0.3 }}>RẺ NHẤT/CHỐT</div>
+          <div style={{ fontSize:11, fontWeight:600, color:TC.gold }}>{cheapest.icon} {cheapest.name} ({fmtVnd(cheapest.costPerWon)}/chốt)</div>
+        </div>
+      </div>
+
+      {/* Bảng 5 kênh */}
+      <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
+        {channels.map(ch=>{
+          const rate = (ch.won/ch.leads)*100;
+          const isBestRate = ch.id === bestRate.id;
+          const isCheapest = ch.id === cheapest.id;
+          return (
+            <div key={ch.id} style={{ display:'grid', gridTemplateColumns:'18px 1fr 50px 50px 60px', alignItems:'center', gap:6, padding:'4px 6px', borderRadius:5,
+              background: (isBestRate||isCheapest) ? 'rgba(201,168,76,0.06)' : 'transparent' }}>
+              <span style={{ fontSize:14 }}>{ch.icon}</span>
+              <div style={{ display:'flex', alignItems:'center', gap:5, minWidth:0 }}>
+                <span style={{ fontSize:11, color:TC.textP, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{ch.name}</span>
+                {isBestRate && <span style={{ fontSize:9, padding:'1px 5px', borderRadius:3, background:`${TC.greenLt}25`, color:TC.greenLt, fontWeight:700, letterSpacing:0.3 }}>TOP</span>}
+                {isCheapest && <span style={{ fontSize:9, padding:'1px 5px', borderRadius:3, background:`${TC.gold}25`, color:TC.gold, fontWeight:700, letterSpacing:0.3 }}>RẺ</span>}
+              </div>
+              <span style={{ fontSize:10, color:TC.textS, textAlign:'right' }}>{ch.leads}L→{ch.won}W</span>
+              <span style={{ fontSize:10, color: rate >= 30 ? TC.greenLt : rate >= 15 ? TC.warn : TC.err, fontWeight:600, textAlign:'right' }}>{Math.round(rate)}%</span>
+              <span style={{ fontSize:10, color:TC.textM, textAlign:'right' }}>{fmtVnd(ch.costPerWon)}/W</span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize:9, color:TC.textM, marginTop:4 }}>L=Lead · W=Won (chốt) · /W=chi phí/đơn chốt</div>
+    </div>
+  );
+}
+
+// Sparkline mini bar chart (7 cột)
+function Sparkline({ data, color = TC.greenLt, height = 22 }) {
+  const max = Math.max(...data, 1);
+  return (
+    <div style={{ display:'flex', alignItems:'flex-end', gap:2, height, flex:1 }}>
+      {data.map((v,i) => {
+        const h = Math.max(2, (v/max)*height);
+        return <div key={i} style={{ flex:1, height:`${h}px`, background:i===data.length-1?color:`${color}50`, borderRadius:'2px 2px 0 0' }} title={`Ngày ${i+1}: ${v}`}/>;
+      })}
+    </div>
+  );
+}
+
+// Mini dot breakdown (label + count + color)
+function DotBreakdown({ items }) {
+  return (
+    <div style={{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap' }}>
+      {items.map((it,i)=>(
+        <div key={i} style={{ display:'flex', alignItems:'center', gap:3 }}>
+          <span style={{ width:6, height:6, borderRadius:'50%', background:it.color, display:'inline-block' }}/>
+          <span style={{ fontSize:10, color:TC.textM }}>{it.label}</span>
+          <span style={{ fontSize:10, color:it.color, fontWeight:700 }}>{it.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Progress mini bar (current/target)
+function ProgressMini({ current, target, color = TC.greenLt }) {
+  const pct = Math.min(100, (current/target)*100);
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+      <div style={{ flex:1, height:5, background:'rgba(255,255,255,0.06)', borderRadius:99, overflow:'hidden' }}>
+        <div style={{ width:`${pct}%`, height:'100%', background:color, borderRadius:99 }}/>
+      </div>
+      <span style={{ fontSize:9, color:TC.textM, whiteSpace:'nowrap' }}>{current}/{target}</span>
+    </div>
+  );
+}
+
+// Gauge chỉ số tốc độ (alert/ok)
+function SpeedGauge({ value, target, unit, lowerIsBetter = true }) {
+  const ratio = value / target;
+  const ok = lowerIsBetter ? ratio <= 1 : ratio >= 1;
+  const color = ok ? TC.greenLt : ratio < 1.5 ? TC.warn : TC.err;
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+      <span style={{ fontSize:14, color }}>{ok?'⚡':'⚠️'}</span>
+      <div style={{ flex:1, height:4, background:'rgba(255,255,255,0.06)', borderRadius:99, overflow:'hidden' }}>
+        <div style={{ width:`${Math.min(100, ratio*100)}%`, height:'100%', background:color, borderRadius:99 }}/>
+      </div>
+      <span style={{ fontSize:9, color, fontWeight:600, whiteSpace:'nowrap' }}>Mục tiêu &lt;{target}{unit||''}</span>
+    </div>
+  );
+}
+
+// Top user (avatar + name + count)
+function TopUser({ name, count, rank = 1 }) {
+  const initials = name.split('.').pop()?.charAt(0) || name.charAt(0);
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+      <div style={{ width:22, height:22, borderRadius:'50%', background:`linear-gradient(135deg,${TC.green},${TC.gold})`,
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:10, fontWeight:700, color:'#fff', flexShrink:0 }}>
+        {initials}
+      </div>
+      <span style={{ fontSize:10, color:TC.textS, flex:1, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{name}</span>
+      <span style={{ fontSize:10, padding:'1px 6px', borderRadius:99, background:`${TC.gold}25`, color:TC.gold, fontWeight:700 }}>#{rank}</span>
+    </div>
+  );
+}
+
+// Alert dot (hot/cold/risk)
+function AlertChips({ chips }) {
+  return (
+    <div style={{ display:'flex', gap:5, alignItems:'center', flexWrap:'wrap' }}>
+      {chips.map((c,i)=>(
+        <div key={i} style={{ display:'flex', alignItems:'center', gap:3, padding:'1px 6px', borderRadius:99, background:`${c.color}20`, border:`1px solid ${c.color}40` }}>
+          <span style={{ fontSize:10 }}>{c.icon}</span>
+          <span style={{ fontSize:9, color:c.color, fontWeight:700 }}>{c.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function KpiCard({ icon, label, value, sub, subColor, accent, extra }) {
+  return (
+    <div style={{
+      ...TC.glass,
+      borderRadius:10,
+      padding:'10px 12px 8px',
+      minWidth:0,
+      borderLeft:`3px solid ${accent||subColor||TC.greenLt}`,
+      cursor:'pointer',
+      transition:'transform 0.15s, box-shadow 0.15s',
+      overflow:'hidden',
+    }}
+    onMouseEnter={(e)=>{ e.currentTarget.style.transform='translateY(-2px)'; e.currentTarget.style.boxShadow='0 12px 32px rgba(0,0,0,0.5)'; }}
+    onMouseLeave={(e)=>{ e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow=TC.glass.boxShadow; }}>
+      {/* Row 1: icon + label + value */}
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <span style={{ fontSize:18, flexShrink:0 }}>{icon}</span>
+        <span style={{ fontSize:11, color:TC.textS, flex:1, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{label}</span>
+        <span style={{ fontSize:22, fontWeight:700, color:TC.textP, lineHeight:1, flexShrink:0 }}>{value}</span>
+      </div>
+      {/* Row 2: sub text */}
+      <div style={{ fontSize:10, color:subColor||TC.greenLt, marginTop:4, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{sub}</div>
+      {/* Row 3: mini visual element (extra) */}
+      {extra && <div style={{ marginTop:6, paddingTop:6, borderTop:'1px solid rgba(255,255,255,0.05)' }}>{extra}</div>}
     </div>
   );
 }
@@ -180,56 +408,50 @@ function FilterBar({ filters, setFilters }) {
   );
   return (
     <div style={{ ...TC.glass, borderRadius:12, padding:16, marginBottom:16, display:'flex', flexWrap:'wrap', gap:10, alignItems:'flex-end' }}>
-      {/* Type lead */}
-      <div style={{ display:'flex', gap:6, alignItems:'center', width:'100%' }}>
-        <span style={{ fontSize:12, color:TC.textS, whiteSpace:'nowrap' }}>Loại lead:</span>
-        {['Tất cả','Thường','LMS','B2B','Bán buôn'].map(t=>(
-          <button key={t} onClick={()=>setFilters(p=>({...p,type:t==='Tất cả'?'':t}))}
-            style={{ padding:'4px 12px', borderRadius:20, fontSize:12, fontWeight:500, cursor:'pointer',
-              background:(!filters.type&&t==='Tất cả')||(filters.type===t)?'rgba(201,168,76,0.25)':'rgba(255,255,255,0.05)',
-              border:(!filters.type&&t==='Tất cả')||(filters.type===t)?'1px solid rgba(201,168,76,0.5)':'1px solid rgba(255,255,255,0.08)',
-              color:(!filters.type&&t==='Tất cả')||(filters.type===t)?TC.gold:TC.textS }}>
-            {t}
-          </button>
-        ))}
-      </div>
-      <div style={{ display:'flex', flexWrap:'wrap', gap:10, flex:1 }}>
-        <div style={{ minWidth:130, flex:1 }}>
+      <div style={{ display:'flex', flexWrap:'wrap', gap:10, flex:1, width:'100%' }}>
+        <div style={{ flex:1, minWidth:140 }}>
+          <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Loại lead</div>
+          {sel('type',[
+            {v:'',l:'Tất cả loại'},{v:'Thường',l:'Thường'},{v:'LMS',l:'LMS (Khoá học)'},
+            {v:'B2B',l:'B2B (Doanh nghiệp)'},{v:'Bán buôn',l:'Bán buôn / Sỉ'}
+          ])}
+        </div>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Trạng thái</div>
           {sel('status',[
             {v:'',l:'Tất cả trạng thái'},{v:'new',l:'Mới'},{v:'contacted',l:'Đã liên hệ'},
             {v:'interested',l:'Quan tâm'},{v:'quoted',l:'Báo giá'},{v:'converted',l:'Đã chuyển đổi'},{v:'lost',l:'Mất'}
           ])}
         </div>
-        <div style={{ minWidth:130, flex:1 }}>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Kênh</div>
           {sel('channel',[
             {v:'',l:'Tất cả kênh'},{v:'facebook',l:'Facebook'},{v:'google',l:'Google'},
             {v:'zalo',l:'Zalo'},{v:'landing',l:'Landing'},{v:'walkin',l:'Walk-in'},{v:'referral',l:'Referral'}
           ])}
         </div>
-        <div style={{ minWidth:130, flex:1 }}>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Campaign</div>
           {sel('campaign',[
             {v:'',l:'Tất cả campaign'},{v:'lp552',l:'Lead Pha Chế 552'},{v:'lp553',l:'Lead Pha Chế 553'},
             {v:'lp635',l:'Lead Pha Chế 635'},{v:'b2bq2',l:'B2B Q2 2026'}
           ])}
         </div>
-        <div style={{ minWidth:120, flex:1 }}>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>NV gán</div>
           {sel('assignee',[
             {v:'',l:'Tất cả NV'},{v:'lan',l:'NV.Lan'},{v:'tuan',l:'NV.Tuấn'},{v:'hoa',l:'NV.Hoa'},{v:'minh',l:'NV.Minh'}
           ])}
         </div>
-        <div style={{ minWidth:160, flex:1 }}>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Score (0–100)</div>
-          <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+          <div style={{ display:'flex', gap:6, alignItems:'center', height:32 }}>
             <input type="range" min="0" max="100" defaultValue="0"
-              style={{ flex:1, accentColor:TC.gold }}/>
-            <span style={{ fontSize:12, color:TC.textS, whiteSpace:'nowrap' }}>0 – 100</span>
+              style={{ flex:1, accentColor:TC.gold, minWidth:0 }}/>
+            <span style={{ fontSize:11, color:TC.textS, whiteSpace:'nowrap' }}>0–100</span>
           </div>
         </div>
-        <div style={{ minWidth:140, flex:1 }}>
+        <div style={{ flex:1, minWidth:140 }}>
           <div style={{ fontSize:11, color:TC.textS, marginBottom:4 }}>Ngày tạo</div>
           <div style={{ display:'flex', gap:4 }}>
             <input placeholder="dd/mm/yyyy" {...inp('dateFrom')} style={{ ...inp('dateFrom').style, width:'100%', fontSize:12 }}/>
@@ -393,7 +615,22 @@ function App() {
   const [showMega, setShowMega] = useState(false);
 
   return (
-    <div style={{ padding:'20px 24px', maxWidth:1440, margin:'0 auto' }}>
+    <div style={{ padding:'20px 24px', width:'100%' }}>
+      {/* Breadcrumb + Back button (Letri 23/5) */}
+      <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14, fontSize:12, color:TC.textS }}>
+        <a href="index.html" style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 12px',
+          background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.25)', borderRadius:8,
+          color:TC.gold, textDecoration:'none', fontWeight:500, transition:'all 0.15s' }}
+          onMouseEnter={e=>{ e.currentTarget.style.background='rgba(201,168,76,0.2)'; }}
+          onMouseLeave={e=>{ e.currentTarget.style.background='rgba(201,168,76,0.1)'; }}>
+          ← Quay lại danh sách mockup
+        </a>
+        <span style={{ color:TC.textM }}>·</span>
+        <a href="index.html" style={{ color:TC.textS, textDecoration:'none' }}>🏠 Mockups Leads</a>
+        <span style={{ color:TC.textM }}>›</span>
+        <span style={{ color:TC.textP }}>Danh sách KH tiềm năng</span>
+      </div>
+
       {/* Header */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
@@ -405,34 +642,87 @@ function App() {
           </p>
         </div>
         <div style={{ display:'flex', gap:10 }}>
-          <button style={{ padding:'8px 16px', borderRadius:10, background:'rgba(255,255,255,0.05)',
-            border:'1px solid rgba(255,255,255,0.1)', color:TC.textP, fontSize:13 }}
+          <button style={{ width:170, padding:'8px 16px', borderRadius:10, background:'rgba(255,255,255,0.05)',
+            border:'1px solid rgba(255,255,255,0.1)', color:TC.textP, fontSize:13, whiteSpace:'nowrap' }}
             onClick={()=>window.location.href='03-lead-import-wizard.html'}>
             📥 Nhập Excel
           </button>
-          <button style={{ padding:'8px 16px', borderRadius:10, background:TC.green,
-            border:'none', color:'#fff', fontSize:13, fontWeight:600 }}>
+          <button style={{ width:170, padding:'8px 16px', borderRadius:10, background:TC.green,
+            border:'none', color:'#fff', fontSize:13, fontWeight:600, whiteSpace:'nowrap' }}>
             + Thêm lead
           </button>
-          <button style={{ padding:'8px 14px', borderRadius:10, background:'rgba(201,168,76,0.12)',
-            border:'1px solid rgba(201,168,76,0.3)', color:TC.gold, fontSize:13, fontWeight:600 }}
+          <button style={{ width:170, padding:'8px 14px', borderRadius:10, background:'rgba(201,168,76,0.12)',
+            border:'1px solid rgba(201,168,76,0.3)', color:TC.gold, fontSize:13, fontWeight:600, whiteSpace:'nowrap' }}
             onClick={()=>setShowMega(s=>!s)}>
             ⚙️ Tiện ích ▾
           </button>
         </div>
       </div>
 
-      {/* KPI row */}
-      <div style={{ display:'flex', gap:14, marginBottom:20 }}>
-        <KpiCard icon="📊" label="Tổng leads tháng" value="47" sub="+12% vs tháng trước" subColor={TC.greenLt}/>
-        <KpiCard icon="🆕" label="Lead mới hôm nay" value="8" sub="Chưa liên hệ" subColor={TC.info}/>
-        <KpiCard icon="🔥" label="Đang xử lý" value="15" sub="Đã liên hệ / Quan tâm / Báo giá" subColor={TC.warn}/>
-        <KpiCard icon="✅" label="Chuyển đổi tháng" value="5" sub="10.6% conversion rate" subColor="#00C853"/>
+      {/* KPI row — 8 card 1 HÀNG NGANG full-width (Letri 23/5 ép) */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(8, minmax(0, 1fr))', gap:8, marginBottom:12 }}>
+        <KpiCard
+          icon="📊" label="Tổng leads tháng" value="47"
+          sub="↑ +12% vs tháng trước" subColor={TC.greenLt} accent={TC.greenLt}
+          extra={<Sparkline data={[28, 35, 32, 40, 38, 42, 47]} color={TC.greenLt}/>}
+        />
+        <KpiCard
+          icon="🆕" label="Lead mới hôm nay" value="8"
+          sub="Chưa liên hệ · Hôm qua 6" subColor={TC.info} accent={TC.info}
+          extra={<ProgressMini current={8} target={10} color={TC.info}/>}
+        />
+        <KpiCard
+          icon="🔥" label="Đang xử lý" value="15"
+          sub="TB 2.3 ngày/lead" subColor={TC.warn} accent={TC.warn}
+          extra={<DotBreakdown items={[
+            { label:'LH', value:5, color:TC.info },
+            { label:'QT', value:7, color:TC.warn },
+            { label:'BG', value:3, color:TC.gold },
+          ]}/>}
+        />
+        <KpiCard
+          icon="✅" label="Chuyển đổi tháng" value="5"
+          sub="10.6% · Target 15%" subColor="#00C853" accent="#00C853"
+          extra={<ProgressMini current={10.6} target={15} color="#00C853"/>}
+        />
+        <KpiCard
+          icon="🎯" label="Lead HOT (>70 score)" value="12"
+          sub="3 chưa contact · cần xử lý gấp" subColor={TC.err} accent={TC.err}
+          extra={<AlertChips chips={[
+            { icon:'🔥', value:'9 đã LH', color:TC.greenLt },
+            { icon:'⏰', value:'3 mới', color:TC.err },
+          ]}/>}
+        />
+        <KpiCard
+          icon="⏱" label="Phản hồi TB" value="2h45"
+          sub="Mục tiêu < 1 giờ · chậm 2.7x" subColor={TC.warn} accent={TC.warn}
+          extra={<SpeedGauge value={2.75} target={1} unit="h"/>}
+        />
+        <KpiCard
+          icon="💰" label="Doanh thu dự kiến" value="145M"
+          sub="47 leads × 3.5M × 8.8%" subColor={TC.gold} accent={TC.gold}
+          extra={<ProgressMini current={145} target={200} color={TC.gold}/>}
+        />
+        <KpiCard
+          icon="🏆" label="Top NV chốt tháng" value="8"
+          sub="3 NV đua top · gap nhỏ" subColor={TC.gold} accent={TC.gold}
+          extra={<TopUser name="NV.Lan" count={8} rank={1}/>}
+        />
       </div>
 
-      {/* Funnel + Filter */}
-      <div style={{ display:'grid', gridTemplateColumns:'320px 1fr', gap:16, marginBottom:16 }}>
-        <FunnelChart/>
+      {/* 2 cột analytic — Letri 23/5: dời Funnel lên dưới Tiến độ KH */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1.4fr', gap:12, marginBottom:16 }}>
+        {/* Col trái: Tiến độ + Phễu (stack) */}
+        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
+          <PlanProgressCard/>
+          <FunnelChart/>
+        </div>
+        {/* Col phải: Hiệu quả kênh (cao hơn để cân với col trái 2 card) */}
+        <ChannelEffectivenessCard/>
+      </div>
+
+      {/* Filter — full width */}
+      <div style={{ marginBottom:16 }}>
         <FilterBar filters={filters} setFilters={setFilters}/>
       </div>
 
