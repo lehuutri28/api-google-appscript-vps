@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mockup Leads Management · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100vh; background: #0d1a0e; font-family: 'Be Vietnam Pro','Nunito',sans-serif; color: #E8E0D0; }
+  body { padding: 40px 20px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-family: 'Lexend', sans-serif; font-size: 30px; font-weight: 700; color: #C9A84C; margin-bottom: 8px; }
+  .sub { color: #9A9080; font-size: 14px; margin-bottom: 28px; }
+  .wave-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; background: rgba(76,175,80,0.12); color: #4CAF50; font-size: 11px; font-weight: 700; margin-right: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card {
+    background: rgba(15,28,15,0.70);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgba(90,130,60,0.35);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05);
+    border-radius: 14px;
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .card:hover {
+    border-color: rgba(201,168,76,0.7);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.50), 0 0 0 2px rgba(201,168,76,0.15);
+  }
+  .num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(201,168,76,0.15); color: #C9A84C; font-weight: 700; font-size: 16px; margin-bottom: 12px; }
+  .title { font-size: 17px; font-weight: 600; color: #E8E0D0; margin-bottom: 6px; line-height: 1.3; }
+  .desc { font-size: 13px; color: #9A9080; line-height: 1.6; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: rgba(76,175,80,0.15); color: #4CAF50; font-size: 11px; font-weight: 600; margin-top: 10px; }
+  .badge.warn { background: rgba(245,166,35,0.15); color: #F5A623; }
+  .badge.info { background: rgba(66,165,245,0.15); color: #42A5F5; }
+  .footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05); font-size: 12px; color: #5A5448; text-align: center; }
+  .footer a { color: #C9A84C; text-decoration: none; margin: 0 8px; }
+  .phase-note { background: rgba(66,165,245,0.06); border: 1px solid rgba(66,165,245,0.2); border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; font-size: 13px; color: #9A9080; }
+  .phase-note strong { color: #E8E0D0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📋 Quản lý Khách hàng Tiềm năng (Leads)</h1>
+  <p class="sub">
+    <span class="wave-badge">Wave 13</span>
+    C11 Marketing · Phase A Mockup · 23/5/2026 · Chờ Letri DUYET → Phase B code thật
+  </p>
+
+  <div class="phase-note">
+    <strong>Bối cảnh</strong>: Letri "leads LMS thiếu chức năng quá". Module mới extend table <code>ads_leads</code> (Wave 10)
+    với 7 cột mới (lead_type / assigned_to / lead_score / next_follow_up_at / estimated_value / converted_customer_id / metadata).
+    3 table mới: <code>lead_touchpoints</code> / <code>lead_scoring_rules</code> / <code>lead_channel_configs</code>.
+    <strong>Option A</strong>: filter <code>lead_type='lms'</code> trong trang chung (không tách trang riêng).
+  </div>
+
+  <div class="grid">
+    <a class="card" href="01-leads-list.html">
+      <div class="num">1</div>
+      <div class="title">Danh sách Leads + KPI + Funnel</div>
+      <div class="desc">
+        4 KPI cards · Phễu chuyển đổi 5 bước · Filter advanced (lead_type / status / kênh / campaign / NV / score / value / date) · Quick type tabs (Thường/LMS/B2B/Bán buôn) · Table 12 cột · Tiện ích mega-menu 4 cột
+      </div>
+      <span class="badge">01 · List + KPI + Funnel + Mega-menu</span>
+    </a>
+
+    <a class="card" href="02-lead-detail-timeline.html">
+      <div class="num">2</div>
+      <div class="title">Chi tiết Lead + Timeline Touchpoints</div>
+      <div class="desc">
+        Header avatar + score badge 75/100 · 4 tab: Thông tin / Touchpoints / Scoring history / Tài liệu · Timeline chronological 5 events · Nút Convert → KH (modal xác nhận + LMS checkbox cọc) · Log touchpoint mới
+      </div>
+      <span class="badge">02 · Detail + Timeline + Convert modal</span>
+    </a>
+
+    <a class="card" href="03-lead-import-wizard.html">
+      <div class="num">3</div>
+      <div class="title">Wizard Nhập Leads từ Excel</div>
+      <div class="desc">
+        Bước 1 Upload drag-drop · Bước 2 Mapping 13 cột (auto-match fuzzy) · Bước 3 Preview 10 dòng + cảnh báo trùng SĐT / sai định dạng · Bước 4 Kết quả 3 card + tải file lỗi CSV
+      </div>
+      <span class="badge info">03 · Wizard 4 bước · 13 cột leads</span>
+    </a>
+
+    <a class="card" href="04-lead-sync-channels.html">
+      <div class="num">4</div>
+      <div class="title">Cấu hình Đồng bộ Kênh</div>
+      <div class="desc">
+        4 card: Facebook Ads (🟢 OK) · Google Ads (🟡 Token sắp hết) · Zalo OA (🟢 OK) · Landing Page phache.com.vn (🟢 OK) · Form access_token masked · Test sync + audit log 20 lần gần nhất
+      </div>
+      <span class="badge warn">04 · FB / GG / Zalo / Landing</span>
+    </a>
+
+    <a class="card" href="05-lead-scoring-rules.html">
+      <div class="num">5</div>
+      <div class="title">Engine Chấm điểm + Quy tắc</div>
+      <div class="desc">
+        Histogram phân bổ điểm 5 band (0-20/21-40/41-60/61-80/81-100) · 7 quy tắc demo (+/-) · Form thêm/sửa rule (field / operator / giá trị / điểm) · Nút Recompute all + progress bar · Toggle bật/tắt từng rule
+      </div>
+      <span class="badge">05 · Scoring engine + Histogram</span>
+    </a>
+
+    <a class="card" href="README.md" style="opacity:0.85">
+      <div class="num" style="background:rgba(139,94,60,0.2); color:#8B5E3C">📖</div>
+      <div class="title">README — Design tokens + Overview</div>
+      <div class="desc">
+        Design tokens TC · 4 lead_type (general/lms/b2b/retail) · Status flow · Schema extension ads_leads · Lưu ý React Portal dropdown · Liên kết Phase B migration 0251-0254
+      </div>
+      <span class="badge" style="background:rgba(139,94,60,0.15); color:#C9A84C">Tài liệu</span>
+    </a>
+  </div>
+
+  <div class="footer">
+    <strong style="color:#9A9080">C11 Marketing</strong> · Wave 13 Phase A · 23/5/2026<br>
+    5 mockup HTML + index + README · Sẵn sàng Letri review → Phase 13B Migration + Code thật<br>
+    <a href="../design_mockups_customers_misa_57col/index.html">← Wave 12 Customers</a> ·
+    <a href="README.md">README</a> ·
+    <a href="01-leads-list.html">Mở mockup 1 →</a>
+  </div>
+</div>
+</body>
+</html>

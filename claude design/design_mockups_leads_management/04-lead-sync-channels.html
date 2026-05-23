@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lead Sync Channels · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100vh; background: #0d1a0e; font-family: 'Be Vietnam Pro','Nunito',sans-serif; color: #E8E0D0; }
+  #root { width: 100%; min-height: 100vh; }
+  button { outline: none; font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 4px; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:none;} }
+  @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.5;} }
+  @keyframes spin { from{transform:rotate(0deg);}to{transform:rotate(360deg);} }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const AUDIT_LOG = [
+  { ch:'Facebook', icon:'🔵', count:12, errors:0, time:'5 phút trước' },
+  { ch:'Zalo OA', icon:'🟦', count:3, errors:0, time:'12 phút trước' },
+  { ch:'Facebook', icon:'🔵', count:0, errors:1, time:'22 phút trước' },
+  { ch:'Google Ads', icon:'🔴', count:5, errors:0, time:'1h trước' },
+  { ch:'Landing Page', icon:'🌿', count:2, errors:0, time:'1h 30m trước' },
+  { ch:'Facebook', icon:'🔵', count:8, errors:0, time:'2h trước' },
+  { ch:'Zalo OA', icon:'🟦', count:1, errors:0, time:'3h trước' },
+  { ch:'Google Ads', icon:'🔴', count:0, errors:2, time:'4h trước' },
+  { ch:'Landing Page', icon:'🌿', count:4, errors:0, time:'4h 30m trước' },
+  { ch:'Facebook', icon:'🔵', count:15, errors:0, time:'Hôm qua 16:00' },
+  { ch:'Zalo OA', icon:'🟦', count:6, errors:0, time:'Hôm qua 14:00' },
+  { ch:'Google Ads', icon:'🔴', count:3, errors:1, time:'Hôm qua 11:00' },
+  { ch:'Landing Page', icon:'🌿', count:7, errors:0, time:'Hôm qua 10:00' },
+  { ch:'Facebook', icon:'🔵', count:9, errors:0, time:'Hôm qua 08:00' },
+  { ch:'Google Ads', icon:'🔴', count:4, errors:0, time:'2 ngày trước' },
+  { ch:'Zalo OA', icon:'🟦', count:2, errors:0, time:'2 ngày trước' },
+  { ch:'Landing Page', icon:'🌿', count:3, errors:0, time:'3 ngày trước' },
+  { ch:'Facebook', icon:'🔵', count:11, errors:0, time:'3 ngày trước' },
+  { ch:'Google Ads', icon:'🔴', count:6, errors:0, time:'4 ngày trước' },
+  { ch:'Zalo OA', icon:'🟦', count:4, errors:0, time:'5 ngày trước' },
+];
+
+function StatusDot({ status }) {
+  const cfg = {
+    ok:{ color:'#4CAF50', pulse:false, label:'Đã kết nối' },
+    warn:{ color:'#F5A623', pulse:true, label:'Cảnh báo' },
+    error:{ color:'#E53935', pulse:true, label:'Lỗi' },
+    inactive:{ color:'#5A5448', pulse:false, label:'Chưa kết nối' },
+  }[status]||{color:'#5A5448',label:'Unknown'};
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+      <div style={{ width:8, height:8, borderRadius:'50%', background:cfg.color,
+        animation:cfg.pulse?'pulse 2s infinite ease-in-out':undefined }}/>
+      <span style={{ fontSize:12, color:cfg.color, fontWeight:500 }}>{cfg.label}</span>
+    </div>
+  );
+}
+
+function Toggle({ on, onChange }) {
+  return (
+    <div onClick={onChange} style={{ width:42, height:24, borderRadius:12, cursor:'pointer',
+      background:on?TC.greenLt:'rgba(255,255,255,0.1)', position:'relative', transition:'background 0.2s' }}>
+      <div style={{ position:'absolute', top:3, left:on?20:3, width:18, height:18, borderRadius:'50%',
+        background:'#fff', transition:'left 0.2s', boxShadow:'0 1px 4px rgba(0,0,0,0.3)' }}/>
+    </div>
+  );
+}
+
+function MaskedInput({ label, value, placeholder }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div style={{ marginBottom:12 }}>
+      <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>{label}</label>
+      <div style={{ position:'relative' }}>
+        <input
+          type={show?'text':'password'}
+          defaultValue={value}
+          placeholder={placeholder||'••••••••••••••'}
+          style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(90,130,60,0.3)',
+            borderRadius:8, color:TC.textP, fontSize:13, padding:'7px 38px 7px 12px' }}/>
+        <button onClick={()=>setShow(s=>!s)}
+          style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)',
+            background:'transparent', border:'none', color:TC.textS, fontSize:14, padding:0 }}>
+          {show?'🙈':'👁'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ChannelCard({ ch }) {
+  const [open, setOpen] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [active, setActive] = useState(ch.status !== 'inactive');
+
+  const runTest = () => {
+    setTesting(true);
+    setTestResult(null);
+    setTimeout(()=>{
+      setTesting(false);
+      setTestResult(ch.testOk ? 'ok' : 'error');
+    }, 1800);
+  };
+
+  return (
+    <div style={{ ...TC.glass, borderRadius:16, padding:20, display:'flex', flexDirection:'column', gap:0 }}>
+      {/* Header */}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:14 }}>
+        <div style={{ display:'flex', gap:12, alignItems:'center' }}>
+          <div style={{ width:44, height:44, borderRadius:12, background:ch.iconBg,
+            display:'flex', alignItems:'center', justifyContent:'center', fontSize:22 }}>
+            {ch.icon}
+          </div>
+          <div>
+            <div style={{ fontSize:15, fontWeight:700, color:TC.textP }}>{ch.name}</div>
+            <StatusDot status={ch.status}/>
+          </div>
+        </div>
+        <Toggle on={active} onChange={()=>setActive(s=>!s)}/>
+      </div>
+
+      {/* Stats row */}
+      {ch.status !== 'inactive' && (
+        <div style={{ display:'flex', gap:16, marginBottom:14, fontSize:12, color:TC.textS }}>
+          <span>🔄 Đồng bộ cuối: <strong style={{ color:TC.textP }}>{ch.lastSync}</strong></span>
+          <span>📥 <strong style={{ color:TC.greenLt }}>{ch.leadsNew} leads mới</strong></span>
+          {ch.status==='warn' && (
+            <span style={{ color:TC.warn }}>⚠ Token hết hạn {ch.expiry}</span>
+          )}
+        </div>
+      )}
+
+      {/* Config toggle */}
+      <button onClick={()=>setOpen(s=>!s)}
+        style={{ display:'flex', justifyContent:'space-between', alignItems:'center', width:'100%',
+          background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)', borderRadius:10,
+          padding:'8px 14px', color:TC.textS, fontSize:13, marginBottom:open?12:0 }}>
+        <span>⚙️ Cấu hình kết nối</span>
+        <span style={{ transform:open?'rotate(180deg)':'none', transition:'transform 0.2s' }}>▾</span>
+      </button>
+
+      {/* Config form */}
+      {open && (
+        <div style={{ animation:'fadeIn 0.15s ease', paddingTop:4 }}>
+          {ch.fields.map(f=>{
+            if (f.secret) return <MaskedInput key={f.key} label={f.label} value={f.value} placeholder={f.placeholder}/>;
+            if (f.multi) return (
+              <div key={f.key} style={{ marginBottom:12 }}>
+                <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>{f.label}</label>
+                <input defaultValue={f.value} placeholder={f.placeholder}
+                  style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(90,130,60,0.3)',
+                    borderRadius:8, color:TC.textP, fontSize:13, padding:'7px 12px' }}/>
+                <div style={{ fontSize:11, color:TC.textM, marginTop:4 }}>{f.hint}</div>
+              </div>
+            );
+            return (
+              <div key={f.key} style={{ marginBottom:12 }}>
+                <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>{f.label}</label>
+                <input defaultValue={f.value} placeholder={f.placeholder} readOnly={f.readonly}
+                  style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(90,130,60,0.3)',
+                    borderRadius:8, color:f.readonly?TC.textM:TC.textP, fontSize:13, padding:'7px 12px',
+                    cursor:f.readonly?'default':'text' }}/>
+                {f.hint && <div style={{ fontSize:11, color:TC.textM, marginTop:4 }}>{f.hint}</div>}
+              </div>
+            );
+          })}
+          <div style={{ display:'flex', gap:8, marginTop:4 }}>
+            <button style={{ padding:'7px 14px', borderRadius:8, background:TC.green,
+              border:'none', color:'#fff', fontSize:12, fontWeight:600 }}>
+              Lưu cấu hình
+            </button>
+            {ch.status !== 'inactive' && (
+              <button style={{ padding:'7px 14px', borderRadius:8, background:'rgba(229,57,53,0.1)',
+                border:'1px solid rgba(229,57,53,0.3)', color:TC.err, fontSize:12 }}>
+                Ngắt kết nối
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Test + log buttons */}
+      <div style={{ display:'flex', gap:8, marginTop:14, paddingTop:14, borderTop:'1px solid rgba(255,255,255,0.05)' }}>
+        <button onClick={runTest} disabled={testing}
+          style={{ flex:1, padding:'8px', borderRadius:9, fontSize:12, fontWeight:600,
+            background:'rgba(201,168,76,0.12)', border:'1px solid rgba(201,168,76,0.3)', color:TC.gold }}>
+          {testing ? (
+            <span style={{ display:'inline-flex', gap:6, alignItems:'center' }}>
+              <span style={{ width:12, height:12, borderRadius:'50%', border:'2px solid rgba(201,168,76,0.3)',
+                borderTopColor:TC.gold, display:'inline-block', animation:'spin 0.7s linear infinite' }}/>
+              Đang test...
+            </span>
+          ) : '🔍 Test sync'}
+        </button>
+        <button style={{ flex:1, padding:'8px', borderRadius:9, fontSize:12,
+          background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', color:TC.textS }}>
+          📜 Xem log
+        </button>
+        {ch.canSync && (
+          <button style={{ flex:1, padding:'8px', borderRadius:9, fontSize:12, fontWeight:600,
+            background:'rgba(76,175,80,0.12)', border:'1px solid rgba(76,175,80,0.25)', color:TC.greenLt }}>
+            ▶ Sync ngay
+          </button>
+        )}
+      </div>
+
+      {testResult && (
+        <div style={{ marginTop:10, padding:'8px 12px', borderRadius:8, fontSize:12, animation:'fadeIn 0.15s ease',
+          background:testResult==='ok'?'rgba(76,175,80,0.1)':'rgba(229,57,53,0.1)',
+          border:`1px solid ${testResult==='ok'?'rgba(76,175,80,0.3)':'rgba(229,57,53,0.3)'}`,
+          color:testResult==='ok'?TC.greenLt:TC.err }}>
+          {testResult==='ok' ? '✅ Kết nối OK — Webhook nhận payload thành công' : '❌ Lỗi: Access token hết hạn hoặc sai — kiểm tra lại'}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const CHANNELS = [
+  {
+    id:'fb', name:'Facebook Ads', icon:'📘', iconBg:'rgba(24,119,242,0.2)',
+    status:'ok', lastSync:'5 phút trước', leadsNew:12, testOk:true, canSync:true,
+    fields:[
+      { key:'token', label:'Access Token', secret:true, value:'EAABbz...abc123' },
+      { key:'page_id', label:'Page ID', value:'123456789012345', placeholder:'Vd: 123456789012345' },
+      { key:'form_ids', label:'Form IDs (cách nhau dấu phẩy)', value:'98765, 87654, 76543', multi:true,
+        placeholder:'Vd: 98765, 87654', hint:'Lấy từ Facebook Ads Manager → Lead Forms' },
+      { key:'webhook', label:'Webhook URL (chỉ đọc)', value:'https://erp.wecha.vn/webhooks/lead-sync/facebook', readonly:true,
+        hint:'Copy URL này vào cài đặt Facebook Page Webhook' },
+    ]
+  },
+  {
+    id:'gg', name:'Google Ads', icon:'🔴', iconBg:'rgba(219,68,55,0.2)',
+    status:'warn', lastSync:'1h trước', leadsNew:5, expiry:'trong 3 ngày', testOk:false, canSync:true,
+    fields:[
+      { key:'customer_id', label:'Customer ID', value:'123-456-7890', placeholder:'Vd: 123-456-7890' },
+      { key:'conversion_id', label:'Conversion ID', value:'AW-123456789', placeholder:'Vd: AW-123456789' },
+      { key:'token', label:'OAuth Token', secret:true, value:'ya29.A0ARrdaM...' },
+      { key:'webhook', label:'Webhook URL (chỉ đọc)', value:'https://erp.wecha.vn/webhooks/lead-sync/google', readonly:true,
+        hint:'Cài đặt trong Google Ads Conversion → Webhook' },
+    ]
+  },
+  {
+    id:'zalo', name:'Zalo OA', icon:'💙', iconBg:'rgba(0,104,255,0.2)',
+    status:'ok', lastSync:'12 phút trước', leadsNew:3, testOk:true, canSync:true,
+    fields:[
+      { key:'oa_id', label:'OA ID', value:'4367890123456789', placeholder:'Vd: 4367890123456789' },
+      { key:'secret', label:'App Secret', secret:true, value:'abc123xyz456...' },
+      { key:'webhook', label:'Webhook URL (chỉ đọc)', value:'https://erp.wecha.vn/webhooks/lead-sync/zalo', readonly:true,
+        hint:'Đăng ký trong Zalo For Business → OA Settings → Webhook' },
+    ]
+  },
+  {
+    id:'landing', name:'Landing Page (phache.com.vn)', icon:'🌿', iconBg:'rgba(58,107,42,0.3)',
+    status:'ok', lastSync:'1h 30m trước', leadsNew:2, testOk:true, canSync:false,
+    fields:[
+      { key:'api_token', label:'Wecha Service Token (masked)', secret:true, value:'wc_srv_abc123xyz...' },
+      { key:'enrollment_ep', label:'Endpoint Enrollment', value:'https://erp.wecha.vn/api/enrollment', readonly:true,
+        hint:'Endpoint tiếp nhận đăng ký cọc khoá học (Wave 10 C12)' },
+      { key:'consult_ep', label:'Endpoint Tư vấn', value:'https://erp.wecha.vn/api/consultation-request', readonly:true,
+        hint:'Endpoint tiếp nhận form liên hệ tư vấn' },
+    ]
+  },
+];
+
+function App() {
+  return (
+    <div style={{ padding:'20px 24px', maxWidth:1200, margin:'0 auto' }}>
+      {/* Breadcrumb */}
+      <div style={{ fontSize:12, color:TC.textM, marginBottom:16, display:'flex', gap:6, alignItems:'center' }}>
+        <span>🏠</span><span>›</span>
+        <a href="01-leads-list.html" style={{ color:TC.textS, textDecoration:'none' }}>Leads</a>
+        <span>›</span><span style={{ color:TC.textP }}>Đồng bộ kênh</span>
+      </div>
+      <h1 style={{ fontFamily:"'Lexend',sans-serif", fontSize:22, fontWeight:700, color:TC.gold, marginBottom:4 }}>
+        Cấu hình Đồng bộ Kênh
+      </h1>
+      <p style={{ fontSize:13, color:TC.textS, marginBottom:24 }}>
+        Kết nối 4 kênh chính → tự động kéo leads về mỗi 5 phút
+      </p>
+
+      {/* Channel cards grid */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))', gap:16, marginBottom:28 }}>
+        {CHANNELS.map(ch=><ChannelCard key={ch.id} ch={ch}/>)}
+      </div>
+
+      {/* Audit log */}
+      <div style={{ ...TC.glass, borderRadius:16, overflow:'hidden' }}>
+        <div style={{ padding:'16px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div>
+            <h2 style={{ fontSize:15, fontWeight:700, color:TC.textP }}>📜 Lịch sử đồng bộ gần nhất</h2>
+            <p style={{ fontSize:12, color:TC.textS }}>20 lần đồng bộ gần nhất từ tất cả kênh</p>
+          </div>
+          <button style={{ padding:'6px 14px', borderRadius:8, background:'rgba(255,255,255,0.04)',
+            border:'1px solid rgba(255,255,255,0.08)', color:TC.textS, fontSize:12 }}>
+            Tải về CSV
+          </button>
+        </div>
+        <div style={{ overflowX:'auto' }}>
+          <table style={{ width:'100%', borderCollapse:'collapse' }}>
+            <thead>
+              <tr style={{ background:'rgba(0,0,0,0.2)' }}>
+                {['#','Kênh','Leads nhận','Lỗi','Thời gian','Trạng thái'].map(h=>(
+                  <th key={h} style={{ padding:'10px 14px', textAlign:'left', fontSize:11, fontWeight:700,
+                    color:TC.textS, textTransform:'uppercase', letterSpacing:'0.06em', whiteSpace:'nowrap' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {AUDIT_LOG.map((row, i)=>(
+                <tr key={i} style={{ borderTop:'1px solid rgba(255,255,255,0.04)',
+                  background:row.errors>0?'rgba(229,57,53,0.03)':'transparent' }}>
+                  <td style={{ padding:'9px 14px', fontSize:12, color:TC.textM }}>{i+1}</td>
+                  <td style={{ padding:'9px 14px' }}>
+                    <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                      <span>{row.icon}</span>
+                      <span style={{ fontSize:13, color:TC.textP }}>{row.ch}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding:'9px 14px' }}>
+                    {row.count > 0 ? (
+                      <span style={{ fontSize:13, color:TC.greenLt, fontWeight:600 }}>+{row.count}</span>
+                    ) : (
+                      <span style={{ fontSize:13, color:TC.textM }}>0</span>
+                    )}
+                  </td>
+                  <td style={{ padding:'9px 14px' }}>
+                    {row.errors > 0 ? (
+                      <span style={{ fontSize:13, color:TC.err, fontWeight:600 }}>{row.errors}</span>
+                    ) : (
+                      <span style={{ fontSize:13, color:TC.textM }}>—</span>
+                    )}
+                  </td>
+                  <td style={{ padding:'9px 14px', fontSize:12, color:TC.textS }}>{row.time}</td>
+                  <td style={{ padding:'9px 14px' }}>
+                    {row.errors > 0 ? (
+                      <span style={{ fontSize:11, padding:'2px 8px', borderRadius:5,
+                        background:'rgba(229,57,53,0.1)', color:TC.err }}>Có lỗi</span>
+                    ) : (
+                      <span style={{ fontSize:11, padding:'2px 8px', borderRadius:5,
+                        background:'rgba(76,175,80,0.1)', color:TC.greenLt }}>OK</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

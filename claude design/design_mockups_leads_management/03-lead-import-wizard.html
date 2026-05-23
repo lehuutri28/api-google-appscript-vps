@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Import Wizard Leads · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100vh; background: #0d1a0e; font-family: 'Be Vietnam Pro','Nunito',sans-serif; color: #E8E0D0; }
+  #root { width: 100%; min-height: 100vh; }
+  button { outline: none; font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 4px; }
+  @keyframes fadeIn { from{ opacity:0; transform:translateY(-6px);} to{ opacity:1; transform:none;} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes progressFill { from{width:0} to{width:100%} }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const LEAD_COLS = [
+  { key:'name', label:'Họ tên KH', required:true, type:'text' },
+  { key:'phone', label:'Số điện thoại', required:true, type:'phone' },
+  { key:'email', label:'Email', required:false, type:'email' },
+  { key:'source_channel', label:'Kênh nguồn', required:false, type:'select', opts:['facebook','google','zalo','landing','walkin','referral'] },
+  { key:'lead_type', label:'Loại lead', required:false, type:'select', opts:['general','lms','b2b','retail'] },
+  { key:'campaign_name', label:'Tên campaign', required:false, type:'text' },
+  { key:'estimated_value', label:'Giá trị ước tính (VND)', required:false, type:'number' },
+  { key:'assigned_to', label:'Email NV gán', required:false, type:'email' },
+  { key:'notes', label:'Ghi chú', required:false, type:'text' },
+  { key:'utm_source', label:'UTM Source', required:false, type:'text' },
+  { key:'utm_medium', label:'UTM Medium', required:false, type:'text' },
+  { key:'utm_campaign', label:'UTM Campaign', required:false, type:'text' },
+  { key:'utm_content', label:'UTM Content', required:false, type:'text' },
+];
+
+// Simulated columns from uploaded file
+const FILE_COLS = ['Ho ten', 'SDT', 'Email', 'Kenh', 'Loai', 'Campaign', 'Gia tri', 'Ghi chu', 'UTM', 'NV'];
+
+// Auto-mapping suggestions (simulated fuzzy match)
+const AUTO_MAP = {
+  'Ho ten':'name', 'SDT':'phone', 'Email':'email', 'Kenh':'source_channel',
+  'Loai':'lead_type', 'Campaign':'campaign_name', 'Gia tri':'estimated_value',
+  'Ghi chu':'notes', 'NV':'assigned_to',
+};
+
+const PREVIEW_ROWS = [
+  { name:'Nguyễn Văn A...', phone:'09•••123', email:'n***a@gmail.com', source_channel:'facebook', lead_type:'lms', campaign_name:'Lead 552', estimated_value:'3500000', notes:'Quan tâm tháng 6', warn:null },
+  { name:'Trần Thị B...', phone:'09•••456', email:'t***b@gmail.com', source_channel:'zalo', lead_type:'lms', campaign_name:'—', estimated_value:'', notes:'', warn:'Thiếu giá trị ước tính' },
+  { name:'CTY XYZ...', phone:'02•••789', email:'x***z@ctyxyz.com', source_channel:'google', lead_type:'b2b', campaign_name:'B2B Q2', estimated_value:'50000000', notes:'Khách sỉ lớn', warn:null },
+  { name:'Lê Văn C...', phone:'0012345', email:'l***c@gmail.com', source_channel:'landing', lead_type:'general', campaign_name:'—', estimated_value:'', notes:'', warn:'⚠ SĐT không đúng định dạng' },
+  { name:'Phạm Thị D...', phone:'09•••321', email:'p***d@gmail.com', source_channel:'referral', lead_type:'lms', campaign_name:'—', estimated_value:'3200000', notes:'Bạn bè giới thiệu', warn:null },
+  { name:'Hoàng Văn E...', phone:'09•••654', email:'h***e@gmail.com', source_channel:'facebook', lead_type:'lms', campaign_name:'Lead 635', estimated_value:'4200000', notes:'', warn:'⚠ Lead trùng SĐT' },
+  { name:'DNTN DEF...', phone:'09•••987', email:'d***f@dntn.com', source_channel:'google', lead_type:'b2b', campaign_name:'B2B Q2', estimated_value:'30000000', notes:'', warn:null },
+  { name:'Nguyễn Thị G...', phone:'03•••111', email:'g***h@gmail.com', source_channel:'zalo', lead_type:'lms', campaign_name:'Lead 553', estimated_value:'3500000', notes:'Hỏi học phí', warn:null },
+  { name:'Phan Văn H...', phone:'07•••222', email:'h***p@gmail.com', source_channel:'walk_in', lead_type:'lms', campaign_name:'—', estimated_value:'', notes:'Đến trực tiếp văn phòng', warn:null },
+  { name:'CTY GHI...', phone:'02•••333', email:'g***i@ctyghi.com', source_channel:'referral', lead_type:'b2b', campaign_name:'—', estimated_value:'20000000', notes:'', warn:'⚠ Lead trùng SĐT' },
+];
+
+function StepBar({ step }) {
+  const steps = ['Tải file', 'Mapping cột', 'Xem trước', 'Kết quả'];
+  return (
+    <div style={{ display:'flex', gap:0, marginBottom:28 }}>
+      {steps.map((s, i)=>(
+        <div key={s} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
+          <div style={{ display:'flex', alignItems:'center', width:'100%' }}>
+            {i > 0 && (
+              <div style={{ flex:1, height:2, background:i<=step?TC.gold:'rgba(255,255,255,0.1)' }}/>
+            )}
+            <div style={{ width:36, height:36, borderRadius:'50%', flexShrink:0,
+              background:i<step?TC.gold:i===step?TC.green:'rgba(255,255,255,0.06)',
+              border:i===step?`2px solid ${TC.gold}`:'2px solid transparent',
+              display:'flex', alignItems:'center', justifyContent:'center',
+              fontSize:14, fontWeight:700,
+              color:i<step?'#0d1a0e':i===step?'#fff':TC.textM }}>
+              {i < step ? '✓' : i+1}
+            </div>
+            {i < steps.length-1 && (
+              <div style={{ flex:1, height:2, background:i<step?TC.gold:'rgba(255,255,255,0.1)' }}/>
+            )}
+          </div>
+          <div style={{ fontSize:12, marginTop:6, color:i===step?TC.gold:i<step?TC.textS:TC.textM, fontWeight:i===step?600:400 }}>
+            {s}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Phase1({ onNext }) {
+  const [dragging, setDragging] = useState(false);
+  const [file, setFile] = useState(null);
+  return (
+    <div>
+      <div style={{ ...TC.glass, borderRadius:16, padding:24, marginBottom:16 }}>
+        <h2 style={{ fontFamily:"'Lexend',sans-serif", fontSize:17, color:TC.gold, marginBottom:4 }}>
+          Bước 1 — Tải file Excel / CSV
+        </h2>
+        <p style={{ fontSize:13, color:TC.textS, marginBottom:20 }}>
+          Hỗ trợ .xlsx, .xls, .csv · Tối đa 10MB · Tối đa 5.000 dòng
+        </p>
+
+        {/* Drop zone */}
+        <div
+          style={{ border:`2px dashed ${dragging?TC.gold:'rgba(90,130,60,0.4)'}`,
+            borderRadius:14, padding:'40px 20px', textAlign:'center', cursor:'pointer',
+            background:dragging?'rgba(201,168,76,0.06)':'rgba(255,255,255,0.02)',
+            transition:'all 0.2s', marginBottom:16 }}
+          onDragOver={e=>{e.preventDefault();setDragging(true);}}
+          onDragLeave={()=>setDragging(false)}
+          onDrop={e=>{e.preventDefault();setDragging(false);setFile({name:'leads_thang5_2026.xlsx',rows:127,size:'48 KB'});}}
+          onClick={()=>setFile({name:'leads_thang5_2026.xlsx',rows:127,size:'48 KB'})}>
+          <div style={{ fontSize:40, marginBottom:10 }}>{file?'📄':'📂'}</div>
+          {file ? (
+            <>
+              <div style={{ fontSize:16, fontWeight:600, color:TC.greenLt, marginBottom:4 }}>{file.name}</div>
+              <div style={{ fontSize:13, color:TC.textS }}>{file.rows} dòng · {file.size}</div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize:15, fontWeight:600, color:TC.textP, marginBottom:6 }}>
+                Kéo thả file vào đây hoặc click để chọn
+              </div>
+              <div style={{ fontSize:13, color:TC.textS }}>
+                .xlsx · .xls · .csv — tối đa 10MB
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Template download */}
+        <div style={{ background:'rgba(66,165,245,0.08)', border:'1px solid rgba(66,165,245,0.2)',
+          borderRadius:10, padding:14, display:'flex', gap:12, alignItems:'center' }}>
+          <span style={{ fontSize:20 }}>📥</span>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:13, color:TC.textP, fontWeight:500 }}>Chưa có file? Tải template mẫu</div>
+            <div style={{ fontSize:12, color:TC.textS }}>Template với 13 cột chuẩn, có dữ liệu ví dụ</div>
+          </div>
+          <button style={{ padding:'7px 14px', borderRadius:8, background:'rgba(66,165,245,0.15)',
+            border:'1px solid rgba(66,165,245,0.3)', color:'#42A5F5', fontSize:12, fontWeight:500 }}>
+            Tải template
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display:'flex', justifyContent:'flex-end' }}>
+        <button onClick={onNext} disabled={!file}
+          style={{ padding:'11px 28px', borderRadius:12, fontSize:14, fontWeight:600,
+            background:file?TC.green:'rgba(255,255,255,0.06)',
+            border:'none', color:file?'#fff':TC.textM, cursor:file?'pointer':'not-allowed' }}>
+          Tiếp tục → Mapping cột
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Phase2({ onNext, onBack }) {
+  const [map, setMap] = useState({...AUTO_MAP});
+  return (
+    <div>
+      <div style={{ ...TC.glass, borderRadius:16, padding:24, marginBottom:16 }}>
+        <h2 style={{ fontFamily:"'Lexend',sans-serif", fontSize:17, color:TC.gold, marginBottom:4 }}>
+          Bước 2 — Mapping cột
+        </h2>
+        <p style={{ fontSize:13, color:TC.textS, marginBottom:4 }}>
+          File có <strong style={{ color:TC.textP }}>10 cột</strong>. Hệ thống tự khớp theo tên — kiểm tra lại trước khi tiếp tục.
+        </p>
+        <div style={{ fontSize:12, color:TC.info, marginBottom:20 }}>
+          ✨ 9/10 cột đã được khớp tự động · 1 cột chưa khớp (UTM)
+        </div>
+
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 28px 1fr', gap:6, alignItems:'center',
+          background:'rgba(0,0,0,0.2)', borderRadius:10, padding:'10px 14px', marginBottom:10,
+          fontSize:11, fontWeight:700, color:TC.textS, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+          <div>Cột trong file</div><div/><div>Cột trong hệ thống (bắt buộc *)</div>
+        </div>
+
+        <div style={{ maxHeight:400, overflowY:'auto' }}>
+          {FILE_COLS.map(fc=>(
+            <div key={fc} style={{ display:'grid', gridTemplateColumns:'1fr 28px 1fr', gap:6, alignItems:'center',
+              padding:'8px 0', borderBottom:'1px solid rgba(255,255,255,0.04)' }}>
+              <div style={{ ...TC.glass, borderRadius:8, padding:'8px 12px', fontSize:13, color:TC.textP }}>
+                {fc}
+              </div>
+              <div style={{ textAlign:'center', fontSize:16, color:map[fc]?TC.greenLt:TC.textM }}>
+                {map[fc]?'→':'—'}
+              </div>
+              <select value={map[fc]||''}
+                onChange={e=>setMap(p=>({...p,[fc]:e.target.value}))}
+                style={{ background:'rgba(20,35,20,0.9)', border:`1px solid ${map[fc]?'rgba(76,175,80,0.4)':'rgba(229,57,53,0.3)'}`,
+                  borderRadius:8, color:map[fc]?TC.textP:TC.err, fontSize:13, padding:'7px 10px', width:'100%' }}>
+                <option value="">— Bỏ qua cột này —</option>
+                {LEAD_COLS.map(lc=>(
+                  <option key={lc.key} value={lc.key}>{lc.label}{lc.required?' *':''}</option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop:14, padding:12, background:'rgba(245,166,35,0.08)', border:'1px solid rgba(245,166,35,0.2)',
+          borderRadius:10, fontSize:12, color:TC.warn }}>
+          ⚠ Cột <strong>UTM</strong> chưa được map → dữ liệu UTM sẽ bị bỏ qua. Bạn có thể bỏ qua nếu không cần UTM tracking.
+        </div>
+      </div>
+
+      <div style={{ display:'flex', justifyContent:'space-between' }}>
+        <button onClick={onBack} style={{ padding:'11px 22px', borderRadius:12, fontSize:13,
+          background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', color:TC.textS }}>
+          ← Quay lại
+        </button>
+        <button onClick={onNext} style={{ padding:'11px 28px', borderRadius:12, fontSize:14, fontWeight:600,
+          background:TC.green, border:'none', color:'#fff' }}>
+          Xem trước → {PREVIEW_ROWS.length} dòng
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Phase3({ onNext, onBack }) {
+  const errors = PREVIEW_ROWS.filter(r=>r.warn);
+  const dups = PREVIEW_ROWS.filter(r=>r.warn&&r.warn.includes('trùng'));
+  const fmtErr = PREVIEW_ROWS.filter(r=>r.warn&&r.warn.includes('định dạng'));
+  return (
+    <div>
+      <div style={{ ...TC.glass, borderRadius:16, padding:24, marginBottom:16 }}>
+        <h2 style={{ fontFamily:"'Lexend',sans-serif", fontSize:17, color:TC.gold, marginBottom:4 }}>
+          Bước 3 — Xem trước & Cảnh báo
+        </h2>
+        <p style={{ fontSize:13, color:TC.textS, marginBottom:16 }}>
+          127 dòng · Hiển thị 10 dòng đầu
+        </p>
+
+        {/* Summary badges */}
+        <div style={{ display:'flex', gap:10, marginBottom:16 }}>
+          <div style={{ padding:'6px 14px', borderRadius:8, background:'rgba(76,175,80,0.12)', border:'1px solid rgba(76,175,80,0.2)' }}>
+            <span style={{ fontSize:13, color:TC.greenLt, fontWeight:600 }}>✅ {PREVIEW_ROWS.length - errors.length} hợp lệ</span>
+          </div>
+          <div style={{ padding:'6px 14px', borderRadius:8, background:'rgba(245,166,35,0.12)', border:'1px solid rgba(245,166,35,0.2)' }}>
+            <span style={{ fontSize:13, color:TC.warn, fontWeight:600 }}>⚠ {dups.length} trùng SĐT</span>
+          </div>
+          <div style={{ padding:'6px 14px', borderRadius:8, background:'rgba(229,57,53,0.1)', border:'1px solid rgba(229,57,53,0.2)' }}>
+            <span style={{ fontSize:13, color:TC.err, fontWeight:600 }}>❌ {fmtErr.length} lỗi định dạng</span>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div style={{ overflowX:'auto' }}>
+          <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
+            <thead>
+              <tr style={{ background:'rgba(0,0,0,0.25)' }}>
+                {['#','Họ tên','SĐT','Email','Kênh','Loại','Campaign','Giá trị','Ghi chú','Cảnh báo'].map(h=>(
+                  <th key={h} style={{ padding:'9px 12px', textAlign:'left', fontSize:11, fontWeight:700,
+                    color:TC.textS, textTransform:'uppercase', letterSpacing:'0.06em', whiteSpace:'nowrap' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PREVIEW_ROWS.map((r, i)=>(
+                <tr key={i} style={{ background:r.warn?'rgba(245,166,35,0.04)':'transparent',
+                  borderTop:'1px solid rgba(255,255,255,0.04)' }}>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textM }}>{i+1}</td>
+                  <td style={{ padding:'8px 12px', fontSize:13, color:TC.textP, fontWeight:500 }}>{r.name}</td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textS }}>{r.phone}</td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textS }}>{r.email}</td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textS }}>{r.source_channel}</td>
+                  <td style={{ padding:'8px 12px' }}>
+                    <span style={{ fontSize:11, padding:'2px 7px', borderRadius:5,
+                      background:r.lead_type==='lms'?'rgba(76,175,80,0.12)':'rgba(255,255,255,0.06)',
+                      color:r.lead_type==='lms'?TC.greenLt:TC.textS }}>
+                      {r.lead_type}
+                    </span>
+                  </td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textS }}>{r.campaign_name||'—'}</td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textP }}>
+                    {r.estimated_value ? `${Number(r.estimated_value).toLocaleString('vi')}đ` : '—'}
+                  </td>
+                  <td style={{ padding:'8px 12px', fontSize:12, color:TC.textS, maxWidth:140, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.notes||'—'}</td>
+                  <td style={{ padding:'8px 12px' }}>
+                    {r.warn ? (
+                      <span style={{ fontSize:11, color:TC.warn }}>{r.warn}</span>
+                    ) : (
+                      <span style={{ fontSize:11, color:TC.greenLt }}>✓ OK</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{ marginTop:14, fontSize:12, color:TC.textM }}>
+          ... và 117 dòng nữa. Xem đủ khi tải về file lỗi.
+        </div>
+      </div>
+
+      {/* Duplicate handling option */}
+      <div style={{ ...TC.glass, borderRadius:12, padding:16, marginBottom:16 }}>
+        <div style={{ fontSize:13, fontWeight:600, color:TC.textP, marginBottom:10 }}>Xử lý leads trùng SĐT</div>
+        {[
+          { val:'skip', label:'Bỏ qua leads trùng (giữ bản gốc)', desc:'An toàn nhất — không ghi đè dữ liệu' },
+          { val:'update', label:'Cập nhật thông tin leads trùng', desc:'Merge data mới vào lead đã có' },
+          { val:'create', label:'Tạo mới tất cả (cho phép trùng)', desc:'Có thể gây duplicate — cần kiểm tra sau' },
+        ].map(opt=>(
+          <label key={opt.val} style={{ display:'flex', gap:10, alignItems:'flex-start', marginBottom:8, cursor:'pointer' }}>
+            <input type="radio" name="dup" defaultChecked={opt.val==='skip'} style={{ accentColor:TC.gold, marginTop:3 }}/>
+            <div>
+              <div style={{ fontSize:13, color:TC.textP, fontWeight:500 }}>{opt.label}</div>
+              <div style={{ fontSize:11, color:TC.textS }}>{opt.desc}</div>
+            </div>
+          </label>
+        ))}
+      </div>
+
+      <div style={{ display:'flex', justifyContent:'space-between' }}>
+        <button onClick={onBack} style={{ padding:'11px 22px', borderRadius:12, fontSize:13,
+          background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', color:TC.textS }}>
+          ← Quay lại
+        </button>
+        <button onClick={onNext} style={{ padding:'11px 28px', borderRadius:12, fontSize:14, fontWeight:600,
+          background:TC.green, border:'none', color:'#fff' }}>
+          Xác nhận nhập 127 leads
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Phase4() {
+  return (
+    <div>
+      <div style={{ ...TC.glass, borderRadius:16, padding:28, marginBottom:16, textAlign:'center' }}>
+        <div style={{ fontSize:52, marginBottom:12 }}>✅</div>
+        <h2 style={{ fontFamily:"'Lexend',sans-serif", fontSize:20, color:TC.greenLt, marginBottom:6 }}>
+          Nhập leads thành công!
+        </h2>
+        <p style={{ fontSize:14, color:TC.textS, marginBottom:24 }}>
+          Đã xử lý 127 dòng trong 3.2 giây
+        </p>
+
+        {/* Result cards */}
+        <div style={{ display:'flex', gap:14, justifyContent:'center', marginBottom:24 }}>
+          <div style={{ ...TC.glass, borderRadius:12, padding:'16px 24px', minWidth:120 }}>
+            <div style={{ fontSize:28, fontWeight:700, color:TC.greenLt }}>122</div>
+            <div style={{ fontSize:12, color:TC.textS }}>Tạo mới thành công</div>
+          </div>
+          <div style={{ ...TC.glass, borderRadius:12, padding:'16px 24px', minWidth:120 }}>
+            <div style={{ fontSize:28, fontWeight:700, color:TC.warn }}>2</div>
+            <div style={{ fontSize:12, color:TC.textS }}>Bỏ qua (trùng SĐT)</div>
+          </div>
+          <div style={{ ...TC.glass, borderRadius:12, padding:'16px 24px', minWidth:120 }}>
+            <div style={{ fontSize:28, fontWeight:700, color:TC.err }}>3</div>
+            <div style={{ fontSize:12, color:TC.textS }}>Lỗi (SĐT sai định dạng)</div>
+          </div>
+        </div>
+
+        {/* Scoring note */}
+        <div style={{ background:'rgba(66,165,245,0.08)', border:'1px solid rgba(66,165,245,0.2)',
+          borderRadius:10, padding:12, marginBottom:20, fontSize:13, color:TC.info }}>
+          🤖 Hệ thống đã tự động tính điểm 122 leads mới theo quy tắc scoring hiện tại.
+          <a href="05-lead-scoring-rules.html" style={{ color:TC.gold, marginLeft:6, textDecoration:'none' }}>Xem quy tắc →</a>
+        </div>
+
+        <div style={{ display:'flex', gap:10, justifyContent:'center' }}>
+          <button style={{ padding:'10px 20px', borderRadius:10, background:'rgba(229,57,53,0.1)',
+            border:'1px solid rgba(229,57,53,0.3)', color:TC.err, fontSize:13 }}>
+            📥 Tải file lỗi CSV (3 dòng)
+          </button>
+          <a href="01-leads-list.html" style={{ padding:'10px 20px', borderRadius:10,
+            background:TC.gold, border:'none', color:'#0d1a0e', fontSize:13, fontWeight:700,
+            textDecoration:'none', display:'inline-flex', alignItems:'center' }}>
+            Xem danh sách leads →
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [step, setStep] = useState(0);
+  const next = () => setStep(s=>s+1);
+  const back = () => setStep(s=>s-1);
+
+  return (
+    <div style={{ padding:'20px 24px', maxWidth:900, margin:'0 auto' }}>
+      {/* Breadcrumb */}
+      <div style={{ fontSize:12, color:TC.textM, marginBottom:16, display:'flex', gap:6, alignItems:'center' }}>
+        <span>🏠</span><span>›</span>
+        <a href="01-leads-list.html" style={{ color:TC.textS, textDecoration:'none' }}>Leads</a>
+        <span>›</span><span style={{ color:TC.textP }}>Nhập từ Excel</span>
+      </div>
+      <h1 style={{ fontFamily:"'Lexend',sans-serif", fontSize:22, fontWeight:700, color:TC.gold, marginBottom:6 }}>
+        Nhập Leads từ Excel / CSV
+      </h1>
+      <p style={{ fontSize:13, color:TC.textS, marginBottom:24 }}>
+        Wizard 4 bước · Hỗ trợ mapping tự động · Preview trước khi nhập
+      </p>
+
+      <StepBar step={step}/>
+
+      {step===0 && <Phase1 onNext={next}/>}
+      {step===1 && <Phase2 onNext={next} onBack={back}/>}
+      {step===2 && <Phase3 onNext={next} onBack={back}/>}
+      {step===3 && <Phase4/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

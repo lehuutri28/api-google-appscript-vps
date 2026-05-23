@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lead Scoring Rules · Wecha ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100vh; background: #0d1a0e; font-family: 'Be Vietnam Pro','Nunito',sans-serif; color: #E8E0D0; }
+  #root { width: 100%; min-height: 100vh; }
+  button { outline: none; font-family: inherit; cursor: pointer; }
+  input, select { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 4px; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:none;} }
+  @keyframes slideIn { from{opacity:0;transform:scale(0.97);}to{opacity:1;transform:scale(1);} }
+  @keyframes progressAnim { from{width:0;}to{width:var(--w);} }
+  @keyframes spin { from{transform:rotate(0deg);}to{transform:rotate(360deg);} }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const TC = {
+  bgBase:'#0d1a0e', gold:'#C9A84C', goldDk:'#A88830',
+  green:'#3A6B2A', greenDk:'#2D5020', greenLt:'#4CAF50',
+  amber:'#D4813A', coffee:'#8B5E3C',
+  textP:'#E8E0D0', textS:'#9A9080', textM:'#5A5448',
+  warn:'#F5A623', err:'#E53935', info:'#42A5F5', cream:'#E8FFD0',
+  glass: {
+    background:'rgba(15,28,15,0.70)',
+    backdropFilter:'blur(16px) saturate(1.4)',
+    WebkitBackdropFilter:'blur(16px) saturate(1.4)',
+    border:'1px solid rgba(90,130,60,0.35)',
+    boxShadow:'0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)',
+  },
+};
+
+const HISTOGRAM = [
+  { range:'0–20', count:4, color:TC.err },
+  { range:'21–40', count:8, color:TC.warn },
+  { range:'41–60', count:13, color:TC.gold },
+  { range:'61–80', count:15, color:TC.greenLt },
+  { range:'81–100', count:7, color:'#00C853' },
+];
+
+const INITIAL_RULES = [
+  { id:1, name:'Có touchpoint loại Gọi điện', field:'touchpoint_type', op:'eq', val:'call', delta:20, count:32, active:true },
+  { id:2, name:'Lead từ Facebook', field:'source_channel', op:'eq', val:'facebook', delta:10, count:18, active:true },
+  { id:3, name:'Giá trị ước tính > 10 triệu', field:'estimated_value', op:'gt', val:'10000000', delta:25, count:8, active:true },
+  { id:4, name:'Lead cũ > 7 ngày chưa liên hệ', field:'days_since_created', op:'gt', val:'7 AND last_contacted_at IS NULL', delta:-15, count:4, active:true },
+  { id:5, name:'Lead LMS đã đăng ký khoá', field:'lead_type', op:'eq', val:'lms + has_enrollment=true', delta:30, count:5, active:true },
+  { id:6, name:'Lead từ Google Ads', field:'source_channel', op:'eq', val:'google', delta:8, count:12, active:true },
+  { id:7, name:'Touchpoint >= 3 lần', field:'touchpoint_count', op:'gte', val:'3', delta:15, count:14, active:false },
+];
+
+const FIELD_OPTS = [
+  { v:'source_channel', l:'Kênh nguồn' },
+  { v:'estimated_value', l:'Giá trị ước tính (VND)' },
+  { v:'touchpoint_count', l:'Số lần tương tác' },
+  { v:'touchpoint_type', l:'Loại touchpoint gần nhất' },
+  { v:'days_since_created', l:'Số ngày kể từ khi tạo' },
+  { v:'lead_type', l:'Loại lead' },
+  { v:'status', l:'Trạng thái' },
+  { v:'utm_source', l:'UTM Source' },
+];
+
+const OP_OPTS = [
+  { v:'eq', l:'bằng (=)' },
+  { v:'neq', l:'khác (≠)' },
+  { v:'gt', l:'lớn hơn (>)' },
+  { v:'gte', l:'lớn hơn hoặc bằng (≥)' },
+  { v:'lt', l:'nhỏ hơn (<)' },
+  { v:'lte', l:'nhỏ hơn hoặc bằng (≤)' },
+  { v:'in', l:'trong danh sách' },
+];
+
+const EMPTY_RULE = { name:'', field:'source_channel', op:'eq', val:'', delta:10, active:true };
+
+function Toggle({ on, onChange }) {
+  return (
+    <div onClick={onChange} style={{ width:38, height:22, borderRadius:11, cursor:'pointer',
+      background:on?TC.greenLt:'rgba(255,255,255,0.1)', position:'relative', transition:'background 0.2s', flexShrink:0 }}>
+      <div style={{ position:'absolute', top:3, left:on?18:3, width:16, height:16, borderRadius:'50%',
+        background:'#fff', transition:'left 0.2s', boxShadow:'0 1px 3px rgba(0,0,0,0.3)' }}/>
+    </div>
+  );
+}
+
+function RuleModal({ rule, onSave, onClose }) {
+  const [form, setForm] = useState(rule ? {...rule} : {...EMPTY_RULE});
+  const upd = (k,v) => setForm(p=>({...p,[k]:v}));
+  const isNew = !rule;
+
+  return (
+    <div style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center' }}
+      onClick={onClose}>
+      <div style={{ ...TC.glass, borderRadius:16, padding:24, width:500, maxWidth:'95vw', animation:'slideIn 0.2s ease' }}
+        onClick={e=>e.stopPropagation()}>
+        <h2 style={{ fontFamily:"'Lexend',sans-serif", fontSize:17, color:TC.gold, marginBottom:20 }}>
+          {isNew ? '+ Thêm quy tắc scoring' : 'Sửa quy tắc'}
+        </h2>
+
+        <div style={{ marginBottom:14 }}>
+          <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>Tên quy tắc *</label>
+          <input value={form.name} onChange={e=>upd('name',e.target.value)}
+            placeholder="Vd: Lead từ Facebook + Gọi điện"
+            style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(90,130,60,0.3)',
+              borderRadius:8, color:TC.textP, fontSize:13, padding:'8px 12px' }}/>
+        </div>
+
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
+          <div>
+            <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>Trường điều kiện</label>
+            <select value={form.field} onChange={e=>upd('field',e.target.value)}
+              style={{ width:'100%', background:'rgba(20,35,20,0.9)', border:'1px solid rgba(90,130,60,0.3)',
+                borderRadius:8, color:TC.textP, fontSize:13, padding:'7px 10px' }}>
+              {FIELD_OPTS.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>Toán tử</label>
+            <select value={form.op} onChange={e=>upd('op',e.target.value)}
+              style={{ width:'100%', background:'rgba(20,35,20,0.9)', border:'1px solid rgba(90,130,60,0.3)',
+                borderRadius:8, color:TC.textP, fontSize:13, padding:'7px 10px' }}>
+              {OP_OPTS.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div style={{ marginBottom:14 }}>
+          <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>Giá trị so sánh</label>
+          <input value={form.val} onChange={e=>upd('val',e.target.value)}
+            placeholder={form.field==='source_channel'?'Vd: facebook, google, zalo':form.field==='estimated_value'?'Vd: 10000000':''}
+            style={{ width:'100%', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(90,130,60,0.3)',
+              borderRadius:8, color:TC.textP, fontSize:13, padding:'8px 12px' }}/>
+          {form.op==='in' && (
+            <div style={{ fontSize:11, color:TC.textM, marginTop:4 }}>Nhiều giá trị: cách nhau dấu phẩy</div>
+          )}
+        </div>
+
+        <div style={{ marginBottom:20 }}>
+          <label style={{ fontSize:12, color:TC.textS, display:'block', marginBottom:4 }}>
+            Điểm thay đổi (+ tăng / - giảm)
+          </label>
+          <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+            <input type="number" value={form.delta} onChange={e=>upd('delta',Number(e.target.value))}
+              style={{ width:100, background:'rgba(255,255,255,0.06)', border:`1px solid ${form.delta>0?'rgba(76,175,80,0.4)':'rgba(229,57,53,0.4)'}`,
+                borderRadius:8, color:form.delta>0?TC.greenLt:TC.err, fontSize:16, fontWeight:700, padding:'8px 12px', textAlign:'center' }}/>
+            <div style={{ display:'flex', gap:6 }}>
+              {[5,10,15,20,25,30].map(n=>(
+                <button key={n} onClick={()=>upd('delta',n)}
+                  style={{ width:34, height:28, borderRadius:6, fontSize:12, fontWeight:500,
+                    background:form.delta===n?'rgba(76,175,80,0.2)':'rgba(255,255,255,0.04)',
+                    border:form.delta===n?'1px solid rgba(76,175,80,0.4)':'1px solid rgba(255,255,255,0.08)',
+                    color:form.delta===n?TC.greenLt:TC.textS }}>
+                  +{n}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
+          <label style={{ display:'flex', gap:10, alignItems:'center', cursor:'pointer' }}>
+            <Toggle on={form.active} onChange={()=>upd('active',!form.active)}/>
+            <span style={{ fontSize:13, color:TC.textP }}>Kích hoạt ngay</span>
+          </label>
+        </div>
+
+        <div style={{ display:'flex', gap:10 }}>
+          <button onClick={onClose} style={{ flex:1, padding:'10px', borderRadius:10,
+            background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', color:TC.textS, fontSize:13 }}>
+            Huỷ
+          </button>
+          <button onClick={()=>onSave(form)} style={{ flex:2, padding:'10px', borderRadius:10,
+            background:TC.green, border:'none', color:'#fff', fontSize:14, fontWeight:600 }}>
+            {isNew ? 'Thêm quy tắc' : 'Lưu thay đổi'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RecomputeBar({ running, progress }) {
+  if (!running) return null;
+  return (
+    <div style={{ ...TC.glass, borderRadius:10, padding:'12px 16px', marginBottom:16, animation:'fadeIn 0.15s ease' }}>
+      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:8, alignItems:'center' }}>
+        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+          <div style={{ width:14, height:14, borderRadius:'50%', border:'2px solid rgba(76,175,80,0.3)',
+            borderTopColor:TC.greenLt, animation:'spin 0.8s linear infinite' }}/>
+          <span style={{ fontSize:13, color:TC.textP, fontWeight:500 }}>Đang tính lại điểm cho 47 leads...</span>
+        </div>
+        <span style={{ fontSize:12, color:TC.textS }}>{progress}%</span>
+      </div>
+      <div style={{ height:6, borderRadius:3, background:'rgba(255,255,255,0.08)', overflow:'hidden' }}>
+        <div style={{ height:'100%', background:TC.greenLt, borderRadius:3, width:`${progress}%`, transition:'width 0.3s' }}/>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [rules, setRules] = useState(INITIAL_RULES);
+  const [modal, setModal] = useState(null); // null | 'new' | rule_obj
+  const [recomputing, setRecomputing] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const startRecompute = () => {
+    setRecomputing(true);
+    setProgress(0);
+    let p = 0;
+    const iv = setInterval(()=>{
+      p += Math.random()*15 + 5;
+      if (p >= 100) { p = 100; clearInterval(iv); setTimeout(()=>setRecomputing(false), 600); }
+      setProgress(Math.round(p));
+    }, 200);
+  };
+
+  const toggleRule = id => setRules(rs=>rs.map(r=>r.id===id?{...r,active:!r.active}:r));
+  const deleteRule = id => setRules(rs=>rs.filter(r=>r.id!==id));
+  const saveRule = form => {
+    if (!form.id) {
+      setRules(rs=>[...rs,{...form, id:Date.now(), count:0}]);
+    } else {
+      setRules(rs=>rs.map(r=>r.id===form.id?form:r));
+    }
+    setModal(null);
+  };
+
+  const maxCount = Math.max(...HISTOGRAM.map(h=>h.count));
+
+  return (
+    <div style={{ padding:'20px 24px', maxWidth:1100, margin:'0 auto' }}>
+      {/* Breadcrumb */}
+      <div style={{ fontSize:12, color:TC.textM, marginBottom:16, display:'flex', gap:6, alignItems:'center' }}>
+        <span>🏠</span><span>›</span>
+        <a href="01-leads-list.html" style={{ color:TC.textS, textDecoration:'none' }}>Leads</a>
+        <span>›</span><span style={{ color:TC.textP }}>Quy tắc Scoring</span>
+      </div>
+      <h1 style={{ fontFamily:"'Lexend',sans-serif", fontSize:22, fontWeight:700, color:TC.gold, marginBottom:4 }}>
+        Engine Chấm điểm Leads
+      </h1>
+      <p style={{ fontSize:13, color:TC.textS, marginBottom:20 }}>
+        Quy tắc tự động tính điểm 0–100 cho từng lead · Điểm cao = ưu tiên xử lý
+      </p>
+
+      {/* Overview row */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 300px', gap:16, marginBottom:20 }}>
+        {/* Stats */}
+        <div style={{ ...TC.glass, borderRadius:14, padding:20 }}>
+          <div style={{ display:'flex', gap:20, marginBottom:18 }}>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:12, color:TC.textS, marginBottom:4 }}>Tổng leads đã chấm</div>
+              <div style={{ fontSize:28, fontWeight:700, color:TC.textP }}>47</div>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:12, color:TC.textS, marginBottom:4 }}>Quy tắc đang hoạt động</div>
+              <div style={{ fontSize:28, fontWeight:700, color:TC.greenLt }}>{rules.filter(r=>r.active).length}</div>
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:12, color:TC.textS, marginBottom:4 }}>Điểm trung bình</div>
+              <div style={{ fontSize:28, fontWeight:700, color:TC.gold }}>62</div>
+            </div>
+          </div>
+          {/* Histogram */}
+          <div style={{ fontSize:12, fontWeight:600, color:TC.textS, marginBottom:10 }}>Phân bổ điểm</div>
+          <div style={{ display:'flex', gap:8, alignItems:'flex-end', height:80 }}>
+            {HISTOGRAM.map(h=>(
+              <div key={h.range} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+                <div style={{ fontSize:11, color:TC.textS }}>{h.count}</div>
+                <div style={{ width:'100%', borderRadius:'3px 3px 0 0',
+                  height:`${(h.count/maxCount)*60}px`, background:h.color, transition:'height 0.5s' }}/>
+                <div style={{ fontSize:10, color:TC.textM, textAlign:'center', lineHeight:1.2 }}>{h.range}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Score legend */}
+        <div style={{ ...TC.glass, borderRadius:14, padding:20 }}>
+          <div style={{ fontSize:13, fontWeight:600, color:TC.textS, marginBottom:14 }}>Ý nghĩa điểm</div>
+          {[
+            { range:'81–100', color:'#00C853', label:'Rất tiềm năng', desc:'Ưu tiên xử lý ngay' },
+            { range:'61–80', color:TC.greenLt, label:'Tiềm năng cao', desc:'Gọi trong 24h' },
+            { range:'41–60', color:TC.gold, label:'Trung bình', desc:'Theo dõi thường xuyên' },
+            { range:'21–40', color:TC.warn, label:'Thấp', desc:'Nurturing dài hạn' },
+            { range:'0–20', color:TC.err, label:'Rất thấp', desc:'Xem xét đóng lead' },
+          ].map(s=>(
+            <div key={s.range} style={{ display:'flex', gap:10, alignItems:'center', marginBottom:10 }}>
+              <div style={{ width:10, height:10, borderRadius:'50%', background:s.color, flexShrink:0 }}/>
+              <div style={{ flex:1 }}>
+                <div style={{ fontSize:12, fontWeight:600, color:s.color }}>{s.range} — {s.label}</div>
+                <div style={{ fontSize:11, color:TC.textM }}>{s.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recompute progress */}
+      <RecomputeBar running={recomputing} progress={progress}/>
+
+      {/* Rules section */}
+      <div style={{ ...TC.glass, borderRadius:16, overflow:'hidden' }}>
+        {/* Rules header */}
+        <div style={{ padding:'16px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)',
+          display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div>
+            <h2 style={{ fontSize:15, fontWeight:700, color:TC.textP }}>⭐ Quy tắc chấm điểm ({rules.length})</h2>
+            <p style={{ fontSize:12, color:TC.textS }}>Các quy tắc áp dụng theo thứ tự, cộng/trừ điểm tích lũy</p>
+          </div>
+          <div style={{ display:'flex', gap:10 }}>
+            <button onClick={startRecompute} disabled={recomputing}
+              style={{ padding:'8px 16px', borderRadius:10, fontSize:13, fontWeight:500,
+                background:'rgba(66,165,245,0.1)', border:'1px solid rgba(66,165,245,0.3)', color:'#42A5F5',
+                cursor:recomputing?'not-allowed':'pointer', opacity:recomputing?0.6:1 }}>
+              🔄 Tính lại tất cả
+            </button>
+            <button onClick={()=>setModal('new')} style={{ padding:'8px 16px', borderRadius:10, fontSize:13, fontWeight:600,
+              background:TC.green, border:'none', color:'#fff' }}>
+              + Thêm quy tắc
+            </button>
+          </div>
+        </div>
+
+        {/* Rules table */}
+        <div style={{ overflowX:'auto' }}>
+          <table style={{ width:'100%', borderCollapse:'collapse', minWidth:800 }}>
+            <thead>
+              <tr style={{ background:'rgba(0,0,0,0.2)' }}>
+                {['#','Tên quy tắc','Điều kiện','Điểm +/−','Leads áp dụng','Kích hoạt','Thao tác'].map(h=>(
+                  <th key={h} style={{ padding:'10px 14px', textAlign:'left', fontSize:11, fontWeight:700,
+                    color:TC.textS, textTransform:'uppercase', letterSpacing:'0.06em', whiteSpace:'nowrap' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rules.map((r, i)=>(
+                <tr key={r.id} style={{ borderTop:'1px solid rgba(255,255,255,0.04)',
+                  opacity:r.active?1:0.5, transition:'opacity 0.2s' }}>
+                  <td style={{ padding:'12px 14px', fontSize:13, color:TC.textM }}>{i+1}</td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <div style={{ fontSize:13, color:TC.textP, fontWeight:500 }}>{r.name}</div>
+                  </td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <div style={{ fontSize:12, color:TC.textS }}>
+                      <span style={{ color:TC.textP }}>{r.field}</span>
+                      {' '}<span style={{ color:TC.textM }}>{r.op}</span>
+                      {' '}<span style={{ color:TC.info }}>{r.val}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <span style={{ fontSize:16, fontWeight:700,
+                      color:r.delta > 0 ? TC.greenLt : TC.err }}>
+                      {r.delta > 0 ? `+${r.delta}` : r.delta}
+                    </span>
+                  </td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <span style={{ fontSize:13, color:TC.textS }}>{r.count} leads</span>
+                  </td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <Toggle on={r.active} onChange={()=>toggleRule(r.id)}/>
+                  </td>
+                  <td style={{ padding:'12px 14px' }}>
+                    <div style={{ display:'flex', gap:6 }}>
+                      <button onClick={()=>setModal(r)}
+                        style={{ padding:'5px 12px', borderRadius:7, fontSize:12,
+                          background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.25)', color:TC.gold }}>
+                        Sửa
+                      </button>
+                      <button onClick={()=>deleteRule(r.id)}
+                        style={{ padding:'5px 10px', borderRadius:7, fontSize:12,
+                          background:'rgba(229,57,53,0.1)', border:'1px solid rgba(229,57,53,0.25)', color:TC.err }}>
+                        Xoá
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Scoring note */}
+        <div style={{ padding:'14px 20px', borderTop:'1px solid rgba(255,255,255,0.05)',
+          fontSize:12, color:TC.textM, display:'flex', gap:8, alignItems:'flex-start' }}>
+          <span>ℹ️</span>
+          <span>Điểm được tính tự động khi có thay đổi touchpoint, status, hoặc assignment. Điểm tối thiểu 0, tối đa 100.
+          Nhấn "Tính lại tất cả" để cập nhật điểm sau khi sửa quy tắc.</span>
+        </div>
+      </div>
+
+      {/* Rule modal */}
+      {modal && (
+        <RuleModal
+          rule={modal === 'new' ? null : modal}
+          onSave={saveRule}
+          onClose={()=>setModal(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
