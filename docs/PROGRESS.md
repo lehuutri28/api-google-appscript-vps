@@ -161,3 +161,5 @@
 - **courses/enrollments/certificates là bảng CHUNG** (C5 CW1) → C1/C4/C11 query phải tự thêm isNull(deletedAt).
 [30/5] [C16] 59d9fff CW2 Delete Policy Engine DONE — 5 chế độ xoá M1-M5 configurable: bảng delete_policies (mig 0358-0359) + DeletePolicyService (resolve 6 bậc + executeDelete + isLocked TT99) + 5 endpoint /system/delete-policies + FE trang Cài đặt + TrashPurgeWatcher. Registry 66 entry. Build api+web PASS. Chưa browser test. Migration tiếp 0360.
 [30/5] [C1] 61ccce1 — fix P0 GAP-NL-1: SP chưa gán kho hiện MỌI chi nhánh POS (products.service thêm OR NOT EXISTS link). Verify DB: 3082/3190 SP chưa gán → HCM 0→3082. Khách 0 bản ghi KHÁC gốc (ACL actor, data đúng 14756 gán CN). PROPOSE-GAP-BAN-HANG: thêm GAP checkout Math.random mã + Lưu nháp fake. Build PASS.
+
+[30/5] [C8] Retest 3 nghi vấn DONE — (1) POS 500 VẪN LỖI lần 4 (fax fix không đủ, cần C1 grep pm2); (2) GAP-NL-1 CONFIRMED: 3190 SP tồn tại DB nhưng không gán branch → HCM=0; (3) Customers KHÁC GAP-NL-1: Tất Cả=0 thật (không phải lọc sai). Report: docs/QA/retest-20260530.md
