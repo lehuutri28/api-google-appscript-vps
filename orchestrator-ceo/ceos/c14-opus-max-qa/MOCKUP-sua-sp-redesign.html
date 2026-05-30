@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sửa sản phẩm (Redesign) · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;height:100%}
+  input,select,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:5px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:680px){.fgrid{grid-template-columns:1fr}}
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const TABS=['Thông tin','Vòng đời','Nhà cung cấp','Kho được dùng','Lịch sử'];
+
+function App(){
+  const [tab,setTab]=React.useState('Thông tin');
+  const [f,setF]=React.useState({ten:'3Q Caramel 2kg',sku:'8938511025079',bc:'8930000500038',loai:'Nguyên liệu',nh:'Thương Mại',dm:'Trân Châu',dvt:'Bịch',qc:'2kg / bịch',vat:'8',ncc:'Cty 3Q',nhap:'145000',ban:'185000',hsd:'365'});
+  const [dirty,setDirty]=React.useState(false);
+  const [showDel,setShowDel]=React.useState(false);
+  const [toast,setToast]=React.useState(null);
+  const set=(k,v)=>{setF(p=>({...p,[k]:v}));setDirty(true);};
+  const tm=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2400);};
+  const fld={width:'100%',padding:'11px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13.5};
+  const lbl={fontSize:11,fontWeight:700,color:TC.gold,marginBottom:6,display:'block'};
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 25% -5%, rgba(76,175,80,0.14) 0%, transparent 46%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      {/* Thanh tiêu đề SP — KHÔNG để "Xoá hẳn" đỏ chình ình; gom vào menu ••• */}
+      <div style={{padding:'12px 20px',borderBottom:'1px solid rgba(90,130,60,0.18)',display:'flex',alignItems:'center',gap:13,flexShrink:0,flexWrap:'wrap',background:'rgba(8,16,8,0.4)'}}>
+        <a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>← Danh sách</a>
+        <span style={{width:38,height:38,borderRadius:10,background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:19}}>🧆</span>
+        <div>
+          <div style={{fontSize:16,fontWeight:800,fontFamily:'Lexend'}}>{f.ten}</div>
+          <div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{f.sku} · {f.loai}</div>
+        </div>
+        <span style={{padding:'3px 10px',borderRadius:6,background:`${TC.green}1f`,color:TC.green,fontSize:10.5,fontWeight:800}}>● Đang bán</span>
+        <div style={{flex:1}}/>
+        <button onClick={()=>setShowDel(true)} title="Tác vụ nguy hiểm" style={{padding:'9px 12px',borderRadius:9,background:'rgba(255,255,255,0.05)',border:'1px solid rgba(255,255,255,0.12)',color:TC.textS,fontSize:13,cursor:'pointer'}}>•••</button>
+      </div>
+      {/* Tabs */}
+      <div style={{padding:'10px 20px 0',display:'flex',gap:7,flexShrink:0,overflowX:'auto',borderBottom:'1px solid rgba(90,130,60,0.15)'}}>
+        {TABS.map(t=>{const on=tab===t;return (
+          <button key={t} onClick={()=>setTab(t)} style={{padding:'10px 15px',borderRadius:'9px 9px 0 0',background:on?`${TC.gold}1c`:'transparent',border:`1px solid ${on?TC.gold+'55':'transparent'}`,borderBottom:'none',color:on?TC.gold:TC.textS,fontSize:12.5,fontWeight:on?800:600,cursor:'pointer',whiteSpace:'nowrap'}}>{t}</button>
+        );})}
+      </div>
+
+      {/* Nội dung cuộn */}
+      <div style={{flex:1,overflowY:'auto',minHeight:0,padding:'18px 20px 90px'}}>
+        {tab==='Thông tin'&&(
+          <div style={{maxWidth:760,margin:'0 auto',...TC.glass,borderRadius:14,padding:18}}>
+            <div style={{fontSize:13,fontWeight:800,color:TC.gold,marginBottom:15,display:'flex',alignItems:'center',gap:8}}>ℹ️ Thông tin cơ bản</div>
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <div><label style={lbl}>Tên sản phẩm <span style={{color:TC.err}}>*</span></label><input value={f.ten} onChange={e=>set('ten',e.target.value)} style={fld}/></div>
+              <div className="fgrid">
+                <div><label style={lbl}>Mã SKU</label><input value={f.sku} onChange={e=>set('sku',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono'}}/></div>
+                <div><label style={lbl}>Mã vạch (Barcode)</label><input value={f.bc} onChange={e=>set('bc',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono'}}/></div>
+              </div>
+              <div className="fgrid">
+                <div><label style={lbl}>Loại sản phẩm</label><select value={f.loai} onChange={e=>set('loai',e.target.value)} style={fld}>{['Nguyên liệu','Dụng cụ','Máy móc','Thành phẩm'].map(o=><option key={o} style={{background:'#152116'}}>{o}</option>)}</select></div>
+                <div><label style={lbl}>Nhãn hiệu</label><input value={f.nh} onChange={e=>set('nh',e.target.value)} style={fld}/></div>
+              </div>
+              <div className="fgrid">
+                <div><label style={lbl}>Danh mục</label><select value={f.dm} onChange={e=>set('dm',e.target.value)} style={fld}>{['Trân Châu','Bột Safe King','Cà Phê','Siro','Trà'].map(o=><option key={o} style={{background:'#152116'}}>{o}</option>)}</select></div>
+                <div><label style={lbl}>Đơn vị tính</label><select value={f.dvt} onChange={e=>set('dvt',e.target.value)} style={fld}>{['Bịch','Túi','Chai','Cái','Thùng'].map(o=><option key={o} style={{background:'#152116'}}>{o}</option>)}</select></div>
+              </div>
+              <div className="fgrid">
+                <div><label style={lbl}>Quy cách</label><input value={f.qc} onChange={e=>set('qc',e.target.value)} placeholder="VD: 2kg/bịch, 20 gói/hộp" style={fld}/></div>
+                <div><label style={lbl}>Thuế VAT (%)</label><input value={f.vat} onChange={e=>set('vat',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono'}}/></div>
+              </div>
+              <div className="fgrid">
+                <div><label style={lbl}>Giá nhập (VNĐ)</label><input value={f.nhap} onChange={e=>set('nhap',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono',fontWeight:700}}/></div>
+                <div><label style={lbl}>Giá bán chưa VAT</label><input value={f.ban} onChange={e=>set('ban',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono',fontWeight:700,color:TC.gold}}/></div>
+              </div>
+              <div className="fgrid">
+                <div><label style={lbl}>Nhà cung cấp</label><input value={f.ncc} onChange={e=>set('ncc',e.target.value)} style={fld}/></div>
+                <div><label style={lbl}>Hạn sử dụng (ngày)</label><input value={f.hsd} onChange={e=>set('hsd',e.target.value)} style={{...fld,fontFamily:'JetBrains Mono'}}/></div>
+              </div>
+            </div>
+          </div>
+        )}
+        {tab!=='Thông tin'&&<div style={{maxWidth:760,margin:'0 auto',...TC.glass,borderRadius:14,padding:40,textAlign:'center',color:TC.textM,fontSize:13}}>Tab "{tab}" — nội dung tương tự (mockup tập trung tab Thông tin).</div>}
+      </div>
+
+      {/* THANH LƯU dính đáy — KHÔNG để nút Lưu khuất dưới cuộn */}
+      <div style={{flexShrink:0,padding:'12px 20px',borderTop:'1px solid rgba(90,130,60,0.25)',background:'rgba(8,16,8,0.85)',backdropFilter:'blur(10px)',display:'flex',alignItems:'center',gap:12}}>
+        <span style={{fontSize:11.5,color:dirty?TC.warn:TC.textM}}>{dirty?'● Có thay đổi chưa lưu':'Chưa có thay đổi'}</span>
+        <div style={{flex:1}}/>
+        <button style={{padding:'12px 20px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+        <button onClick={()=>{tm('Đã lưu sản phẩm');setDirty(false);}} style={{padding:'12px 26px',borderRadius:10,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13.5,fontWeight:800,cursor:'pointer',boxShadow:`0 4px 16px ${TC.green}40`}}>💾 Lưu thay đổi</button>
+      </div>
+
+      {showDel&&<div onClick={()=>setShowDel(false)} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:380,borderRadius:16,padding:20,border:`1px solid ${TC.err}55`}}>
+          <div style={{fontSize:15.5,fontWeight:800,fontFamily:'Lexend',marginBottom:13}}>Tác vụ với sản phẩm</div>
+          <button onClick={()=>{setShowDel(false);tm('Đã chuyển vào thùng rác',TC.warn);}} style={{width:'100%',padding:'13px',borderRadius:10,background:`${TC.warn}15`,border:`1px solid ${TC.warn}55`,color:TC.warn,fontSize:13,fontWeight:700,cursor:'pointer',marginBottom:9,textAlign:'left'}}>🗑 Xoá (vào thùng rác — khôi phục được)</button>
+          <button onClick={()=>{setShowDel(false);tm('Đã ngưng bán',TC.textS);}} style={{width:'100%',padding:'13px',borderRadius:10,background:'rgba(255,255,255,0.05)',border:'1px solid rgba(255,255,255,0.12)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer',textAlign:'left'}}>⏸ Ngưng bán (ẩn khỏi POS)</button>
+          <div style={{fontSize:10.5,color:TC.textM,marginTop:11,lineHeight:1.5}}>💡 KHÔNG có "xoá hẳn" trực tiếp — chứng từ liên quan giữ theo luật. Thùng rác đủ an toàn.</div>
+        </div>
+      </div>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+function Header(){
+  return (
+    <header style={{padding:'10px 20px',display:'flex',alignItems:'center',gap:13,flexWrap:'wrap',background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',flexShrink:0}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:16}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:18}}>Wecha</span>
+      </div>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span><a href="#" style={{fontSize:11.5,color:TC.textS,textDecoration:'none'}}>Sản phẩm</a>
+      <span style={{color:TC.textM}}>›</span><span style={{fontSize:12,color:TC.gold,fontWeight:700}}>Sửa SP</span>
+      <div style={{flex:1}}/>
+      <div style={{padding:'4px 12px 4px 4px',borderRadius:20,...TC.gi,display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:26,height:26,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10.5,fontWeight:800}}>LT</div>
+        <div style={{lineHeight:1.2}}><div style={{fontSize:11,fontWeight:700}}>Lê Hữu Trí</div><div style={{fontSize:9,color:TC.gold}}>Super Admin</div></div>
+      </div>
+    </header>
+  );
+}
+function Toast({m,c}){return <div style={{position:'fixed',bottom:80,left:'50%',transform:'translateX(-50%)',zIndex:200}}><div style={{...TC.glass,borderRadius:12,padding:'11px 18px',border:`1px solid ${c}66`,fontSize:12.5,fontWeight:700,display:'flex',alignItems:'center',gap:9}}><span style={{color:c}}>✓</span>{m}</div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

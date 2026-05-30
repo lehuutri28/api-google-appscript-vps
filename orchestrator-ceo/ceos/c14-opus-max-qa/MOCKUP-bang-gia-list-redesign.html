@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bảng giá (danh sách, Redesign) · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;min-height:100%;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;min-height:100vh}
+  input,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:5px}
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const SEED=[
+  {id:'si',name:'Giá sỉ B2B',type:'Bán sỉ',icon:'💼',c:'#D4A373',rule:'Giá đặc biệt từng SP',from:'',to:'',status:'Đang áp dụng',soSP:4},
+  {id:'daily',name:'Giá đại lý cấp 1',type:'Đại lý',icon:'🤝',c:'#42A5F5',rule:'Giảm 12% toàn bộ',from:'2026-05-01',to:'',status:'Đang áp dụng',soSP:18},
+  {id:'le',name:'Bảng giá bán lẻ',type:'Bán lẻ',icon:'🛍',c:'#4CAF50',rule:'Giảm 2% toàn bộ',from:'2026-05-15',to:'2026-05-16',status:'Nháp',soSP:0},
+];
+
+function App(){
+  const [lists,setLists]=React.useState(SEED);
+  const [del,setDel]=React.useState(null);
+  const [toast,setToast]=React.useState(null);
+  const tm=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2400);};
+
+  return (
+    <div style={{minHeight:'100vh',background:`radial-gradient(ellipse at 25% -5%, rgba(76,175,80,0.15) 0%, transparent 46%), ${TC.bg}`,fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      <div style={{maxWidth:1080,margin:'0 auto',padding:'18px 18px 60px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:16,flexWrap:'wrap'}}>
+          <div style={{width:42,height:42,borderRadius:11,background:`${TC.gold}1f`,border:`1px solid ${TC.gold}44`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:21,flexShrink:0}}>🏷️</div>
+          <div style={{flex:1,minWidth:180}}>
+            <h1 style={{fontFamily:'Lexend',fontSize:21,fontWeight:800}}>Bảng giá ({lists.length})</h1>
+            <div style={{fontSize:12,color:TC.textS}}>Giá sỉ / lẻ / đại lý — POS tự áp theo loại khách</div>
+          </div>
+          <button style={{padding:'11px 18px',borderRadius:10,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13,fontWeight:800,cursor:'pointer'}}>＋ Tạo bảng giá</button>
+        </div>
+
+        {/* Thẻ bảng giá — thay bảng icon nút nhỏ bằng thẻ rõ ràng, nút icon+chữ */}
+        <div style={{display:'flex',flexDirection:'column',gap:11}}>
+          {lists.map(p=>{const empty=p.soSP===0;const applying=p.status==='Đang áp dụng';return (
+            <div key={p.id} style={{...TC.glass,borderRadius:14,padding:'15px 17px',display:'flex',alignItems:'center',gap:15,flexWrap:'wrap',border:`1px solid ${empty&&applying?TC.err+'55':'rgba(90,130,60,0.32)'}`}}>
+              <span style={{width:48,height:48,borderRadius:12,background:`linear-gradient(135deg, ${p.c}, ${p.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,flexShrink:0}}>{p.icon}</span>
+              <div style={{flex:'1 1 200px',minWidth:170}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:4}}>
+                  <span style={{fontSize:15.5,fontWeight:800,color:TC.textP}}>{p.name}</span>
+                  <span style={{padding:'2px 9px',borderRadius:6,background:p.c+'22',color:p.c,fontSize:10,fontWeight:800}}>{p.type}</span>
+                  <span style={{padding:'2px 9px',borderRadius:6,background:applying?`${TC.green}22`:'rgba(255,255,255,0.06)',color:applying?TC.green:TC.textM,fontSize:10,fontWeight:700}}>● {p.status}</span>
+                </div>
+                <div style={{fontSize:11.5,color:TC.textM}}>{p.rule} · Hiệu lực: {p.from?`${p.from} → ${p.to||'∞'}`:'không giới hạn'}</div>
+              </div>
+              {/* Số SP — làm NỔI khi 0 + đang áp dụng */}
+              <div style={{textAlign:'center',padding:'8px 16px',borderRadius:11,background:empty?`${TC.err}15`:`${TC.green}12`,border:`1px solid ${empty?TC.err+'55':TC.green+'33'}`,flexShrink:0}}>
+                <div style={{fontSize:22,fontWeight:800,fontFamily:'JetBrains Mono',color:empty?TC.err:TC.green}}>{p.soSP}</div>
+                <div style={{fontSize:9.5,color:empty?TC.err:TC.textS,fontWeight:700}}>{empty?'⚠ CHƯA CÓ SP':'sản phẩm'}</div>
+              </div>
+              {/* Nút THAO TÁC — icon + CHỮ rõ (sửa lỗi icon nhỏ) */}
+              <div style={{display:'flex',gap:8,flexShrink:0}}>
+                <button onClick={()=>tm('Mở gán SP + đặt giá: '+p.name)} style={{padding:'10px 15px',borderRadius:9,background:`${TC.gold}1f`,border:`1px solid ${TC.gold}66`,color:TC.gold,fontSize:12,fontWeight:700,cursor:'pointer'}}>🏷 Gán SP &amp; giá</button>
+                <button onClick={()=>tm('Mở sửa bảng giá: '+p.name)} style={{padding:'10px 14px',borderRadius:9,background:`${TC.green}18`,border:`1px solid ${TC.green}55`,color:TC.green,fontSize:12,fontWeight:700,cursor:'pointer'}}>✎ Sửa</button>
+                <button onClick={()=>setDel(p)} style={{padding:'10px 13px',borderRadius:9,background:`${TC.err}15`,border:`1px solid ${TC.err}44`,color:TC.err,fontSize:12,fontWeight:700,cursor:'pointer'}}>🗑</button>
+              </div>
+            </div>
+          );})}
+        </div>
+        <div style={{marginTop:13,fontSize:11,color:TC.textM,display:'flex',gap:7,alignItems:'center'}}>💡 Bảng giá "đang áp dụng" mà 0 SP (viền đỏ) → khách loại đó không có giá riêng. Bấm "Gán SP &amp; giá" để thêm.</div>
+      </div>
+
+      {del&&<div onClick={()=>setDel(null)} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:360,borderRadius:16,padding:20,textAlign:'center',border:`1px solid ${TC.err}55`}}>
+          <div style={{fontSize:36,marginBottom:10}}>🗑</div>
+          <div style={{fontSize:16,fontWeight:800,fontFamily:'Lexend',marginBottom:6}}>Xoá bảng giá?</div>
+          <div style={{fontSize:12.5,color:TC.textS,marginBottom:18}}>"<b style={{color:TC.textP}}>{del.name}</b>" sẽ vào thùng rác, khôi phục được 30 ngày.</div>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={()=>setDel(null)} style={{flex:1,padding:'12px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+            <button onClick={()=>{setLists(l=>l.filter(x=>x.id!==del.id));tm('Đã xoá "'+del.name+'"',TC.warn);setDel(null);}} style={{flex:1,padding:'12px',borderRadius:10,background:`linear-gradient(135deg, ${TC.err}, #b71c1c)`,border:'none',color:'#fff',fontSize:13,fontWeight:800,cursor:'pointer'}}>Xoá</button>
+          </div>
+        </div>
+      </div>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+function Header(){
+  return (
+    <header style={{padding:'10px 20px',display:'flex',alignItems:'center',gap:13,flexWrap:'wrap',background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',position:'sticky',top:0,zIndex:30}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:16}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:18}}>Wecha</span>
+      </div>
+      <button style={{padding:'6px 14px',borderRadius:8,...TC.gi,color:TC.gold,fontSize:11.5,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:8,border:`1px solid ${TC.gold}50`}}>🗄️ <span style={{fontFamily:'JetBrains Mono'}}>VUA AN TOÀN</span> <span style={{padding:'1px 6px',borderRadius:3,background:`${TC.green}25`,color:TC.green,fontSize:9,fontWeight:800,fontFamily:'JetBrains Mono'}}>2026</span> ▾</button>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span><a href="#" style={{fontSize:11.5,color:TC.textS,textDecoration:'none'}}>Sản phẩm</a>
+      <span style={{color:TC.textM}}>›</span><span style={{fontSize:12,color:TC.gold,fontWeight:700}}>Bảng giá</span>
+      <div style={{flex:1}}/>
+      <div style={{padding:'4px 12px 4px 4px',borderRadius:20,...TC.gi,display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:26,height:26,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10.5,fontWeight:800}}>LT</div>
+        <div style={{lineHeight:1.2}}><div style={{fontSize:11,fontWeight:700}}>Lê Hữu Trí</div><div style={{fontSize:9,color:TC.gold}}>Super Admin</div></div>
+      </div>
+    </header>
+  );
+}
+function Toast({m,c}){return <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:200}}><div style={{...TC.glass,borderRadius:12,padding:'11px 18px',border:`1px solid ${c}66`,fontSize:12.5,fontWeight:700,display:'flex',alignItems:'center',gap:9}}><span style={{color:c}}>✓</span>{m}</div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>POS Hub (Redesign) · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;min-height:100%;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;min-height:100vh}
+  button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:5px}
+  .hub-grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:18px}
+  @media(max-width:880px){.hub-grid{grid-template-columns:1fr}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const MODES=[
+  {id:'drink',tag:'F&B · BÁN LẺ',name:'Đồ uống · Bán tại quầy',icon:'🧋',c:'#4CAF50',desc:'Menu đồ uống, chọn size/topping, hàng đợi chế biến, in bill',chips:['Size/Topping','Hàng đợi','In bill'],active:true,rev:'0đ',don:0},
+  {id:'material',tag:'B2B · BÁN SỈ',name:'Nguyên liệu · Dụng cụ · Máy móc',icon:'📦',c:'#D4A373',desc:'Bán nguyên liệu pha chế, dụng cụ, thiết bị. Quét barcode, bảng giá sỉ/lẻ, đa kho',chips:['Barcode','Sỉ/Lẻ','Đa kho'],active:false,rev:'0đ',don:0},
+  {id:'course',tag:'HỌC VIÊN · F&B',name:'Khoá học · Đào tạo',icon:'🎓',c:'#42A5F5',desc:'Đăng ký khoá pha chế, quản lý học viên, lịch học, thanh toán học phí, cấp chứng chỉ',chips:['Lịch học','Học phí','Chứng chỉ'],active:false,rev:'0đ',don:0},
+];
+
+function App(){
+  const [active,setActive]=React.useState('drink');
+  const [toast,setToast]=React.useState(null);
+  const tm=m=>{setToast(m);setTimeout(()=>setToast(null),2200);};
+  return (
+    <div style={{minHeight:'100vh',background:`radial-gradient(ellipse at 50% -5%, rgba(76,175,80,0.16) 0%, transparent 50%), radial-gradient(ellipse at 90% 100%, rgba(212,163,115,0.10) 0%, transparent 55%), ${TC.bg}`,fontFamily:TC.font,color:TC.textP,display:'flex',flexDirection:'column',minHeight:'100vh'}}>
+      {/* Top bar */}
+      <header style={{padding:'12px 22px',display:'flex',alignItems:'center',gap:13,flexWrap:'wrap',flexShrink:0}}>
+        <a href="#" style={{padding:'8px 14px',borderRadius:9,...TC.gi,color:TC.gold,fontSize:12,fontWeight:700,textDecoration:'none',display:'flex',alignItems:'center',gap:7}}>← Về trang chủ ERP</a>
+        <div style={{flex:1}}/>
+        <span style={{display:'flex',alignItems:'center',gap:7,padding:'6px 13px',borderRadius:20,background:`${TC.green}15`,border:`1px solid ${TC.green}44`,fontSize:11.5,color:TC.green,fontWeight:700}}><span style={{width:8,height:8,borderRadius:'50%',background:TC.green}}/> Hệ thống bình thường</span>
+        <button style={{padding:'7px 13px',borderRadius:8,...TC.gi,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>📍 CN HCM ▾</button>
+      </header>
+
+      <div style={{flex:1,maxWidth:1180,width:'100%',margin:'0 auto',padding:'10px 22px 30px',display:'flex',flexDirection:'column'}}>
+        <div style={{textAlign:'center',marginBottom:26}}>
+          <h1 style={{fontFamily:'Lexend',fontSize:28,fontWeight:800,letterSpacing:1}}>POS BÁN HÀNG</h1>
+          <div style={{fontSize:12.5,color:TC.textS,marginTop:5}}>Chọn loại hình bán · Vua An Toàn · HCM · Ca chiều (14:00 — 22:00)</div>
+        </div>
+
+        {/* 3 thẻ ĐỀU độ rộng + cân đối */}
+        <div className="hub-grid">
+          {MODES.map(m=>{const on=active===m.id;return (
+            <div key={m.id} onClick={()=>setActive(m.id)} style={{...TC.glass,borderRadius:18,padding:20,display:'flex',flexDirection:'column',cursor:'pointer',border:`1.5px solid ${on?m.c+'80':'rgba(90,130,60,0.3)'}`,boxShadow:on?`0 8px 30px ${m.c}25`:'none',transition:'border-color .15s'}}>
+              <div style={{display:'flex',alignItems:'flex-start',gap:13,marginBottom:13}}>
+                <span style={{width:54,height:54,borderRadius:14,background:`linear-gradient(135deg, ${m.c}, ${m.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,flexShrink:0}}>{m.icon}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:9.5,color:m.c,fontWeight:800,letterSpacing:.5,marginBottom:3}}>{m.tag}</div>
+                  <div style={{fontSize:15.5,fontWeight:800,color:TC.textP,fontFamily:'Lexend',lineHeight:1.25}}>{m.name}</div>
+                </div>
+                {on&&<span style={{padding:'2px 9px',borderRadius:6,background:m.c+'25',color:m.c,fontSize:9,fontWeight:800,whiteSpace:'nowrap'}}>● CA NÀY</span>}
+              </div>
+              <div style={{fontSize:12,color:TC.textS,lineHeight:1.55,marginBottom:13,minHeight:54}}>{m.desc}</div>
+              <div style={{display:'flex',gap:7,flexWrap:'wrap',marginBottom:15}}>
+                {m.chips.map(c=><span key={c} style={{padding:'3px 10px',borderRadius:6,background:'rgba(15,28,15,0.6)',border:`1px solid ${m.c}33`,color:TC.textS,fontSize:10.5,fontWeight:600}}>{c}</span>)}
+              </div>
+              {/* mini stat — đều nhau */}
+              <div style={{...TC.gi,borderRadius:11,padding:'11px 13px',marginBottom:14,marginTop:'auto',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <div><div style={{fontSize:9,color:TC.textM,fontWeight:700,textTransform:'uppercase'}}>Doanh thu hôm nay</div><div style={{fontSize:17,fontWeight:800,fontFamily:'JetBrains Mono',color:m.c}}>{m.rev}</div></div>
+                <div style={{textAlign:'right'}}><div style={{fontSize:9,color:TC.textM,fontWeight:700,textTransform:'uppercase'}}>Đơn</div><div style={{fontSize:17,fontWeight:800,fontFamily:'JetBrains Mono'}}>{m.don}</div></div>
+              </div>
+              {/* CTA — 2 nút cân đối */}
+              <div style={{display:'flex',gap:9}}>
+                <button onClick={e=>{e.stopPropagation();tm('Xem báo cáo '+m.name);}} style={{padding:'11px 14px',borderRadius:10,...TC.gi,color:TC.textS,fontSize:12,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>📊 Báo cáo</button>
+                <button onClick={e=>{e.stopPropagation();tm('Bắt đầu bán: '+m.name);}} style={{flex:1,padding:'11px',borderRadius:10,background:`linear-gradient(135deg, ${m.c}, ${m.c}cc)`,border:'none',color:'#0c1a0c',fontSize:13,fontWeight:800,cursor:'pointer'}}>Bắt đầu bán →</button>
+              </div>
+            </div>
+          );})}
+        </div>
+
+        {/* Thanh dưới — đều nhau, không che */}
+        <div style={{...TC.glass,borderRadius:14,padding:'10px 14px',marginTop:24,display:'flex',gap:10,justifyContent:'center',flexWrap:'wrap'}}>
+          {[['🏠','Trang chủ'],['🕑','Lịch sử đơn'],['⏱','Mở ca làm việc'],['⭐','Khách thân thiết']].map(([i,l])=>(
+            <button key={l} onClick={()=>tm(l)} style={{padding:'10px 16px',borderRadius:10,...TC.gi,color:TC.textP,fontSize:12.5,fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:7}}><span style={{fontSize:14}}>{i}</span>{l}</button>
+          ))}
+        </div>
+      </div>
+      {/* Status bar dưới cùng */}
+      <div style={{flexShrink:0,padding:'9px 22px',background:'rgba(76,175,80,0.12)',borderTop:`1px solid ${TC.green}33`,display:'flex',gap:18,alignItems:'center',fontSize:11.5,flexWrap:'wrap'}}>
+        <span style={{color:TC.green,fontWeight:700}}>CA HÔM NAY</span>
+        <span style={{color:TC.textS}}>💰 0đ doanh thu</span><span style={{color:TC.textS}}>🧾 0 đơn</span><span style={{color:TC.textS}}>👥 12 khách mới</span>
+      </div>
+      {toast&&<Toast m={toast}/>}
+    </div>
+  );
+}
+function Toast({m}){return <div style={{position:'fixed',bottom:60,left:'50%',transform:'translateX(-50%)',zIndex:200}}><div style={{...TC.glass,borderRadius:12,padding:'11px 18px',border:`1px solid ${TC.green}66`,fontSize:12.5,fontWeight:700,display:'flex',alignItems:'center',gap:9}}><span style={{color:TC.green}}>✓</span>{m}</div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
