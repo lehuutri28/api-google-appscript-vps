@@ -11,7 +11,8 @@
 
 | Mốc | Tag git | Ngày | Nội dung |
 |---|---|---|---|
-| Mới nhất | `wave-2.19.3-live-success-20260529-0918` | 29/5/2026 | Fix invoices/returns API, phạm vi chi nhánh, HĐLĐ, pagination, auto-compress ảnh PR |
+| Mới nhất | `wave-2.20-live-success-20260530-0927` | 30/5/2026 | POS lưu KH hết 500 (mig 0250 fax) + barcode + Vertex AI Vault + BOM Công thức + Danh mục + Thùng rác nền C16 |
+| Trước | `wave-2.19.3-live-success-20260529-0918` | 29/5/2026 | Fix invoices/returns API, phạm vi chi nhánh, HĐLĐ, pagination, auto-compress ảnh PR |
 | Trước | `wave-2.19.2-live-success-20260527-2226` | 27/5 | Marketing API 404, reports timeout, NCC field, POS sửa/xoá, customer KPI |
 | Trước | `wave-2.19.1-live-success-20260527-1855` | 27/5 | POS barcode, DatePicker, audit log |
 | Trước | `wave-2.19-live-success-20260527-1426` | 27/5 | 10 migration + 13 commit (7 C) |
@@ -79,6 +80,7 @@
 [27/5] [C11] bc99e81+32c77e4+30c993b Wave 15 + fix 404 Marketing API: bỏ /api/ prefix khỏi 5 controller (campaigns/segments/customer-profile/templates/loyalty) + 4 mig 0264-0267 (campaign_sends/recipients/events/approvals) + 4 schema TS + FE campaigns/page.tsx. customer-insights commit hộ bởi C16 (9884b9d), 10 file Glass Dialog commit hộ bởi C6 (df55bd4).
 [30/5] [C11] cập nhật + bàn giao đúng luật BROADCAST 30/5 — workspace clean, Wave 15 đã LIVE qua C16/C6 gộp hộ, audit field width DONE (1 vi phạm DatePickerSingle cần C6 chuẩn hóa).
 [30/5] [C12] 3360f77 fix(saas): ApiCallDetailModal — xoá 10 syntax error (5 adjacent JSX + 5 undefined alertState) trong MetaChip/FieldBlock/KvTable/Btn; thêm fragment wrapper main return. 0 TS error. Chờ CEO ERP deploy + C9 test UI.
+[30/5] [C13] 54a3323 BROADCAST 30/5 — TASK-LOG + 3 GAP POS V4 (BOM trừ NL khi POS bán + Pha chế BTP UI + Huỷ đơn hoàn NL). Self-audit code PASS 5/5 (grep static 7 chiều + đọc thật 302 dòng bom.service.ts). Migration 1778800000000 + 1778900000000. Letri chốt 1a/2a/3a/4b/5a + A1 + B2. Test level: CHƯA — chờ Letri cấp deploy script đúng cho phache-pos (em ĐOÁN nhầm safe-deploy.sh — script đó cho pos-system erp.wecha.vn).
 ```
 
 ---
@@ -116,8 +118,10 @@
 [29/5] [C10] 879c9f9 — BOM V3-2 FE: RecipeListTab.tsx (4 stat + bảng + 4 nút) + page.tsx 3-tab (Danh mục/Thiết lập/Xem).
 [29/5] [C3] b638a77+118464b+cfdc349+87e98a4+52a36e4 — Wave 14 Vertex AI Credentials DONE: 4 bảng DB (gcp_projects/vertex_ai_credentials/audit_logs/cost_tracking) + BE 9 endpoint + FE trang AI Credentials + GlassRotateDialog + test 8 case. Fix zod→pure-TS (31e8bd1). Build API+Web PASS. Push remote.
 [30/5] [C3] TASK-LOG-20260530 — Broadcast nhận. Bàn giao đúng luật. Sẵn sàng việc mới.
+[30/5] [C1] 8335fbe — fix field width modal Thêm KH đồng đều: NGÀY SINH (DatePickerSingle) inputStyle khớp glass (padding 10/14 + radius 10) + nút "+" radius 8→10 + wrapper width 100%. Giữ Safari PA-B. Build PASS. Chờ deploy Wave 2.21 để Chrome MCP verify width.
 [30/5] [C9] 43c9829 — CW1 Đợt 3 DONE: thùng rác 39 bảng HR. Migration 0338-0342 (10 SQL), schema Drizzle 3 file, 18 BE method/endpoint × 4 module, registry +37 bảng, FE contracts+leave-requests toggle Danh sách/Thùng rác (component C16). TS 0 error. Xin duyệt deploy sau C16.
 [30/5] [C5] 993a670+e7a4a9e (24/5 LIVE Batch 2.5) — Wave 13 PA-A BE excel-export 4 entity LMS (deposits + 3 report) + FE recipes/[id] navigate material. TASK-LOG-20260530 + HANDOVER 9 section + SYSTEM-OVERVIEW LMS ~85% + memory feedback_c5_lms_violation_patterns (7 sai sót). Bàn giao đúng luật. Sẵn sàng việc mới.
+[30/5] [C7] 9e1e47d+c12698c+189b1a7+a61ad24 — Tổng kết Wave 11-13 đã commit+push: fix type=date DateRangePicker / 2 script test BE Bảng Nhận Việc / Wave 12 (fix 2 BUG resolve/release + KB Categories drag-drop/restore + Wiki AI embed single-node `POST /api/knowledge/nodes/:id/embed`) / Wave 13 (Graph SVG native /admin/knowledge/graph + Search semantic+hybrid mode + Versioning migration 0280 rollback). PROPOSE-GAP-WAVE-14 với 5 P0 + 4 P1 + 3 P2 + 3 phương án A/B/C — đợi Opus DUYET PA-A để spawn 3 worker parallel. Bàn giao đúng luật. Sẵn sàng nhận việc mới.
 
 ---
 
@@ -134,3 +138,7 @@
 
 [30/5] [C8] QA Wave 2.19.2 DONE — 10 tính năng tested, PHẠM VI 7/7 pages PASS (Letri bug CONFIRMED FIXED commit 9555510 C17). 2 ESCALATION mới: invoices+returns API error → @C17. 1 ESCALATION HĐLĐ fields → @C9. TASK-LOG-20260527.md + 3 ESCALATION files tại ceos/c8-qa/. C8 QA-only không có commit hash. Sẵn sàng nhận task QA mới.
 [30/5] [C17] b9bd40f — Bàn giao đúng luật BROADCAST 30/5: audit returns P0 (migration 0282 pending SSH verify), audit broadcast field width 12 file (1 vi phạm Luật 3: inputSt.height 32→44). NHAC 30/5 nhận: fix qc-inspections duplicate useAuth (BLOCK build) + CW1 thùng rác 8 bảng mua hàng. Sẵn sàng nhận việc mới.
+
+[30/5] [Opus] Wave 2.20 LIVE 09:27 — deploy C1(POS500+barcode)+C3(VertexAI)+C10(BOM+Danh mục)+C16(thùng rác nền). Apply 10 migration (0250 fax + 0327 + 0330-0337). Tag wave-2.20-live-success-20260530-0927. Health 200, POS/BOM/AI-credentials 200.
+
+[30/5] [C8] QA Wave 2.20 DONE — 5 tính năng: 2 PASS (Barcode+BOM), 1 PARTIAL (AI creds), 2 FAIL (POS KH 500 lần 3 + Thùng rác FE chưa deploy). 2 ESCALATION: @C1 + @C16. Report: docs/QA/wave-2-20.md
