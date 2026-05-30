@@ -159,3 +159,5 @@
 - **3 bug nhỏ trong log** chưa xử: pg-boss `leads:batch-scoring`(C18) + `pr_number`/`rfq_number`(C17) + `linesRows.map`(C10).
 - **BROADCAST chưa rõ Letri đã paste:** rà từng trang (18C) + cập nhật/bàn giao đúng luật (18C) + C8 test Wave 2.20.
 - **courses/enrollments/certificates là bảng CHUNG** (C5 CW1) → C1/C4/C11 query phải tự thêm isNull(deletedAt).
+[30/5] [C16] 59d9fff CW2 Delete Policy Engine DONE — 5 chế độ xoá M1-M5 configurable: bảng delete_policies (mig 0358-0359) + DeletePolicyService (resolve 6 bậc + executeDelete + isLocked TT99) + 5 endpoint /system/delete-policies + FE trang Cài đặt + TrashPurgeWatcher. Registry 66 entry. Build api+web PASS. Chưa browser test. Migration tiếp 0360.
+[30/5] [C1] 61ccce1 — fix P0 GAP-NL-1: SP chưa gán kho hiện MỌI chi nhánh POS (products.service thêm OR NOT EXISTS link). Verify DB: 3082/3190 SP chưa gán → HCM 0→3082. Khách 0 bản ghi KHÁC gốc (ACL actor, data đúng 14756 gán CN). PROPOSE-GAP-BAN-HANG: thêm GAP checkout Math.random mã + Lưu nháp fake. Build PASS.
