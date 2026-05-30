@@ -104,6 +104,15 @@
 [28/5] [C1] 73fcc5a — fix modal Thêm KH: validate email/SĐT onBlur + inline error + gap-4. Giữ nguyên Safari PA-B uncontrolled pattern.
 [28/5] [C1] 85414a4 — feat auto-compress ảnh SP POS >4.5MB (reuse image-compress.ts C17). Toast xanh nén thành công. BE 5MB limit giữ nguyên.
 [29/5] [C1] 205d360 — fix build blocker C3: GlassRotateCredentialDialog dùng validateRotate (pure-TS) thay rotateCredentialSchema (Zod). Unblock Wave 2.19 build → Compiled successfully.
+[29/5] [C10] ac81f67 — BOM V3: migration 0336 bom_process_steps + extend boms/bom_items (slPerBatch, itemType, dvt, meBatch, packSize, soft delete cấp A).
+[29/5] [C10] 88cc22a — BOM V3 BE: process steps CRUD + cost calc endpoint + soft delete flow + quick-search NVL.
+[29/5] [C10] d1b7b8b — BOM V3 FE: boms/page.tsx wizard 4 bước + tab Xem 3 sub-tab + danh sách + Glass Dialog.
+[29/5] [C10] bf9481a — BOM V3 wiring: product search endpoint + findAllBoms isNull fix + findOneBom processSteps.
+[29/5] [C10] 1c866d2 — BOM V3-2: migration 0337 recipe_code/recipe_status/production_count + sequence boms_recipe_seq.
+[29/5] [C10] 3071ba6 — BOM V3-2 BE: pause/activate/clone + productionCount gate DELETE + recipe fields GET list.
+[29/5] [C10] 879c9f9 — BOM V3-2 FE: RecipeListTab.tsx (4 stat + bảng + 4 nút) + page.tsx 3-tab (Danh mục/Thiết lập/Xem).
+[29/5] [C3] b638a77+118464b+cfdc349+87e98a4+52a36e4 — Wave 14 Vertex AI Credentials DONE: 4 bảng DB (gcp_projects/vertex_ai_credentials/audit_logs/cost_tracking) + BE 9 endpoint + FE trang AI Credentials + GlassRotateDialog + test 8 case. Fix zod→pure-TS (31e8bd1). Build API+Web PASS. Push remote.
+[30/5] [C3] TASK-LOG-20260530 — Broadcast nhận. Bàn giao đúng luật. Sẵn sàng việc mới.
 
 ---
 
