@@ -76,6 +76,8 @@
 [29/5] [Opus] Verify DB prod: 400 bảng, journal v1=0 dòng, promotions_legacy=NULL, 5 bảng thiếu deleted_at
 [30/5] [C4] 691ec49 HANDOVER FINAL — 8 Wave 13-19 hệ Tài chính: 9 mig (0224 + 0270-0273 + 0276-0277) + 31 FE + 7 BE module + ~1077K token. Đã LIVE Batch 2.5→2.17.
 [30/5] [C14] 0c8ea89 Mockup "Cơ chế xoá dữ liệu 5 chế độ" (M1-M5, Glass Wecha) — thiết kế UI trước khi code. QC 14/14 PASS qua preview. Chờ Letri duyệt → giao C16 code (DELETE_POLICY_ARCHITECTURE).
+[27/5] [C11] bc99e81+32c77e4+30c993b Wave 15 + fix 404 Marketing API: bỏ /api/ prefix khỏi 5 controller (campaigns/segments/customer-profile/templates/loyalty) + 4 mig 0264-0267 (campaign_sends/recipients/events/approvals) + 4 schema TS + FE campaigns/page.tsx. customer-insights commit hộ bởi C16 (9884b9d), 10 file Glass Dialog commit hộ bởi C6 (df55bd4).
+[30/5] [C11] cập nhật + bàn giao đúng luật BROADCAST 30/5 — workspace clean, Wave 15 đã LIVE qua C16/C6 gộp hộ, audit field width DONE (1 vi phạm DatePickerSingle cần C6 chuẩn hóa).
 ```
 
 ---
@@ -128,3 +130,6 @@
 - **Hệ khác cần biết:** C16 nền thùng rác (import `@/components/trash` + registry `trash-purge-registry.ts`) → C4/C11/C5/C9/C17 Đợt 2-3 dùng lại. C17 có bug pre-existing qc-inspections duplicate useAuth chặn webpack build — cần fix trước deploy FE.
 [30/5] [C16] 28e7658 CW1 Đợt 1 NỀN thùng rác đã commit+push+TASK-LOG. Cập nhật+bàn giao đúng BROADCAST 30/5, sẵn sàng nhận Đợt 2.
 [30/5] [C6] df55bd4+f9be412+2936212 — Wave 2.19 unblock: 73 file Glass UI fix + hotfix 77 tsc regression (24 file) + FormField/FormGrid/validators shared components (BROADCAST 27/5). tsc=0 errors. Bàn giao đúng luật. Sẵn sàng nhận việc mới.
+
+[30/5] [C8] QA Wave 2.19.2 DONE — 10 tính năng tested, PHẠM VI 7/7 pages PASS (Letri bug CONFIRMED FIXED commit 9555510 C17). 2 ESCALATION mới: invoices+returns API error → @C17. 1 ESCALATION HĐLĐ fields → @C9. TASK-LOG-20260527.md + 3 ESCALATION files tại ceos/c8-qa/. C8 QA-only không có commit hash. Sẵn sàng nhận task QA mới.
+[30/5] [C17] b9bd40f — Bàn giao đúng luật BROADCAST 30/5: audit returns P0 (migration 0282 pending SSH verify), audit broadcast field width 12 file (1 vi phạm Luật 3: inputSt.height 32→44). NHAC 30/5 nhận: fix qc-inspections duplicate useAuth (BLOCK build) + CW1 thùng rác 8 bảng mua hàng. Sẵn sàng nhận việc mới.
