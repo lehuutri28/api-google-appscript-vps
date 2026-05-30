@@ -75,6 +75,7 @@
 [29/5] [Opus] Tạo bộ luật nền: ARCHITECTURE_AUDIT + AUDIT_VERIFY + DB_VERIFY + ARCHITECTURE_CONTRACT + BRIEF-CW1 + PROGRESS
 [29/5] [Opus] Verify DB prod: 400 bảng, journal v1=0 dòng, promotions_legacy=NULL, 5 bảng thiếu deleted_at
 [30/5] [C4] 691ec49 HANDOVER FINAL — 8 Wave 13-19 hệ Tài chính: 9 mig (0224 + 0270-0273 + 0276-0277) + 31 FE + 7 BE module + ~1077K token. Đã LIVE Batch 2.5→2.17.
+[30/5] [C14] 0c8ea89 Mockup "Cơ chế xoá dữ liệu 5 chế độ" (M1-M5, Glass Wecha) — thiết kế UI trước khi code. QC 14/14 PASS qua preview. Chờ Letri duyệt → giao C16 code (DELETE_POLICY_ARCHITECTURE).
 ```
 
 ---
