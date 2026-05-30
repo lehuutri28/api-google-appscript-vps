@@ -78,6 +78,7 @@
 [30/5] [C14] 0c8ea89 Mockup "Cơ chế xoá dữ liệu 5 chế độ" (M1-M5, Glass Wecha) — thiết kế UI trước khi code. QC 14/14 PASS qua preview. Chờ Letri duyệt → giao C16 code (DELETE_POLICY_ARCHITECTURE).
 [27/5] [C11] bc99e81+32c77e4+30c993b Wave 15 + fix 404 Marketing API: bỏ /api/ prefix khỏi 5 controller (campaigns/segments/customer-profile/templates/loyalty) + 4 mig 0264-0267 (campaign_sends/recipients/events/approvals) + 4 schema TS + FE campaigns/page.tsx. customer-insights commit hộ bởi C16 (9884b9d), 10 file Glass Dialog commit hộ bởi C6 (df55bd4).
 [30/5] [C11] cập nhật + bàn giao đúng luật BROADCAST 30/5 — workspace clean, Wave 15 đã LIVE qua C16/C6 gộp hộ, audit field width DONE (1 vi phạm DatePickerSingle cần C6 chuẩn hóa).
+[30/5] [C12] 3360f77 fix(saas): ApiCallDetailModal — xoá 10 syntax error (5 adjacent JSX + 5 undefined alertState) trong MetaChip/FieldBlock/KvTable/Btn; thêm fragment wrapper main return. 0 TS error. Chờ CEO ERP deploy + C9 test UI.
 ```
 
 ---
