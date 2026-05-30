@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>POS · Bán hàng · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;height:100%}
+  select,input,textarea,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:rgba(15,28,15,0.5)}
+  ::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:4px}
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes dlgIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes ovIn{from{opacity:0}to{opacity:1}}
+  .pos-main{display:flex;flex:1;min-height:0}
+  .pos-cart{width:340px;flex-shrink:0}
+  @media(max-width:960px){
+    .pos-sidebar{display:none}
+    .pos-main{flex-direction:column}
+    .pos-cart{width:100%;max-height:46%}
+  }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',greenDeep:'#1B5E20',coffee:'#8B5E3C',
+  textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+
+// ── DỮ LIỆU MẪU (hệ thật: backend GET /api/v1/products) ──
+const CATS=[{id:'all',name:'Tất cả',icon:'🗂'},{id:'trasua',name:'Trà sữa',icon:'🧋'},{id:'traitcay',name:'Trà trái cây',icon:'🍓'},{id:'cafe',name:'Cà phê',icon:'☕'},{id:'combo',name:'Combo',icon:'🍱'},{id:'topping',name:'Topping',icon:'🧆'}];
+const SIZES=[{id:'M',name:'Size M',add:0},{id:'L',name:'Size L',add:7000},{id:'XL',name:'Size XL',add:12000}];
+const TOPPINGS=[{id:'tc',name:'Trân châu',add:7000},{id:'pho',name:'Phô mai',add:10000},{id:'pudding',name:'Pudding',add:8000},{id:'thach',name:'Thạch',add:6000}];
+const PRODUCTS=[
+  {id:'P01',name:'Trà sữa trân châu',sku:'TS-TC-001',cat:'trasua',price:45000,tax:8,emoji:'🧋',c:'#C98B5E',hasOpt:true,stock:120},
+  {id:'P02',name:'Trà sữa Oolong',sku:'TS-OL-002',cat:'trasua',price:50000,tax:8,emoji:'🧋',c:'#A8763F',hasOpt:true,stock:85},
+  {id:'P03',name:'Hồng trà sữa',sku:'TS-HT-003',cat:'trasua',price:48000,tax:8,emoji:'🧋',c:'#B5683A',hasOpt:true,stock:64},
+  {id:'P04',name:'Matcha latte',sku:'MC-LT-004',cat:'trasua',price:55000,tax:8,emoji:'🍵',c:'#5C8A3A',hasOpt:true,stock:40},
+  {id:'P05',name:'Trà đào cam sả',sku:'TT-DC-005',cat:'traitcay',price:52000,tax:8,emoji:'🍑',c:'#D98A4A',hasOpt:true,stock:70},
+  {id:'P06',name:'Trà vải',sku:'TT-VL-006',cat:'traitcay',price:50000,tax:8,emoji:'🍓',c:'#D75A6A',hasOpt:true,stock:55},
+  {id:'P07',name:'Trà dâu tằm',sku:'TT-DT-007',cat:'traitcay',price:54000,tax:8,emoji:'🫐',c:'#8E4585',hasOpt:true,stock:33},
+  {id:'P08',name:'Cà phê sữa đá',sku:'CF-SD-008',cat:'cafe',price:35000,tax:8,emoji:'☕',c:'#6F4A2F',hasOpt:true,stock:200},
+  {id:'P09',name:'Bạc xỉu',sku:'CF-BX-009',cat:'cafe',price:38000,tax:8,emoji:'☕',c:'#8B5E3C',hasOpt:true,stock:150},
+  {id:'P10',name:'Cà phê đen đá',sku:'CF-DD-010',cat:'cafe',price:30000,tax:8,emoji:'☕',c:'#4A2F1F',hasOpt:true,stock:180},
+  {id:'C01',name:'Combo 2 ly trà sữa',sku:'CB-2LY-011',cat:'combo',price:89000,tax:8,emoji:'🍱',c:'#C98B5E',hasOpt:false,stock:999},
+  {id:'C02',name:'Combo 3 ly nhóm',sku:'CB-3LY-012',cat:'combo',price:120000,tax:8,emoji:'🍱',c:'#A8763F',hasOpt:false,stock:999},
+  {id:'T01',name:'Trân châu thêm',sku:'TP-TC-013',cat:'topping',price:7000,tax:8,emoji:'🧆',c:'#7A5230',hasOpt:false,stock:500},
+  {id:'T02',name:'Phô mai macchiato',sku:'TP-PM-014',cat:'topping',price:10000,tax:8,emoji:'🧀',c:'#D4A373',hasOpt:false,stock:300},
+];
+const CUSTOMERS=[
+  {id:'walkin',name:'Khách lẻ',phone:'',pts:0},
+  {id:'KH01',name:'Nguyễn Văn An',phone:'0901 234 567',pts:1250},
+  {id:'KH02',name:'Trần Thị Bình',phone:'0912 345 678',pts:430},
+  {id:'KH03',name:'Lê Hoàng Cường',phone:'0987 654 321',pts:80},
+];
+const NAV=[{id:'sell',name:'Bán hàng',icon:'🛒'},{id:'combo',name:'Combo',icon:'🍱'},{id:'orders',name:'Đơn hàng',icon:'📋'},{id:'history',name:'Lịch sử',icon:'🕑'},{id:'drafts',name:'Đơn nháp',icon:'📝'},{id:'return',name:'Trả hàng',icon:'↩️'}];
+
+function App(){
+  const [cat,setCat]=React.useState('all');
+  const [q,setQ]=React.useState('');
+  const [cart,setCart]=React.useState([]);     // {key,id,name,base,opts,optAdd,qty,tax}
+  const [cust,setCust]=React.useState(CUSTOMERS[0]);
+  const [custDD,setCustDD]=React.useState(false);
+  const [custQ,setCustQ]=React.useState('');
+  const [disc,setDisc]=React.useState({type:'amount',value:0});
+  const [showDisc,setShowDisc]=React.useState(false);
+  const [note,setNote]=React.useState('');
+  const [showNote,setShowNote]=React.useState(false);
+  const [optProd,setOptProd]=React.useState(null);   // product đang chọn tuỳ chọn
+  const [showAdd,setShowAdd]=React.useState(false);
+  const [products,setProducts]=React.useState(PRODUCTS);
+  const [toast,setToast]=React.useState(null);
+  const [barcode,setBarcode]=React.useState('');
+
+  const toastMsg=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2400);};
+
+  const filtered=products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||(p.name+p.sku).toLowerCase().includes(q.toLowerCase())));
+
+  const addToCart=(p,opts)=>{
+    const optAdd=(opts?.size?.add||0)+(opts?.tops||[]).reduce((s,t)=>s+t.add,0);
+    const key=p.id+'|'+(opts?.size?.id||'')+'|'+(opts?.tops||[]).map(t=>t.id).sort().join(',');
+    setCart(prev=>{
+      const ex=prev.find(c=>c.key===key);
+      if(ex) return prev.map(c=>c.key===key?{...c,qty:c.qty+(opts?.qty||1)}:c);
+      return [...prev,{key,id:p.id,name:p.name,base:p.price,optAdd,opts,qty:opts?.qty||1,tax:p.tax,emoji:p.emoji,c:p.c}];
+    });
+    toastMsg('Đã thêm '+p.name+' vào giỏ');
+  };
+  const clickProduct=(p)=>{ if(p.hasOpt) setOptProd(p); else addToCart(p,{qty:1}); };
+  const chQty=(key,d)=>setCart(prev=>prev.flatMap(c=>c.key===key?(c.qty+d<=0?[]:[{...c,qty:c.qty+d}]):[c]));
+  const rmItem=(key)=>setCart(prev=>prev.filter(c=>c.key!==key));
+
+  const scanBarcode=(code)=>{
+    const p=products.find(x=>x.sku.toLowerCase()===code.toLowerCase()||x.id.toLowerCase()===code.toLowerCase());
+    if(p){addToCart(p,{qty:1});setBarcode('');}
+    else toastMsg('Không tìm thấy mã: '+code,TC.err);
+  };
+
+  const lineTotal=c=>(c.base+c.optAdd)*c.qty;
+  const subtotal=cart.reduce((s,c)=>s+lineTotal(c),0);
+  const vat=cart.reduce((s,c)=>s+Math.round(lineTotal(c)*c.tax/100),0);
+  const discAmt=disc.type==='percent'?Math.round(subtotal*disc.value/100):disc.value;
+  const total=Math.max(0,subtotal+vat-discAmt);
+
+  const custList=CUSTOMERS.filter(c=>!custQ||(c.name+c.phone).toLowerCase().includes(custQ.toLowerCase()));
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 20% -5%, rgba(76,175,80,0.14) 0%, transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(212,163,115,0.10) 0%, transparent 50%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      <div className="pos-main">
+        <Sidebar active="sell"/>
+        {/* KHU SẢN PHẨM */}
+        <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,padding:'12px 14px'}}>
+          {/* Thanh công cụ */}
+          <div style={{display:'flex',gap:9,flexWrap:'wrap',alignItems:'center',marginBottom:11}}>
+            <div style={{position:'relative',flex:'1 1 200px',minWidth:160}}>
+              <span style={{position:'absolute',left:11,top:'50%',transform:'translateY(-50%)',fontSize:14}}>🔎</span>
+              <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Tìm sản phẩm theo tên / SKU…" style={{width:'100%',padding:'11px 12px 11px 34px',borderRadius:10,...TC.gi,color:TC.textP,fontSize:13.5}}/>
+            </div>
+            <div style={{position:'relative',flex:'0 1 190px',minWidth:150}}>
+              <span style={{position:'absolute',left:11,top:'50%',transform:'translateY(-50%)',fontSize:14}}>📷</span>
+              <input value={barcode} onChange={e=>setBarcode(e.target.value)} onKeyDown={e=>e.key==='Enter'&&barcode&&scanBarcode(barcode)} placeholder="Quét / nhập barcode↵" style={{width:'100%',padding:'11px 12px 11px 34px',borderRadius:10,background:'rgba(10,22,10,0.65)',border:`1px solid ${TC.info}55`,color:TC.textP,fontSize:13.5}}/>
+            </div>
+            <button onClick={()=>setShowAdd(true)} style={{padding:'11px 15px',borderRadius:10,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,border:'none',color:'#2a1a0c',fontSize:13,fontWeight:800,cursor:'pointer',whiteSpace:'nowrap',display:'flex',alignItems:'center',gap:6}}>＋ Thêm SP nhanh</button>
+          </div>
+          {/* Chip danh mục */}
+          <div style={{display:'flex',gap:8,overflowX:'auto',paddingBottom:9,marginBottom:4,flexShrink:0}}>
+            {CATS.map(c=>(
+              <button key={c.id} onClick={()=>setCat(c.id)} style={{padding:'8px 14px',borderRadius:20,background:cat===c.id?`${TC.green}26`:'rgba(15,28,15,0.5)',border:`1px solid ${cat===c.id?TC.green+'70':'rgba(90,130,60,0.25)'}`,color:cat===c.id?TC.green:TC.textS,fontSize:12.5,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',display:'flex',alignItems:'center',gap:6}}>
+                <span style={{fontSize:14}}>{c.icon}</span>{c.name}
+              </button>
+            ))}
+          </div>
+          {/* Lưới SP */}
+          <div style={{flex:1,overflowY:'auto',minHeight:0,paddingRight:2}}>
+            <div style={{fontSize:11,color:TC.textM,fontWeight:700,margin:'4px 2px 9px'}}>{filtered.length} sản phẩm</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(150px, 1fr))',gap:11}}>
+              {filtered.map(p=>(
+                <button key={p.id} onClick={()=>clickProduct(p)} style={{...TC.glass,borderRadius:13,padding:0,overflow:'hidden',cursor:'pointer',textAlign:'left',display:'flex',flexDirection:'column',transition:'transform .1s'}} onMouseDown={e=>e.currentTarget.style.transform='scale(0.97)'} onMouseUp={e=>e.currentTarget.style.transform='scale(1)'} onMouseLeave={e=>e.currentTarget.style.transform='scale(1)'}>
+                  <div style={{height:78,background:`linear-gradient(135deg, ${p.c}, ${p.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:34,position:'relative'}}>
+                    {p.emoji}
+                    <span style={{position:'absolute',top:6,right:6,padding:'2px 7px',borderRadius:5,background:p.stock<50?`${TC.warn}E0`:'rgba(0,0,0,0.4)',color:'#fff',fontSize:9,fontWeight:700,fontFamily:'JetBrains Mono'}}>{p.stock>900?'∞':'Tồn '+p.stock}</span>
+                  </div>
+                  <div style={{padding:'9px 10px',display:'flex',flexDirection:'column',gap:5,flex:1}}>
+                    <div style={{fontSize:12.5,fontWeight:700,color:TC.textP,lineHeight:1.3,minHeight:32}}>{p.name}</div>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:'auto'}}>
+                      <span style={{fontSize:14,fontWeight:800,color:TC.gold,fontFamily:'JetBrains Mono'}}>{vnd(p.price)}</span>
+                      <span style={{width:26,height:26,borderRadius:8,background:`${TC.green}`,color:'#0c1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontSize:17,fontWeight:800}}>＋</span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* GIỎ HÀNG */}
+        <div className="pos-cart" style={{...TC.glass,borderLeft:`1px solid rgba(90,130,60,0.32)`,display:'flex',flexDirection:'column',minHeight:0}}>
+          <div style={{padding:'13px 15px',borderBottom:'1px solid rgba(90,130,60,0.22)',display:'flex',alignItems:'center',gap:9}}>
+            <span style={{fontSize:18}}>🛒</span>
+            <span style={{fontSize:14.5,fontWeight:800,color:TC.textP}}>Giỏ hàng</span>
+            <span style={{padding:'2px 9px',borderRadius:20,background:`${TC.green}25`,color:TC.green,fontSize:11.5,fontWeight:800}}>{cart.reduce((s,c)=>s+c.qty,0)} món</span>
+            <div style={{flex:1}}/>
+            {cart.length>0&&<button onClick={()=>{setCart([]);setDisc({type:'amount',value:0});}} style={{padding:'5px 10px',borderRadius:7,background:`${TC.err}18`,border:`1px solid ${TC.err}44`,color:TC.err,fontSize:11,fontWeight:700,cursor:'pointer'}}>Xoá hết</button>}
+          </div>
+          {/* Chọn KH */}
+          <div style={{padding:'11px 15px',borderBottom:'1px solid rgba(90,130,60,0.18)',position:'relative'}}>
+            <button onClick={()=>setCustDD(!custDD)} style={{width:'100%',padding:'9px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:12.5,cursor:'pointer',display:'flex',alignItems:'center',gap:9,textAlign:'left'}}>
+              <span style={{width:30,height:30,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:800,color:'#fff'}}>{cust.id==='walkin'?'🚶':cust.name.charAt(0)}</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{cust.name}</div>
+                <div style={{fontSize:10,color:TC.textM}}>{cust.id==='walkin'?'Chưa gán khách':cust.phone+' · '+cust.pts+' điểm'}</div>
+              </div>
+              <span style={{fontSize:9}}>▾</span>
+            </button>
+            {custDD&&<>
+              <div onClick={()=>setCustDD(false)} style={{position:'fixed',inset:0,zIndex:40}}/>
+              <div style={{position:'absolute',top:'calc(100% - 2px)',left:15,right:15,zIndex:41,borderRadius:11,background:'rgba(18,30,18,0.99)',border:`1px solid ${TC.gold}44`,boxShadow:'0 16px 40px rgba(0,0,0,0.7)',padding:7,maxHeight:240,overflowY:'auto'}}>
+                <input autoFocus value={custQ} onChange={e=>setCustQ(e.target.value)} placeholder="Tìm khách theo tên / SĐT…" style={{width:'100%',padding:'8px 10px',borderRadius:7,...TC.gi,color:TC.textP,fontSize:12,marginBottom:6}}/>
+                {custList.map(c=>(
+                  <div key={c.id} onClick={()=>{setCust(c);setCustDD(false);setCustQ('');}} style={{padding:'8px 10px',borderRadius:7,cursor:'pointer',display:'flex',alignItems:'center',gap:9}} onMouseEnter={e=>e.currentTarget.style.background=`${TC.green}15`} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                    <span style={{fontSize:14}}>{c.id==='walkin'?'🚶':'👤'}</span>
+                    <div style={{flex:1}}><div style={{fontSize:12.5,fontWeight:600,color:TC.textP}}>{c.name}</div>{c.phone&&<div style={{fontSize:10,color:TC.textM}}>{c.phone} · {c.pts} điểm</div>}</div>
+                    {cust.id===c.id&&<span style={{color:TC.green}}>✓</span>}
+                  </div>
+                ))}
+                <div style={{padding:'7px 10px 3px',fontSize:10,color:TC.textM,borderTop:'1px dashed rgba(90,130,60,0.2)',marginTop:4}}>💡 Backend: GET /api/v1/customers?q=</div>
+              </div>
+            </>}
+          </div>
+          {/* List giỏ */}
+          <div style={{flex:1,overflowY:'auto',minHeight:0,padding:'8px 12px'}}>
+            {cart.length===0&&<div style={{textAlign:'center',color:TC.textM,fontSize:12.5,padding:'40px 16px'}}><div style={{fontSize:38,marginBottom:8,opacity:0.5}}>🛒</div>Giỏ trống — chọn sản phẩm bên trái</div>}
+            {cart.map(c=>(
+              <div key={c.key} style={{display:'flex',gap:9,padding:'9px 0',borderBottom:'1px dashed rgba(90,130,60,0.14)',alignItems:'center'}}>
+                <span style={{width:34,height:34,borderRadius:8,background:`linear-gradient(135deg, ${c.c}, ${c.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:17,flexShrink:0}}>{c.emoji}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:12.5,fontWeight:700,color:TC.textP,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{c.name}</div>
+                  <div style={{fontSize:10,color:TC.textM}}>{c.opts?.size?'Size '+c.opts.size.id:''}{c.opts?.tops?.length?' · '+c.opts.tops.map(t=>t.name).join(', '):''}{c.optAdd>0?' (+'+vnd(c.optAdd)+')':''}</div>
+                  <div style={{fontSize:12,fontWeight:800,color:TC.gold,fontFamily:'JetBrains Mono',marginTop:2}}>{vnd(lineTotal(c))}</div>
+                </div>
+                <div style={{display:'flex',alignItems:'center',gap:5}}>
+                  <button onClick={()=>chQty(c.key,-1)} style={{width:25,height:25,borderRadius:7,...TC.gi,color:TC.textP,fontSize:15,cursor:'pointer'}}>−</button>
+                  <span style={{minWidth:20,textAlign:'center',fontSize:13,fontWeight:800,fontFamily:'JetBrains Mono'}}>{c.qty}</span>
+                  <button onClick={()=>chQty(c.key,1)} style={{width:25,height:25,borderRadius:7,background:`${TC.green}25`,border:`1px solid ${TC.green}55`,color:TC.green,fontSize:15,cursor:'pointer'}}>＋</button>
+                  <button onClick={()=>rmItem(c.key)} style={{width:25,height:25,borderRadius:7,background:'transparent',border:'none',color:TC.err,fontSize:14,cursor:'pointer'}}>🗑</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Tổng + nút */}
+          <div style={{borderTop:'1px solid rgba(90,130,60,0.25)',padding:'12px 15px',background:'rgba(8,16,8,0.5)'}}>
+            <div style={{display:'flex',gap:8,marginBottom:10}}>
+              <button onClick={()=>setShowDisc(true)} style={{flex:1,padding:'8px',borderRadius:8,...TC.gi,color:discAmt>0?TC.gold:TC.textS,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>🏷 Chiết khấu{discAmt>0?' −'+vnd(discAmt):''}</button>
+              <button onClick={()=>setShowNote(true)} style={{flex:1,padding:'8px',borderRadius:8,...TC.gi,color:note?TC.info:TC.textS,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>📝 Ghi chú{note?' ✓':''}</button>
+            </div>
+            <Row l="Tạm tính" v={vnd(subtotal)}/>
+            <Row l={'Thuế VAT (8%)'} v={vnd(vat)}/>
+            {discAmt>0&&<Row l="Chiết khấu" v={'−'+vnd(discAmt)} c={TC.gold}/>}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginTop:8,paddingTop:8,borderTop:'1px solid rgba(90,130,60,0.25)'}}>
+              <span style={{fontSize:14,fontWeight:800}}>TỔNG CỘNG</span>
+              <span style={{fontSize:21,fontWeight:800,color:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(total)}</span>
+            </div>
+            <button disabled={cart.length===0} onClick={()=>toastMsg('→ Sang màn Thanh toán (MOCKUP-pos-checkout)','#42A5F5')} style={{width:'100%',marginTop:11,padding:'14px',borderRadius:12,background:cart.length?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:cart.length?'#0c1a0c':TC.textM,fontSize:15.5,fontWeight:800,cursor:cart.length?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',gap:8,boxShadow:cart.length?`0 4px 18px ${TC.green}45`:'none'}}>💳 Thanh toán · {vnd(total)}</button>
+          </div>
+        </div>
+      </div>
+
+      {optProd&&<OptionModal p={optProd} onClose={()=>setOptProd(null)} onAdd={(opts)=>{addToCart(optProd,opts);setOptProd(null);}}/>}
+      {showAdd&&<AddProductModal onClose={()=>setShowAdd(false)} onSave={(np)=>{setProducts(p=>[{...np,id:'NEW'+(p.length),stock:0},...p]);setShowAdd(false);toastMsg('Đã thêm SP "'+np.name+'" → backend POST /api/v1/products');}}/>}
+      {showDisc&&<DiscountModal disc={disc} subtotal={subtotal} onClose={()=>setShowDisc(false)} onSave={d=>{setDisc(d);setShowDisc(false);}}/>}
+      {showNote&&<NoteModal note={note} onClose={()=>setShowNote(false)} onSave={n=>{setNote(n);setShowNote(false);}}/>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+
+function Row({l,v,c}){return <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,padding:'2px 0',color:c||TC.textS}}><span>{l}</span><span style={{fontFamily:'JetBrains Mono',fontWeight:700,color:c||TC.textP}}>{v}</span></div>;}
+
+function Header(){
+  return (
+    <header style={{padding:'9px 18px',display:'flex',alignItems:'center',gap:12,background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',flexShrink:0}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:32,height:32,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:15}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:17}}>Wecha POS</span>
+      </div>
+      <span style={{color:TC.textM}}>›</span>
+      {/* Breadcrumb */}
+      <span style={{fontSize:13}}>🏠</span>
+      <a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>POS</a>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:12.5,color:TC.gold,fontWeight:700}}>Bán hàng</span>
+      <div style={{flex:1}}/>
+      <button style={{padding:'6px 12px',borderRadius:8,...TC.gi,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:6}}>📍 CN Bà Điểm ▾</button>
+      <div style={{padding:'4px 11px 4px 4px',borderRadius:20,...TC.gi,display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:25,height:25,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:800}}>NV</div>
+        <div style={{lineHeight:1.15}}><div style={{fontSize:11,fontWeight:700}}>Thu ngân</div><div style={{fontSize:9,color:TC.gold}}>Ca sáng</div></div>
+      </div>
+    </header>
+  );
+}
+function Sidebar({active}){
+  return (
+    <div className="pos-sidebar" style={{width:88,flexShrink:0,background:'rgba(8,16,8,0.55)',borderRight:'1px solid rgba(90,130,60,0.18)',display:'flex',flexDirection:'column',gap:5,padding:'12px 8px'}}>
+      {NAV.map(n=>{const a=n.id===active;return (
+        <button key={n.id} style={{padding:'11px 4px',borderRadius:11,background:a?`${TC.green}22`:'transparent',border:`1px solid ${a?TC.green+'60':'transparent'}`,color:a?TC.green:TC.textS,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+          <span style={{fontSize:20}}>{n.icon}</span>
+          <span style={{fontSize:10,fontWeight:a?800:600}}>{n.name}</span>
+        </button>
+      );})}
+      <div style={{flex:1}}/>
+      <button style={{padding:'10px 4px',borderRadius:11,background:'transparent',border:'1px solid rgba(90,130,60,0.2)',color:TC.textM,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4}}><span style={{fontSize:18}}>⬅</span><span style={{fontSize:9.5}}>Thoát</span></button>
+    </div>
+  );
+}
+
+// ── Modal tuỳ chọn size/topping ──
+function OptionModal({p,onClose,onAdd}){
+  const [size,setSize]=React.useState(SIZES[0]);
+  const [tops,setTops]=React.useState([]);
+  const [qty,setQty]=React.useState(1);
+  const toggleTop=t=>setTops(prev=>prev.find(x=>x.id===t.id)?prev.filter(x=>x.id!==t.id):[...prev,t]);
+  const unit=p.price+size.add+tops.reduce((s,t)=>s+t.add,0);
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:440,borderRadius:18,animation:'dlgIn .18s ease',overflow:'hidden'}}>
+        <div style={{padding:'15px 18px',display:'flex',alignItems:'center',gap:12,background:`linear-gradient(135deg, ${p.c}33, transparent)`,borderBottom:`1px solid ${p.c}40`}}>
+          <span style={{width:44,height:44,borderRadius:11,background:`linear-gradient(135deg, ${p.c}, ${p.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24}}>{p.emoji}</span>
+          <div style={{flex:1}}><div style={{fontSize:16,fontWeight:800,fontFamily:'Lexend'}}>{p.name}</div><div style={{fontSize:12,color:TC.textS}}>Giá gốc {vnd(p.price)}</div></div>
+          <button onClick={onClose} style={{width:30,height:30,borderRadius:8,background:'rgba(255,255,255,0.06)',border:'none',color:TC.textS,fontSize:17,cursor:'pointer'}}>✕</button>
+        </div>
+        <div style={{padding:'16px 18px',display:'flex',flexDirection:'column',gap:15}}>
+          <div>
+            <div style={{fontSize:11,fontWeight:800,color:TC.gold,textTransform:'uppercase',marginBottom:8}}>Chọn size</div>
+            <div style={{display:'flex',gap:8}}>
+              {SIZES.map(s=>(<button key={s.id} onClick={()=>setSize(s)} style={{flex:1,padding:'10px',borderRadius:10,background:size.id===s.id?`${TC.green}22`:'rgba(15,28,15,0.5)',border:`1px solid ${size.id===s.id?TC.green+'66':'rgba(90,130,60,0.25)'}`,color:size.id===s.id?TC.green:TC.textS,fontSize:12.5,fontWeight:700,cursor:'pointer'}}>{s.name}<div style={{fontSize:10,opacity:0.8,fontFamily:'JetBrains Mono'}}>{s.add?'+'+vnd(s.add):'Mặc định'}</div></button>))}
+            </div>
+          </div>
+          <div>
+            <div style={{fontSize:11,fontWeight:800,color:TC.gold,textTransform:'uppercase',marginBottom:8}}>Topping (chọn nhiều)</div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+              {TOPPINGS.map(t=>{const on=tops.find(x=>x.id===t.id);return (<button key={t.id} onClick={()=>toggleTop(t)} style={{padding:'9px 11px',borderRadius:9,background:on?`${TC.gold}22`:'rgba(15,28,15,0.5)',border:`1px solid ${on?TC.gold+'66':'rgba(90,130,60,0.25)'}`,color:on?TC.gold:TC.textS,fontSize:12,fontWeight:700,cursor:'pointer',display:'flex',justifyContent:'space-between',alignItems:'center'}}><span>{on?'✓ ':''}{t.name}</span><span style={{fontSize:10,fontFamily:'JetBrains Mono'}}>+{vnd(t.add)}</span></button>);})}
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <span style={{fontSize:12,fontWeight:700,color:TC.textS}}>Số lượng</span>
+            <button onClick={()=>setQty(Math.max(1,qty-1))} style={{width:34,height:34,borderRadius:9,...TC.gi,color:TC.textP,fontSize:18,cursor:'pointer'}}>−</button>
+            <span style={{minWidth:30,textAlign:'center',fontSize:17,fontWeight:800,fontFamily:'JetBrains Mono'}}>{qty}</span>
+            <button onClick={()=>setQty(qty+1)} style={{width:34,height:34,borderRadius:9,background:`${TC.green}25`,border:`1px solid ${TC.green}55`,color:TC.green,fontSize:18,cursor:'pointer'}}>＋</button>
+          </div>
+        </div>
+        <div style={{padding:'14px 18px',borderTop:'1px solid rgba(90,130,60,0.2)',display:'flex',gap:10,background:'rgba(8,16,8,0.5)'}}>
+          <button onClick={onClose} style={{padding:'12px 18px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={()=>onAdd({size,tops,qty})} style={{flex:1,padding:'12px',borderRadius:10,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:14,fontWeight:800,cursor:'pointer'}}>Thêm vào giỏ · {vnd(unit*qty)}</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+
+// ── Modal thêm SP nhanh ──
+function AddProductModal({onClose,onSave}){
+  const [f,setF]=React.useState({name:'',sku:'',barcode:'',unit:'Ly',cat:'trasua',price:'',hasImg:false});
+  const [err,setErr]=React.useState('');
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const fld={width:'100%',padding:'10px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13};
+  const lbl={fontSize:11,fontWeight:700,color:TC.gold,marginBottom:6,display:'block'};
+  const submit=()=>{
+    if(!f.name.trim()){setErr('Tên sản phẩm bắt buộc');return;}
+    if(!f.price||+f.price<=0){setErr('Giá bắt buộc và phải > 0');return;}
+    onSave({name:f.name,sku:f.sku||'SP-NEW',cat:f.cat,price:+f.price,tax:8,emoji:'🥤',c:'#5C8A3A',hasOpt:false});
+  };
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:480,borderRadius:18,animation:'dlgIn .18s ease',overflow:'hidden',border:`1px solid ${TC.gold}55`}}>
+        <div style={{padding:'15px 18px',display:'flex',alignItems:'center',gap:11,background:`linear-gradient(135deg, ${TC.gold}22, transparent)`,borderBottom:`1px solid ${TC.gold}33`}}>
+          <span style={{width:40,height:40,borderRadius:11,background:`${TC.gold}22`,border:`1px solid ${TC.gold}55`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:21}}>🥤</span>
+          <div style={{flex:1}}><div style={{fontSize:15.5,fontWeight:800,fontFamily:'Lexend'}}>Thêm sản phẩm nhanh</div><div style={{fontSize:11.5,color:TC.textS}}>Tạo SP ngay tại quầy, dùng được liền</div></div>
+          <button onClick={onClose} style={{width:30,height:30,borderRadius:8,background:'rgba(255,255,255,0.06)',border:'none',color:TC.textS,fontSize:17,cursor:'pointer'}}>✕</button>
+        </div>
+        <div style={{padding:'16px 18px',display:'flex',flexDirection:'column',gap:13}}>
+          <div><label style={lbl}>Tên sản phẩm <span style={{color:TC.err}}>*</span></label><input value={f.name} onChange={e=>set('name',e.target.value)} placeholder="VD: Trà sữa caramel" style={fld}/></div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+            <div><label style={lbl}>SKU</label><input value={f.sku} onChange={e=>set('sku',e.target.value)} placeholder="TS-CARA-001" style={fld}/></div>
+            <div><label style={lbl}>Barcode</label><input value={f.barcode} onChange={e=>set('barcode',e.target.value)} placeholder="591234567890" style={fld}/></div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+            <div><label style={lbl}>Đơn vị <span style={{color:TC.err}}>*</span></label>
+              <select value={f.unit} onChange={e=>set('unit',e.target.value)} style={fld}>{['Ly','Chai','Phần','Hộp','Cái'].map(u=><option key={u} style={{background:'#152116'}}>{u}</option>)}</select></div>
+            <div><label style={lbl}>Danh mục <span style={{color:TC.err}}>*</span></label>
+              <select value={f.cat} onChange={e=>set('cat',e.target.value)} style={fld}>{CATS.filter(c=>c.id!=='all').map(c=><option key={c.id} value={c.id} style={{background:'#152116'}}>{c.name}</option>)}</select></div>
+          </div>
+          <div><label style={lbl}>Giá bán <span style={{color:TC.err}}>*</span></label>
+            <div style={{position:'relative'}}><input type="number" value={f.price} onChange={e=>set('price',e.target.value)} placeholder="55000" style={{...fld,paddingRight:38,fontFamily:'JetBrains Mono',fontWeight:700}}/><span style={{position:'absolute',right:13,top:'50%',transform:'translateY(-50%)',color:TC.textM,fontSize:12}}>đ</span></div></div>
+          <div><label style={lbl}>Ảnh sản phẩm</label>
+            <button onClick={()=>set('hasImg',!f.hasImg)} style={{width:'100%',padding:'14px',borderRadius:9,background:f.hasImg?`${TC.green}15`:'rgba(10,22,10,0.65)',border:`1px dashed ${f.hasImg?TC.green+'66':TC.warn+'66'}`,color:f.hasImg?TC.green:TC.warn,fontSize:12.5,fontWeight:600,cursor:'pointer'}}>{f.hasImg?'✓ Đã chọn ảnh (mock)':'🖼 Chọn ảnh — nếu trống sẽ dùng ảnh mặc định'}</button></div>
+          {err&&<div style={{padding:'9px 12px',borderRadius:8,background:`${TC.err}18`,border:`1px solid ${TC.err}55`,color:TC.err,fontSize:12,fontWeight:700,display:'flex',gap:7}}>⚠️ {err}</div>}
+        </div>
+        <div style={{padding:'14px 18px',borderTop:'1px solid rgba(90,130,60,0.2)',display:'flex',gap:10,justifyContent:'flex-end',background:'rgba(8,16,8,0.5)'}}>
+          <button onClick={onClose} style={{padding:'12px 20px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={submit} style={{padding:'12px 24px',borderRadius:10,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13.5,fontWeight:800,cursor:'pointer'}}>💾 Lưu sản phẩm</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+
+function DiscountModal({disc,subtotal,onClose,onSave}){
+  const [type,setType]=React.useState(disc.type);
+  const [value,setValue]=React.useState(disc.value);
+  const preview=type==='percent'?Math.round(subtotal*value/100):value;
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:380,borderRadius:16,animation:'dlgIn .18s ease',padding:18}}>
+        <div style={{fontSize:15,fontWeight:800,fontFamily:'Lexend',marginBottom:14}}>🏷 Chiết khấu</div>
+        <div style={{display:'flex',gap:8,marginBottom:13}}>
+          <button onClick={()=>setType('percent')} style={{flex:1,padding:'10px',borderRadius:9,background:type==='percent'?`${TC.green}22`:'rgba(15,28,15,0.5)',border:`1px solid ${type==='percent'?TC.green+'66':'rgba(90,130,60,0.25)'}`,color:type==='percent'?TC.green:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Theo %</button>
+          <button onClick={()=>setType('amount')} style={{flex:1,padding:'10px',borderRadius:9,background:type==='amount'?`${TC.green}22`:'rgba(15,28,15,0.5)',border:`1px solid ${type==='amount'?TC.green+'66':'rgba(90,130,60,0.25)'}`,color:type==='amount'?TC.green:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Theo tiền</button>
+        </div>
+        <input type="number" autoFocus value={value||''} onChange={e=>setValue(Math.max(0,+e.target.value||0))} placeholder={type==='percent'?'Nhập % (0-100)':'Nhập số tiền'} style={{width:'100%',padding:'12px',borderRadius:9,...TC.gi,color:TC.gold,fontSize:16,fontWeight:800,fontFamily:'JetBrains Mono',textAlign:'center'}}/>
+        <div style={{textAlign:'center',fontSize:12,color:TC.textS,margin:'10px 0'}}>Giảm: <b style={{color:TC.gold,fontFamily:'JetBrains Mono'}}>{vnd(preview)}</b></div>
+        <div style={{display:'flex',gap:10}}>
+          <button onClick={onClose} style={{flex:1,padding:'11px',borderRadius:9,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={()=>onSave({type,value})} style={{flex:1,padding:'11px',borderRadius:9,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13,fontWeight:800,cursor:'pointer'}}>Áp dụng</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+function NoteModal({note,onClose,onSave}){
+  const [v,setV]=React.useState(note);
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:380,borderRadius:16,animation:'dlgIn .18s ease',padding:18}}>
+        <div style={{fontSize:15,fontWeight:800,fontFamily:'Lexend',marginBottom:13}}>📝 Ghi chú đơn</div>
+        <textarea autoFocus value={v} onChange={e=>setV(e.target.value)} rows={3} placeholder="VD: ít đá, ít ngọt, giao tầng 3…" style={{width:'100%',padding:'11px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13,resize:'vertical',lineHeight:1.5}}/>
+        <div style={{display:'flex',gap:10,marginTop:13}}>
+          <button onClick={onClose} style={{flex:1,padding:'11px',borderRadius:9,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={()=>onSave(v)} style={{flex:1,padding:'11px',borderRadius:9,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13,fontWeight:800,cursor:'pointer'}}>Lưu ghi chú</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+function Overlay({children,onClose}){
+  return <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',WebkitBackdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 16px',overflowY:'auto',animation:'ovIn .15s ease'}}>{children}</div>;}
+function Toast({m,c}){
+  return <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:200,maxWidth:'92vw',animation:'toastIn .25s ease'}}>
+    <div style={{...TC.glass,borderRadius:12,padding:'12px 19px',border:`1px solid ${c}66`,display:'flex',alignItems:'center',gap:10,boxShadow:'0 12px 40px rgba(0,0,0,0.55)'}}>
+      <span style={{width:24,height:24,borderRadius:'50%',background:c+'25',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,color:c}}>✓</span>
+      <span style={{fontSize:12.5,fontWeight:700}}>{m}</span>
+    </div></div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

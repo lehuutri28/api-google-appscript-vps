@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bán hàng · Đơn hàng · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;height:100%}
+  input,select,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:4px}
+  @keyframes dlgIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes ovIn{from{opacity:0}to{opacity:1}}
+  .ord-main{display:flex;flex:1;min-height:0}
+  .ohead,.orow{display:grid;grid-template-columns:1.3fr 1.5fr 1fr 80px 1.1fr 1.2fr;gap:10px;align-items:center}
+  @media(max-width:820px){
+    .ord-sidebar{display:none}
+    .ohead{display:none}
+    .orow{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+    .ocell::before{content:attr(data-l);display:block;font-size:10px;color:#9A9080;font-weight:700}
+  }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+const STATUS=[{id:'draft',name:'Nháp',c:'#9A9080',icon:'📝'},{id:'confirmed',name:'Đã xác nhận',c:'#42A5F5',icon:'✅'},{id:'shipped',name:'Đã giao',c:'#D4A373',icon:'🚚'},{id:'completed',name:'Hoàn thành',c:'#4CAF50',icon:'🎉'},{id:'cancelled',name:'Đã huỷ',c:'#E53935',icon:'✕'}];
+const ST=id=>STATUS.find(s=>s.id===id);
+const FLOW=['draft','confirmed','shipped','completed']; // chuyển tiến
+const NAV=[{id:'products',name:'Sản phẩm',icon:'📦'},{id:'orders',name:'Đơn hàng',icon:'📋'},{id:'pricelists',name:'Bảng giá',icon:'🏷'},{id:'promotions',name:'Khuyến mãi',icon:'🎁'},{id:'returns',name:'Trả hàng',icon:'↩️'}];
+const SEED=[
+  {code:'ORD-20260530-0042',cust:'Nguyễn Văn An',phone:'0901 234 567',date:'30/05 09:12',total:261360,status:'confirmed',items:[{n:'Trà sữa trân châu (L)',q:2,p:59000},{n:'Combo 2 ly trà sữa',q:1,p:89000},{n:'Cà phê sữa đá',q:1,p:35000}]},
+  {code:'ORD-20260530-0041',cust:'Khách lẻ',phone:'',date:'30/05 08:50',total:97200,status:'completed',items:[{n:'Matcha latte (M)',q:1,p:55000},{n:'Bánh flan',q:2,p:20000}]},
+  {code:'ORD-20260530-0040',cust:'Trần Thị Bình',phone:'0912 345 678',date:'30/05 08:33',total:54000,status:'draft',items:[{n:'Trà đào cam sả',q:1,p:52000}]},
+  {code:'ORD-20260530-0039',cust:'Lê Hoàng Cường',phone:'0987 654 321',date:'30/05 08:10',total:140400,status:'shipped',items:[{n:'Combo nhóm 3 ly',q:1,p:120000},{n:'Hướng dương',q:1,p:15000}]},
+  {code:'ORD-20260529-0038',cust:'Phạm Thu Hà',phone:'0978 111 222',date:'29/05 19:45',total:48600,status:'completed',items:[{n:'Cà phê đen đá',q:1,p:30000},{n:'Trân châu thêm',q:2,p:7000}]},
+  {code:'ORD-20260529-0037',cust:'Khách lẻ',phone:'',date:'29/05 18:20',total:59400,status:'cancelled',items:[{n:'Trà sữa Oolong (L)',q:1,p:57000}]},
+];
+
+function App(){
+  const [orders,setOrders]=React.useState(SEED);
+  const [filter,setFilter]=React.useState('all');
+  const [detail,setDetail]=React.useState(null);
+  const [toast,setToast]=React.useState(null);
+  const [cancelOrd,setCancelOrd]=React.useState(null);
+  const toastMsg=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2500);};
+
+  const counts=STATUS.reduce((a,s)=>{a[s.id]=orders.filter(o=>o.status===s.id).length;return a;},{all:orders.length});
+  const list=orders.filter(o=>filter==='all'||o.status===filter);
+  const setStatus=(code,st)=>{setOrders(os=>os.map(o=>o.code===code?{...o,status:st}:o));setDetail(d=>d&&d.code===code?{...d,status:st}:d);toastMsg('Đơn '+code+' → '+ST(st).name);};
+
+  if(detail) return <Detail order={detail} onBack={()=>setDetail(null)} onStatus={setStatus} onCancel={()=>setCancelOrd(detail)} toast={toast} cancelOrd={cancelOrd} setCancelOrd={setCancelOrd} doCancel={()=>{setStatus(detail.code,'cancelled');setCancelOrd(null);}}/>;
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 20% -5%, rgba(76,175,80,0.14) 0%, transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(212,163,115,0.10) 0%, transparent 50%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header crumb="Đơn hàng"/>
+      <div className="ord-main">
+        <Sidebar active="orders"/>
+        <div style={{flex:1,minHeight:0,padding:'16px 18px',display:'flex',flexDirection:'column'}}>
+          <h1 style={{fontFamily:'Lexend',fontSize:20,fontWeight:800,marginBottom:13}}>Quản lý đơn hàng</h1>
+          {/* Lọc trạng thái */}
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
+            <Chip on={filter==='all'} onClick={()=>setFilter('all')} c={TC.gold} icon="🗂" label="Tất cả" n={counts.all}/>
+            {STATUS.map(s=><Chip key={s.id} on={filter===s.id} onClick={()=>setFilter(s.id)} c={s.c} icon={s.icon} label={s.name} n={counts[s.id]}/>)}
+          </div>
+          {/* Bảng */}
+          <div style={{...TC.glass,borderRadius:14,padding:12,flex:1,display:'flex',flexDirection:'column',minHeight:0}}>
+            <div className="ohead" style={{padding:'8px 14px',fontSize:10,color:TC.gold,fontWeight:800,letterSpacing:.4,textTransform:'uppercase'}}>
+              <div>Mã đơn</div><div>Khách hàng</div><div>Thời gian</div><div style={{textAlign:'center'}}>SP</div><div style={{textAlign:'right'}}>Tổng tiền</div><div>Trạng thái</div>
+            </div>
+            <div style={{flex:1,overflowY:'auto',minHeight:0,marginTop:6,display:'flex',flexDirection:'column',gap:7}}>
+              {list.length===0&&<div style={{textAlign:'center',color:TC.textM,fontSize:13,padding:'40px'}}>Không có đơn nào ở trạng thái này</div>}
+              {list.map(o=>(
+                <div key={o.code} className="orow" onClick={()=>setDetail(o)} style={{padding:'12px 14px',borderRadius:11,background:'rgba(13,26,14,0.5)',border:'1px solid rgba(90,130,60,0.16)',cursor:'pointer'}} onMouseEnter={e=>e.currentTarget.style.borderColor=TC.gold+'55'} onMouseLeave={e=>e.currentTarget.style.borderColor='rgba(90,130,60,0.16)'}>
+                  <div className="ocell" data-l="Mã đơn" style={{fontSize:12.5,fontWeight:700,color:TC.gold,fontFamily:'JetBrains Mono'}}>{o.code}</div>
+                  <div className="ocell" data-l="Khách" style={{minWidth:0}}><div style={{fontSize:13,fontWeight:600,color:TC.textP}}>{o.cust}</div>{o.phone&&<div style={{fontSize:10.5,color:TC.textM}}>{o.phone}</div>}</div>
+                  <div className="ocell" data-l="Thời gian" style={{fontSize:11.5,color:TC.textS,fontFamily:'JetBrains Mono'}}>{o.date}</div>
+                  <div className="ocell" data-l="SP" style={{textAlign:'center',fontSize:12.5,fontWeight:700,fontFamily:'JetBrains Mono'}}>{o.items.reduce((s,i)=>s+i.q,0)}</div>
+                  <div className="ocell" data-l="Tổng" style={{textAlign:'right',fontSize:13.5,fontWeight:800,color:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(o.total)}</div>
+                  <div className="ocell" data-l="Trạng thái"><Badge status={o.status}/></div>
+                </div>
+              ))}
+            </div>
+            <div style={{marginTop:10,paddingTop:10,borderTop:'1px dashed rgba(90,130,60,0.18)',fontSize:11,color:TC.textM,display:'flex',justifycontent:'space-between',gap:8,flexWrap:'wrap'}}>
+              <span>Hiển thị {list.length}/{orders.length} đơn · 💡 GET /api/v1/orders?branch=current&status= (lọc theo chi nhánh + phân trang cursor)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+
+function Detail({order,onBack,onStatus,onCancel,toast,cancelOrd,setCancelOrd,doCancel}){
+  const [stDD,setStDD]=React.useState(false);
+  const sub=order.items.reduce((s,i)=>s+i.p*i.q,0);
+  const vat=Math.round(sub*0.08);
+  const cur=ST(order.status);
+  const canChange=order.status!=='cancelled'&&order.status!=='completed';
+  const nextOptions=FLOW.slice(FLOW.indexOf(order.status)+1);
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 20% -5%, rgba(76,175,80,0.14) 0%, transparent 45%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header crumb="Đơn hàng" crumb2={order.code}/>
+      <div style={{flex:1,minHeight:0,maxWidth:760,width:'100%',margin:'0 auto',padding:'18px',overflowY:'auto'}}>
+        <button onClick={onBack} style={{padding:'9px 15px',borderRadius:9,...TC.gi,color:TC.textS,fontSize:12.5,fontWeight:700,cursor:'pointer',marginBottom:15}}>← Quay lại danh sách</button>
+        <div style={{...TC.glass,borderRadius:16,padding:20}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:14,flexWrap:'wrap',marginBottom:18}}>
+            <div>
+              <div style={{fontSize:21,fontWeight:800,fontFamily:'JetBrains Mono',color:TC.gold}}>{order.code}</div>
+              <div style={{fontSize:12.5,color:TC.textS,marginTop:4}}>👤 {order.cust}{order.phone?' · '+order.phone:''}</div>
+              <div style={{fontSize:11.5,color:TC.textM,fontFamily:'JetBrains Mono',marginTop:2}}>🕑 {order.date}</div>
+            </div>
+            {/* Đổi trạng thái */}
+            <div style={{position:'relative'}}>
+              <button onClick={()=>canChange&&setStDD(!stDD)} disabled={!canChange} style={{padding:'10px 15px',borderRadius:10,background:cur.c+'1f',border:`1px solid ${cur.c}66`,color:cur.c,fontSize:13,fontWeight:800,cursor:canChange?'pointer':'default',display:'flex',alignItems:'center',gap:9}}>
+                <span>{cur.icon}</span> {cur.name} {canChange&&<span style={{fontSize:9}}>▾</span>}
+              </button>
+              {stDD&&<>
+                <div onClick={()=>setStDD(false)} style={{position:'fixed',inset:0,zIndex:40}}/>
+                <div style={{position:'absolute',top:'calc(100% + 5px)',right:0,minWidth:200,zIndex:41,borderRadius:11,background:'rgba(18,30,18,0.99)',border:`1px solid ${TC.gold}44`,boxShadow:'0 16px 40px rgba(0,0,0,0.7)',padding:6}}>
+                  <div style={{padding:'5px 10px 3px',fontSize:9.5,color:TC.textM,fontWeight:800,textTransform:'uppercase'}}>Chuyển trạng thái tiếp</div>
+                  {nextOptions.map(sid=>{const s=ST(sid);return (
+                    <div key={sid} onClick={()=>{onStatus(order.code,sid);setStDD(false);}} style={{padding:'9px 10px',borderRadius:7,cursor:'pointer',display:'flex',alignItems:'center',gap:9}} onMouseEnter={e=>e.currentTarget.style.background=s.c+'18'} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                      <span>{s.icon}</span><span style={{fontSize:12.5,fontWeight:600,color:s.c}}>{s.name}</span>
+                    </div>
+                  );})}
+                  {nextOptions.length===0&&<div style={{padding:'8px 10px',fontSize:11.5,color:TC.textM}}>Đã ở bước cuối</div>}
+                </div>
+              </>}
+            </div>
+          </div>
+          {/* SP trong đơn */}
+          <div style={{fontSize:11,fontWeight:800,color:TC.gold,textTransform:'uppercase',marginBottom:9}}>Sản phẩm trong đơn</div>
+          <div style={{...TC.gi,borderRadius:11,padding:'4px 14px',marginBottom:14}}>
+            {order.items.map((it,i)=>(
+              <div key={i} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'11px 0',borderBottom:i<order.items.length-1?'1px dashed rgba(90,130,60,0.15)':'none'}}>
+                <div><div style={{fontSize:13,fontWeight:600}}>{it.n}</div><div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{vnd(it.p)} × {it.q}</div></div>
+                <div style={{fontSize:13,fontWeight:700,fontFamily:'JetBrains Mono'}}>{vnd(it.p*it.q)}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{...TC.gi,borderRadius:11,padding:'12px 14px',marginBottom:16}}>
+            <Row l="Tạm tính" v={vnd(sub)}/>
+            <Row l="Thuế VAT (8%)" v={vnd(vat)}/>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginTop:8,paddingTop:9,borderTop:'1px solid rgba(90,130,60,0.25)'}}>
+              <span style={{fontSize:14,fontWeight:800}}>Tổng cộng</span>
+              <span style={{fontSize:20,fontWeight:800,color:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(order.total)}</span>
+            </div>
+          </div>
+          {/* Timeline trạng thái */}
+          <div style={{display:'flex',alignItems:'center',gap:0,marginBottom:18,flexWrap:'wrap'}}>
+            {FLOW.map((sid,i)=>{const s=ST(sid);const done=FLOW.indexOf(order.status)>=i&&order.status!=='cancelled';const cur2=order.status===sid;return (
+              <React.Fragment key={sid}>
+                <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+                  <div style={{width:30,height:30,borderRadius:'50%',background:done?s.c:'rgba(255,255,255,0.06)',color:done?'#0c1a0c':TC.textM,display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:800,border:cur2?`2px solid ${s.c}`:'none'}}>{done?'✓':s.icon}</div>
+                  <span style={{fontSize:9.5,color:done?s.c:TC.textM,fontWeight:cur2?800:600}}>{s.name}</span>
+                </div>
+                {i<FLOW.length-1&&<div style={{flex:1,height:2,minWidth:18,background:FLOW.indexOf(order.status)>i&&order.status!=='cancelled'?ST(FLOW[i+1]).c+'80':'rgba(255,255,255,0.1)',marginBottom:16}}/>}
+              </React.Fragment>
+            );})}
+          </div>
+          {order.status==='cancelled'&&<div style={{padding:'11px 14px',borderRadius:10,background:`${TC.err}15`,border:`1px solid ${TC.err}55`,color:TC.err,fontSize:12.5,fontWeight:700,marginBottom:16}}>✕ Đơn đã bị huỷ</div>}
+          <div style={{display:'flex',gap:10,justifyContent:'flex-end'}}>
+            {canChange&&<button onClick={onCancel} style={{padding:'12px 20px',borderRadius:10,background:`${TC.err}15`,border:`1px solid ${TC.err}55`,color:TC.err,fontSize:13,fontWeight:700,cursor:'pointer'}}>🗑 Huỷ đơn</button>}
+            <button onClick={onBack} style={{padding:'12px 22px',borderRadius:10,...TC.gi,color:TC.textP,fontSize:13,fontWeight:700,cursor:'pointer'}}>← Quay lại</button>
+          </div>
+        </div>
+      </div>
+      {cancelOrd&&<Overlay onClose={()=>setCancelOrd(null)}>
+        <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:360,borderRadius:16,animation:'dlgIn .18s ease',padding:20,textAlign:'center',border:`1px solid ${TC.err}55`}}>
+          <div style={{fontSize:38,marginBottom:10}}>⚠️</div>
+          <div style={{fontSize:16,fontWeight:800,fontFamily:'Lexend',marginBottom:6}}>Huỷ đơn {cancelOrd.code}?</div>
+          <div style={{fontSize:12.5,color:TC.textS,marginBottom:18}}>Đơn sẽ chuyển trạng thái "Đã huỷ". Tồn kho được hoàn lại.</div>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={()=>setCancelOrd(null)} style={{flex:1,padding:'12px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Không</button>
+            <button onClick={doCancel} style={{flex:1,padding:'12px',borderRadius:10,background:`linear-gradient(135deg, ${TC.err}, #b71c1c)`,border:'none',color:'#fff',fontSize:13,fontWeight:800,cursor:'pointer'}}>Huỷ đơn</button>
+          </div>
+        </div>
+      </Overlay>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+
+function Chip({on,onClick,c,icon,label,n}){
+  return <button onClick={onClick} style={{padding:'8px 14px',borderRadius:20,background:on?c+'26':'rgba(15,28,15,0.5)',border:`1px solid ${on?c+'80':'rgba(90,130,60,0.25)'}`,color:on?c:TC.textS,fontSize:12.5,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:7,whiteSpace:'nowrap'}}>
+    <span>{icon}</span>{label}<span style={{padding:'1px 7px',borderRadius:10,background:on?c+'30':'rgba(255,255,255,0.06)',color:on?c:TC.textM,fontSize:10.5,fontWeight:800,fontFamily:'JetBrains Mono'}}>{n}</span>
+  </button>;
+}
+function Badge({status}){const s=ST(status);return <span style={{display:'inline-flex',alignItems:'center',gap:6,padding:'4px 11px',borderRadius:7,background:s.c+'1f',color:s.c,border:`1px solid ${s.c}66`,fontSize:11.5,fontWeight:800,whiteSpace:'nowrap'}}><span>{s.icon}</span>{s.name}</span>;}
+function Row({l,v,c}){return <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,padding:'2px 0',color:c||TC.textS}}><span>{l}</span><span style={{fontFamily:'JetBrains Mono',fontWeight:700,color:c||TC.textP}}>{v}</span></div>;}
+
+function Header({crumb,crumb2}){
+  return (
+    <header style={{padding:'9px 18px',display:'flex',alignItems:'center',gap:12,background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',flexShrink:0,flexWrap:'wrap'}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:32,height:32,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:15}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:17}}>Wecha</span>
+      </div>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span>
+      <a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>Bán hàng</a>
+      <span style={{color:TC.textM}}>›</span>
+      {crumb2?<><a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>{crumb}</a><span style={{color:TC.textM}}>›</span><span style={{fontSize:12,color:TC.gold,fontWeight:700,fontFamily:'JetBrains Mono'}}>{crumb2}</span></>:<span style={{fontSize:12.5,color:TC.gold,fontWeight:700}}>{crumb}</span>}
+      <div style={{flex:1}}/>
+      <button style={{padding:'6px 12px',borderRadius:8,...TC.gi,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>📍 CN Bà Điểm</button>
+    </header>
+  );
+}
+function Sidebar({active}){
+  return (
+    <div className="ord-sidebar" style={{width:92,flexShrink:0,background:'rgba(8,16,8,0.55)',borderRight:'1px solid rgba(90,130,60,0.18)',display:'flex',flexDirection:'column',gap:5,padding:'12px 8px'}}>
+      {NAV.map(n=>{const a=n.id===active;return (
+        <button key={n.id} style={{padding:'11px 4px',borderRadius:11,background:a?`${TC.green}22`:'transparent',border:`1px solid ${a?TC.green+'60':'transparent'}`,color:a?TC.green:TC.textS,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+          <span style={{fontSize:19}}>{n.icon}</span><span style={{fontSize:9.5,fontWeight:a?800:600}}>{n.name}</span>
+        </button>
+      );})}
+    </div>
+  );
+}
+function Overlay({children,onClose}){return <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',WebkitBackdropFilter:'blur(4px)',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 16px',overflowY:'auto',animation:'ovIn .15s ease'}}>{children}</div>;}
+function Toast({m,c}){return <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:200,maxWidth:'92vw',animation:'toastIn .25s ease'}}><div style={{...TC.glass,borderRadius:12,padding:'12px 19px',border:`1px solid ${c}66`,display:'flex',alignItems:'center',gap:10,boxShadow:'0 12px 40px rgba(0,0,0,0.55)'}}><span style={{width:24,height:24,borderRadius:'50%',background:c+'25',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,color:c}}>{c===TC.err?'⚠':'✓'}</span><span style={{fontSize:12.5,fontWeight:700}}>{m}</span></div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

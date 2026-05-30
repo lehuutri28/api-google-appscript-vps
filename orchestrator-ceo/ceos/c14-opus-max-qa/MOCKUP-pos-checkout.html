@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>POS · Thanh toán · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;height:100%}
+  input,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:4px}
+  @keyframes dlgIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ck-grid{display:flex;gap:16px;flex:1;min-height:0}
+  @media(max-width:880px){.ck-grid{flex-direction:column;overflow-y:auto}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+
+// Đơn nhận từ màn Bán hàng (hệ thật: truyền qua state/route)
+const ORDER={items:[
+  {name:'Trà sữa trân châu (L, Trân châu)',qty:2,price:59000},
+  {name:'Combo 2 ly trà sữa',qty:1,price:89000},
+  {name:'Cà phê sữa đá',qty:1,price:35000},
+],customer:'Nguyễn Văn An · 0901 234 567'};
+const sub=ORDER.items.reduce((s,i)=>s+i.price*i.qty,0);
+const vat=Math.round(sub*0.08);
+const TOTAL=sub+vat;
+
+const METHODS=[
+  {id:'cash',name:'Tiền mặt',icon:'💵',c:'#4CAF50',sub:'Khách trả tiền mặt tại quầy'},
+  {id:'transfer',name:'Chuyển khoản',icon:'🏦',c:'#42A5F5',sub:'Vietcombank · 0123456789 · VUA AN TOAN'},
+  {id:'qr',name:'Quét QR FAST / Napas',icon:'📲',c:'#26A69A',sub:'Khách quét mã VietQR'},
+  {id:'momo',name:'Ví MoMo',icon:'🟣',c:'#A050BE',sub:'Khách quét QR MoMo'},
+  {id:'vnpay',name:'VNPay',icon:'🔵',c:'#1976D2',sub:'Cổng VNPay QR'},
+];
+const CASH_QUICK=[TOTAL,200000,300000,500000];
+
+function App(){
+  const [method,setMethod]=React.useState('cash');
+  const [given,setGiven]=React.useState('');
+  const [status,setStatus]=React.useState('idle'); // idle|processing|done
+  const change=Math.max(0,(+given||0)-TOTAL);
+  const cashOk=method!=='cash'||(+given||0)>=TOTAL;
+  const m=METHODS.find(x=>x.id===method);
+
+  const confirm=()=>{
+    setStatus('processing');
+    setTimeout(()=>setStatus('done'),1400); // mô phỏng BE POST /api/v1/orders
+  };
+
+  if(status==='done') return <DoneScreen method={m} given={+given||TOTAL}/>;
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 20% -5%, rgba(76,175,80,0.14) 0%, transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(212,163,115,0.10) 0%, transparent 50%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      <div style={{flex:1,minHeight:0,padding:'16px 18px',display:'flex',flexDirection:'column'}}>
+        <div className="ck-grid">
+          {/* TRÁI — tóm tắt đơn */}
+          <div style={{...TC.glass,borderRadius:16,padding:18,width:360,flexShrink:0,display:'flex',flexDirection:'column',minHeight:0}}>
+            <div style={{fontSize:15,fontWeight:800,fontFamily:'Lexend',marginBottom:4}}>🧾 Đơn hàng</div>
+            <div style={{fontSize:11.5,color:TC.textS,marginBottom:13}}>👤 {ORDER.customer}</div>
+            <div style={{flex:1,overflowY:'auto',minHeight:0,marginBottom:12}}>
+              {ORDER.items.map((it,i)=>(
+                <div key={i} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'9px 0',borderBottom:'1px dashed rgba(90,130,60,0.15)'}}>
+                  <div style={{minWidth:0}}><div style={{fontSize:12.5,fontWeight:600,color:TC.textP}}>{it.name}</div><div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{vnd(it.price)} × {it.qty}</div></div>
+                  <div style={{fontSize:12.5,fontWeight:700,color:TC.textP,fontFamily:'JetBrains Mono',whiteSpace:'nowrap'}}>{vnd(it.price*it.qty)}</div>
+                </div>
+              ))}
+            </div>
+            <Row l="Tạm tính" v={vnd(sub)}/>
+            <Row l="Thuế VAT (8%)" v={vnd(vat)}/>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginTop:9,paddingTop:11,borderTop:`1px solid rgba(90,130,60,0.3)`}}>
+              <span style={{fontSize:14.5,fontWeight:800}}>TỔNG THANH TOÁN</span>
+              <span style={{fontSize:24,fontWeight:800,color:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(TOTAL)}</span>
+            </div>
+          </div>
+
+          {/* PHẢI — phương thức + chi tiết */}
+          <div style={{...TC.glass,borderRadius:16,padding:18,flex:1,display:'flex',flexDirection:'column',minHeight:0,overflowY:'auto'}}>
+            <div style={{fontSize:15,fontWeight:800,fontFamily:'Lexend',marginBottom:13}}>Chọn phương thức thanh toán</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))',gap:9,marginBottom:18}}>
+              {METHODS.map(x=>{const on=method===x.id;return (
+                <button key={x.id} onClick={()=>{setMethod(x.id);setGiven('');}} style={{padding:'13px',borderRadius:12,background:on?x.c+'1f':'rgba(15,28,15,0.5)',border:`1px solid ${on?x.c+'80':'rgba(90,130,60,0.25)'}`,cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',gap:11}}>
+                  <span style={{fontSize:24}}>{x.icon}</span>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:13,fontWeight:800,color:on?x.c:TC.textP}}>{x.name}</div>
+                    <div style={{fontSize:9.5,color:TC.textM,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.sub}</div>
+                  </div>
+                  <span style={{width:18,height:18,borderRadius:'50%',border:`2px solid ${on?x.c:TC.textM}`,display:'flex',alignItems:'center',justifyContent:'center'}}>{on&&<span style={{width:9,height:9,borderRadius:'50%',background:x.c}}/>}</span>
+                </button>
+              );})}
+            </div>
+
+            {/* Chế độ TIỀN MẶT */}
+            {method==='cash'&&(
+              <div style={{...TC.gi,borderRadius:13,padding:16}}>
+                <div style={{fontSize:12,fontWeight:700,color:TC.gold,marginBottom:9}}>💵 Khách đưa</div>
+                <input type="number" autoFocus value={given} onChange={e=>setGiven(e.target.value)} placeholder="Nhập số tiền khách đưa" style={{width:'100%',padding:'14px',borderRadius:10,background:'rgba(5,12,5,0.6)',border:`1px solid ${TC.green}55`,color:TC.green,fontSize:22,fontWeight:800,fontFamily:'JetBrains Mono',textAlign:'center'}}/>
+                <div style={{display:'flex',gap:7,marginTop:10,flexWrap:'wrap'}}>
+                  {CASH_QUICK.map(a=>(<button key={a} onClick={()=>setGiven(String(a))} style={{flex:'1 1 70px',padding:'8px',borderRadius:8,background:'rgba(76,175,80,0.12)',border:`1px solid ${TC.green}40`,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer',fontFamily:'JetBrains Mono'}}>{a===TOTAL?'Đủ tiền':vnd(a)}</button>))}
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:14,padding:'12px 14px',borderRadius:10,background:change>0?`${TC.gold}15`:'rgba(0,0,0,0.2)'}}>
+                  <span style={{fontSize:13,fontWeight:700,color:TC.textS}}>Tiền thối lại</span>
+                  <span style={{fontSize:20,fontWeight:800,color:change>0?TC.gold:TC.textM,fontFamily:'JetBrains Mono'}}>{vnd(change)}</span>
+                </div>
+                {given&&+given<TOTAL&&<div style={{marginTop:9,fontSize:11.5,color:TC.err,fontWeight:600,textAlign:'center'}}>⚠️ Khách đưa chưa đủ — còn thiếu {vnd(TOTAL-(+given||0))}</div>}
+              </div>
+            )}
+
+            {/* Chế độ CHUYỂN KHOẢN */}
+            {method==='transfer'&&(
+              <div style={{...TC.gi,borderRadius:13,padding:16,fontSize:12.5,lineHeight:1.9}}>
+                <div style={{fontWeight:700,color:TC.info,marginBottom:6}}>🏦 Thông tin chuyển khoản</div>
+                Ngân hàng: <b>Vietcombank</b><br/>Số TK: <b style={{fontFamily:'JetBrains Mono'}}>0123 456 789</b><br/>Chủ TK: <b>CÔNG TY TNHH VUA AN TOÀN</b><br/>Nội dung CK: <b style={{fontFamily:'JetBrains Mono'}}>POS ORD20260530 0042</b><br/>
+                <div style={{marginTop:8,fontSize:11,color:TC.textM}}>Nhân viên xác nhận khi đã nhận được tiền vào TK.</div>
+              </div>
+            )}
+
+            {/* Chế độ QR / MoMo / VNPay */}
+            {['qr','momo','vnpay'].includes(method)&&(
+              <div style={{...TC.gi,borderRadius:13,padding:16,display:'flex',flexDirection:'column',alignItems:'center'}}>
+                <div style={{fontSize:12.5,fontWeight:700,color:m.c,marginBottom:12}}>{m.icon} Quét mã {m.name} để thanh toán</div>
+                <div style={{width:170,height:170,borderRadius:14,background:'#fff',padding:12,display:'grid',gridTemplateColumns:'repeat(9,1fr)',gridTemplateRows:'repeat(9,1fr)',gap:2}}>
+                  {Array.from({length:81}).map((_,i)=>(<div key={i} style={{background:((i*7+i%5+(i*i)%3)%3===0||i<3||i>77||i%9<1)?'#0d1a0e':'transparent',borderRadius:1}}/>))}
+                </div>
+                <div style={{fontSize:18,fontWeight:800,color:m.c,fontFamily:'JetBrains Mono',marginTop:12}}>{vnd(TOTAL)}</div>
+                <div style={{fontSize:11.5,color:TC.warn,fontWeight:600,marginTop:6,animation:'pulse 1.6s infinite'}}>⏳ Đang chờ khách quét &amp; xác nhận…</div>
+                <div style={{fontSize:10,color:TC.textM,marginTop:8}}>💡 Backend lắng nghe webhook {m.name} → tự xác nhận</div>
+              </div>
+            )}
+
+            <div style={{flex:1}}/>
+            {/* Nút xác nhận */}
+            <button disabled={!cashOk||status==='processing'} onClick={confirm} style={{marginTop:16,padding:'16px',borderRadius:13,background:(cashOk&&status!=='processing')?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:(cashOk&&status!=='processing')?'#0c1a0c':TC.textM,fontSize:16,fontWeight:800,cursor:cashOk&&status!=='processing'?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',gap:10,boxShadow:cashOk&&status!=='processing'?`0 4px 18px ${TC.green}45`:'none'}}>
+              {status==='processing'?<><span style={{width:18,height:18,border:'2.5px solid rgba(12,26,12,0.3)',borderTopColor:'#0c1a0c',borderRadius:'50%',animation:'spin .7s linear infinite'}}/> Đang xử lý…</>:<>✓ Xác nhận thanh toán · {vnd(TOTAL)}</>}
+            </button>
+            <div style={{fontSize:10.5,color:TC.textM,textAlign:'center',marginTop:8}}>Backend: POST /api/v1/orders → lưu đơn + trừ kho + ghi sổ quỹ → tự in hoá đơn</div>
+          </div>
+        </div>
+        <div style={{marginTop:12,flexShrink:0}}>
+          <button onClick={()=>history.length>1?history.back():null} style={{padding:'11px 18px',borderRadius:10,...TC.gi,color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>← Quay lại giỏ hàng</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DoneScreen({method,given}){
+  const change=Math.max(0,given-TOTAL);
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 50% 0%, rgba(76,175,80,0.20) 0%, transparent 55%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      <Header done/>
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
+        <div style={{...TC.glass,borderRadius:20,padding:'32px 28px',maxWidth:440,width:'100%',textAlign:'center',animation:'dlgIn .25s ease',border:`1px solid ${TC.green}55`}}>
+          <div style={{width:78,height:78,borderRadius:'50%',background:`${TC.green}22`,border:`2px solid ${TC.green}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:42,margin:'0 auto 16px'}}>✓</div>
+          <div style={{fontSize:21,fontWeight:800,fontFamily:'Lexend',color:TC.green,marginBottom:6}}>Thanh toán thành công!</div>
+          <div style={{fontSize:13,color:TC.textS,marginBottom:20}}>Đơn <b style={{color:TC.gold,fontFamily:'JetBrains Mono'}}>ORD-20260530-0042</b> đã được lưu</div>
+          <div style={{...TC.gi,borderRadius:12,padding:15,textAlign:'left',marginBottom:8}}>
+            <Row l="Phương thức" v={method.icon+' '+method.name}/>
+            <Row l="Tổng thanh toán" v={vnd(TOTAL)}/>
+            {method.id==='cash'&&<><Row l="Khách đưa" v={vnd(given)}/><Row l="Tiền thối" v={vnd(change)} c={TC.gold}/></>}
+          </div>
+          <div style={{fontSize:12,color:TC.green,fontWeight:600,marginBottom:20}}>🖨 Hoá đơn đã được in tự động</div>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={()=>location.reload()} style={{flex:1,padding:'13px',borderRadius:11,...TC.gi,color:TC.textP,fontSize:13,fontWeight:700,cursor:'pointer'}}>🖨 In lại</button>
+            <button onClick={()=>location.reload()} style={{flex:2,padding:'13px',borderRadius:11,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:14,fontWeight:800,cursor:'pointer'}}>✓ Xong — bán đơn mới</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({l,v,c}){return <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,padding:'3px 0',color:c||TC.textS}}><span>{l}</span><span style={{fontFamily:'JetBrains Mono',fontWeight:700,color:c||TC.textP}}>{v}</span></div>;}
+
+function Header({done}){
+  return (
+    <header style={{padding:'9px 18px',display:'flex',alignItems:'center',gap:12,background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',flexShrink:0}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:32,height:32,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:15}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:17}}>Wecha POS</span>
+      </div>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span>
+      <a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>POS</a>
+      <span style={{color:TC.textM}}>›</span>
+      <a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>Bán hàng</a>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:12.5,color:TC.gold,fontWeight:700}}>{done?'Hoàn tất':'Thanh toán'}</span>
+      <div style={{flex:1}}/>
+      <button style={{padding:'6px 12px',borderRadius:8,...TC.gi,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>📍 CN Bà Điểm</button>
+    </header>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
