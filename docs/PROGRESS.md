@@ -114,6 +114,7 @@
 [29/5] [C3] b638a77+118464b+cfdc349+87e98a4+52a36e4 — Wave 14 Vertex AI Credentials DONE: 4 bảng DB (gcp_projects/vertex_ai_credentials/audit_logs/cost_tracking) + BE 9 endpoint + FE trang AI Credentials + GlassRotateDialog + test 8 case. Fix zod→pure-TS (31e8bd1). Build API+Web PASS. Push remote.
 [30/5] [C3] TASK-LOG-20260530 — Broadcast nhận. Bàn giao đúng luật. Sẵn sàng việc mới.
 [30/5] [C9] 43c9829 — CW1 Đợt 3 DONE: thùng rác 39 bảng HR. Migration 0338-0342 (10 SQL), schema Drizzle 3 file, 18 BE method/endpoint × 4 module, registry +37 bảng, FE contracts+leave-requests toggle Danh sách/Thùng rác (component C16). TS 0 error. Xin duyệt deploy sau C16.
+[30/5] [C5] 993a670+e7a4a9e (24/5 LIVE Batch 2.5) — Wave 13 PA-A BE excel-export 4 entity LMS (deposits + 3 report) + FE recipes/[id] navigate material. TASK-LOG-20260530 + HANDOVER 9 section + SYSTEM-OVERVIEW LMS ~85% + memory feedback_c5_lms_violation_patterns (7 sai sót). Bàn giao đúng luật. Sẵn sàng việc mới.
 
 ---
 
@@ -125,3 +126,5 @@
 - **Bước tiếp theo CHÍNH XÁC:** (1) Làm Release Manager gom deploy 3 hệ DONE — verify build local + test migration bản dump + cần env PGP_KEY + VERTEX_JSON + apply Wave 13 (0285-0288) tồn đọng. (2) Poll C1 (POS 500+barcode — chưa commit, đã nhắc) + C14 (mockup Delete Policy) + C18 (chờ Letri giao n8n flow).
 - **Cạm bẫy cần nhớ:** Migration apply TRƯỚC code. C3 cần PGP_KEY env (mất = mất hết key AI). C11 customers = HUB phải review HUB_CHANGE trước migration. Tài chính (C4) purge_after=NULL (TT99). Migration đã chia: C3=0332-0335, C10=0336-0337, C4=0338+, C11=0346+.
 - **Hệ khác cần biết:** C16 nền thùng rác (import `@/components/trash` + registry `trash-purge-registry.ts`) → C4/C11/C5/C9/C17 Đợt 2-3 dùng lại. C17 có bug pre-existing qc-inspections duplicate useAuth chặn webpack build — cần fix trước deploy FE.
+[30/5] [C16] 28e7658 CW1 Đợt 1 NỀN thùng rác đã commit+push+TASK-LOG. Cập nhật+bàn giao đúng BROADCAST 30/5, sẵn sàng nhận Đợt 2.
+[30/5] [C6] df55bd4+f9be412+2936212 — Wave 2.19 unblock: 73 file Glass UI fix + hotfix 77 tsc regression (24 file) + FormField/FormGrid/validators shared components (BROADCAST 27/5). tsc=0 errors. Bàn giao đúng luật. Sẵn sàng nhận việc mới.
