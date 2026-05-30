@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>POS Nguyên liệu (Redesign) · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;height:100%}
+  input,select,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:4px}
+  .tabscroll::-webkit-scrollbar{height:0}
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .pos-main{display:flex;flex:1;min-height:0}
+  .pos-cart{width:370px;flex-shrink:0}
+  @media(max-width:980px){.pos-side{display:none} .pos-main{flex-direction:column} .pos-cart{width:100%;max-height:48%}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+const CATS=['Tất cả','Bột Safe King','Cà Phê Rang Xay','Máy Móc Thương Mại','Siro Safe King','Tổng Hợp Thương Mại','Trà','Trái Cây Hộp','Trân Châu','Trà Thượng Hạng','Bột Cacao','Đường & Phụ Gia','Dụng Cụ'];
+// Nguyên liệu B2B: bán theo đơn vị (bịch/kg/thùng/cái) — có giá SỈ + giá LẺ
+const PRODUCTS=[
+  {id:'NL01',name:'Bột sữa Safe King 1kg',sku:'BSK-1KG',cat:'Bột Safe King',dvt:'Bịch',le:185000,si:165000,emoji:'🥛',c:'#C9A05E',stock:240},
+  {id:'NL02',name:'3Q Caramel 2kg',sku:'8938511025079',cat:'Trân Châu',dvt:'Bịch',le:185000,si:170000,emoji:'🧆',c:'#7A5230',stock:120},
+  {id:'NL03',name:'Cà phê rang xay Robusta 1kg',sku:'CF-RB-1KG',cat:'Cà Phê Rang Xay',dvt:'Túi',le:240000,si:215000,emoji:'☕',c:'#5A3A22',stock:88},
+  {id:'NL04',name:'Siro đào Safe King 1L',sku:'SR-DAO-1L',cat:'Siro Safe King',dvt:'Chai',le:95000,si:82000,emoji:'🍑',c:'#D98A4A',stock:160},
+  {id:'NL05',name:'Trà đen Ceylon FBOP 1kg',sku:'TR-CL-1KG',cat:'Trà',dvt:'Túi',le:320000,si:285000,emoji:'🍵',c:'#6B4423',stock:54},
+  {id:'NL06',name:'Trân châu đen Việt 3kg',sku:'TC-DEN-3KG',cat:'Trân Châu',dvt:'Bịch',le:130000,si:115000,emoji:'⚫',c:'#3A2A1A',stock:200},
+  {id:'NL07',name:'Máy lắc trà sữa 2 bình',sku:'MAY-LAC-2B',cat:'Máy Móc Thương Mại',dvt:'Cái',le:4500000,si:4200000,emoji:'⚙️',c:'#4A6B7A',stock:12},
+  {id:'NL08',name:'Đường nâu Biên Hoà 1kg',sku:'DU-NAU-1KG',cat:'Đường & Phụ Gia',dvt:'Bịch',le:28000,si:24000,emoji:'🟤',c:'#8B5E3C',stock:300},
+  {id:'NL09',name:'Bột cacao nguyên chất 500g',sku:'CACAO-500',cat:'Bột Cacao',dvt:'Bịch',le:145000,si:128000,emoji:'🍫',c:'#4A2F1F',stock:70},
+  {id:'NL10',name:'Cốc nhựa 500ml in logo (1000c)',sku:'COC-500-1000',cat:'Dụng Cụ',dvt:'Thùng',le:850000,si:780000,emoji:'🥤',c:'#5C8A3A',stock:40},
+];
+const NAV=[{id:'sell',name:'Bán hàng',icon:'🛒'},{id:'combo',name:'Combo',icon:'🍱'},{id:'orders',name:'Đơn hàng',icon:'📋'},{id:'history',name:'Lịch sử',icon:'🕑'},{id:'drafts',name:'Đơn nháp',icon:'📝'},{id:'return',name:'Trả hàng',icon:'↩️'}];
+
+function App(){
+  const [cat,setCat]=React.useState('Tất cả');
+  const [q,setQ]=React.useState('');
+  const [cart,setCart]=React.useState([]);
+  const [priceMode,setPriceMode]=React.useState('si'); // B2B mặc định SỈ
+  const [toast,setToast]=React.useState(null);
+  const tabRef=React.useRef(null);
+  const [canL,setCanL]=React.useState(false);
+  const [canR,setCanR]=React.useState(true);
+
+  const toastMsg=m=>{setToast(m);setTimeout(()=>setToast(null),2000);};
+  const price=p=>priceMode==='si'?p.si:p.le;
+  const filtered=PRODUCTS.filter(p=>(cat==='Tất cả'||p.cat===cat)&&(!q||(p.name+p.sku).toLowerCase().includes(q.toLowerCase())));
+  const add=p=>{setCart(c=>{const e=c.find(x=>x.id===p.id);return e?c.map(x=>x.id===p.id?{...x,qty:x.qty+1}:x):[...c,{...p,qty:1}];});toastMsg('Đã thêm '+p.name);};
+  const chQty=(id,d)=>setCart(c=>c.flatMap(x=>x.id===id?(x.qty+d<=0?[]:[{...x,qty:x.qty+d}]):[x]));
+
+  const updArrows=()=>{const el=tabRef.current;if(!el)return;setCanL(el.scrollLeft>4);setCanR(el.scrollLeft+el.clientWidth<el.scrollWidth-4);};
+  React.useEffect(()=>{updArrows();},[]);
+  const scrollTabs=d=>{const el=tabRef.current;if(el){el.scrollBy({left:d*220,behavior:'smooth'});setTimeout(updArrows,300);}};
+
+  const sub=cart.reduce((s,x)=>s+price(x)*x.qty,0);
+  const vat=Math.round(sub*0.08);
+  const total=sub+vat;
+
+  return (
+    <div style={{width:'100%',height:'100%',background:`radial-gradient(ellipse at 20% -5%, rgba(76,175,80,0.13) 0%, transparent 45%), radial-gradient(ellipse at 100% 100%, rgba(212,163,115,0.09) 0%, transparent 50%), ${TC.bg}`,display:'flex',flexDirection:'column',fontFamily:TC.font,color:TC.textP}}>
+      {/* Header */}
+      <header style={{padding:'9px 18px',display:'flex',alignItems:'center',gap:12,background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',flexShrink:0}}>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <div style={{width:32,height:32,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:15}}>W</div>
+          <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:16}}>Wecha POS</span>
+        </div>
+        <span style={{color:TC.textM}}>›</span>
+        <span style={{fontSize:13}}>🏠</span><a href="#" style={{fontSize:12,color:TC.textS,textDecoration:'none'}}>POS</a>
+        <span style={{color:TC.textM}}>›</span><span style={{fontSize:12.5,color:TC.gold,fontWeight:700}}>Nguyên liệu (B2B sỉ)</span>
+        <div style={{flex:1}}/>
+        <button style={{padding:'8px 13px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:12,fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:6}}>🕑 Lịch sử</button>
+        <button style={{padding:'8px 13px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:12,fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:6}}>📑 Đơn nháp</button>
+        <button style={{padding:'7px 11px',borderRadius:8,...TC.gi,color:TC.green,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>📍 CN Bà Điểm</button>
+      </header>
+
+      <div className="pos-main">
+        {/* Sidebar: icon + CHỮ (sửa lỗi icon-only) */}
+        <div className="pos-side" style={{width:96,flexShrink:0,background:'rgba(8,16,8,0.55)',borderRight:'1px solid rgba(90,130,60,0.18)',display:'flex',flexDirection:'column',gap:5,padding:'12px 8px'}}>
+          {NAV.map(n=>{const a=n.id==='sell';return (
+            <button key={n.id} style={{padding:'10px 4px',borderRadius:11,background:a?`${TC.green}22`:'transparent',border:`1px solid ${a?TC.green+'60':'transparent'}`,color:a?TC.green:TC.textS,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+              <span style={{fontSize:19}}>{n.icon}</span><span style={{fontSize:9.5,fontWeight:a?800:600}}>{n.name}</span>
+            </button>);})}
+        </div>
+
+        {/* Khu sản phẩm */}
+        <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,padding:'12px 16px'}}>
+          {/* Search + barcode (đều độ rộng) */}
+          <div style={{display:'flex',gap:10,marginBottom:11}}>
+            <div style={{position:'relative',flex:1}}>
+              <span style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',fontSize:14}}>📷</span>
+              <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Quét mã vạch hoặc tìm tên / SKU…" style={{width:'100%',padding:'12px 12px 12px 36px',borderRadius:10,...TC.gi,color:TC.textP,fontSize:13.5}}/>
+            </div>
+            <div style={{display:'flex',background:'rgba(10,22,10,0.65)',borderRadius:10,padding:3,border:'1px solid rgba(120,160,80,0.40)'}}>
+              {[['si','Giá SỈ'],['le','Giá LẺ']].map(([k,l])=>(
+                <button key={k} onClick={()=>setPriceMode(k)} style={{padding:'8px 14px',borderRadius:8,background:priceMode===k?(k==='si'?TC.gold:TC.green):'transparent',color:priceMode===k?'#1a1208':TC.textS,fontSize:12,fontWeight:800,cursor:'pointer',whiteSpace:'nowrap'}}>{l}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* TAB DANH MỤC — cuộn có mũi tên ◂ ▸ + vệt mờ (SỬA lỗi cắt cụt) */}
+          <div style={{position:'relative',marginBottom:12,flexShrink:0}}>
+            {canL&&<button onClick={()=>scrollTabs(-1)} style={{position:'absolute',left:-4,top:'50%',transform:'translateY(-50%)',zIndex:3,width:30,height:30,borderRadius:'50%',background:'rgba(18,30,18,0.96)',border:`1px solid ${TC.gold}55`,color:TC.gold,fontSize:14,cursor:'pointer',boxShadow:'0 2px 10px rgba(0,0,0,0.5)'}}>◂</button>}
+            {canL&&<div style={{position:'absolute',left:0,top:0,bottom:0,width:36,zIndex:2,background:'linear-gradient(90deg, #0d1a0e, transparent)',pointerEvents:'none'}}/>}
+            <div ref={tabRef} className="tabscroll" onScroll={updArrows} style={{display:'flex',gap:8,overflowX:'auto',scrollBehavior:'smooth',padding:'1px 2px'}}>
+              {CATS.map(c=>(
+                <button key={c} onClick={()=>setCat(c)} style={{padding:'9px 15px',borderRadius:20,background:cat===c?`${TC.green}26`:'rgba(15,28,15,0.5)',border:`1px solid ${cat===c?TC.green+'70':'rgba(90,130,60,0.25)'}`,color:cat===c?TC.green:TC.textS,fontSize:12.5,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',flexShrink:0}}>{c}</button>
+              ))}
+            </div>
+            {canR&&<div style={{position:'absolute',right:0,top:0,bottom:0,width:36,zIndex:2,background:'linear-gradient(270deg, #0d1a0e, transparent)',pointerEvents:'none'}}/>}
+            {canR&&<button onClick={()=>scrollTabs(1)} style={{position:'absolute',right:-4,top:'50%',transform:'translateY(-50%)',zIndex:3,width:30,height:30,borderRadius:'50%',background:'rgba(18,30,18,0.96)',border:`1px solid ${TC.gold}55`,color:TC.gold,fontSize:14,cursor:'pointer',boxShadow:'0 2px 10px rgba(0,0,0,0.5)'}}>▸</button>}
+          </div>
+
+          {/* Lưới SP — thẻ ĐỀU độ rộng (grid auto-fill cố định) */}
+          <div style={{flex:1,overflowY:'auto',minHeight:0}}>
+            <div style={{fontSize:11,color:TC.textM,fontWeight:700,margin:'2px 2px 9px'}}>{filtered.length} sản phẩm · đang xem giá {priceMode==='si'?'SỈ':'LẺ'}</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(176px, 1fr))',gap:12}}>
+              {filtered.map(p=>(
+                <button key={p.id} onClick={()=>add(p)} style={{...TC.glass,borderRadius:13,padding:0,overflow:'hidden',cursor:'pointer',textAlign:'left',display:'flex',flexDirection:'column'}}>
+                  <div style={{height:72,background:`linear-gradient(135deg, ${p.c}, ${p.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:30,position:'relative'}}>
+                    {p.emoji}
+                    <span style={{position:'absolute',top:6,right:6,padding:'2px 7px',borderRadius:5,background:p.stock<60?`${TC.warn}E0`:'rgba(0,0,0,0.45)',color:'#fff',fontSize:9,fontWeight:700,fontFamily:'JetBrains Mono'}}>Tồn {p.stock}</span>
+                    <span style={{position:'absolute',bottom:6,left:6,padding:'2px 7px',borderRadius:5,background:'rgba(0,0,0,0.5)',color:TC.textP,fontSize:9,fontWeight:700}}>{p.dvt}</span>
+                  </div>
+                  <div style={{padding:'9px 10px',display:'flex',flexDirection:'column',gap:4,flex:1}}>
+                    <div style={{fontSize:12,fontWeight:700,color:TC.textP,lineHeight:1.3,minHeight:31,overflow:'hidden'}}>{p.name}</div>
+                    <div style={{fontSize:9.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{p.sku}</div>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:'auto'}}>
+                      <div style={{lineHeight:1.1}}>
+                        <span style={{fontSize:14,fontWeight:800,color:priceMode==='si'?TC.gold:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(price(p))}</span>
+                        <div style={{fontSize:9,color:TC.textM,textDecoration:priceMode==='si'?'line-through':'none'}}>{priceMode==='si'?'lẻ '+vnd(p.le):'sỉ '+vnd(p.si)}</div>
+                      </div>
+                      <span style={{width:26,height:26,borderRadius:8,background:TC.green,color:'#0c1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontSize:17,fontWeight:800,flexShrink:0}}>＋</span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* GIỎ HÀNG — cân đối + LUÔN có nút Thanh toán dưới đáy (sửa lỗi cụt) */}
+        <div className="pos-cart" style={{...TC.glass,borderLeft:'1px solid rgba(90,130,60,0.32)',display:'flex',flexDirection:'column',minHeight:0}}>
+          <div style={{padding:'13px 16px',borderBottom:'1px solid rgba(90,130,60,0.22)',display:'flex',alignItems:'center',gap:9}}>
+            <span style={{fontSize:18}}>🛒</span><span style={{fontSize:14.5,fontWeight:800}}>Giỏ hàng</span>
+            <span style={{padding:'2px 9px',borderRadius:20,background:`${TC.green}25`,color:TC.green,fontSize:11.5,fontWeight:800}}>{cart.reduce((s,x)=>s+x.qty,0)} món</span>
+            <div style={{flex:1}}/>
+            {cart.length>0&&<button onClick={()=>setCart([])} style={{padding:'5px 10px',borderRadius:7,background:`${TC.err}18`,border:`1px solid ${TC.err}44`,color:TC.err,fontSize:11,fontWeight:700,cursor:'pointer'}}>Xoá hết</button>}
+          </div>
+          <div style={{padding:'11px 16px',borderBottom:'1px solid rgba(90,130,60,0.18)'}}>
+            <input placeholder="🔎 Tìm khách B2B (tên / SĐT / MST)…" style={{width:'100%',padding:'10px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:12.5}}/>
+            <button style={{width:'100%',marginTop:8,padding:'9px',borderRadius:9,background:`${TC.gold}18`,border:`1px solid ${TC.gold}55`,color:TC.gold,fontSize:12,fontWeight:700,cursor:'pointer'}}>＋ Thêm khách hàng mới</button>
+          </div>
+          <div style={{flex:1,overflowY:'auto',minHeight:0,padding:'8px 14px'}}>
+            {cart.length===0&&<div style={{textAlign:'center',color:TC.textM,fontSize:12.5,padding:'34px 16px'}}><div style={{fontSize:36,marginBottom:8,opacity:0.5}}>🛒</div>Giỏ trống — chọn nguyên liệu bên trái</div>}
+            {cart.map(x=>(
+              <div key={x.id} style={{display:'flex',gap:9,padding:'9px 0',borderBottom:'1px dashed rgba(90,130,60,0.14)',alignItems:'center'}}>
+                <span style={{width:34,height:34,borderRadius:8,background:`linear-gradient(135deg, ${x.c}, ${x.c}99)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,flexShrink:0}}>{x.emoji}</span>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:12,fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{x.name}</div>
+                  <div style={{fontSize:11,fontWeight:800,color:TC.gold,fontFamily:'JetBrains Mono'}}>{vnd(price(x)*x.qty)} <span style={{color:TC.textM,fontWeight:400}}>({vnd(price(x))}/{x.dvt})</span></div>
+                </div>
+                <div style={{display:'flex',alignItems:'center',gap:5}}>
+                  <button onClick={()=>chQty(x.id,-1)} style={{width:25,height:25,borderRadius:7,...TC.gi,color:TC.textP,fontSize:15,cursor:'pointer'}}>−</button>
+                  <span style={{minWidth:20,textAlign:'center',fontSize:13,fontWeight:800,fontFamily:'JetBrains Mono'}}>{x.qty}</span>
+                  <button onClick={()=>chQty(x.id,1)} style={{width:25,height:25,borderRadius:7,background:`${TC.green}25`,border:`1px solid ${TC.green}55`,color:TC.green,fontSize:15,cursor:'pointer'}}>＋</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Đáy: tổng + nút Thanh toán LUÔN hiện */}
+          <div style={{borderTop:'1px solid rgba(90,130,60,0.25)',padding:'12px 16px',background:'rgba(8,16,8,0.5)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,padding:'2px 0',color:TC.textS}}><span>Tạm tính ({priceMode==='si'?'giá sỉ':'giá lẻ'})</span><span style={{fontFamily:'JetBrains Mono',fontWeight:700,color:TC.textP}}>{vnd(sub)}</span></div>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,padding:'2px 0',color:TC.textS}}><span>Thuế VAT (8%)</span><span style={{fontFamily:'JetBrains Mono',fontWeight:700,color:TC.textP}}>{vnd(vat)}</span></div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginTop:8,paddingTop:8,borderTop:'1px solid rgba(90,130,60,0.25)'}}>
+              <span style={{fontSize:14,fontWeight:800}}>TỔNG CỘNG</span>
+              <span style={{fontSize:21,fontWeight:800,color:TC.green,fontFamily:'JetBrains Mono'}}>{vnd(total)}</span>
+            </div>
+            <button disabled={!cart.length} style={{width:'100%',marginTop:11,padding:'14px',borderRadius:12,background:cart.length?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:cart.length?'#0c1a0c':TC.textM,fontSize:15.5,fontWeight:800,cursor:cart.length?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',gap:8,boxShadow:cart.length?`0 4px 18px ${TC.green}45`:'none'}}>💳 Thanh toán · {vnd(total)}</button>
+          </div>
+        </div>
+      </div>
+      {toast&&<div style={{position:'fixed',bottom:22,left:'50%',transform:'translateX(-50%)',zIndex:200,animation:'toastIn .25s ease'}}><div style={{...TC.glass,borderRadius:12,padding:'11px 18px',border:`1px solid ${TC.green}66`,fontSize:12.5,fontWeight:700,display:'flex',alignItems:'center',gap:9}}><span style={{color:TC.green}}>✓</span>{toast}</div></div>}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
