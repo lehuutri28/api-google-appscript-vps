@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bảng giá sỉ/lẻ — gán SP & đặt giá · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;min-height:100%;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;min-height:100vh}
+  input,select,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:5px}
+  .ghead,.grow{display:grid;grid-template-columns:1.7fr 1fr 1fr 90px 80px 90px;gap:12px;align-items:center}
+  .ghead{padding:10px 16px;font-size:9.5px;color:#D4A373;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:rgba(20,40,20,0.55);border-radius:9px}
+  .grow{padding:12px 16px;border-radius:11px;background:rgba(13,26,14,0.55);border:1px solid rgba(90,130,60,0.18)}
+  .gcell::before{display:none}
+  @media(max-width:880px){
+    .ghead{display:none}
+    .grow{display:flex;flex-direction:column;align-items:stretch;gap:7px}
+    .gcell{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .gcell::before{display:block;content:attr(data-l);font-size:10px;color:#9A9080;font-weight:700;text-transform:uppercase}
+  }
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes dlgIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes ovIn{from{opacity:0}to{opacity:1}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+// Master SP (hệ thật: GET /api/v1/products) — le = giá gốc bán lẻ
+const MASTER=[
+  {id:'NL01',sku:'BSK-1KG',name:'Bột sữa Safe King 1kg',dvt:'Bịch',le:185000},
+  {id:'NL02',sku:'8938511025079',name:'3Q Caramel 2kg',dvt:'Bịch',le:185000},
+  {id:'NL03',sku:'CF-RB-1KG',name:'Cà phê rang xay Robusta 1kg',dvt:'Túi',le:240000},
+  {id:'NL04',sku:'SR-DAO-1L',name:'Siro đào Safe King 1L',dvt:'Chai',le:95000},
+  {id:'NL05',sku:'TR-CL-1KG',name:'Trà đen Ceylon FBOP 1kg',dvt:'Túi',le:320000},
+  {id:'NL06',sku:'TC-DEN-3KG',name:'Trân châu đen Việt 3kg',dvt:'Bịch',le:130000},
+  {id:'NL07',sku:'DU-NAU-1KG',name:'Đường nâu Biên Hoà 1kg',dvt:'Bịch',le:28000},
+];
+const M=id=>MASTER.find(p=>p.id===id);
+const PRICELISTS=[
+  {id:'si',name:'giá sỉ',type:'Bán sỉ',cust:'Khách sỉ B2B',icon:'💼',c:'#D4A373',rule:'Giá đặc biệt từng SP',status:'Đang áp dụng',from:'',to:''},
+  {id:'le',name:'Bảng giá bán lẻ',type:'Bán lẻ',cust:'Khách lẻ',icon:'🛍',c:'#4CAF50',rule:'Giảm 2% toàn bộ',status:'Nháp',from:'2026-05-15',to:'2026-05-16'},
+];
+// Item: {plId, pid, gia} — giá riêng trong bảng giá
+const SEED_ITEMS=[
+  {plId:'si',pid:'NL01',gia:165000},
+  {plId:'si',pid:'NL02',gia:170000},
+  {plId:'si',pid:'NL03',gia:215000},
+];
+
+function App(){
+  const [plId,setPlId]=React.useState('si');
+  const [items,setItems]=React.useState(SEED_ITEMS);
+  const [showAdd,setShowAdd]=React.useState(false);
+  const [editItem,setEditItem]=React.useState(null);
+  const [toast,setToast]=React.useState(null);
+  const toastMsg=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2800);};
+  const pl=PRICELISTS.find(p=>p.id===plId);
+  const rows=items.filter(i=>i.plId===plId);
+
+  const addItems=(arr)=>{ // [{pid,gia}]
+    setItems(prev=>[...prev,...arr.map(a=>({plId,pid:a.pid,gia:a.gia}))]);
+    setShowAdd(false);
+    toastMsg(`Đã thêm ${arr.length} SP vào bảng "${pl.name}"`);
+  };
+  const saveEdit=(pid,gia)=>{setItems(prev=>prev.map(i=>i.plId===plId&&i.pid===pid?{...i,gia}:i));setEditItem(null);toastMsg('Đã cập nhật giá');};
+  const removeItem=(pid)=>{setItems(prev=>prev.filter(i=>!(i.plId===plId&&i.pid===pid)));toastMsg('Đã gỡ SP khỏi bảng giá',TC.warn);};
+
+  return (
+    <div style={{minHeight:'100vh',background:`radial-gradient(ellipse at 25% -5%, rgba(76,175,80,0.16) 0%, transparent 46%), radial-gradient(ellipse at 95% 100%, rgba(212,163,115,0.09) 0%, transparent 52%), ${TC.bg}`,fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      <div style={{maxWidth:1120,margin:'0 auto',padding:'18px 18px 60px'}}>
+        <div style={{display:'flex',alignItems:'flex-start',gap:13,marginBottom:16,flexWrap:'wrap'}}>
+          <div style={{width:46,height:46,borderRadius:12,background:`linear-gradient(135deg, ${TC.gold}30, ${TC.green}30)`,border:`1px solid ${TC.gold}40`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,flexShrink:0}}>🏷️</div>
+          <div style={{flex:1,minWidth:240}}>
+            <h1 style={{fontFamily:'Lexend',fontSize:22,fontWeight:800}}>Bảng giá sỉ / lẻ — gán SP & đặt giá</h1>
+            <div style={{fontSize:12.5,color:TC.textS,lineHeight:1.55}}>Thêm SP vào bảng giá + đặt giá riêng. <b style={{color:TC.gold}}>POS tự áp giá theo loại khách</b> (khách B2B = giá sỉ, khách lẻ = giá lẻ).</div>
+          </div>
+        </div>
+
+        {/* Chọn bảng giá (tab) */}
+        <div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+          {PRICELISTS.map(p=>{const on=plId===p.id;const cnt=items.filter(i=>i.plId===p.id).length;return (
+            <button key={p.id} onClick={()=>setPlId(p.id)} style={{flex:'1 1 240px',textAlign:'left',padding:'13px 15px',borderRadius:13,background:on?p.c+'1c':'rgba(15,28,15,0.5)',border:`1px solid ${on?p.c+'80':'rgba(90,130,60,0.22)'}`,cursor:'pointer',display:'flex',alignItems:'center',gap:12}}>
+              <span style={{fontSize:24}}>{p.icon}</span>
+              <div style={{flex:1}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                  <span style={{fontSize:14.5,fontWeight:800,color:on?TC.textP:TC.textS}}>{p.name}</span>
+                  <span style={{padding:'1px 8px',borderRadius:5,background:p.c+'22',color:p.c,fontSize:9.5,fontWeight:800}}>{p.type}</span>
+                  <span style={{padding:'1px 8px',borderRadius:5,background:p.status==='Đang áp dụng'?`${TC.green}22`:'rgba(255,255,255,0.06)',color:p.status==='Đang áp dụng'?TC.green:TC.textM,fontSize:9.5,fontWeight:700}}>{p.status}</span>
+                </div>
+                <div style={{fontSize:10.5,color:TC.textM,marginTop:3}}>👥 {p.cust} · <b style={{color:cnt===0?TC.err:TC.textS}}>{cnt} SP</b></div>
+              </div>
+            </button>
+          );})}
+        </div>
+
+        {/* Info bảng giá đang chọn */}
+        <div style={{...TC.glass,borderRadius:13,padding:'13px 16px',marginBottom:14,display:'flex',gap:18,flexWrap:'wrap',alignItems:'center'}}>
+          <Info label="Áp cho loại khách" value={`${pl.icon} ${pl.cust}`} c={pl.c}/>
+          <Info label="Quy tắc giá" value={pl.rule}/>
+          <Info label="Hiệu lực" value={pl.from?`${pl.from} → ${pl.to}`:'Không giới hạn'}/>
+          <Info label="Trạng thái" value={pl.status} c={pl.status==='Đang áp dụng'?TC.green:TC.warn}/>
+          <div style={{flex:1}}/>
+          <button onClick={()=>setShowAdd(true)} style={{padding:'11px 18px',borderRadius:10,background:`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`,border:'none',color:'#0c1a0c',fontSize:13,fontWeight:800,cursor:'pointer',display:'flex',alignItems:'center',gap:7}}>＋ Thêm SP vào bảng giá</button>
+        </div>
+
+        {pl.status==='Đang áp dụng'&&rows.length===0&&(
+          <div style={{...TC.glass,borderRadius:12,padding:'12px 15px',marginBottom:14,border:`1px solid ${TC.err}44`,background:`${TC.err}10`,fontSize:12,color:TC.textS,display:'flex',gap:9,alignItems:'center'}}>⚠️ Bảng giá <b style={{color:TC.err}}>đang áp dụng nhưng 0 SP</b> → khách B2B KHÔNG có giá sỉ thật. Thêm SP để áp giá.</div>
+        )}
+
+        {/* Bảng SP trong bảng giá */}
+        <div style={{...TC.glass,borderRadius:14,padding:13}}>
+          <div className="ghead">
+            <div>Sản phẩm</div><div style={{textAlign:'right'}}>Giá gốc (lẻ)</div><div style={{textAlign:'right'}}>Giá bảng này</div><div style={{textAlign:'center'}}>% chênh</div><div style={{textAlign:'center'}}>ĐVT</div><div></div>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:8}}>
+            {rows.length===0&&<div style={{textAlign:'center',color:TC.textM,fontSize:13,padding:'34px'}}><div style={{fontSize:34,marginBottom:8,opacity:0.5}}>🏷️</div>Bảng giá này chưa có SP — bấm "Thêm SP vào bảng giá"</div>}
+            {rows.map(it=>{const p=M(it.pid);const diff=Math.round((it.gia-p.le)/p.le*100);const cheaper=it.gia<=p.le;return (
+              <div key={it.pid} className="grow">
+                <div className="gcell" data-l="Sản phẩm"><div><div style={{fontSize:13,fontWeight:700}}>{p.name}</div><div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{p.sku}</div></div></div>
+                <div className="gcell" data-l="Giá gốc (lẻ)" style={{justifyContent:'flex-end'}}><span style={{fontSize:12.5,color:TC.textS,fontFamily:'JetBrains Mono'}}>{vnd(p.le)}</span></div>
+                <div className="gcell" data-l="Giá bảng này" style={{justifyContent:'flex-end'}}><span onClick={()=>setEditItem(it)} title="Bấm sửa giá" style={{fontSize:14,fontWeight:800,color:TC.gold,fontFamily:'JetBrains Mono',cursor:'pointer',borderBottom:`1px dashed ${TC.gold}66`}}>{vnd(it.gia)} ✎</span></div>
+                <div className="gcell" data-l="% chênh" style={{justifyContent:'center'}}><span style={{padding:'2px 9px',borderRadius:6,background:cheaper?`${TC.green}1c`:`${TC.err}1c`,color:cheaper?TC.green:TC.err,fontSize:11.5,fontWeight:800}}>{diff>0?'+':''}{diff}%{!cheaper?' ⚠':''}</span></div>
+                <div className="gcell" data-l="ĐVT" style={{justifyContent:'center'}}><span style={{padding:'2px 9px',borderRadius:6,background:'rgba(139,94,60,0.25)',color:TC.coffee,fontSize:11,fontWeight:700}}>{p.dvt}</span></div>
+                <div className="gcell" data-l="" style={{justifyContent:'flex-end',display:'flex',gap:6}}>
+                  <button onClick={()=>setEditItem(it)} style={{padding:'7px 11px',borderRadius:8,background:`${TC.gold}18`,border:`1px solid ${TC.gold}55`,color:TC.gold,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>✎ Sửa</button>
+                  <button onClick={()=>removeItem(it.pid)} style={{padding:'7px 10px',borderRadius:8,background:`${TC.err}15`,border:`1px solid ${TC.err}44`,color:TC.err,fontSize:11.5,fontWeight:700,cursor:'pointer'}}>🗑</button>
+                </div>
+              </div>
+            );})}
+          </div>
+          <div style={{marginTop:11,paddingTop:11,borderTop:'1px dashed rgba(90,130,60,0.2)',fontSize:11,color:TC.textM,display:'flex',gap:7,alignItems:'center',lineHeight:1.5}}>
+            <span style={{fontSize:14}}>💡</span> Khi bán POS: khách gắn nhóm <b style={{color:TC.gold}}>"{pl.cust}"</b> → tự lấy giá bảng này thay giá gốc. Hệ thật lưu qua /api/v1/pricelists/{plId}/items.
+          </div>
+        </div>
+      </div>
+
+      {showAdd&&<AddDialog pl={pl} existing={rows.map(r=>r.pid)} onClose={()=>setShowAdd(false)} onAdd={addItems}/>}
+      {editItem&&<EditDialog item={editItem} pl={pl} onClose={()=>setEditItem(null)} onSave={saveEdit}/>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+
+function Info({label,value,c}){return <div><div style={{fontSize:9.5,color:TC.textM,fontWeight:700,textTransform:'uppercase',letterSpacing:.4}}>{label}</div><div style={{fontSize:12.5,fontWeight:700,color:c||TC.textP,marginTop:2}}>{value}</div></div>;}
+
+// Thêm SP vào bảng giá (autocomplete + nhập giá)
+function AddDialog({pl,existing,onClose,onAdd}){
+  const [q,setQ]=React.useState('');
+  const [picked,setPicked]=React.useState({}); // pid -> gia
+  const avail=MASTER.filter(p=>!existing.includes(p.id)&&(!q||(p.name+p.sku).toLowerCase().includes(q.toLowerCase())));
+  const toggle=p=>setPicked(s=>{const n={...s};if(n[p.id]!==undefined)delete n[p.id];else n[p.id]=pl.id==='si'?Math.round(p.le*0.9):p.le;return n;});
+  const setGia=(pid,v)=>setPicked(s=>({...s,[pid]:Math.max(0,+v||0)}));
+  const list=Object.entries(picked);
+  const warn=list.some(([pid,gia])=>gia>M(pid).le);
+  const submit=()=>{ if(list.length===0)return; onAdd(list.map(([pid,gia])=>({pid,gia}))); };
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:560,borderRadius:18,animation:'dlgIn .18s ease',overflow:'hidden',border:`1px solid ${TC.green}55`}}>
+        <div style={{padding:'15px 18px',display:'flex',alignItems:'center',gap:11,background:`linear-gradient(135deg, ${TC.green}1f, transparent)`,borderBottom:`1px solid ${TC.green}33`}}>
+          <span style={{width:40,height:40,borderRadius:11,background:`${TC.green}22`,border:`1px solid ${TC.green}55`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:21}}>＋</span>
+          <div style={{flex:1}}><div style={{fontSize:15.5,fontWeight:800,fontFamily:'Lexend'}}>Thêm SP vào "{pl.name}"</div><div style={{fontSize:11.5,color:TC.textS}}>Chọn SP + đặt {pl.type.toLowerCase()} riêng từng món</div></div>
+          <button onClick={onClose} style={{width:30,height:30,borderRadius:8,background:'rgba(255,255,255,0.06)',border:'none',color:TC.textS,fontSize:17,cursor:'pointer'}}>✕</button>
+        </div>
+        <div style={{padding:'14px 18px'}}>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="🔎 Tìm SP master theo tên / SKU…" style={{width:'100%',padding:'11px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13,marginBottom:11}}/>
+          <div style={{maxHeight:300,overflowY:'auto',display:'flex',flexDirection:'column',gap:7}}>
+            {avail.length===0&&<div style={{padding:'18px',textAlign:'center',color:TC.textM,fontSize:12}}>Không còn SP nào (đã thêm hết hoặc lọc rỗng)</div>}
+            {avail.map(p=>{const on=picked[p.id]!==undefined;const gia=picked[p.id];const bad=on&&gia>p.le;return (
+              <div key={p.id} style={{padding:'10px 12px',borderRadius:10,background:on?`${TC.green}12`:'rgba(15,28,15,0.5)',border:`1px solid ${on?TC.green+'55':'rgba(90,130,60,0.2)'}`,display:'flex',alignItems:'center',gap:11}}>
+                <span onClick={()=>toggle(p)} style={{width:20,height:20,borderRadius:6,cursor:'pointer',flexShrink:0,background:on?TC.green:'rgba(10,22,10,0.65)',border:`1.5px solid ${on?TC.green:'rgba(120,160,80,0.5)'}`,display:'flex',alignItems:'center',justifyContent:'center',color:'#0c1a0c',fontSize:13,fontWeight:800}}>{on?'✓':''}</span>
+                <div onClick={()=>toggle(p)} style={{flex:1,minWidth:0,cursor:'pointer'}}>
+                  <div style={{fontSize:12.5,fontWeight:700}}>{p.name}</div>
+                  <div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{p.sku} · gốc {vnd(p.le)}/{p.dvt}</div>
+                </div>
+                {on&&<div style={{display:'flex',flexDirection:'column',alignItems:'flex-end'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:4}}>
+                    <input type="number" value={gia} onChange={e=>setGia(p.id,e.target.value)} style={{width:96,padding:'7px 9px',borderRadius:7,background:'rgba(5,12,5,0.6)',border:`1px solid ${bad?TC.err+'88':TC.gold+'66'}`,color:bad?TC.err:TC.gold,fontSize:12.5,fontWeight:800,fontFamily:'JetBrains Mono',textAlign:'right'}}/>
+                    <span style={{fontSize:11,color:TC.textM}}>đ</span>
+                  </div>
+                  {bad&&<span style={{fontSize:9.5,color:TC.err,fontWeight:700,marginTop:2}}>⚠ cao hơn giá lẻ</span>}
+                </div>}
+              </div>
+            );})}
+          </div>
+          {warn&&<div style={{marginTop:11,padding:'9px 12px',borderRadius:8,background:`${TC.warn}15`,border:`1px solid ${TC.warn}55`,color:TC.warn,fontSize:11.5,fontWeight:600}}>⚠️ Có SP đặt giá {pl.type.toLowerCase()} CAO hơn giá lẻ gốc — kiểm tra lại.</div>}
+        </div>
+        <div style={{padding:'14px 18px',borderTop:'1px solid rgba(90,130,60,0.2)',display:'flex',gap:10,justifyContent:'space-between',alignItems:'center',background:'rgba(8,16,8,0.5)'}}>
+          <span style={{fontSize:12,color:TC.textS}}>Đã chọn <b style={{color:TC.green}}>{list.length}</b> SP</span>
+          <div style={{display:'flex',gap:10}}>
+            <button onClick={onClose} style={{padding:'12px 20px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+            <button onClick={submit} disabled={list.length===0} style={{padding:'12px 22px',borderRadius:10,background:list.length?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:list.length?'#0c1a0c':TC.textM,fontSize:13.5,fontWeight:800,cursor:list.length?'pointer':'not-allowed'}}>＋ Thêm {list.length||''} SP</button>
+          </div>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+function EditDialog({item,pl,onClose,onSave}){
+  const p=M(item.pid);
+  const [gia,setGia]=React.useState(item.gia);
+  const bad=gia>p.le;
+  const diff=Math.round((gia-p.le)/p.le*100);
+  return (
+    <Overlay onClose={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:400,borderRadius:16,animation:'dlgIn .18s ease',padding:18}}>
+        <div style={{fontSize:15,fontWeight:800,fontFamily:'Lexend',marginBottom:4}}>Sửa giá — {pl.type}</div>
+        <div style={{fontSize:12.5,color:TC.textS,marginBottom:14}}>{p.name} · giá lẻ gốc <b style={{color:TC.textP,fontFamily:'JetBrains Mono'}}>{vnd(p.le)}</b></div>
+        <label style={{fontSize:11,fontWeight:700,color:TC.gold,marginBottom:6,display:'block'}}>Giá {pl.type.toLowerCase()} <span style={{color:TC.err}}>*</span></label>
+        <div style={{position:'relative'}}>
+          <input type="number" autoFocus value={gia} onChange={e=>setGia(Math.max(0,+e.target.value||0))} style={{width:'100%',padding:'13px',borderRadius:10,background:'rgba(5,12,5,0.6)',border:`1px solid ${bad?TC.err+'88':TC.gold+'66'}`,color:bad?TC.err:TC.gold,fontSize:18,fontWeight:800,fontFamily:'JetBrains Mono',textAlign:'center'}}/>
+        </div>
+        <div style={{textAlign:'center',fontSize:12,color:bad?TC.err:TC.textS,margin:'10px 0'}}>{bad?'⚠️ CAO hơn giá lẻ — bất thường':`Chênh ${diff>0?'+':''}${diff}% so với giá lẻ`}</div>
+        <div style={{display:'flex',gap:10}}>
+          <button onClick={onClose} style={{flex:1,padding:'11px',borderRadius:9,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={()=>gia>0&&onSave(item.pid,gia)} disabled={!gia} style={{flex:1,padding:'11px',borderRadius:9,background:gia?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:gia?'#0c1a0c':TC.textM,fontSize:13,fontWeight:800,cursor:gia?'pointer':'not-allowed'}}>💾 Lưu giá</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+function Overlay({children,onClose}){return <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',WebkitBackdropFilter:'blur(4px)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'30px 16px',overflowY:'auto',animation:'ovIn .15s ease'}}>{children}</div>;}
+function Header(){
+  return (
+    <header style={{padding:'10px 20px',display:'flex',alignItems:'center',gap:13,flexWrap:'wrap',background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',position:'sticky',top:0,zIndex:30}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:16}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:18}}>Wecha</span>
+      </div>
+      <button style={{padding:'6px 14px',borderRadius:8,...TC.gi,color:TC.gold,fontSize:11.5,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:8,border:`1px solid ${TC.gold}50`}}>🗄️ <span style={{fontFamily:'JetBrains Mono'}}>VUA AN TOÀN</span> <span style={{padding:'1px 6px',borderRadius:3,background:`${TC.green}25`,color:TC.green,fontSize:9,fontWeight:800,fontFamily:'JetBrains Mono'}}>2026</span> ▾</button>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span><a href="#" style={{fontSize:11.5,color:TC.textS,textDecoration:'none'}}>Sản phẩm</a>
+      <span style={{color:TC.textM}}>›</span><span style={{fontSize:12,color:TC.gold,fontWeight:700}}>Bảng giá</span>
+      <div style={{flex:1}}/>
+      <button style={{padding:'6px 11px',borderRadius:8,...TC.gi,color:TC.textP,fontSize:11.5,cursor:'pointer'}}>🔔</button>
+      <div style={{padding:'4px 12px 4px 4px',borderRadius:20,...TC.gi,display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:26,height:26,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10.5,fontWeight:800}}>LT</div>
+        <div style={{lineHeight:1.2}}><div style={{fontSize:11,fontWeight:700}}>Lê Hữu Trí</div><div style={{fontSize:9,color:TC.gold}}>Super Admin</div></div>
+      </div>
+    </header>
+  );
+}
+function Toast({m,c}){return <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:200,maxWidth:'92vw',animation:'toastIn .25s ease'}}><div style={{...TC.glass,borderRadius:12,padding:'13px 20px',border:`1px solid ${c}66`,display:'flex',alignItems:'center',gap:11,boxShadow:'0 12px 40px rgba(0,0,0,0.55)'}}><span style={{width:26,height:26,borderRadius:'50%',background:c+'25',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,color:c}}>✓</span><span style={{fontSize:12.5,fontWeight:700}}>{m}</span></div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Phân bổ sản phẩm → chi nhánh · Wecha</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;min-height:100%;background:#0d1a0e;font-family:'Be Vietnam Pro',sans-serif;color:#E8E0D0}
+  #root{width:100%;min-height:100vh}
+  input,select,button{outline:none;font-family:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(212,163,115,0.35);border-radius:5px}
+  .phead,.prow{display:grid;grid-template-columns:34px 1.5fr 1fr 80px 1.5fr 110px;gap:12px;align-items:center}
+  .phead{padding:10px 16px;font-size:9.5px;color:#D4A373;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:rgba(20,40,20,0.55);border-radius:9px}
+  .prow{padding:12px 16px;border-radius:11px;background:rgba(13,26,14,0.55);border:1px solid rgba(90,130,60,0.18)}
+  .pcell::before{display:none}
+  @media(max-width:880px){
+    .phead{display:none}
+    .prow{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+    .pcell{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .pcell::before{display:block;content:attr(data-l);font-size:10px;color:#9A9080;font-weight:700;text-transform:uppercase}
+  }
+  @keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes dlgIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes ovIn{from{opacity:0}to{opacity:1}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const TC={bg:'#0d1a0e',gold:'#D4A373',goldDk:'#B8895C',green:'#4CAF50',greenDk:'#2E7D32',coffee:'#8B5E3C',textP:'#E8E0D0',textS:'#9A9080',textM:'#5A5448',warn:'#F5A623',err:'#E53935',info:'#42A5F5',
+  font:"'Be Vietnam Pro',sans-serif",
+  glass:{background:'rgba(15,28,15,0.72)',backdropFilter:'blur(16px) saturate(1.4)',WebkitBackdropFilter:'blur(16px) saturate(1.4)',border:'1px solid rgba(90,130,60,0.32)'},
+  gi:{background:'rgba(10,22,10,0.65)',border:'1px solid rgba(120,160,80,0.40)'}};
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+// Master: chi nhánh + kho (hệ thật: GET /api/v1/branches?withWarehouses)
+const BRANCHES=[
+  {id:'hcm',name:'CN HCM',kho:[{id:'k-hcm',name:'Kho HCM'}]},
+  {id:'hn',name:'CN Hà Nội',kho:[{id:'k-hn',name:'Kho HN'}]},
+  {id:'dn',name:'CN Đà Nẵng',kho:[{id:'k-dn',name:'Kho ĐN'}]},
+  {id:'ct',name:'CN Cần Thơ',kho:[{id:'k-ct',name:'Kho CT'}]},
+  {id:'factory',name:'Nhà máy Bà Điểm',kho:[{id:'k-nvl',name:'Kho NVL'},{id:'k-tp',name:'Kho thành phẩm'}]},
+];
+const ALL_KHO=BRANCHES.flatMap(b=>b.kho.map(k=>({...k,branch:b.name})));
+const KHO=id=>ALL_KHO.find(k=>k.id===id);
+const CATS=['Tất cả','Bột Safe King','Cà Phê Rang Xay','Trân Châu','Siro','Trà','Máy Móc','Dụng Cụ'];
+const SEED=[
+  {id:'NL01',sku:'BSK-1KG',name:'Bột sữa Safe King 1kg',cat:'Bột Safe King',dvt:'Bịch',gia:185000,kho:[]},      // [] = tất cả kho
+  {id:'NL02',sku:'8938511025079',name:'3Q Caramel 2kg',cat:'Trân Châu',dvt:'Bịch',gia:185000,kho:[]},
+  {id:'NL03',sku:'CF-RB-1KG',name:'Cà phê rang xay Robusta 1kg',cat:'Cà Phê Rang Xay',dvt:'Túi',gia:240000,kho:['k-nvl']},
+  {id:'NL04',sku:'SR-DAO-1L',name:'Siro đào Safe King 1L',cat:'Siro',dvt:'Chai',gia:95000,kho:['k-hcm','k-hn']},
+  {id:'NL05',sku:'TR-CL-1KG',name:'Trà đen Ceylon FBOP 1kg',cat:'Trà',dvt:'Túi',gia:320000,kho:[]},
+  {id:'NL06',sku:'TC-DEN-3KG',name:'Trân châu đen Việt 3kg',cat:'Trân Châu',dvt:'Bịch',gia:130000,kho:['k-hcm']},
+  {id:'NL07',sku:'MAY-LAC-2B',name:'Máy lắc trà sữa 2 bình',cat:'Máy Móc',dvt:'Cái',gia:4500000,kho:['k-tp']},
+  {id:'NL08',sku:'COC-500',name:'Cốc nhựa 500ml in logo',cat:'Dụng Cụ',dvt:'Thùng',gia:850000,kho:[]},
+];
+
+function App(){
+  const [products,setProducts]=React.useState(SEED);
+  const [sel,setSel]=React.useState(new Set());
+  const [cat,setCat]=React.useState('Tất cả');
+  const [q,setQ]=React.useState('');
+  const [showDlg,setShowDlg]=React.useState(false);
+  const [toast,setToast]=React.useState(null);
+  const toastMsg=(m,c)=>{setToast({m,c:c||TC.green});setTimeout(()=>setToast(null),2800);};
+
+  const filtered=products.filter(p=>(cat==='Tất cả'||p.cat===cat)&&(!q||(p.name+p.sku).toLowerCase().includes(q.toLowerCase())));
+  const allSel=filtered.length>0&&filtered.every(p=>sel.has(p.id));
+  const toggle=id=>setSel(s=>{const n=new Set(s);n.has(id)?n.delete(id):n.add(id);return n;});
+  const toggleAll=()=>setSel(s=>{const n=new Set(s);if(allSel)filtered.forEach(p=>n.delete(p.id));else filtered.forEach(p=>n.add(p.id));return n;});
+  const unassign=(pid,kid)=>setProducts(ps=>ps.map(p=>p.id===pid?{...p,kho:p.kho.filter(k=>k!==kid)}:p));
+
+  const applyAlloc=(mode,khoIds)=>{
+    const ids=[...sel];
+    setProducts(ps=>ps.map(p=>sel.has(p.id)?{...p,kho:mode==='all'?[]:Array.from(new Set([...p.kho,...khoIds]))}:p));
+    setShowDlg(false);
+    toastMsg(mode==='all'?`Đã đặt ${ids.length} SP về "mặc định tất cả kho" → hiện ở mọi chi nhánh`:`Đã phân bổ ${ids.length} SP vào ${khoIds.length} kho`);
+    setSel(new Set());
+  };
+
+  return (
+    <div style={{minHeight:'100vh',background:`radial-gradient(ellipse at 25% -5%, rgba(76,175,80,0.16) 0%, transparent 46%), radial-gradient(ellipse at 95% 100%, rgba(212,163,115,0.09) 0%, transparent 52%), ${TC.bg}`,fontFamily:TC.font,color:TC.textP}}>
+      <Header/>
+      <div style={{maxWidth:1180,margin:'0 auto',padding:'18px 18px 60px'}}>
+        <div style={{display:'flex',alignItems:'flex-start',gap:13,marginBottom:16,flexWrap:'wrap'}}>
+          <div style={{width:46,height:46,borderRadius:12,background:`linear-gradient(135deg, ${TC.green}30, ${TC.gold}30)`,border:`1px solid ${TC.gold}40`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,flexShrink:0}}>🏬</div>
+          <div style={{flex:1,minWidth:240}}>
+            <h1 style={{fontFamily:'Lexend',fontSize:22,fontWeight:800}}>Phân bổ sản phẩm → chi nhánh / kho</h1>
+            <div style={{fontSize:12.5,color:TC.textS,lineHeight:1.55}}>Chọn nhiều SP → gán vào kho của chi nhánh để <b style={{color:TC.gold}}>hiện ngoài POS chi nhánh đó</b>. SP "mặc định tất cả kho" sẽ hiện ở mọi chi nhánh.</div>
+          </div>
+        </div>
+
+        {/* Cảnh báo gap NL-1 */}
+        <div style={{...TC.glass,borderRadius:12,padding:'12px 15px',marginBottom:14,border:`1px solid ${TC.warn}44`,background:`${TC.warn}10`,display:'flex',gap:10,alignItems:'flex-start'}}>
+          <span style={{fontSize:18}}>💡</span>
+          <div style={{fontSize:11.5,color:TC.textS,lineHeight:1.6}}>SP <b style={{color:TC.warn}}>"mặc định tất cả kho"</b> phải hiện ở MỌI chi nhánh ngoài POS. Nếu chi nhánh thấy 0 SP dù đã có hàng → dùng trang này gán SP vào kho chi nhánh đó, hoặc đặt về "mặc định tất cả kho".</div>
+        </div>
+
+        {/* Thanh công cụ */}
+        <div style={{...TC.glass,borderRadius:13,padding:'12px 14px',marginBottom:14,display:'flex',gap:11,alignItems:'center',flexWrap:'wrap'}}>
+          <div style={{position:'relative',flex:'1 1 220px',minWidth:180}}>
+            <span style={{position:'absolute',left:11,top:'50%',transform:'translateY(-50%)',fontSize:13}}>🔎</span>
+            <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Tìm SP theo tên / SKU…" style={{width:'100%',padding:'10px 12px 10px 33px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13}}/>
+          </div>
+          <select value={cat} onChange={e=>setCat(e.target.value)} style={{padding:'10px 12px',borderRadius:9,...TC.gi,color:TC.textP,fontSize:13,minWidth:160}}>
+            {CATS.map(c=><option key={c} style={{background:'#152116'}}>{c}</option>)}
+          </select>
+          <div style={{flex:1}}/>
+          <button disabled={sel.size===0} onClick={()=>setShowDlg(true)} style={{padding:'11px 18px',borderRadius:10,background:sel.size?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.22)',border:'none',color:sel.size?'#0c1a0c':TC.textM,fontSize:13,fontWeight:800,cursor:sel.size?'pointer':'not-allowed',display:'flex',alignItems:'center',gap:7,boxShadow:sel.size?`0 4px 16px ${TC.green}40`:'none'}}>🏬 Phân bổ {sel.size>0?`${sel.size} SP đã chọn`:'(chọn SP)'}</button>
+        </div>
+
+        {/* Bảng */}
+        <div style={{...TC.glass,borderRadius:14,padding:13}}>
+          <div className="phead">
+            <div style={{display:'flex',justifyContent:'center'}}><Check on={allSel} onClick={toggleAll}/></div>
+            <div>Sản phẩm</div><div>Danh mục</div><div style={{textAlign:'center'}}>ĐVT</div><div>Đang ở kho</div><div style={{textAlign:'right'}}>Giá bán</div>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:8}}>
+            {filtered.map(p=>(
+              <div key={p.id} className="prow" style={{borderColor:sel.has(p.id)?TC.green+'66':'rgba(90,130,60,0.18)',background:sel.has(p.id)?`${TC.green}10`:'rgba(13,26,14,0.55)'}}>
+                <div className="pcell" data-l="" style={{display:'flex',justifyContent:'center'}}><Check on={sel.has(p.id)} onClick={()=>toggle(p.id)}/></div>
+                <div className="pcell" data-l="Sản phẩm"><div style={{minWidth:0}}><div style={{fontSize:13,fontWeight:700,color:TC.textP}}>{p.name}</div><div style={{fontSize:10.5,color:TC.textM,fontFamily:'JetBrains Mono'}}>{p.sku}</div></div></div>
+                <div className="pcell" data-l="Danh mục"><span style={{fontSize:11.5,color:TC.textS}}>{p.cat}</span></div>
+                <div className="pcell" data-l="ĐVT" style={{justifyContent:'center'}}><span style={{padding:'2px 9px',borderRadius:6,background:'rgba(139,94,60,0.25)',color:TC.coffee,fontSize:11,fontWeight:700}}>{p.dvt}</span></div>
+                <div className="pcell" data-l="Đang ở kho">
+                  <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+                    {p.kho.length===0
+                      ? <span style={{padding:'3px 10px',borderRadius:6,background:`${TC.warn}1f`,color:TC.warn,fontSize:10.5,fontWeight:800}}>🌐 Mặc định tất cả kho</span>
+                      : p.kho.map(kid=>(<span key={kid} style={{padding:'3px 8px',borderRadius:6,background:`${TC.green}1c`,color:TC.green,fontSize:10.5,fontWeight:700,display:'inline-flex',alignItems:'center',gap:5}}>🏬 {KHO(kid)?.name}<span onClick={()=>unassign(p.id,kid)} style={{cursor:'pointer',color:TC.err,fontSize:12,marginLeft:1}} title="Bỏ gán">✕</span></span>))}
+                  </div>
+                </div>
+                <div className="pcell" data-l="Giá bán" style={{justifyContent:'flex-end'}}><span style={{fontSize:13,fontWeight:800,color:TC.gold,fontFamily:'JetBrains Mono'}}>{vnd(p.gia)}</span></div>
+              </div>
+            ))}
+          </div>
+          <div style={{marginTop:11,paddingTop:11,borderTop:'1px dashed rgba(90,130,60,0.2)',fontSize:11,color:TC.textM,display:'flex',gap:7,alignItems:'center'}}>
+            <span style={{fontSize:14}}>💡</span> Hệ thật: SP + chi nhánh + kho đọc từ master DB (KHÔNG hardcode). Lưu qua POST /api/v1/products/bulk-allocate.
+          </div>
+        </div>
+      </div>
+
+      {showDlg&&<AllocDialog count={sel.size} onClose={()=>setShowDlg(false)} onApply={applyAlloc}/>}
+      {toast&&<Toast m={toast.m} c={toast.c}/>}
+    </div>
+  );
+}
+
+function AllocDialog({count,onClose,onApply}){
+  const [mode,setMode]=React.useState('specific');
+  const [kho,setKho]=React.useState(new Set());
+  const toggleKho=id=>setKho(s=>{const n=new Set(s);n.has(id)?n.delete(id):n.add(id);return n;});
+  const toggleBranch=b=>setKho(s=>{const n=new Set(s);const all=b.kho.every(k=>n.has(k.id));b.kho.forEach(k=>all?n.delete(k.id):n.add(k.id));return n;});
+  const canSave=mode==='all'||kho.size>0;
+  return (
+    <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(3,8,3,0.72)',backdropFilter:'blur(4px)',WebkitBackdropFilter:'blur(4px)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'30px 16px',overflowY:'auto',animation:'ovIn .15s ease'}}>
+      <div onClick={e=>e.stopPropagation()} style={{...TC.glass,width:'100%',maxWidth:540,borderRadius:18,animation:'dlgIn .18s ease',overflow:'hidden',border:`1px solid ${TC.green}55`}}>
+        <div style={{padding:'15px 18px',display:'flex',alignItems:'center',gap:11,background:`linear-gradient(135deg, ${TC.green}1f, transparent)`,borderBottom:`1px solid ${TC.green}33`}}>
+          <span style={{width:40,height:40,borderRadius:11,background:`${TC.green}22`,border:`1px solid ${TC.green}55`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:21}}>🏬</span>
+          <div style={{flex:1}}><div style={{fontSize:15.5,fontWeight:800,fontFamily:'Lexend'}}>Phân bổ {count} sản phẩm</div><div style={{fontSize:11.5,color:TC.textS}}>Chọn kho/chi nhánh để SP hiện ngoài POS</div></div>
+          <button onClick={onClose} style={{width:30,height:30,borderRadius:8,background:'rgba(255,255,255,0.06)',border:'none',color:TC.textS,fontSize:17,cursor:'pointer'}}>✕</button>
+        </div>
+        <div style={{padding:'16px 18px',display:'flex',flexDirection:'column',gap:14}}>
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>
+            {[['specific','🏬 Gán vào kho cụ thể','SP chỉ hiện ở các chi nhánh/kho được chọn'],['all','🌐 Để mặc định tất cả kho','SP hiện ở MỌI chi nhánh (gỡ gán cụ thể)']].map(([k,t,d])=>(
+              <button key={k} onClick={()=>setMode(k)} style={{textAlign:'left',padding:'12px 13px',borderRadius:11,background:mode===k?`${TC.green}1c`:'rgba(15,28,15,0.5)',border:`1px solid ${mode===k?TC.green+'80':'rgba(90,130,60,0.22)'}`,cursor:'pointer',display:'flex',alignItems:'center',gap:11}}>
+                <span style={{width:20,height:20,borderRadius:'50%',border:`2px solid ${mode===k?TC.green:TC.textM}`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{mode===k&&<span style={{width:10,height:10,borderRadius:'50%',background:TC.green}}/>}</span>
+                <div><div style={{fontSize:13,fontWeight:800,color:mode===k?TC.textP:TC.textS}}>{t}</div><div style={{fontSize:11,color:TC.textM}}>{d}</div></div>
+              </button>
+            ))}
+          </div>
+          {mode==='specific'&&(
+            <div>
+              <div style={{fontSize:11,fontWeight:800,color:TC.gold,textTransform:'uppercase',marginBottom:9}}>Chọn kho ({kho.size} đã chọn)</div>
+              <div style={{display:'flex',flexDirection:'column',gap:9}}>
+                {BRANCHES.map(b=>{const allK=b.kho.every(k=>kho.has(k.id));return (
+                  <div key={b.id} style={{...TC.gi,borderRadius:10,padding:'10px 12px'}}>
+                    <div onClick={()=>toggleBranch(b)} style={{display:'flex',alignItems:'center',gap:9,cursor:'pointer',marginBottom:b.kho.length>1?7:0}}>
+                      <Check on={allK} onClick={()=>toggleBranch(b)}/>
+                      <span style={{fontSize:13,fontWeight:700,color:TC.textP}}>📍 {b.name}</span>
+                      <span style={{fontSize:10.5,color:TC.textM}}>({b.kho.length} kho)</span>
+                    </div>
+                    {b.kho.length>1&&<div style={{display:'flex',gap:8,flexWrap:'wrap',paddingLeft:28}}>
+                      {b.kho.map(k=>(<button key={k.id} onClick={()=>toggleKho(k.id)} style={{padding:'5px 11px',borderRadius:7,background:kho.has(k.id)?`${TC.green}25`:'rgba(15,28,15,0.6)',border:`1px solid ${kho.has(k.id)?TC.green+'66':'rgba(90,130,60,0.25)'}`,color:kho.has(k.id)?TC.green:TC.textS,fontSize:11.5,fontWeight:600,cursor:'pointer'}}>{kho.has(k.id)?'✓ ':''}{k.name}</button>))}
+                    </div>}
+                  </div>
+                );})}
+              </div>
+            </div>
+          )}
+          {mode==='all'&&<div style={{padding:'12px 14px',borderRadius:10,background:`${TC.warn}12`,border:`1px solid ${TC.warn}44`,fontSize:12,color:TC.textS,lineHeight:1.6}}>🌐 {count} SP sẽ về <b style={{color:TC.warn}}>"mặc định tất cả kho"</b> → hiện ở mọi chi nhánh ngoài POS. Gỡ bỏ các kho gán riêng (nếu có).</div>}
+        </div>
+        <div style={{padding:'14px 18px',borderTop:'1px solid rgba(90,130,60,0.2)',display:'flex',gap:10,justifyContent:'flex-end',background:'rgba(8,16,8,0.5)'}}>
+          <button onClick={onClose} style={{padding:'12px 20px',borderRadius:10,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.13)',color:TC.textS,fontSize:13,fontWeight:700,cursor:'pointer'}}>Huỷ</button>
+          <button onClick={()=>canSave&&onApply(mode,[...kho])} disabled={!canSave} style={{padding:'12px 24px',borderRadius:10,background:canSave?`linear-gradient(135deg, ${TC.green}, ${TC.greenDk})`:'rgba(120,140,110,0.25)',border:'none',color:canSave?'#0c1a0c':TC.textM,fontSize:13.5,fontWeight:800,cursor:canSave?'pointer':'not-allowed'}}>🏬 Phân bổ</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Check({on,onClick}){
+  return <span onClick={onClick} style={{width:20,height:20,borderRadius:6,cursor:'pointer',flexShrink:0,background:on?TC.green:'rgba(10,22,10,0.65)',border:`1.5px solid ${on?TC.green:'rgba(120,160,80,0.5)'}`,display:'flex',alignItems:'center',justifyContent:'center',color:'#0c1a0c',fontSize:13,fontWeight:800}}>{on?'✓':''}</span>;
+}
+function Header(){
+  const [dd,setDd]=React.useState(false);
+  return (
+    <header style={{padding:'10px 20px',display:'flex',alignItems:'center',gap:13,flexWrap:'wrap',background:'rgba(5,15,5,0.8)',borderBottom:'1px solid rgba(90,130,60,0.20)',position:'sticky',top:0,zIndex:30}}>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg, ${TC.gold}, ${TC.goldDk})`,color:'#2a1a0c',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Lexend',fontWeight:800,fontSize:16}}>W</div>
+        <span style={{fontFamily:'Lexend',fontWeight:700,color:TC.gold,fontSize:18}}>Wecha</span>
+      </div>
+      <div style={{position:'relative'}}>
+        <button onClick={()=>setDd(!dd)} style={{padding:'6px 14px',borderRadius:8,...TC.gi,color:TC.gold,fontSize:11.5,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:8,border:`1px solid ${TC.gold}50`}}>🗄️ <span style={{fontFamily:'JetBrains Mono'}}>VUA AN TOÀN</span> <span style={{padding:'1px 6px',borderRadius:3,background:`${TC.green}25`,color:TC.green,fontSize:9,fontWeight:800,fontFamily:'JetBrains Mono'}}>2026</span> ▾</button>
+      </div>
+      <span style={{color:TC.textM}}>›</span>
+      <span style={{fontSize:13}}>🏠</span><a href="#" style={{fontSize:11.5,color:TC.textS,textDecoration:'none'}}>Sản phẩm</a>
+      <span style={{color:TC.textM}}>›</span><span style={{fontSize:12,color:TC.gold,fontWeight:700}}>Phân bổ chi nhánh</span>
+      <div style={{flex:1}}/>
+      <button style={{padding:'6px 11px',borderRadius:8,...TC.gi,color:TC.textP,fontSize:11.5,cursor:'pointer'}}>🔔</button>
+      <div style={{padding:'4px 12px 4px 4px',borderRadius:20,...TC.gi,display:'flex',alignItems:'center',gap:8}}>
+        <div style={{width:26,height:26,borderRadius:'50%',background:`linear-gradient(135deg, ${TC.coffee}, ${TC.gold})`,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10.5,fontWeight:800}}>LT</div>
+        <div style={{lineHeight:1.2}}><div style={{fontSize:11,fontWeight:700}}>Lê Hữu Trí</div><div style={{fontSize:9,color:TC.gold}}>Super Admin</div></div>
+      </div>
+    </header>
+  );
+}
+function Toast({m,c}){return <div style={{position:'fixed',bottom:24,left:'50%',transform:'translateX(-50%)',zIndex:200,maxWidth:'92vw',animation:'toastIn .25s ease'}}><div style={{...TC.glass,borderRadius:12,padding:'13px 20px',border:`1px solid ${c}66`,display:'flex',alignItems:'center',gap:11,boxShadow:'0 12px 40px rgba(0,0,0,0.55)'}}><span style={{width:26,height:26,borderRadius:'50%',background:c+'25',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,color:c}}>✓</span><span style={{fontSize:12.5,fontWeight:700}}>{m}</span></div></div>;}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
