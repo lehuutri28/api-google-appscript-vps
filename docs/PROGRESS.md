@@ -74,6 +74,7 @@
 ```
 [29/5] [Opus] Tạo bộ luật nền: ARCHITECTURE_AUDIT + AUDIT_VERIFY + DB_VERIFY + ARCHITECTURE_CONTRACT + BRIEF-CW1 + PROGRESS
 [29/5] [Opus] Verify DB prod: 400 bảng, journal v1=0 dòng, promotions_legacy=NULL, 5 bảng thiếu deleted_at
+[30/5] [C4] 691ec49 HANDOVER FINAL — 8 Wave 13-19 hệ Tài chính: 9 mig (0224 + 0270-0273 + 0276-0277) + 31 FE + 7 BE module + ~1077K token. Đã LIVE Batch 2.5→2.17.
 ```
 
 ---
@@ -102,3 +103,14 @@
 [28/5] [C1] 73fcc5a — fix modal Thêm KH: validate email/SĐT onBlur + inline error + gap-4. Giữ nguyên Safari PA-B uncontrolled pattern.
 [28/5] [C1] 85414a4 — feat auto-compress ảnh SP POS >4.5MB (reuse image-compress.ts C17). Toast xanh nén thành công. BE 5MB limit giữ nguyên.
 [29/5] [C1] 205d360 — fix build blocker C3: GlassRotateCredentialDialog dùng validateRotate (pure-TS) thay rotateCredentialSchema (Zod). Unblock Wave 2.19 build → Compiled successfully.
+
+---
+
+## 📋 BÀN GIAO CHO SESSION SAU
+> Cập nhật CUỐI MỖI SESSION — BẮT BUỘC. Phải cụ thể tới file:dòng + bước tiếp chính xác. CẤM ghi mơ hồ "đã xong phần X".
+
+- **Vừa làm:** Set up bộ luật nền (Contract + Progress + đồng bộ 14 file rule/skill) + tách C18 n8n + kích hoạt C14 Opus MAX + giao CW1 Đợt 2 (C4/C11) + BOM V3-2 (C10) + Vertex AI (C3) + thùng rác nền (C16). Thêm luật BÀN GIAO này.
+- **Dừng tại:** 3 hệ DONE chờ deploy (C3 Vertex AI 0332-0335 / C10 BOM 0336-0337 / C16 thùng rác nền 0330-0331). Chưa deploy.
+- **Bước tiếp theo CHÍNH XÁC:** (1) Làm Release Manager gom deploy 3 hệ DONE — verify build local + test migration bản dump + cần env PGP_KEY + VERTEX_JSON + apply Wave 13 (0285-0288) tồn đọng. (2) Poll C1 (POS 500+barcode — chưa commit, đã nhắc) + C14 (mockup Delete Policy) + C18 (chờ Letri giao n8n flow).
+- **Cạm bẫy cần nhớ:** Migration apply TRƯỚC code. C3 cần PGP_KEY env (mất = mất hết key AI). C11 customers = HUB phải review HUB_CHANGE trước migration. Tài chính (C4) purge_after=NULL (TT99). Migration đã chia: C3=0332-0335, C10=0336-0337, C4=0338+, C11=0346+.
+- **Hệ khác cần biết:** C16 nền thùng rác (import `@/components/trash` + registry `trash-purge-registry.ts`) → C4/C11/C5/C9/C17 Đợt 2-3 dùng lại. C17 có bug pre-existing qc-inspections duplicate useAuth chặn webpack build — cần fix trước deploy FE.
