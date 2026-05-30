@@ -80,6 +80,10 @@ const DATABASES=[
   {id:'wecha2026',label:'WECHA',y:'2026'},
   {id:'wecha2025',label:'WECHA',y:'2025'},
 ];
+// ⚠️ DEMO HARDCODE (chỉ để dựng mockup). HỆ THẬT: C16 đọc danh sách từ PURGE_REGISTRY
+//    (_core/trash-purge/trash-purge-registry.ts — bổ sung displayName + group) qua endpoint
+//    GET /admin/system/delete-policies/targets. KHÔNG hardcode FE, KHÔNG đọc menu hệ thống.
+//    Nguyên tắc chống bỏ sót 3 lớp: docs/DELETE_POLICY_ARCHITECTURE.md mục 4b.
 const GROUPS=[
   {id:'finance',label:'Tài chính',icon:'💰',sub:'Chứng từ, hoá đơn, phiếu thu/chi, sổ kế toán'},
   {id:'sales',label:'Bán hàng',icon:'🛒',sub:'Đơn hàng, khách hàng, sản phẩm, thanh toán'},
@@ -439,6 +443,15 @@ function EditDialog({init,onClose,onSave}){
               </select>
             )}
             {scope==='global' && <div style={{...fld,color:TC.textS,fontStyle:'italic'}}>Áp dụng mặc định cho mọi bảng chưa cấu hình riêng.</div>}
+            {scope!=='global' && (
+              <div style={{marginTop:8,padding:'8px 11px',borderRadius:8,background:`${TC.info}12`,border:`1px solid ${TC.info}33`,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                <span style={{fontSize:13}}>📡</span>
+                <span style={{fontSize:10.5,color:TC.textS,flex:1,minWidth:170,lineHeight:1.5}}>
+                  Danh sách đọc <b style={{color:TC.info}}>tự động từ Danh bạ bảng có thùng rác</b> — KHÔNG gõ cứng, KHÔNG đọc menu. {scope==='group'?'11 nhóm nghiệp vụ cố định.':`${TABLES.length} bảng đã khai danh bạ.`}
+                </span>
+                {scope==='table' && <span title="Bảng có thùng rác nhưng chưa khai danh bạ — admin cần xử lý" style={{padding:'3px 8px',borderRadius:5,background:`${TC.warn}20`,color:TC.warn,fontSize:10,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>⚠ 3 bảng chưa khai</span>}
+              </div>
+            )}
           </div>
 
           {/* Chọn mode */}
