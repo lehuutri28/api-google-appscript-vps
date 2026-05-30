@@ -126,27 +126,36 @@
 
 ---
 
-## 📋 BÀN GIAO CHO SESSION SAU
-> Cập nhật CUỐI MỖI SESSION — BẮT BUỘC. Phải cụ thể tới file:dòng + bước tiếp chính xác. CẤM ghi mơ hồ "đã xong phần X".
 
-- **Vừa làm:** Set up bộ luật nền (Contract + Progress + đồng bộ 14 file rule/skill) + tách C18 n8n + kích hoạt C14 Opus MAX + giao CW1 Đợt 2 (C4/C11) + BOM V3-2 (C10) + Vertex AI (C3) + thùng rác nền (C16). Thêm luật BÀN GIAO này.
-- **Dừng tại:** 3 hệ DONE chờ deploy (C3 Vertex AI 0332-0335 / C10 BOM 0336-0337 / C16 thùng rác nền 0330-0331). Chưa deploy.
-- **Bước tiếp theo CHÍNH XÁC:** (1) Làm Release Manager gom deploy 3 hệ DONE — verify build local + test migration bản dump + cần env PGP_KEY + VERTEX_JSON + apply Wave 13 (0285-0288) tồn đọng. (2) Poll C1 (POS 500+barcode — chưa commit, đã nhắc) + C14 (mockup Delete Policy) + C18 (chờ Letri giao n8n flow).
-- **Cạm bẫy cần nhớ:** Migration apply TRƯỚC code. C3 cần PGP_KEY env (mất = mất hết key AI). C11 customers = HUB phải review HUB_CHANGE trước migration. Tài chính (C4) purge_after=NULL (TT99). Migration đã chia: C3=0332-0335, C10=0336-0337, C4=0338+, C11=0346+.
-- **Hệ khác cần biết:** C16 nền thùng rác (import `@/components/trash` + registry `trash-purge-registry.ts`) → C4/C11/C5/C9/C17 Đợt 2-3 dùng lại. C17 có bug pre-existing qc-inspections duplicate useAuth chặn webpack build — cần fix trước deploy FE.
-[30/5] [C16] 28e7658 CW1 Đợt 1 NỀN thùng rác đã commit+push+TASK-LOG. Cập nhật+bàn giao đúng BROADCAST 30/5, sẵn sàng nhận Đợt 2.
-[30/5] [C6] df55bd4+f9be412+2936212 — Wave 2.19 unblock: 73 file Glass UI fix + hotfix 77 tsc regression (24 file) + FormField/FormGrid/validators shared components (BROADCAST 27/5). tsc=0 errors. Bàn giao đúng luật. Sẵn sàng nhận việc mới.
+## 📋 BÀN GIAO CHO SESSION SAU (Opus CEO ERP) — cập nhật 30/5/2026 hết 1M token
+> Cụ thể tới file:dòng + bước tiếp chính xác. CẤM mơ hồ.
 
-[30/5] [C8] QA Wave 2.19.2 DONE — 10 tính năng tested, PHẠM VI 7/7 pages PASS (Letri bug CONFIRMED FIXED commit 9555510 C17). 2 ESCALATION mới: invoices+returns API error → @C17. 1 ESCALATION HĐLĐ fields → @C9. TASK-LOG-20260527.md + 3 ESCALATION files tại ceos/c8-qa/. C8 QA-only không có commit hash. Sẵn sàng nhận task QA mới.
-[30/5] [C17] b9bd40f — Bàn giao đúng luật BROADCAST 30/5: audit returns P0 (migration 0282 pending SSH verify), audit broadcast field width 12 file (1 vi phạm Luật 3: inputSt.height 32→44). NHAC 30/5 nhận: fix qc-inspections duplicate useAuth (BLOCK build) + CW1 thùng rác 8 bảng mua hàng. Sẵn sàng nhận việc mới.
-[30/5] [C17] fc84d07 — CW1 Đợt 3 DONE: thùng rác 8 bảng mua hàng. Migration 0343-0345 (cấp B×5 + cấp A×3 + indexes). BE: schema+service listTrash/restore+PurchasingTrashController+registry 8 bảng. FE: /admin/purchasing/trash 8 tab lazy-load. Build ✓. ⚠️ commit gom thêm 5 file LMS C5 (staged sẵn) — CEO ERP + C5 verify. Chờ deploy Wave 2.21 apply 3 migration.
+### Vừa làm (phiên 29-30/5)
+- Lập bộ luật nền: `docs/ARCHITECTURE_CONTRACT.md` (hiến pháp 10 luật) + `PROGRESS.md` + `ARCHITECTURE_AUDIT.md` (400 bảng) + `AUDIT_VERIFY.md` + `DB_VERIFY.md` + `RULES_SYNC_PLAN.md` + 2 CLAUDE.md tầng (apps/api, apps/web). Đồng bộ 5 rule + 9 skill (~153 chỗ) theo Contract.
+- Thiết kế thùng rác 2 cấp (Contract mục 1) + Delete Policy Engine 5 chế độ (`DELETE_POLICY_ARCHITECTURE.md` + mockup C14 + NHAC C16 code).
+- Tách **C18 N8N** riêng khỏi C11. Kích hoạt lại **C14 Opus MAX** (thiết kế mockup). Tổng **18 C** (memory `reference_danh_sach_18_ceo_con_day_du`).
+- Deploy: Wave 2.19.1/2.19.2/2.19.3 (27-29/5) + **Wave 2.20 LIVE 30/5 09:27** (POS fax + barcode + Vertex AI + BOM + thùng rác nền). Hotfix HR 500 (apply migration C9 0338-0342 thiếu).
 
-[30/5] [Opus] Wave 2.20 LIVE 09:27 — deploy C1(POS500+barcode)+C3(VertexAI)+C10(BOM+Danh mục)+C16(thùng rác nền). Apply 10 migration (0250 fax + 0327 + 0330-0337). Tag wave-2.20-live-success-20260530-0927. Health 200, POS/BOM/AI-credentials 200.
+### Dừng tại (3 việc đang treo)
+1. **Deploy Wave 2.20.1 — CHỜ Letri yes/no.** 5 commit (b77facc thùng rác FE + fc84d07 C17 CW1 mua hàng + 617a8cf/4be6801 C5 CW1 LMS + 8335fbe C1 width modal) + 6 migration (0343-0345 mua hàng + 0355-0357 LMS). Build PASS. Release Plan: tag→scp 6 mig→apply TRƯỚC code→safe-deploy→C8 test.
+2. **C14 mockup hệ bán hàng** — NHAC `c14-opus-max-qa/NHAC-C14-MOCKUP-HE-BAN-HANG-CHO-C1-LAM-GAP-20260530.md` (chỉ mockup trang chưa có/hỏng: Checkout/Combo/Thêm-Sửa SP, KHÔNG làm lại trang tốt). Letri sắp dán.
+3. **C16 Delete Policy Engine** — NHAC `c16-administration/NHAC-C16-CODE-DELETE-POLICY-ENGINE-20260530.md` (migration từ 0361).
 
-[30/5] [C8] QA Wave 2.20 DONE — 5 tính năng: 2 PASS (Barcode+BOM), 1 PARTIAL (AI creds), 2 FAIL (POS KH 500 lần 3 + Thùng rác FE chưa deploy). 2 ESCALATION: @C1 + @C16. Report: docs/QA/wave-2-20.md
+### Bước tiếp theo CHÍNH XÁC
+1. Letri yes → deploy Wave 2.20.1 (apply 0343-0345+0355-0357 TRƯỚC safe-deploy — bài học HR).
+2. Poll C4/C11/C3 (vừa nhắc/giao CW1) + C14 mockup + C16 Delete Policy → có commit thì verify build + gom deploy.
+3. Sau deploy: GIAO C8 test browser (luật — không tự verify). Sau C14 mockup → Letri duyệt → giao C1 code gấp.
 
-[30/5] [C8] Nghiệm thu Wave 2.19.x 5 màn DONE — 3 PASS (Marketing+Reports+HĐLĐ), 2 PARTIAL (Customers 0-KH bug + Suppliers no-pagination). HĐLĐ Wave 2.19.3 fixed hoàn toàn so với 2.19.2. Report: docs/QA/nghiem-thu-wave-2-19-x-summary.md
-[30/5] [C16] fefdcc1 Fix Thùng rác thiếu trang+sidebar (404→OK): page /admin/system/trash + sidebar + BE system-trash defensive + HOTFIX isNull import suppliers.service (C17 fc84d07 làm vỡ build API). Build xanh, chưa browser test.
-[30/5] [Opus] HOTFIX HR 500 — apply migration C9 0338-0342 (deleted_at HR) bị thiếu khi deploy Wave 2.20 (code C9 CW1 lẫn branch n8n/005). HR + POS(fax) hết 500. Bài học: verify code↔migration khớp (memory feedback_deploy_verify_code_migration_khop). Còn 3 bug nhỏ log: pg-boss queue(C18) + pr_number/rfq_number(C17) + linesRows.map(C10).
-[30/5] [C1] c290a27 — feat Thêm+Sửa SP nhanh tại POS materials: AddEditProductModal (1 modal 2 chế độ, PA-B Safari-safe, compress ảnh, autocomplete unit/category) + ProductCardPos nút ✏️ + badge "Chưa có giá" + nút THÊM SP + reload sync lưới + RBAC. Build PASS. drinks/courses defer (flow riêng). Chrome test chờ Letri login.
-[30/5] [C1] e9c6738 — feat Thêm/Sửa đồ uống nhanh POS drinks (productType=drink, drink=product). courses KHÔNG integrate (bảng courses riêng ≠ products, thuộc C5 LMS). Build PASS. Feature Thêm/Sửa SP nhanh: materials+drinks DONE, courses defer.
+### Cạm bẫy cần nhớ
+- **Migration đã chia (tránh trùng):** C9 0338-0342 · C17 0343-0345 · C4 0346-0354 · C5 0355-0357 · C11 0358+ · C3 0359 · C16 DeletePolicy 0361.
+- **Bài học HR 500:** deploy code CW1 mà thiếu migration → vỡ. Release Manager PHẢI verify code↔migration khớp (memory `feedback_deploy_verify_code_migration_khop`). Apply migration TRƯỚC code.
+- **C11 customers = HUB:** viết HUB_CHANGE + CEO ERP review TRƯỚC migration customers.
+- **C3 cần PGP_KEY env** (đã set) cho Vertex credential.
+- **Branch chuẩn:** `n8n/005-wecha-pos-zalo-keypos`. CÒN `feat/bank-reconciliation` có 3 commit tồn đọng (đối chiếu NH 849dd10 + dashboard 6e6d138 + nén ảnh e695a67) CHƯA merge — cần gom sau.
+
+### Hệ khác cần biết (bàn giao chéo)
+- **C16 nền thùng rác** (`@/components/trash` + `trash-purge-registry.ts`) → C4/C11/C3 CW1 dùng lại.
+- **C1 ưu tiên hoàn thiện BÁN HÀNG trước** (Letri ép): verify POS 500 + thêm/sửa SP POS + width modal + code theo mockup C14. CW1 bán hàng (24 bảng) LÀM SAU.
+- **3 bug nhỏ trong log** chưa xử: pg-boss `leads:batch-scoring`(C18) + `pr_number`/`rfq_number`(C17) + `linesRows.map`(C10).
+- **BROADCAST chưa rõ Letri đã paste:** rà từng trang (18C) + cập nhật/bàn giao đúng luật (18C) + C8 test Wave 2.20.
+- **courses/enrollments/certificates là bảng CHUNG** (C5 CW1) → C1/C4/C11 query phải tự thêm isNull(deletedAt).
