@@ -138,7 +138,10 @@
 
 [30/5] [C8] QA Wave 2.19.2 DONE — 10 tính năng tested, PHẠM VI 7/7 pages PASS (Letri bug CONFIRMED FIXED commit 9555510 C17). 2 ESCALATION mới: invoices+returns API error → @C17. 1 ESCALATION HĐLĐ fields → @C9. TASK-LOG-20260527.md + 3 ESCALATION files tại ceos/c8-qa/. C8 QA-only không có commit hash. Sẵn sàng nhận task QA mới.
 [30/5] [C17] b9bd40f — Bàn giao đúng luật BROADCAST 30/5: audit returns P0 (migration 0282 pending SSH verify), audit broadcast field width 12 file (1 vi phạm Luật 3: inputSt.height 32→44). NHAC 30/5 nhận: fix qc-inspections duplicate useAuth (BLOCK build) + CW1 thùng rác 8 bảng mua hàng. Sẵn sàng nhận việc mới.
+[30/5] [C17] fc84d07 — CW1 Đợt 3 DONE: thùng rác 8 bảng mua hàng. Migration 0343-0345 (cấp B×5 + cấp A×3 + indexes). BE: schema+service listTrash/restore+PurchasingTrashController+registry 8 bảng. FE: /admin/purchasing/trash 8 tab lazy-load. Build ✓. ⚠️ commit gom thêm 5 file LMS C5 (staged sẵn) — CEO ERP + C5 verify. Chờ deploy Wave 2.21 apply 3 migration.
 
 [30/5] [Opus] Wave 2.20 LIVE 09:27 — deploy C1(POS500+barcode)+C3(VertexAI)+C10(BOM+Danh mục)+C16(thùng rác nền). Apply 10 migration (0250 fax + 0327 + 0330-0337). Tag wave-2.20-live-success-20260530-0927. Health 200, POS/BOM/AI-credentials 200.
 
 [30/5] [C8] QA Wave 2.20 DONE — 5 tính năng: 2 PASS (Barcode+BOM), 1 PARTIAL (AI creds), 2 FAIL (POS KH 500 lần 3 + Thùng rác FE chưa deploy). 2 ESCALATION: @C1 + @C16. Report: docs/QA/wave-2-20.md
+
+[30/5] [C8] Nghiệm thu Wave 2.19.x 5 màn DONE — 3 PASS (Marketing+Reports+HĐLĐ), 2 PARTIAL (Customers 0-KH bug + Suppliers no-pagination). HĐLĐ Wave 2.19.3 fixed hoàn toàn so với 2.19.2. Report: docs/QA/nghiem-thu-wave-2-19-x-summary.md
