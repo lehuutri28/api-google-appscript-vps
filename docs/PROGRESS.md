@@ -113,6 +113,7 @@
 [29/5] [C10] 879c9f9 — BOM V3-2 FE: RecipeListTab.tsx (4 stat + bảng + 4 nút) + page.tsx 3-tab (Danh mục/Thiết lập/Xem).
 [29/5] [C3] b638a77+118464b+cfdc349+87e98a4+52a36e4 — Wave 14 Vertex AI Credentials DONE: 4 bảng DB (gcp_projects/vertex_ai_credentials/audit_logs/cost_tracking) + BE 9 endpoint + FE trang AI Credentials + GlassRotateDialog + test 8 case. Fix zod→pure-TS (31e8bd1). Build API+Web PASS. Push remote.
 [30/5] [C3] TASK-LOG-20260530 — Broadcast nhận. Bàn giao đúng luật. Sẵn sàng việc mới.
+[30/5] [C9] 43c9829 — CW1 Đợt 3 DONE: thùng rác 39 bảng HR. Migration 0338-0342 (10 SQL), schema Drizzle 3 file, 18 BE method/endpoint × 4 module, registry +37 bảng, FE contracts+leave-requests toggle Danh sách/Thùng rác (component C16). TS 0 error. Xin duyệt deploy sau C16.
 
 ---
 
