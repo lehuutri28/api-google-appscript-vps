@@ -1,0 +1,415 @@
+<!--
+  10-CaiDat.html — Cài đặt quán + license info
+  Port từ mockup/10-caidat-hethong.html
+-->
+<style>
+.cd-layout { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.cd-body   { flex:1; overflow-y:auto; }
+.cd-sidebar {
+  width:220px; flex-shrink:0;
+  background:rgba(0,0,0,0.25); backdrop-filter:blur(20px);
+  border-right:1px solid rgba(255,255,255,0.08);
+  padding:12px; display:flex; flex-direction:column; gap:2px;
+}
+.cd-content { flex:1; overflow-y:auto; padding:20px; }
+.cd-inner   { display:flex; flex:1; overflow:hidden; }
+
+.setting-section {
+  padding:20px; border-radius:var(--radius-lg);
+  background:var(--glass-bg);
+  backdrop-filter:var(--glass-effect); -webkit-backdrop-filter:var(--glass-effect);
+  border:var(--glass-border-light); margin-bottom:14px;
+}
+.setting-section h3 { font-size:14px; margin-bottom:14px; }
+
+.branch-card {
+  display:flex; align-items:center; gap:12px; padding:12px 14px;
+  background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+  border-radius:var(--radius-md); margin-bottom:8px; transition:var(--transition);
+}
+.branch-card:hover { background:rgba(255,255,255,0.12); }
+.branch-active-dot {
+  width:8px; height:8px; border-radius:50%; background:var(--primary);
+  box-shadow:0 0 6px var(--primary); flex-shrink:0;
+}
+
+.license-card {
+  padding:20px; border-radius:var(--radius-lg);
+  background:rgba(76,175,80,0.10);
+  border:1px solid rgba(76,175,80,0.25);
+}
+.license-plan { font-family:var(--font-display); font-size:24px; font-weight:800; color:var(--primary-light); }
+</style>
+
+<div class="cd-layout" id="caidat-page">
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <span style="font-size:14px;font-weight:700">⚙️ Cài đặt quán</span>
+    <div style="flex:1"></div>
+    <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
+  </div>
+
+  <div class="cd-inner">
+    <!-- Sidebar menu cài đặt -->
+    <div class="cd-sidebar">
+      <div class="sidebar-item active" onclick="switchCdSection('shop')">🏪 Thông tin quán</div>
+      <div class="sidebar-item" onclick="switchCdSection('branches')">🏢 Chi nhánh</div>
+      <div class="sidebar-item" onclick="switchCdSection('wallets')">💼 Ví tiền</div>
+      <div class="sidebar-item" onclick="switchCdSection('vip')">🏅 Chương trình VIP</div>
+      <div class="sidebar-item" onclick="switchCdSection('tax')">🧾 Cài đặt thuế</div>
+      <div class="sidebar-item" onclick="switchCdSection('system')">🔗 Hệ thống</div>
+      <div class="sidebar-sep"></div>
+      <div class="sidebar-item" onclick="switchCdSection('license')">🔑 License</div>
+    </div>
+
+    <!-- Main content -->
+    <div class="cd-content" id="cd-content">
+
+      <!-- Section: Thông tin quán -->
+      <div id="sec-shop">
+        <div class="setting-section">
+          <h3>🏪 Thông tin quán</h3>
+          <div id="shop-banner"></div>
+          <div class="field-row">
+            <div class="field">
+              <label>Tên quán <span style="color:var(--danger)">*</span></label>
+              <input type="text" id="shop-ten" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+            </div>
+            <div class="field">
+              <label>Số điện thoại</label>
+              <input type="tel" id="shop-sdt" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+            </div>
+          </div>
+          <div class="field">
+            <label>Địa chỉ</label>
+            <input type="text" id="shop-dia-chi" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Zalo nhận thông báo</label>
+              <input type="tel" id="shop-zalo" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+            </div>
+            <div class="field">
+              <label>Website / Fanpage</label>
+              <input type="text" id="shop-website" placeholder="https://..." style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+            </div>
+          </div>
+          <button class="btn" id="btn-save-shop" onclick="saveShopInfo()">💾 Lưu thông tin</button>
+        </div>
+      </div>
+
+      <!-- Section: Chi nhánh -->
+      <div id="sec-branches" class="hidden">
+        <div class="setting-section">
+          <div class="flex justify-between items-center mb-16">
+            <h3 style="margin-bottom:0">🏢 Danh sách chi nhánh</h3>
+            <button class="btn btn-sm" onclick="openAddBranchModal()">+ Thêm chi nhánh</button>
+          </div>
+          <div id="branches-list">
+            <div class="loading-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Ví tiền -->
+      <div id="sec-wallets" class="hidden">
+        <div class="setting-section">
+          <div class="flex justify-between items-center mb-16">
+            <h3 style="margin-bottom:0">💼 Quản lý ví tiền</h3>
+            <button class="btn btn-sm" onclick="showBanner('info','Thêm ví sẽ có Sprint 5.')">+ Thêm ví</button>
+          </div>
+          <div id="wallets-setting-list">
+            <div class="loading-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: VIP config -->
+      <div id="sec-vip" class="hidden">
+        <div class="setting-section">
+          <h3>🏅 Cài đặt chương trình VIP</h3>
+          <div class="field">
+            <label>Tỷ lệ tích điểm</label>
+            <input type="text" value="1 điểm / 10.000đ" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+          </div>
+          <div class="field">
+            <label>Điểm đổi quà (1 điểm = ?đ)</label>
+            <input type="number" value="1000" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+          </div>
+          <div class="alert-banner info">ℹ️ Cấu hình hạng Bạc/Vàng/Bạch Kim → Sprint 5</div>
+        </div>
+      </div>
+
+      <!-- Section: Thuế -->
+      <div id="sec-tax" class="hidden">
+        <div class="setting-section">
+          <h3>🧾 Cài đặt thuế</h3>
+          <div class="field">
+            <label>Nhóm ngành chính</label>
+            <select id="tax-industry" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+              <option>Sản xuất, ăn uống (VAT 3% + TNCN 1.5%)</option>
+              <option>Phân phối hàng hoá (VAT 1% + TNCN 0.5%)</option>
+              <option>Dịch vụ & Đào tạo (VAT 5% + TNCN 2%)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>SĐT nhận cảnh báo thuế (Zalo)</label>
+            <input type="tel" id="tax-zalo-alert" placeholder="0901 xxx xxx" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+          </div>
+          <button class="btn" onclick="showBanner('success','Đã lưu cài đặt thuế.')">💾 Lưu</button>
+        </div>
+      </div>
+
+      <!-- Section: Hệ thống (link HRM/ERP) -->
+      <div id="sec-system" class="hidden">
+        <div class="setting-section">
+          <h3>🔗 Tích hợp hệ thống</h3>
+          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
+            Kết nối với Sheet HRM (chấm công nhân viên) và ERP (kế toán nội bộ) của Wecha.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="branch-card">
+              <span style="font-size:20px">👔</span>
+              <div style="flex:1">
+                <div style="font-weight:600">HRM — Quản lý nhân sự</div>
+                <div style="font-size:11px;color:var(--text-muted)">Chấm công, lương, nhân viên</div>
+              </div>
+              <button class="btn btn-sm" onclick="moHRM()">Mở HRM</button>
+            </div>
+            <div class="branch-card">
+              <span style="font-size:20px">📊</span>
+              <div style="flex:1">
+                <div style="font-weight:600">ERP — Kế toán nội bộ</div>
+                <div style="font-size:11px;color:var(--text-muted)">Sổ sách, báo cáo nội bộ</div>
+              </div>
+              <button class="btn btn-sm" onclick="moERP()">Mở ERP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: License -->
+      <div id="sec-license" class="hidden">
+        <div class="license-card">
+          <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px">License hiện tại</div>
+          <div class="license-plan" id="lic-plan">—</div>
+          <div style="margin-top:8px;font-size:13px;color:var(--text-secondary)" id="lic-expiry">Đang tải...</div>
+          <div style="margin-top:4px;font-size:12px;color:var(--text-muted)" id="lic-sheet-id">Sheet ID: —</div>
+        </div>
+        <div class="setting-section" style="margin-top:14px">
+          <h3>🔑 Thay đổi license key</h3>
+          <div class="field">
+            <label>License Key mới</label>
+            <input type="text" id="new-license-key" placeholder="WECHA-XXXX-XXXX-XXXX"
+              style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:monospace;font-size:14px;outline:none;letter-spacing:1px;">
+          </div>
+          <button class="btn" id="btn-reactivate" onclick="reactivateLicense()">🔄 Kích hoạt lại</button>
+        </div>
+        <div class="setting-section">
+          <h3 style="color:var(--warning)">⚠️ Vùng nguy hiểm</h3>
+          <button class="btn btn-ghost" style="color:var(--danger);border-color:rgba(229,115,115,0.30)" onclick="confirmReset()">
+            🗑 Xóa toàn bộ dữ liệu quán (không thể hoàn tác)
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /cd-content -->
+  </div><!-- /cd-inner -->
+</div>
+
+<!-- Modal thêm chi nhánh -->
+<div class="modal-overlay hidden" id="modal-add-branch">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🏢 Thêm chi nhánh</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-add-branch').classList.add('hidden')">✕</button>
+    </div>
+    <div class="field">
+      <label>Tên chi nhánh <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="new-branch-ten" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:14px;outline:none;">
+    </div>
+    <div class="field">
+      <label>Địa chỉ</label>
+      <input type="text" id="new-branch-addr" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="field">
+      <label>SĐT chi nhánh</label>
+      <input type="tel" id="new-branch-sdt" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:var(--radius-md);color:white;font-family:var(--font-main);font-size:13px;outline:none;">
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-ghost flex-1" onclick="document.getElementById('modal-add-branch').classList.add('hidden')">Huỷ</button>
+      <button class="btn flex-1" id="btn-save-branch" onclick="saveNewBranch()">💾 Lưu chi nhánh</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onMount_caidat = function() {
+  loadShopInfo();
+  loadLicenseInfo();
+};
+
+function switchCdSection(sec) {
+  ['shop','branches','wallets','vip','tax','system','license'].forEach(function(s) {
+    document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec);
+  });
+  document.querySelectorAll('.cd-sidebar .sidebar-item').forEach(function(el) {
+    el.classList.remove('active');
+  });
+  event.currentTarget.classList.add('active');
+  // Lazy load per section
+  if (sec === 'branches') loadBranchesList();
+  if (sec === 'wallets')  loadWalletsSettings();
+}
+
+function loadShopInfo() {
+  google.script.run
+    .withSuccessHandler(function(data) {
+      if (!data) return;
+      document.getElementById('shop-ten').value      = data.ten_quan || '';
+      document.getElementById('shop-sdt').value      = data.sdt || '';
+      document.getElementById('shop-dia-chi').value  = data.dia_chi || '';
+      document.getElementById('shop-zalo').value     = data.zalo || '';
+      document.getElementById('shop-website').value  = data.website || '';
+    })
+    .withFailureHandler(function() {})
+    .getCustomerInfo();
+}
+
+function saveShopInfo() {
+  var ten = document.getElementById('shop-ten').value.trim();
+  if (!ten) { showBanner('warning', 'Nhập tên quán.', 'shop-banner'); return; }
+  var btn = document.getElementById('btn-save-shop');
+  setBtnLoading(btn, true);
+  google.script.run
+    .withSuccessHandler(function() {
+      setBtnLoading(btn, false);
+      showBanner('success', 'Đã lưu thông tin quán!', 'shop-banner');
+    })
+    .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message, 'shop-banner'); })
+    .apiPatch('/v1/customers/me', {
+      ten_quan:  ten,
+      sdt:       document.getElementById('shop-sdt').value.trim(),
+      dia_chi:   document.getElementById('shop-dia-chi').value.trim(),
+      zalo:      document.getElementById('shop-zalo').value.trim(),
+      website:   document.getElementById('shop-website').value.trim()
+    });
+}
+
+function loadBranchesList() {
+  var el = document.getElementById('branches-list');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(branches) {
+      if (!branches || !branches.length) {
+        el.innerHTML = '<div class="empty-state"><div class="icon">🏢</div><p>Chưa có chi nhánh</p></div>';
+        return;
+      }
+      el.innerHTML = branches.map(function(b) {
+        return '<div class="branch-card">' +
+          '<div class="branch-active-dot" style="background:' + (b.is_active ? 'var(--primary)' : 'var(--text-muted)') + '"></div>' +
+          '<div style="flex:1"><div style="font-weight:600">' + b.ten + '</div>' +
+          '<div style="font-size:11px;color:var(--text-muted)">' + (b.dia_chi || 'Chưa có địa chỉ') + '</div></div>' +
+          '<button class="btn btn-sm btn-ghost" onclick="setActiveBranchUI(\'' + b.id + '\')">Chọn</button>' +
+        '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { el.innerHTML = '<p style="color:var(--danger)">' + e.message + '</p>'; })
+    .getBranches();
+}
+
+function setActiveBranchUI(branchId) {
+  google.script.run
+    .withSuccessHandler(function() { showBanner('success', 'Đã chuyển chi nhánh hoạt động.'); loadBranchesList(); })
+    .withFailureHandler(function(e) { showBanner('error', e.message); })
+    .setActiveBranch(branchId);
+}
+
+function openAddBranchModal() {
+  document.getElementById('new-branch-ten').value = '';
+  document.getElementById('new-branch-addr').value = '';
+  document.getElementById('new-branch-sdt').value = '';
+  document.getElementById('modal-add-branch').classList.remove('hidden');
+}
+
+function saveNewBranch() {
+  var ten = document.getElementById('new-branch-ten').value.trim();
+  if (!ten) { showBanner('warning', 'Nhập tên chi nhánh.'); return; }
+  var btn = document.getElementById('btn-save-branch');
+  setBtnLoading(btn, true);
+  google.script.run
+    .withSuccessHandler(function() {
+      setBtnLoading(btn, false);
+      document.getElementById('modal-add-branch').classList.add('hidden');
+      loadBranchesList();
+      showBanner('success', 'Đã thêm chi nhánh: ' + ten);
+    })
+    .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message); })
+    .apiPost('/v1/admin/branches', {
+      ten: ten,
+      dia_chi: document.getElementById('new-branch-addr').value.trim(),
+      sdt:     document.getElementById('new-branch-sdt').value.trim(),
+      is_active: true
+    });
+}
+
+function loadWalletsSettings() {
+  var el = document.getElementById('wallets-setting-list');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
+  google.script.run
+    .withSuccessHandler(function(wallets) {
+      el.innerHTML = wallets.map(function(w) {
+        return '<div class="branch-card">' +
+          '<span style="font-size:20px">' + w.icon + '</span>' +
+          '<div style="flex:1"><div style="font-weight:600">' + w.name + '</div>' +
+          '<div style="font-size:11px;color:var(--text-muted)">Số dư: ' + fmtVND(w.so_du_hien_tai||0) + '</div></div>' +
+        '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function() { el.innerHTML = '<p style="color:var(--text-muted)">Không tải được danh sách ví.</p>'; })
+    .apiGet('/v1/finance/wallets', {});
+}
+
+function loadLicenseInfo() {
+  google.script.run
+    .withSuccessHandler(function(state) {
+      document.getElementById('lic-plan').textContent = (state.plan || 'basic').toUpperCase();
+      document.getElementById('lic-expiry').textContent = 'Hạn dùng: ' + (state.expiry_date ? fmtDate(state.expiry_date) : 'Không giới hạn');
+      document.getElementById('lic-sheet-id').textContent = 'Sheet ID: ' + (state.sheetId || '—');
+    })
+    .withFailureHandler(function() {})
+    .getAppState();
+}
+
+function reactivateLicense() {
+  var key = document.getElementById('new-license-key').value.trim();
+  if (!key) { showBanner('warning', 'Nhập license key mới.'); return; }
+  var btn = document.getElementById('btn-reactivate');
+  setBtnLoading(btn, true);
+  google.script.run
+    .withSuccessHandler(function(r) {
+      setBtnLoading(btn, false);
+      if (r && r.success) {
+        showBanner('success', 'Kích hoạt thành công! Plan: ' + (r.plan || 'basic'));
+        loadLicenseInfo();
+      } else {
+        showBanner('error', r && r.message || 'Kích hoạt thất bại.');
+      }
+    })
+    .withFailureHandler(function(e) { setBtnLoading(btn, false); showBanner('error', e.message); })
+    .wizard_activateLicense(key);
+}
+
+function confirmReset() {
+  if (confirm('⚠️ XÁC NHẬN XÓA TOÀN BỘ dữ liệu quán?\n\nThao tác này KHÔNG thể hoàn tác.\nTất cả đơn hàng, thu chi, kho bãi sẽ bị xóa vĩnh viễn.')) {
+    if (confirm('Nhập lại: Bạn có chắc chắn KHÔNG?')) {
+      showBanner('info', 'Tính năng xóa dữ liệu cần xác nhận qua Zalo Wecha. Liên hệ hỗ trợ.');
+    }
+  }
+}
+
+// Expose HRM/ERP/Phache functions (gọi server-side HeThong.gs)
+function moHRM()    { google.script.run.withFailureHandler(function(e){showBanner('error',e.message);}).moHRM(); }
+function moERP()    { google.script.run.withFailureHandler(function(e){showBanner('error',e.message);}).moERP(); }
+function moPhache() { google.script.run.withFailureHandler(function(e){showBanner('error',e.message);}).moPhache(); }
+</script>

@@ -12,6 +12,7 @@ export enum XuatKhoLyDo {
   KIEM_KHO = 'kiem_kho',       // Điều chỉnh sau kiểm kho
   HUY_HONG = 'huy_hong',       // Hủy hàng hỏng
   CHUYEN_KHO = 'chuyen_kho',  // Chuyển sang chi nhánh khác
+  HOAN_HANG = 'hoan_hang',     // Hoàn kho khi huỷ đơn POS
 }
 
 /** Phiếu xuất kho nguyên liệu / BTP */
@@ -51,6 +52,14 @@ export class ApiposInvXuatKho {
 
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy!: string | null;
+
+  /**
+   * Giá vốn tại thời điểm xuất (đồng / đơn vị).
+   * Snapshot bất biến — đơn cũ giữ giá vốn cũ dù NL sau tăng/giảm giá.
+   * NL: lấy donGiaTb tại thời điểm xuất. BTP: lấy chi_phi_sx tại thời điểm xuất.
+   */
+  @Column({ name: 'cost_at_time', type: 'decimal', precision: 18, scale: 4, nullable: true, default: null })
+  costAtTime!: number | null;
 
   @Column({ type: 'text', nullable: true })
   ghi_chu!: string | null;

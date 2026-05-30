@@ -62,6 +62,14 @@ export class ApiposPosOrders {
   @Column({ name: 'tong_thanh_toan', type: 'int', default: 0 })
   tongThanhToan!: number;
 
+  /**
+   * Tổng giá vốn đơn hàng (đồng) — sum(qty × cost_at_time) của mọi NL/BTP xuất.
+   * NULL = chưa có công thức / đơn cũ trước GAP 1.
+   * Dùng để tính lãi gộp: loi_gop = tong_thanh_toan - cost_of_goods.
+   */
+  @Column({ name: 'cost_of_goods', type: 'decimal', precision: 18, scale: 2, nullable: true, default: 0 })
+  costOfGoods!: number | null;
+
   /** Ghi chú đơn */
   @Column({ type: 'text', nullable: true })
   ghi_chu!: string | null;

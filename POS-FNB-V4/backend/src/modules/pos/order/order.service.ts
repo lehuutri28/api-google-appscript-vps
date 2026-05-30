@@ -22,6 +22,7 @@ import { ApiposInvXuatKho, XuatKhoLyDo } from '../entities/apipos-inv-xuat-kho.e
 import { ApiposInvLogKho } from '../entities/apipos-inv-log-kho.entity';
 import { ApiposPosCustomers } from '../entities/apipos-pos-customers.entity';
 import { PromotionService, DiscountResult } from '../promotion/promotion.service';
+import { BomService } from './bom.service';
 import {
   CreateOrderDto,
   OrderFiltersDto,
@@ -82,6 +83,7 @@ export class OrderService {
     @InjectRepository(ApiposPosCustomers)
     private readonly customerRepo: Repository<ApiposPosCustomers>,
     private readonly promotionService: PromotionService,
+    private readonly bomService: BomService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -186,6 +188,26 @@ export class OrderService {
             await this.deductBtpStock(em, opt.stockItemId, snap.qty, savedOrder.id, dto.branchId ?? null);
           }
         }
+      }
+
+      // B5.5: Trừ NL/BTP theo công thức món (BOM) — CHẶN thanh toán nếu thiếu NL
+      // InsufficientStockError (HTTP 400) sẽ rollback toàn bộ transaction tự động
+      let tongGiaVonBom = 0;
+      for (const snap of snapshots) {
+        const result = await this.bomService.deductIngredientsByRecipe(
+          em,
+          snap.menuItemId,
+          snap.qty,
+          savedOrder.id,
+          dto.branchId ?? null,
+        );
+        tongGiaVonBom += result.totalCost;
+      }
+      // Ghi tổng giá vốn vào đơn (dùng báo cáo lãi gộp)
+      if (tongGiaVonBom > 0) {
+        await em.update(ApiposPosOrders, { id: savedOrder.id }, {
+          costOfGoods: tongGiaVonBom,
+        });
       }
 
       // B6: Thêm gift items từ promotion buy_x_get_y
@@ -407,7 +429,8 @@ export class OrderService {
       });
 
       for (const xk of xuatKhoList) {
-        if (xk.itemType === 'btp') {
+        // Chỉ xử lý topping BTP (costAtTime === null) — BOM BTP do reverseIngredientsByRecipe xử lý
+        if (xk.itemType === 'btp' && xk.costAtTime === null) {
           const btp = await em.findOneBy(ApiposInvBtp, { id: xk.itemId });
           if (btp) {
             const tonTruoc = Number(btp.tonKho);
@@ -426,6 +449,13 @@ export class OrderService {
             } as ApiposInvLogKho);
           }
         }
+      }
+
+      // Hoàn NL/BTP theo công thức món (BOM reverse) — đơn cũ trước GAP 1 = 0 row, không lỗi
+      const { reversedMovements } = await this.bomService.reverseIngredientsByRecipe(em, orderId);
+      if (reversedMovements > 0) {
+        await em.update(ApiposPosOrders, { id: orderId }, { costOfGoods: 0 });
+        this.logger.debug(`Đơn ${orderId}: đã hoàn ${reversedMovements} movement NL/BTP BOM`);
       }
 
       // Rollback finance — xoá phiếu THU liên quan đơn này

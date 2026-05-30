@@ -15,7 +15,9 @@ import { ApiposInvBtp } from '../entities/apipos-inv-btp.entity';
 import { ApiposInvXuatKho } from '../entities/apipos-inv-xuat-kho.entity';
 import { ApiposInvLogKho } from '../entities/apipos-inv-log-kho.entity';
 import { ApiposPosCustomers } from '../entities/apipos-pos-customers.entity';
+import { ApiposCostRecipeMon } from '../entities/apipos-cost-recipe-mon.entity';
 import { PromotionModule } from '../promotion/promotion.module';
+import { BomService } from './bom.service';
 
 @Module({
   imports: [
@@ -33,11 +35,12 @@ import { PromotionModule } from '../promotion/promotion.module';
       ApiposInvXuatKho,
       ApiposInvLogKho,
       ApiposPosCustomers,
+      ApiposCostRecipeMon,
     ]),
     PromotionModule,
   ],
   controllers: [OrderController],
-  providers: [OrderService],
+  providers: [OrderService, BomService],
   exports: [OrderService],
 })
 export class OrderModule {}

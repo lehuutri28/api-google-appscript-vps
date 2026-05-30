@@ -1,0 +1,356 @@
+<!--
+  05-BaoCao.html — Báo cáo doanh thu & lợi nhuận
+  Port từ mockup/05-baocao-doanhthu.html
+-->
+<style>
+.bc-layout { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.bc-main   { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+
+.bc-toolbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 16px; background:rgba(0,0,0,0.20);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+/* Chart placeholder (ASCII bar chart — không dùng lib ngoài) */
+.chart-wrap {
+  padding:18px 20px;
+  background:var(--glass-bg);
+  backdrop-filter:var(--glass-effect); -webkit-backdrop-filter:var(--glass-effect);
+  border:var(--glass-border-light); border-radius:var(--radius-lg);
+}
+.chart-title { font-size:13px; font-weight:700; margin-bottom:14px; }
+.bar-chart { display:flex; align-items:flex-end; gap:6px; height:120px; }
+.bar-col { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; }
+.bar-fill {
+  width:100%; border-radius:4px 4px 0 0;
+  background:linear-gradient(to top, var(--primary-dark), var(--primary-light));
+  transition:height 0.5s ease; min-height:4px;
+}
+.bar-fill.profit { background:linear-gradient(to top, var(--secondary-dark), var(--secondary)); }
+.bar-label { font-size:9px; color:var(--text-muted); text-align:center; white-space:nowrap; }
+.bar-val   { font-size:9px; color:var(--text-secondary); font-weight:600; }
+
+/* Top items */
+.top-item {
+  display:flex; align-items:center; gap:12px; padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.top-item:last-child { border-bottom:none; }
+.top-rank { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--text-muted); min-width:24px; }
+.top-rank.gold   { color:var(--accent-light); }
+.top-rank.silver { color:var(--text-secondary); }
+.top-rank.bronze { color:var(--secondary); }
+.top-info { flex:1; }
+.top-name  { font-size:13px; font-weight:600; color:white; }
+.top-meta  { font-size:11px; color:var(--text-muted); }
+.top-revenue { font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--accent-light); }
+</style>
+
+<div class="bc-layout" id="baocao-page">
+  <div class="app-header">
+    <div class="brand-mini"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" alt="Wecha"><span>Wecha POS</span></div>
+    <div class="header-tabs">
+      <button class="header-tab active" onclick="switchBcTab('revenue')">📈 Doanh thu</button>
+      <button class="header-tab" onclick="switchBcTab('profit')">💰 Lợi nhuận</button>
+      <button class="header-tab" onclick="switchBcTab('topitems')">🏆 Top món</button>
+      <button class="header-tab" onclick="switchBcTab('topkhach')">👥 Top khách</button>
+      <button class="header-tab" onclick="switchBcTab('hourly')">⏰ Theo giờ</button>
+    </div>
+    <button class="btn btn-sm btn-ghost" onclick="exportReport()">📥 Xuất Excel</button>
+    <button class="btn-icon" onclick="navigateTo('pos')">🛒</button>
+  </div>
+
+  <div class="bc-toolbar">
+    <select class="filter-select" id="bc-period" onchange="loadReport()">
+      <option value="7d">7 ngày qua</option>
+      <option value="month" selected>Tháng này</option>
+      <option value="quarter">Quý này</option>
+      <option value="year">Năm nay</option>
+    </select>
+    <select class="filter-select" id="bc-group">
+      <option value="day">Theo ngày</option>
+      <option value="week">Theo tuần</option>
+      <option value="month">Theo tháng</option>
+    </select>
+    <select class="filter-select" id="bc-branch">
+      <option value="ALL">Tất cả CN</option>
+    </select>
+    <button class="btn btn-sm btn-ghost" onclick="loadReport()">🔄</button>
+    <div style="margin-left:auto;font-size:11px;color:var(--text-muted)" id="bc-updated">—</div>
+  </div>
+
+  <div class="bc-main" id="bc-main">
+
+    <!-- Stats tổng -->
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+      <div class="stat-card">
+        <div class="stat-label">Tổng doanh thu</div>
+        <div class="stat-value" id="bc-total-revenue">—</div>
+        <div class="stat-sub stat-trend-up" id="bc-revenue-trend">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lợi nhuận gộp</div>
+        <div class="stat-value" id="bc-total-profit" style="color:var(--primary-light)">—</div>
+        <div class="stat-sub" id="bc-profit-margin">Biên lợi nhuận —</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Số đơn</div>
+        <div class="stat-value" id="bc-total-orders">—</div>
+        <div class="stat-sub" id="bc-avg-order">TB/đơn —</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Doanh thu chịu thuế</div>
+        <div class="stat-value" id="bc-taxable" style="color:var(--warning)">—</div>
+        <div class="stat-sub">Dùng cho tính thuế TT40</div>
+      </div>
+    </div>
+
+    <!-- Tab: Revenue chart -->
+    <div id="tab-bc-revenue">
+      <div class="chart-wrap">
+        <div class="chart-title">📊 Doanh thu theo kỳ</div>
+        <div class="bar-chart" id="revenue-chart">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Profit -->
+    <div id="tab-bc-profit" class="hidden">
+      <div class="chart-wrap">
+        <div class="chart-title">💰 Lợi nhuận theo kỳ</div>
+        <div class="bar-chart" id="profit-chart">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:18px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">💼 Chi phí theo nhóm</h3>
+        <div id="expense-breakdown">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Top items -->
+    <div id="tab-bc-topitems" class="hidden">
+      <div class="glass-card-strong" style="padding:18px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">🏆 Top 10 món bán chạy nhất</h3>
+        <div id="top-items-list">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Top khach -->
+    <div id="tab-bc-topkhach" class="hidden">
+      <div class="glass-card-strong" style="padding:18px;border-radius:var(--radius-lg)">
+        <h3 style="margin-bottom:12px">👥 Top khách hàng chi tiêu cao nhất</h3>
+        <div id="top-khach-list">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Revenue by Hour -->
+    <div id="tab-bc-hourly" class="hidden">
+      <div class="chart-wrap">
+        <div class="chart-title">⏰ Phân bổ doanh thu theo giờ trong ngày</div>
+        <div class="bar-chart" id="hourly-chart" style="height:140px">
+          <div class="loading-state"><div class="spinner"></div></div>
+        </div>
+        <div style="text-align:center;font-size:10px;color:var(--text-muted);margin-top:8px">0h — 23h</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var bcActiveTab = 'revenue';
+var BC_TABS = ['revenue','profit','topitems','topkhach','hourly'];
+
+function switchBcTab(tab) {
+  bcActiveTab = tab;
+  BC_TABS.forEach(function(t) {
+    document.getElementById('tab-bc-' + t).classList.toggle('hidden', t !== tab);
+  });
+  document.querySelectorAll('#baocao-page .header-tab').forEach(function(b, i) {
+    b.classList.toggle('active', BC_TABS[i] === tab);
+  });
+  if (tab === 'topitems') loadTopItems();
+  if (tab === 'profit') loadExpenseBreakdown();
+  if (tab === 'topkhach') loadTopKhach();
+  if (tab === 'hourly') loadHourlyRevenue();
+}
+
+window.onMount_baocao = function() { loadReport(); };
+
+function getDateRange() {
+  var period = document.getElementById('bc-period').value;
+  var now = new Date();
+  var from, to;
+  if (period === '7d') {
+    from = new Date(now - 7*86400000).toISOString(); to = now.toISOString();
+  } else if (period === 'month') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    to   = new Date(now.getFullYear(), now.getMonth()+1, 0, 23,59,59).toISOString();
+  } else if (period === 'quarter') {
+    var q = Math.floor(now.getMonth()/3);
+    from  = new Date(now.getFullYear(), q*3, 1).toISOString();
+    to    = new Date(now.getFullYear(), q*3+3, 0, 23,59,59).toISOString();
+  } else {
+    from  = new Date(now.getFullYear(), 0, 1).toISOString();
+    to    = new Date(now.getFullYear(), 11, 31, 23,59,59).toISOString();
+  }
+  return { from: from, to: to };
+}
+
+function loadReport() {
+  var range    = getDateRange();
+  var groupBy  = document.getElementById('bc-group').value;
+  var branchId = document.getElementById('bc-branch').value;
+  GAS.getRevenue({ from: range.from, to: range.to, group_by: groupBy, branch_id: branchId },
+    function(data) {
+      if (!data) return;
+      // Stats
+      document.getElementById('bc-total-revenue').textContent = fmtVND(data.total_revenue || 0);
+      document.getElementById('bc-total-profit').textContent  = fmtVND(data.total_profit || 0);
+      document.getElementById('bc-total-orders').textContent  = (data.total_orders || 0) + ' đơn';
+      document.getElementById('bc-taxable').textContent       = fmtVND(data.taxable_revenue || 0);
+      var margin = data.total_revenue > 0 ? Math.round((data.total_profit / data.total_revenue) * 100) : 0;
+      document.getElementById('bc-profit-margin').textContent = 'Biên lợi nhuận: ' + margin + '%';
+      var avgOrder = data.total_orders > 0 ? Math.round(data.total_revenue / data.total_orders) : 0;
+      document.getElementById('bc-avg-order').textContent = 'TB/đơn: ' + fmtVND(avgOrder);
+      // Chart
+      renderBarChart('revenue-chart', data.chart_data || [], 'revenue');
+      renderBarChart('profit-chart',  data.chart_data || [], 'profit');
+      document.getElementById('bc-updated').textContent = 'Cập nhật: ' + fmtDate(new Date());
+    },
+    function(err) { showBanner('error', err.message); }
+  );
+}
+
+function renderBarChart(containerId, data, field) {
+  var el = document.getElementById(containerId);
+  if (!data.length) {
+    el.innerHTML = '<div class="empty-state" style="height:120px"><div class="icon" style="font-size:28px">📊</div><p>Chưa có dữ liệu</p></div>';
+    return;
+  }
+  var maxVal = Math.max.apply(null, data.map(function(d) { return d[field] || 0; }));
+  if (maxVal === 0) maxVal = 1;
+  el.innerHTML = data.map(function(d) {
+    var val = d[field] || 0;
+    var pct = Math.round((val / maxVal) * 100);
+    var shortVal = val >= 1000000 ? Math.round(val/1000000) + 'tr' : (val >= 1000 ? Math.round(val/1000) + 'k' : val);
+    return '<div class="bar-col">' +
+      '<div class="bar-val">' + shortVal + '</div>' +
+      '<div class="bar-fill ' + (field === 'profit' ? 'profit' : '') + '" style="height:' + Math.max(4, pct) + '%"></div>' +
+      '<div class="bar-label">' + (d.label || '') + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function loadTopItems() {
+  var range = getDateRange();
+  google.script.run
+    .withSuccessHandler(function(data) {
+      var el = document.getElementById('top-items-list');
+      var items = data && data.items || [];
+      if (!items.length) {
+        el.innerHTML = '<div class="empty-state"><div class="icon">🏆</div><p>Chưa có dữ liệu</p></div>';
+        return;
+      }
+      var rankClasses = ['gold','silver','bronze'];
+      el.innerHTML = items.slice(0,10).map(function(item, idx) {
+        return '<div class="top-item">' +
+          '<div class="top-rank ' + (rankClasses[idx] || '') + '">#' + (idx+1) + '</div>' +
+          '<div class="top-info">' +
+            '<div class="top-name">' + item.ten + '</div>' +
+            '<div class="top-meta">' + (item.so_luong || 0) + ' ly · ' + (item.category || '') + '</div>' +
+          '</div>' +
+          '<div class="top-revenue">' + fmtVND(item.doanh_thu || 0) + '</div>' +
+        '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { showBanner('error', e.message); })
+    .apiGet('/v1/reports/top-items', { from: range.from, to: range.to });
+}
+
+function loadExpenseBreakdown() {
+  var range = getDateRange();
+  GAS.getIncomeSummary({ from: range.from, to: range.to }, function(data) {
+    var el = document.getElementById('expense-breakdown');
+    var chi = data && data.chi || {};
+    var entries = Object.keys(chi);
+    if (!entries.length) {
+      el.innerHTML = '<div class="empty-state"><p>Chưa có dữ liệu chi phí</p></div>';
+      return;
+    }
+    var total = entries.reduce(function(s, k) { return s + (chi[k] || 0); }, 0);
+    el.innerHTML = entries.map(function(k) {
+      var pct = total > 0 ? Math.round((chi[k]/total)*100) : 0;
+      return '<div style="margin-bottom:10px">' +
+        '<div class="flex justify-between mb-4"><span style="font-size:13px">' + k + '</span><span style="font-size:13px;font-weight:700">' + fmtVND(chi[k]) + ' (' + pct + '%)</span></div>' +
+        '<div style="height:6px;background:rgba(255,255,255,0.10);border-radius:3px"><div style="height:100%;width:' + pct + '%;background:var(--secondary);border-radius:3px"></div></div>' +
+      '</div>';
+    }).join('');
+  });
+}
+
+function exportReport() {
+  showBanner('info', 'Tính năng xuất Excel sẽ có ở Sprint 5.');
+}
+
+// ─── Top khách hàng ──────────────────────────────────────────────────
+function loadTopKhach() {
+  var period = document.getElementById('bc-period').value === '7d' ? 'week' : document.getElementById('bc-period').value;
+  var branchId = document.getElementById('bc-branch').value;
+  GAS.bcTopKhach({ period: period, limit: 10, branchId: branchId }, function(data) {
+    var el = document.getElementById('top-khach-list');
+    var items = Array.isArray(data) ? data : (data && data.data) || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>Chưa có dữ liệu khách hàng</p></div>';
+      return;
+    }
+    var rankClasses = ['gold','silver','bronze'];
+    el.innerHTML = items.slice(0, 10).map(function(c, idx) {
+      var hangBadge = c.hangVip === 'KIM_CUONG' ? '💎' : c.hangVip === 'VANG' ? '🥇' : c.hangVip === 'BAC' ? '🥈' : '';
+      return '<div class="top-item">' +
+        '<div class="top-rank ' + (rankClasses[idx] || '') + '">#' + (idx+1) + '</div>' +
+        '<div class="top-info">' +
+          '<div class="top-name">' + (c.ten || 'Khách vãng lai') + ' ' + hangBadge + '</div>' +
+          '<div class="top-meta">' + (c.phone || '') + ' · ' + (c.soDon || 0) + ' đơn · TB: ' + fmtVND(c.tbDon || 0) + '</div>' +
+        '</div>' +
+        '<div class="top-revenue">' + fmtVND(c.tongChiTieu || 0) + '</div>' +
+      '</div>';
+    }).join('');
+  }, function(err) { showBanner('error', err.message); });
+}
+
+// ─── Revenue by Hour ─────────────────────────────────────────────────
+function loadHourlyRevenue() {
+  var periodSel = document.getElementById('bc-period').value;
+  var period = periodSel === '7d' ? 'week' : (periodSel === 'quarter' || periodSel === 'year' ? 'month' : periodSel);
+  var branchId = document.getElementById('bc-branch').value;
+  GAS.bcRevenueByHour({ period: period, branchId: branchId }, function(data) {
+    var el = document.getElementById('hourly-chart');
+    var items = Array.isArray(data) ? data : (data && data.data) || [];
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state" style="height:140px"><p>Chưa có dữ liệu</p></div>';
+      return;
+    }
+    var maxVal = Math.max.apply(null, items.map(function(h) { return h.doanhThu || 0; }));
+    if (maxVal === 0) maxVal = 1;
+    el.innerHTML = items.map(function(h) {
+      var pct = Math.round(((h.doanhThu || 0) / maxVal) * 100);
+      var shortVal = (h.doanhThu || 0) >= 1000000 ? Math.round((h.doanhThu || 0)/1000000) + 'tr' : ((h.doanhThu || 0) >= 1000 ? Math.round((h.doanhThu || 0)/1000) + 'k' : (h.doanhThu || 0));
+      return '<div class="bar-col">' +
+        '<div class="bar-val" style="font-size:8px">' + (pct > 0 ? shortVal : '') + '</div>' +
+        '<div class="bar-fill" style="height:' + Math.max(2, pct) + '%"></div>' +
+        '<div class="bar-label">' + h.gio + 'h</div>' +
+      '</div>';
+    }).join('');
+  }, function(err) { showBanner('error', err.message); });
+}
+</script>

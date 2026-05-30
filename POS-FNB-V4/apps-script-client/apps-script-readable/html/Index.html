@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wecha POS</title>
+<?!= include('html/KieuDang') ?>
+<style>
+/* SPA shell layout */
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page container — mỗi [data-page] ẩn/hiện theo router */
+[data-page] { display: none; flex: 1; }
+[data-page].active { display: flex; flex-direction: column; flex: 1; }
+
+/* Loading splash */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+}
+#splash.hidden { display: none; }
+#splash .brand-logo {
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 800;
+  display: flex; align-items: center; gap: 10px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+#splash p { color: var(--text-secondary); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- Loading splash khi khởi động -->
+<div id="splash">
+  <div class="brand-logo" id="splash-brand"><img src="https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png" class="leaf-logo" id="splash-logo" alt="Logo"><span id="splash-name">Wecha POS</span></div>
+  <div class="spinner"></div>
+  <p>Đang khởi động...</p>
+</div>
+
+<div id="app" style="position:relative;z-index:1;">
+
+  <!-- Trang 01: Login / Wizard (không có header) -->
+  <div data-page="login">
+    <?!= include('html/01-Login') ?>
+  </div>
+
+  <!-- Trang 02: POS Bán hàng -->
+  <div data-page="pos">
+    <?!= include('html/02-POS') ?>
+  </div>
+
+  <!-- Trang 03: Thuế & Cảnh báo -->
+  <div data-page="thue">
+    <?!= include('html/03-Thue') ?>
+  </div>
+
+  <!-- Trang 04: Khuyến mãi -->
+  <div data-page="khuyenmai">
+    <?!= include('html/04-KhuyenMai') ?>
+  </div>
+
+  <!-- Trang 05: Báo cáo doanh thu -->
+  <div data-page="baocao">
+    <?!= include('html/05-BaoCao') ?>
+  </div>
+
+  <!-- Trang 06: Sổ Thu Chi -->
+  <div data-page="thuchi">
+    <?!= include('html/06-ThuChi') ?>
+  </div>
+
+  <!-- Trang 07: Quản lý Kho -->
+  <div data-page="kho">
+    <?!= include('html/07-Kho') ?>
+  </div>
+
+  <!-- Trang 08: Menu & Công thức -->
+  <div data-page="menu">
+    <?!= include('html/08-Menu') ?>
+  </div>
+
+  <!-- Trang 09: Khách hàng VIP -->
+  <div data-page="khachhang">
+    <?!= include('html/09-KhachHang') ?>
+  </div>
+
+  <!-- Trang 10: Cài đặt quán -->
+  <div data-page="caidat">
+    <?!= include('html/10-CaiDat') ?>
+  </div>
+
+</div>
+
+<!-- ApiClientJs: JS bridge gọi google.script.run -->
+<?!= include('html/ApiClientJs') ?>
+
+<script>
+// ===================================================
+// SPA Router — hash-based routing
+// ===================================================
+
+// Map route → tên page
+var ROUTES = {
+  ''          : 'pos',     // default: POS
+  'pos'       : 'pos',
+  'login'     : 'login',
+  'thue'      : 'thue',
+  'khuyenmai' : 'khuyenmai',
+  'baocao'    : 'baocao',
+  'thuchi'    : 'thuchi',
+  'kho'       : 'kho',
+  'menu'      : 'menu',
+  'khachhang' : 'khachhang',
+  'caidat'    : 'caidat'
+};
+
+var currentPage = null;
+
+/**
+ * Điều hướng đến trang
+ * @param {string} pageName - 'pos' | 'login' | 'thue' | ...
+ */
+function navigateTo(pageName) {
+  // Ẩn trang cũ
+  document.querySelectorAll('[data-page]').forEach(function(el) {
+    el.classList.remove('active');
+  });
+
+  // Hiện trang mới
+  var target = document.querySelector('[data-page="' + pageName + '"]');
+  if (target) {
+    target.classList.add('active');
+    currentPage = pageName;
+    // Update hash (không trigger hashchange lại)
+    history.replaceState(null, '', '#' + pageName);
+    // Gọi onPageMount nếu page có
+    if (window['onMount_' + pageName]) {
+      window['onMount_' + pageName]();
+    }
+  }
+}
+
+// Handle hash change (back/forward browser)
+window.addEventListener('hashchange', function() {
+  var hash = location.hash.replace('#', '');
+  var page = ROUTES[hash] || 'pos';
+  navigateTo(page);
+});
+
+// ===================================================
+// Khởi động app
+// ===================================================
+// Áp dụng shop config (logo + tên quán) cho mọi nơi trong app
+function applyShopConfig(cfg) {
+  if (!cfg) return;
+  var logoUrl = cfg.logo_url || 'https://wecha.vn/wp-content/uploads/2025/07/cropped-logo-wecha.png';
+  var shopName = cfg.shop_name || 'Wecha POS';
+
+  // Splash screen
+  var sLogo = document.getElementById('splash-logo');
+  var sName = document.getElementById('splash-name');
+  if (sLogo) sLogo.src = logoUrl;
+  if (sName) sName.textContent = shopName;
+
+  // Header brand-mini ở mọi page (POS, Báo cáo, Thuế, ...)
+  document.querySelectorAll('.brand-mini').forEach(function(el) {
+    var img = el.querySelector('img.leaf-logo');
+    var span = el.querySelector('span:last-child');
+    if (img) img.src = logoUrl;
+    if (span && span.textContent.trim() === 'Wecha POS') span.textContent = shopName;
+  });
+
+  // Login splash (trang Wizard)
+  document.querySelectorAll('.login-brand-logo').forEach(function(el) {
+    var img = el.querySelector('img.login-logo-img');
+    var span = el.querySelector('span');
+    if (img) img.src = logoUrl;
+    if (span && span.textContent.trim() === 'Wecha POS') span.textContent = shopName;
+  });
+}
+
+window.addEventListener('load', function() {
+  // Lấy app state từ Apps Script (license, setup status, shopConfig)
+  GAS.getAppState(function(state) {
+    // Áp dụng shop config (tên + logo từ sheet CaiDat)
+    if (state && state.shopConfig) {
+      applyShopConfig(state.shopConfig);
+    }
+
+    // Ẩn splash
+    document.getElementById('splash').classList.add('hidden');
+
+    if (!state || !state.hasLicense || !state.isSetupDone) {
+      // Chưa setup → vào wizard
+      navigateTo('login');
+    } else {
+      // Đã setup → vào trang từ hash hoặc POS
+      var hash = location.hash.replace('#', '');
+      var page = ROUTES[hash] || 'pos';
+      navigateTo(page);
+    }
+  }, function(err) {
+    // Lỗi load state → vào login
+    document.getElementById('splash').classList.add('hidden');
+    navigateTo('login');
+  });
+});
+</script>
+
+</body>
+</html>

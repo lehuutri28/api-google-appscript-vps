@@ -1,0 +1,623 @@
+/**
+ * KhoiTao.gs — Tự tạo 29 SHEETS chuẩn cho quán Wecha POS.
+ *
+ * Schema chuẩn copy từ POS-FNB legacy (script-google-cham-cong-tang-hoc-vien/POS-FNB).
+ *
+ * Idempotent guarantees (Letri yêu cầu 2026-05-03):
+ *   1. Sheet đã tồn tại → KHÔNG tạo lại, KHÔNG xoá data
+ *   2. Header thiếu cột → thêm cột mới (KHÔNG xoá cột thừa)
+ *   3. Seed data → check uniqueColumn → chỉ insert row CHƯA có
+ *   4. Chạy lại nhiều lần → kết quả như nhau, KHÔNG ghi đè
+ *
+ * LUẬT header (Letri chốt 2026-05-03):
+ *   - headers[]: tiếng Việt CÓ DẤU — hiển thị row 1 cho chủ quán đọc
+ *   - keys[]:    English snake_case — code nội bộ + backward compat
+ *   - uniqueColumn: index trong headers[] (0-based)
+ *   - uniqueKey:    English key trong keys[] tương ứng uniqueColumn
+ *   - seedRows[][]: giá trị theo thứ tự keys[] (KHÔNG phải headers)
+ *
+ * Gọi sau Bước 3 Wizard (chọn ngành) hoặc menu "Khởi tạo lại sheet".
+ */
+
+// =====================================================================
+// SCHEMA 29 SHEETS (đồng bộ POS-FNB legacy)
+// =====================================================================
+
+var SHEET_SCHEMAS = {
+
+  // ── RBAC + nhân viên ────────────────────────────────────────────────
+
+  NguoiDung: {
+    headers: ['Mã', 'Tên đăng nhập', 'Mật khẩu (đã mã)', 'Họ tên',
+              'Mã chức vụ', 'Mã chi nhánh', 'Số điện thoại', 'Email',
+              'Trạng thái', 'Ngày tạo'],
+    keys:    ['id', 'username', 'password_hash', 'full_name',
+              'role_id', 'branch_id', 'phone', 'email',
+              'status', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  ChucVu: {
+    headers: ['Mã', 'Mã code chức vụ', 'Tên chức vụ', 'Mô tả'],
+    keys:    ['id', 'role_code', 'role_name', 'description'],
+    uniqueColumn: 1,
+    uniqueKey: 'role_code',
+    seedRows: [
+      ['R001', 'OWNER',     'Chủ quán',  'Toàn quyền'],
+      ['R002', 'MANAGER',   'Quản lý',   'Quản lý chi nhánh + báo cáo'],
+      ['R003', 'CASHIER',   'Thu ngân',  'Tạo đơn + thanh toán'],
+      ['R004', 'BARISTA',   'Pha chế',   'Xem đơn + báo món xong'],
+      ['R005', 'WAREHOUSE', 'Thủ kho',   'Nhập/xuất/kiểm kho'],
+      ['R006', 'ACCOUNTANT','Kế toán',   'Thu chi + báo cáo thuế']
+    ]
+  },
+
+  Quyen: {
+    headers: ['Mã', 'Mã code', 'Tên quyền', 'Phân hệ'],
+    keys:    ['id', 'code', 'name', 'module'],
+    uniqueColumn: 1,
+    uniqueKey: 'code'
+  },
+
+  QuyenChucVu: {
+    headers: ['Mã', 'Mã chức vụ', 'Mã quyền'],
+    keys:    ['id', 'role_id', 'permission_code'],
+    uniqueColumn: -1,
+    uniqueKey: ''
+  },
+
+  QuyenCaNhan: {
+    headers: ['Mã', 'Mã người dùng', 'Mã quyền', 'Được cấp'],
+    keys:    ['id', 'user_id', 'permission_code', 'granted'],
+    uniqueColumn: -1,
+    uniqueKey: ''
+  },
+
+  Sessions: {
+    headers: ['Token đăng nhập', 'Mã người dùng', 'Tên đăng nhập',
+              'Mã chức vụ', 'Mã chi nhánh', 'Ngày tạo', 'Hết hạn'],
+    keys:    ['token', 'user_id', 'username',
+              'role_id', 'branch_id', 'created_at', 'expires_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'token'
+  },
+
+  // ── Chi nhánh + danh mục ────────────────────────────────────────────
+
+  ChiNhanh: {
+    headers: ['Mã', 'Tên chi nhánh', 'Địa chỉ', 'Số điện thoại',
+              'Hoạt động', 'Ngày tạo'],
+    keys:    ['id', 'branch_name', 'address', 'phone',
+              'is_active', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  DanhMuc: {
+    headers: ['Mã', 'Tên danh mục', 'Biểu tượng', 'Thứ tự', 'Hoạt động'],
+    keys:    ['id', 'name', 'icon', 'sort_order', 'is_active'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['C001', 'Trà sữa',     '🧋', 1, true],
+      ['C002', 'Cà phê',      '☕', 2, true],
+      ['C003', 'Trà',         '🍵', 3, true],
+      ['C004', 'Đồ ăn nhẹ',   '🥪', 4, true],
+      ['C005', 'Tráng miệng', '🍰', 5, true],
+      ['C006', 'Topping',     '🟤', 6, true]
+    ]
+  },
+
+  // ── Menu + công thức + cost ──────────────────────────────────────────
+
+  Menu: {
+    headers: ['Mã', 'Tên món', 'Mã danh mục', 'Giá bán (đ)', 'Giá vốn (đ)',
+              'Đơn vị', 'Ảnh', 'Hoạt động', 'Mô tả', 'Ngày tạo'],
+    keys:    ['id', 'name', 'category_id', 'price', 'cost',
+              'unit', 'image_url', 'is_active', 'description', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['M001', 'Trà sữa trân châu', 'C001', 30000, 0, 'Ly',  '', true, 'Món chủ đạo, công thức gốc', new Date().toISOString()],
+      ['M002', 'Cà phê sữa đá',     'C002', 25000, 0, 'Ly',  '', true, 'Cà phê rang xay tươi',       new Date().toISOString()],
+      ['M003', 'Trà đào cam sả',    'C003', 35000, 0, 'Ly',  '', true, 'Mát lạnh giải nhiệt',        new Date().toISOString()],
+      ['M004', 'Bánh mì thịt',      'C004', 20000, 0, 'Cái', '', true, 'Pate + chả + dưa leo',       new Date().toISOString()],
+      ['M005', 'Sữa chua đá',       'C005', 15000, 0, 'Hũ',  '', true, 'Sữa chua nhà làm',           new Date().toISOString()]
+    ]
+  },
+
+  CongThucBTP: {
+    headers: ['Mã', 'Mã bán thành phẩm', 'Mã nguyên liệu', 'Số lượng', 'Đơn vị'],
+    keys:    ['id', 'btp_id', 'nl_id', 'so_luong', 'don_vi'],
+    uniqueColumn: -1,
+    uniqueKey: ''
+  },
+
+  CongThucMon: {
+    headers: ['Mã', 'Mã món', 'Loại', 'Mã nguyên liệu', 'Số lượng', 'Đơn vị'],
+    keys:    ['id', 'menu_id', 'loai', 'ingredient_id', 'so_luong', 'don_vi'],
+    uniqueColumn: -1,
+    uniqueKey: ''
+  },
+
+  CostCache: {
+    headers: ['Mã món', 'Tên món', 'Giá vốn (đ)', 'Có lỗi', 'Ngày cập nhật'],
+    keys:    ['menu_id', 'menu_name', 'cost', 'has_error', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'menu_id'
+  },
+
+  // ── Kho ─────────────────────────────────────────────────────────────
+
+  KhoNguyenLieu: {
+    headers: ['Mã', 'Tên', 'Đơn vị', 'Tồn hiện tại', 'Giá nhập TB (đ)',
+              'Ngưỡng cảnh báo', 'Mã chi nhánh', 'Ngày cập nhật'],
+    keys:    ['id', 'ten', 'don_vi', 'ton_kho', 'gia_nhap_tb',
+              'nguong_canh_bao', 'branch_id', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['NL001', 'Trà ô long', 'kg',  0, 0, 1, '', new Date().toISOString()],
+      ['NL002', 'Sữa đặc',    'lon', 0, 0, 5, '', new Date().toISOString()],
+      ['NL003', 'Trân châu',  'kg',  0, 0, 2, '', new Date().toISOString()],
+      ['NL004', 'Đường nâu',  'kg',  0, 0, 3, '', new Date().toISOString()],
+      ['NL005', 'Cà phê hạt', 'kg',  0, 0, 1, '', new Date().toISOString()]
+    ]
+  },
+
+  KhoBTP: {
+    headers: ['Mã', 'Mã bán thành phẩm', 'Tên', 'Đơn vị', 'Tồn hiện tại',
+              'Giá thành (đ)', 'Mã chi nhánh', 'Ngày cập nhật'],
+    keys:    ['id', 'btp_id', 'ten', 'don_vi', 'ton_kho',
+              'gia_thanh', 'branch_id', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  NhapKho: {
+    headers: ['Mã', 'Ngày', 'Loại', 'Mã hàng', 'Tên', 'Số lượng',
+              'Đơn giá (đ)', 'Thành tiền (đ)', 'Mã chi nhánh', 'Ghi chú',
+              'Người tạo', 'Mã nhà cung cấp'],
+    keys:    ['id', 'ngay', 'loai', 'item_id', 'ten', 'so_luong',
+              'don_gia', 'thanh_tien', 'branch_id', 'ghi_chu',
+              'created_by', 'supplier_id'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  XuatKho: {
+    headers: ['Mã', 'Ngày', 'Loại', 'Mã hàng', 'Tên', 'Số lượng',
+              'Mã chi nhánh', 'Lý do', 'Người tạo'],
+    keys:    ['id', 'ngay', 'loai', 'item_id', 'ten', 'so_luong',
+              'branch_id', 'ly_do', 'created_by'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  LogKho: {
+    headers: ['Mã', 'Ngày', 'Mã hàng', 'Loại', 'Tên', 'Tồn trước',
+              'Số lượng', 'Tồn sau', 'Lý do', 'Mã chi nhánh', 'Người tạo'],
+    keys:    ['id', 'ngay', 'item_id', 'loai', 'ten', 'ton_truoc',
+              'so_luong', 'ton_sau', 'ly_do', 'branch_id', 'created_by'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  NhaCungCap: {
+    headers: ['Mã', 'Mã nhà cung cấp', 'Tên', 'Số điện thoại', 'Email',
+              'Mã nguyên liệu', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú'],
+    keys:    ['id', 'supplier_id', 'name', 'phone', 'email',
+              'id_nguyenlieu', 'branch_id', 'created_at', 'ghi_chu'],
+    uniqueColumn: 1,
+    uniqueKey: 'supplier_id'
+  },
+
+  DieuChuyenKho: {
+    headers: ['Mã', 'Ngày', 'Từ chi nhánh', 'Đến chi nhánh', 'Trạng thái',
+              'Ghi chú', 'Người tạo', 'Người duyệt', 'Ngày tạo'],
+    keys:    ['id', 'ngay', 'tu_cn', 'den_cn', 'trang_thai',
+              'ghi_chu', 'created_by', 'approved_by', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  CTDieuChuyen: {
+    headers: ['Mã', 'Mã điều chuyển', 'Loại', 'Mã hàng', 'Tên', 'Số lượng', 'Đơn vị'],
+    keys:    ['id', 'dc_id', 'loai', 'item_id', 'ten', 'so_luong', 'don_vi'],
+    uniqueColumn: -1,
+    uniqueKey: ''
+  },
+
+  // ── Đơn hàng ────────────────────────────────────────────────────────
+
+  DonHang: {
+    headers: ['Mã', 'Mã đơn', 'Mã chi nhánh', 'Mã khách', 'Mã người dùng',
+              'Tạm tính (đ)', 'Giảm giá (đ)', 'Thuế (đ)', 'Tổng tiền (đ)',
+              'Hình thức TT', 'Trạng thái', 'Mã khuyến mãi', 'Điểm dùng',
+              'Ghi chú', 'Kênh bán', 'Ngày tạo'],
+    keys:    ['id', 'order_id', 'branch_id', 'customer_id', 'user_id',
+              'subtotal', 'discount', 'tax', 'total',
+              'payment_method', 'status', 'promo_id', 'points_used',
+              'note', 'channel', 'created_at'],
+    uniqueColumn: 1,   // Mã đơn
+    uniqueKey: 'order_id'
+  },
+
+  ChiTietDon: {
+    headers: ['Mã', 'Mã đơn', 'Mã chi nhánh', 'Mã món', 'Tên món', 'Giá bán (đ)',
+              'Giá vốn (đ)', 'Số lượng', 'Tạm tính (đ)', 'Trạng thái',
+              'Ghi chú', 'Ngày tạo'],
+    keys:    ['id', 'order_id', 'branch_id', 'menu_id', 'menu_name', 'price',
+              'cost', 'quantity', 'subtotal', 'status',
+              'note', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  ThanhToan: {
+    headers: ['Mã', 'Mã đơn', 'Hình thức', 'Số tiền (đ)', 'Ngày', 'Ghi chú', 'Mã chi nhánh'],
+    keys:    ['id', 'order_id', 'phuong_thuc', 'so_tien', 'ngay', 'ghi_chu', 'branch_id'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  // ── Khách hàng + KM + điểm ──────────────────────────────────────────
+
+  KhachHang: {
+    headers: ['Mã', 'Tên', 'Số điện thoại', 'Email', 'Điểm tích luỹ',
+              'Tổng chi tiêu (đ)', 'Hạng VIP', 'Mã chi nhánh', 'Ngày tạo', 'Ghi chú'],
+    keys:    ['id', 'name', 'phone', 'email', 'points',
+              'total_spent', 'hang', 'branch_id', 'created_at', 'ghi_chu'],
+    uniqueColumn: 2,   // Số điện thoại (chống trùng SĐT)
+    uniqueKey: 'phone'
+  },
+
+  KhuyenMai: {
+    headers: ['Mã', 'Tên khuyến mãi', 'Loại', 'Giá trị', 'Đơn tối thiểu (đ)',
+              'Giảm tối đa (đ)', 'Hoạt động', 'Ngày bắt đầu', 'Ngày kết thúc',
+              'Mô tả', 'Lượt tối đa', 'Đã dùng', 'Trạng thái', 'Mã chi nhánh',
+              'Kênh áp dụng', 'Điều kiện'],
+    keys:    ['id', 'ten_km', 'loai', 'gia_tri', 'min_order',
+              'max_discount', 'is_active', 'ngay_bat_dau', 'ngay_ket_thuc',
+              'description', 'so_lan_toi_da', 'da_su_dung', 'trang_thai', 'branch_id',
+              'kenh_ap_dung', 'dieu_kien'],
+    uniqueColumn: 0,
+    uniqueKey: 'id',
+    seedRows: [
+      ['KM001', 'Khai trương -10%', 'percent', 10, 50000,  10000, true, '', '', 'Giảm 10% tất cả món', 100, 0, 'active', '', 'all', ''],
+      ['KM002', 'Mua 5 tặng 1',     'combo',   1,  150000, 0,     true, '', '', 'Combo 5+1',           50,  0, 'active', '', 'all', '']
+    ]
+  },
+
+  LogDiem: {
+    headers: ['Mã', 'Mã khách', 'Loại', 'Điểm', 'Lý do', 'Mã đơn', 'Ngày'],
+    keys:    ['id', 'customer_id', 'loai', 'diem', 'ly_do', 'order_id', 'ngay'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  // ── Tài chính ────────────────────────────────────────────────────────
+
+  ThuChi: {
+    headers: ['Mã', 'Ngày', 'Loại', 'Danh mục', 'Mô tả', 'Số tiền (đ)',
+              'Hình thức', 'Mã chi nhánh', 'Người tạo', 'Ngày tạo'],
+    keys:    ['id', 'ngay', 'loai', 'danh_muc', 'mo_ta', 'so_tien',
+              'phuong_thuc', 'branch_id', 'created_by', 'created_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  // ── Cài đặt cấu hình + giá theo chi nhánh ───────────────────────────
+
+  CaiDat: {
+    headers: ['Mã cài đặt', 'Giá trị'],
+    keys:    ['key', 'value'],
+    uniqueColumn: 0,
+    uniqueKey: 'key'
+  },
+
+  CaiDatCN: {
+    headers: ['Mã chi nhánh', 'Tên chi nhánh', 'Header hoá đơn', 'Footer hoá đơn',
+              'Loại máy in', 'Bật thuế', 'Bật tích điểm'],
+    keys:    ['branch_id', 'branch_name', 'receipt_header', 'receipt_footer',
+              'printer_type', 'tax_enabled', 'point_enabled'],
+    uniqueColumn: 0,
+    uniqueKey: 'branch_id'
+  },
+
+  GiaBanCN: {
+    headers: ['Mã', 'Mã món', 'Mã chi nhánh', 'Giá bán (đ)', 'Hoạt động'],
+    keys:    ['id', 'menu_id', 'branch_id', 'price', 'is_active'],
+    uniqueColumn: 0,
+    uniqueKey: 'id'
+  },
+
+  // ── Cấu hình thuế động (TT 40 / NĐ 141) ────────────────────────────
+
+  CauHinhThue: {
+    headers: ['Khoá', 'Giá trị', 'Nhãn', 'Mô tả', 'Hoạt động', 'Ngày cập nhật'],
+    keys:    ['key', 'value', 'label', 'mo_ta', 'is_active', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'key',
+    seedRows: [
+      ['THRESHOLD_TAX_FREE',   500000000,  'Ngưỡng miễn thuế', 'Doanh thu < 500tr/năm: miễn thuế hộ kinh doanh', true, new Date().toISOString()],
+      ['THRESHOLD_E_INVOICE',  1000000000, 'Ngưỡng HĐĐT',      'Doanh thu > 1 tỷ: bắt buộc hoá đơn điện tử',     true, new Date().toISOString()],
+      ['VAT_RATE',             0.05,       'Tỷ lệ VAT',         'F&B: 5% (TT 40 nhóm III)',                        true, new Date().toISOString()],
+      ['TNCN_PERCENT',         0.02,       'Tỷ lệ TNCN',        'TNCN khoán 2%',                                   true, new Date().toISOString()]
+    ]
+  },
+
+  MocCanhBaoThue: {
+    headers: ['Mã mốc', 'Ngưỡng tối thiểu', 'Ngưỡng tối đa', 'Tên', 'Màu', 'Biểu tượng',
+              'Mô tả', 'Kê khai', 'Chu kỳ kê khai', 'HĐĐT', 'Sổ sách', 'Phạt',
+              'Hoạt động', 'Ngày cập nhật'],
+    keys:    ['moc_id', 'nguong_min', 'nguong_max', 'ten', 'mau', 'icon',
+              'mo_ta', 'ke_khai', 'ke_khai_chu_ky', 'hddt', 'so_sach', 'phat',
+              'is_active', 'updated_at'],
+    uniqueColumn: 0,
+    uniqueKey: 'moc_id',
+    seedRows: [
+      ['MOC1', 0,          500000000,  'An toàn',      'green',  '✅', 'Dưới 500tr/năm — miễn thuế',             'Không cần', '-',     'Không', 'Không',    'Không',   true, new Date().toISOString()],
+      ['MOC2', 500000000,  1000000000, 'Có thuế',      'yellow', '⚠️', '500tr-1 tỷ — kê khai 5% VAT + 2% TNCN', 'Bắt buộc',  'Quý',   'Không', 'Đơn giản', 'Có',      true, new Date().toISOString()],
+      ['MOC3', 1000000000, 3000000000, 'Bắt buộc HĐĐT','orange', '🔶', '1 tỷ-3 tỷ — bắt buộc hoá đơn điện tử', 'Bắt buộc',  'Tháng', 'Có',    'Đầy đủ',   'Cao',     true, new Date().toISOString()],
+      ['MOC4', 3000000000, null,       'PP chi phí',   'red',    '🔴', 'Trên 3 tỷ — chuyển phương pháp chi phí', 'Bắt buộc',  'Tháng', 'Có',    'Sổ kép',   'Rất cao', true, new Date().toISOString()]
+    ]
+  }
+};
+
+// =====================================================================
+// PUBLIC API
+// =====================================================================
+
+/**
+ * Tạo TOÀN BỘ sheet chuẩn (idempotent).
+ * Gọi sau Bước 3 Wizard (chọn ngành) hoặc menu Khởi tạo lại sheet.
+ *
+ * @returns {Object} { success, message, report }
+ */
+function khoiTao_initAllSheets() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var report = {
+      created: [],
+      existed_kept: [],
+      headers_extended: [],
+      inserted_seed: 0,
+      skipped_seed_existed: []
+    };
+
+    var migratedReport = [];
+
+    Object.keys(SHEET_SCHEMAS).forEach(function (sheetName) {
+      var schema = SHEET_SCHEMAS[sheetName];
+      var sheet = ss.getSheetByName(sheetName);
+
+      if (!sheet) {
+        sheet = ss.insertSheet(sheetName);
+        _writeHeaders(sheet, schema);
+        report.created.push(sheetName);
+      } else {
+        report.existed_kept.push(sheetName);
+        // ⭐ MIGRATE legacy English headers sang tiếng Việt TRƯỚC ensure
+        var migrate = _migrateLegacyHeaders(sheet, schema);
+        if (migrate.renamed > 0 || migrate.deleted > 0) {
+          migratedReport.push(sheetName + ' (rename ' + migrate.renamed + ', xoá ' + migrate.deleted + ' cột)');
+        }
+        var added = _ensureHeaders(sheet, schema);
+        if (added > 0) report.headers_extended.push(sheetName + ' (+' + added + ' cột)');
+      }
+
+      if (schema.seedRows && schema.seedRows.length > 0) {
+        var inserted = _seedDataIdempotent(sheet, schema);
+        report.inserted_seed += inserted;
+        if (inserted === 0 && schema.seedRows.length > 0) {
+          report.skipped_seed_existed.push(sheetName);
+        }
+      }
+    });
+
+    report.migrated = migratedReport;
+    return {
+      success: true,
+      message: '✅ ' + report.created.length + ' sheet mới + giữ ' +
+               report.existed_kept.length + ' sheet cũ + ' + report.inserted_seed + ' row seed' +
+               (migratedReport.length > 0 ? ' + migrate ' + migratedReport.length + ' sheet' : ''),
+      report: report
+    };
+  } catch (e) {
+    return { success: false, message: 'Lỗi khởi tạo sheet: ' + e.message };
+  }
+}
+
+// =====================================================================
+// MIGRATE legacy English headers → tiếng Việt (in-place rename + xoá thừa)
+// =====================================================================
+
+/**
+ * Sheet cũ có header English (id, ten, phone, created_at) → rename thành tiếng Việt.
+ * Sau rename, nếu có cột Việt RỖNG (đã add thừa lần trước) → xoá để tránh duplicate header.
+ *
+ * Idempotent: chạy lại không phá data.
+ *
+ * @param {Sheet} sheet
+ * @param {Object} schema - { headers, keys }
+ * @returns {{ renamed: number, deleted: number }}
+ */
+function _migrateLegacyHeaders(sheet, schema) {
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return { renamed: 0, deleted: 0 };
+
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var renamed = 0;
+
+  // Map English key → Vietnamese header
+  var keyToVi = {};
+  schema.keys.forEach(function (k, i) { keyToVi[k] = schema.headers[i]; });
+
+  // Bước 1: rename English header → tiếng Việt in-place
+  existing.forEach(function (h, idx) {
+    var hStr = String(h || '').trim();
+    if (keyToVi[hStr] && hStr !== keyToVi[hStr]) {
+      sheet.getRange(1, idx + 1)
+        .setValue(keyToVi[hStr])
+        .setFontWeight('bold')
+        .setBackground('#4CAF50')
+        .setFontColor('white')
+        .setHorizontalAlignment('center');
+      renamed++;
+    }
+  });
+
+  // Bước 2: detect cột Việt RỖNG đã add thừa lần trước → xoá
+  if (renamed === 0) return { renamed: 0, deleted: 0 };
+
+  var lastRow = sheet.getLastRow();
+  var newHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var seen = {};
+  var toDelete = [];
+
+  newHeaders.forEach(function (h, idx) {
+    var hStr = String(h || '').trim();
+    if (!hStr) return;
+    if (seen[hStr] !== undefined) {
+      // Duplicate header — kiểm tra cột này có data không
+      var hasData = false;
+      if (lastRow >= 2) {
+        var col = sheet.getRange(2, idx + 1, lastRow - 1, 1).getValues();
+        hasData = col.some(function (r) {
+          return r[0] !== '' && r[0] !== null && r[0] !== undefined;
+        });
+      }
+      if (!hasData) {
+        toDelete.push(idx + 1);  // 1-based column index
+      }
+    } else {
+      seen[hStr] = idx;
+    }
+  });
+
+  // Xoá từ phải sang trái để index không thay đổi
+  toDelete.sort(function (a, b) { return b - a; });
+  toDelete.forEach(function (col) { sheet.deleteColumn(col); });
+
+  return { renamed: renamed, deleted: toDelete.length };
+}
+
+/**
+ * Wrapper Letri gọi từ menu (chạy lại bất kỳ lúc nào — an toàn).
+ */
+function moKhoiTaoLaiSheet() {
+  var result = khoiTao_initAllSheets();
+  var ui = SpreadsheetApp.getUi();
+  ui.alert(
+    result.success ? '✅ Khởi tạo sheet' : '❌ Lỗi',
+    result.message + '\n\n' +
+    'Tạo mới (' + result.report.created.length + '): ' + (result.report.created.join(', ') || '(không)') + '\n\n' +
+    'Giữ nguyên (' + result.report.existed_kept.length + '): ' + (result.report.existed_kept.join(', ') || '(không)') + '\n\n' +
+    'Header mở rộng: ' + (result.report.headers_extended.join(', ') || '(không)'),
+    ui.ButtonSet.OK
+  );
+}
+
+// =====================================================================
+// INTERNAL HELPERS
+// =====================================================================
+
+/**
+ * Ghi header tiếng Việt (schema.headers) vào row 1 — dùng khi tạo sheet mới.
+ */
+function _writeHeaders(sheet, schema) {
+  var headers = schema.headers;
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length)
+    .setFontWeight('bold')
+    .setBackground('#4CAF50')
+    .setFontColor('white')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle');
+
+  // Default column width 120 (override nếu schema có columnWidths)
+  var widths = schema.columnWidths || headers.map(function () { return 120; });
+  widths.forEach(function (w, i) {
+    sheet.setColumnWidth(i + 1, w);
+  });
+
+  sheet.setFrozenRows(1);
+
+  // Cleanup excess rows (limit 100 cho sheet trống)
+  var maxRows = sheet.getMaxRows();
+  if (maxRows > 100) sheet.deleteRows(101, maxRows - 100);
+}
+
+/**
+ * Bổ sung cột thiếu vào sheet đã tồn tại (so sánh bằng header tiếng Việt).
+ * KHÔNG xoá cột thừa — giữ data cũ.
+ * @returns {number} số cột được thêm
+ */
+function _ensureHeaders(sheet, schema) {
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) {
+    // Sheet trống chưa có header → ghi luôn
+    _writeHeaders(sheet, schema);
+    return schema.headers.length;
+  }
+  var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h).trim();
+  });
+  var headers = schema.headers;
+  var added = 0;
+
+  headers.forEach(function (h) {
+    if (existing.indexOf(h) < 0) {
+      var newCol = sheet.getLastColumn() + 1;
+      sheet.getRange(1, newCol)
+        .setValue(h)
+        .setFontWeight('bold')
+        .setBackground('#4CAF50')
+        .setFontColor('white')
+        .setHorizontalAlignment('center');
+      added++;
+    }
+  });
+  return added;
+}
+
+/**
+ * Insert seed rows idempotent theo uniqueColumn (index trong schema.keys).
+ * seedRows[][i] tương ứng schema.keys[i] — KHÔNG phải headers[i].
+ */
+function _seedDataIdempotent(sheet, schema) {
+  var seedRows = schema.seedRows || [];
+  if (seedRows.length === 0) return 0;
+
+  var uCol = schema.uniqueColumn;
+
+  // Không có uniqueColumn → chỉ insert nếu sheet hoàn toàn trống (ngoài header)
+  if (uCol === undefined || uCol < 0) {
+    var lastRow = sheet.getLastRow();
+    if (lastRow > 1) return 0;
+    sheet.getRange(2, 1, seedRows.length, seedRows[0].length).setValues(seedRows);
+    return seedRows.length;
+  }
+
+  // Đọc danh sách giá trị unique đang có trong sheet (cột uniqueColumn + 1, 1-based)
+  var lastRow = sheet.getLastRow();
+  var existingKeys = [];
+  if (lastRow >= 2) {
+    var keyValues = sheet.getRange(2, uCol + 1, lastRow - 1, 1).getValues();
+    keyValues.forEach(function (row) {
+      if (row[0] !== '' && row[0] !== null) existingKeys.push(String(row[0]));
+    });
+  }
+
+  var newRows = seedRows.filter(function (r) {
+    return existingKeys.indexOf(String(r[uCol])) < 0;
+  });
+
+  if (newRows.length === 0) return 0;
+
+  var startRow = lastRow + 1;
+  sheet.getRange(startRow, 1, newRows.length, newRows[0].length).setValues(newRows);
+  return newRows.length;
+}
