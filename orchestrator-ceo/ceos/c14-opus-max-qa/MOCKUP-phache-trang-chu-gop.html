@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Passion Link — Trường dạy pha chế mở quán</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;background:#0d1a0e;font-family:'Quicksand',sans-serif;color:#2A2118}
+  #root{width:100%;min-height:100vh}
+  a{text-decoration:none;color:inherit}
+  button{outline:none;font-family:inherit;cursor:pointer}
+  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:rgba(76,175,80,0.4);border-radius:5px}
+  @keyframes ddIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideDown{from{opacity:0;transform:translateY(-100%)}to{opacity:1;transform:translateY(0)}}
+  .nav-desktop{display:flex}.nav-mobile-btn{display:none}
+  @media(max-width:940px){.nav-desktop{display:none}.nav-mobile-btn{display:flex}}
+  .hub-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  @media(max-width:1080px){.hub-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.hub-grid{grid-template-columns:1fr}}
+  .plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media(max-width:860px){.plan-grid{grid-template-columns:1fr}}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const C={green:'#4CAF50',greenDk:'#2E7D32',greenDeep:'#1B5E20',gold:'#D4A373',goldDk:'#B8895C',coffee:'#6F4A2F',
+  cream:'#FFF8EE',creamDk:'#F3E9D8',ink:'#2A2118',inkS:'#6B5D4A',
+  dark:'#0f1f12',darkGlass:'rgba(18,32,18,0.78)'};
+
+const NAV=[
+  {id:'home',label:'Trang chủ',href:'/'},
+  {id:'about',label:'Giới thiệu',kids:[
+    {l:'Câu chuyện Passion Link',h:'/ve-chung-toi.html'},{l:'Đội ngũ giảng viên',h:'/doi-ngu-giang-vien/'},
+    {l:'Chứng nhận nhãn hiệu độc quyền',h:'/ve-chung-toi.html'},{l:'Hệ thống chi nhánh',h:'/he-thong-chi-nhanh.html'}]},
+  {id:'courses',label:'Khoá học',kids:[
+    {l:'🏆 Tổng Hợp Cao Cấp',h:'/khoa-tong-hop/cao-cap.html'},{l:'⭐ Tổng Hợp Chuyên Nghiệp',h:'/khoa-tong-hop/chuyen-nghiep.html'},
+    {l:'👑 Tổng Hợp Thương Hiệu',h:'/khoa-tong-hop/thuong-hieu.html'},{l:'Khoá chuyên đề (trà sữa, cà phê…)',h:'/cac-khoa-hoc-day-pha-che.html'},
+    {l:'💻 Học pha chế online',h:'/hoc-pha-che-online.html'},{l:'📅 Lịch khai giảng',h:'/lich-khai-giang/'}]},
+  {id:'services',label:'Dịch vụ & Sản phẩm',isNew:true,kids:[
+    {l:'🫙 Nguyên liệu pha chế (Vua An Toàn)',h:'https://nguyenlieuantoan.com'},{l:'⚙️ Máy pha chế & thiết bị',h:'/may-pha-che.html'},
+    {l:'🏪 Tư vấn mở quán trọn gói',h:'/mo-quan.html'},{l:'🤝 Nhượng quyền thương hiệu',h:'/he-thong-chi-nhanh.html'},{l:'Dịch vụ khác',h:'/dich-vu.html'}]},
+  {id:'tips',label:'Bí quyết hay',kids:[
+    {l:'Công thức & mẹo pha chế',h:'/day-pha-che-tra-sua-ngon.html'},{l:'📰 Tin tức & sự kiện',h:'/tin-tuc/'}]},
+  {id:'contact',label:'Liên hệ',href:'/he-thong-chi-nhanh.html'},
+];
+const HUB=[
+  {ic:'🎓',t:'Đào tạo pha chế mở quán',d:'40+ khoá trà sữa, cà phê, sinh tố — cầm tay chỉ việc',h:'/cac-khoa-hoc-day-pha-che.html',c:'#4CAF50'},
+  {ic:'💻',t:'Học pha chế online',d:'Học mọi lúc mọi nơi, video HD + hỗ trợ trực tuyến',h:'/hoc-pha-che-online.html',c:'#42A5F5'},
+  {ic:'🫙',t:'Nguyên liệu pha chế',d:'Bột, syrup, topping chuẩn vị — sỉ & lẻ (Vua An Toàn)',h:'https://nguyenlieuantoan.com',c:'#D4813A'},
+  {ic:'⚙️',t:'Máy pha chế & thiết bị',d:'Máy pha cà phê, máy lắc trà sữa + bảo trì',h:'/may-pha-che.html',c:'#7E57C2'},
+  {ic:'🏪',t:'Tư vấn mở quán trọn gói',d:'Setup quán A–Z: menu, định giá, vận hành',h:'/mo-quan.html',c:'#EF6C00'},
+  {ic:'🤝',t:'Nhượng quyền & hệ thống',d:'4 chi nhánh toàn quốc, cộng đồng 3000+ chủ quán',h:'/he-thong-chi-nhanh.html',c:'#26A69A'},
+  {ic:'📖',t:'Bí quyết & công thức',d:'Kho công thức + mẹo nghề từ giảng viên thực chiến',h:'/day-pha-che-tra-sua-ngon.html',c:'#EC407A'},
+  {ic:'📰',t:'Tin tức & sự kiện',d:'Cập nhật xu hướng F&B + lịch khai giảng',h:'/tin-tuc/',c:'#8D6E63'},
+];
+const PLANS=[
+  {ic:'🏆',n:'Tổng Hợp Cao Cấp',p:'6.000.000đ',d:'Nền tảng pha chế mở quán',h:'/khoa-tong-hop/cao-cap.html'},
+  {ic:'⭐',n:'Tổng Hợp Chuyên Nghiệp',p:'8.880.000đ',d:'Đầy đủ kỹ năng + vận hành',h:'/khoa-tong-hop/chuyen-nghiep.html',popular:true},
+  {ic:'👑',n:'Tổng Hợp Thương Hiệu',p:'25.000.000đ',d:'Xây thương hiệu + coaching CEO',h:'/khoa-tong-hop/thuong-hieu.html',premium:true},
+];
+const ZALO='https://zalo.me/3708608045322625044';
+
+function App(){
+  const [open,setOpen]=React.useState(null);   // dropdown desktop
+  const [mob,setMob]=React.useState(false);     // menu mobile
+  const [mobSub,setMobSub]=React.useState(null);
+  return (
+    <div style={{background:C.dark,minHeight:'100vh'}}>
+      {/* HEADER */}
+      <header style={{position:'sticky',top:0,zIndex:50,background:C.darkGlass,backdropFilter:'blur(14px)',WebkitBackdropFilter:'blur(14px)',borderBottom:`1px solid ${C.green}33`}}>
+        <div style={{maxWidth:1240,margin:'0 auto',padding:'11px 20px',display:'flex',alignItems:'center',gap:16}}>
+          <a href="/" style={{display:'flex',alignItems:'center',gap:10}}>
+            <div style={{width:40,height:40,borderRadius:11,background:`linear-gradient(135deg, ${C.green}, ${C.greenDeep})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,boxShadow:`0 3px 12px ${C.green}55`}}>☕</div>
+            <div style={{lineHeight:1.1}}><div style={{fontWeight:700,fontSize:18,color:C.cream}}>Passion Link</div><div style={{fontSize:9.5,color:C.gold,fontWeight:600,letterSpacing:.3}}>TRƯỜNG DẠY PHA CHẾ MỞ QUÁN</div></div>
+          </a>
+          {/* Nav desktop */}
+          <nav className="nav-desktop" style={{flex:1,alignItems:'center',justifyContent:'center',gap:3}}>
+            {NAV.map(n=>(
+              <div key={n.id} style={{position:'relative'}} onMouseEnter={()=>n.kids&&setOpen(n.id)} onMouseLeave={()=>setOpen(null)}>
+                <a href={n.href||'#'} onClick={e=>n.kids&&e.preventDefault()} style={{display:'flex',alignItems:'center',gap:5,padding:'9px 13px',borderRadius:9,fontSize:14,fontWeight:600,color:open===n.id?C.green:C.cream,background:open===n.id?`${C.green}1a`:'transparent'}}>
+                  {n.label}{n.isNew&&<span style={{padding:'1px 6px',borderRadius:5,background:C.gold,color:'#2a1a08',fontSize:8.5,fontWeight:700}}>MỚI</span>}{n.kids&&<span style={{fontSize:9}}>▾</span>}
+                </a>
+                {n.kids&&open===n.id&&(
+                  <div style={{position:'absolute',top:'100%',left:0,minWidth:268,padding:7,borderRadius:13,background:'rgba(20,34,20,0.99)',border:`1px solid ${C.green}40`,boxShadow:'0 16px 44px rgba(0,0,0,0.6)',animation:'ddIn .15s ease',zIndex:60}}>
+                    {n.kids.map((k,i)=>(<a key={i} href={k.h} style={{display:'block',padding:'10px 12px',borderRadius:8,fontSize:13.5,fontWeight:600,color:C.cream}} onMouseEnter={e=>e.currentTarget.style.background=`${C.green}1f`} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>{k.l}</a>))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </nav>
+          {/* CTA desktop */}
+          <div className="nav-desktop" style={{gap:9}}>
+            <a href={ZALO} style={{padding:'9px 15px',borderRadius:9,background:`${C.green}1a`,border:`1px solid ${C.green}50`,color:C.green,fontSize:13.5,fontWeight:700,display:'flex',alignItems:'center',gap:6}}>💬 Tư vấn</a>
+            <a href="#cta" style={{padding:'9px 16px',borderRadius:9,background:`linear-gradient(135deg, ${C.gold}, ${C.goldDk})`,color:'#2a1a08',fontSize:13.5,fontWeight:700}}>🎓 Đăng ký cọc</a>
+          </div>
+          {/* Hamburger */}
+          <button className="nav-mobile-btn" onClick={()=>setMob(true)} style={{marginLeft:'auto',width:42,height:42,borderRadius:10,background:`${C.green}1a`,border:`1px solid ${C.green}40`,color:C.cream,fontSize:20,alignItems:'center',justifyContent:'center'}}>☰</button>
+        </div>
+      </header>
+
+      {/* Menu mobile */}
+      {mob&&(
+        <div style={{position:'fixed',inset:0,zIndex:100,background:'rgba(5,12,5,0.97)',animation:'slideDown .2s ease',overflowY:'auto'}}>
+          <div style={{padding:'14px 20px',display:'flex',alignItems:'center',borderBottom:`1px solid ${C.green}33`}}>
+            <span style={{fontWeight:700,fontSize:17,color:C.cream,flex:1}}>Menu</span>
+            <button onClick={()=>setMob(false)} style={{width:40,height:40,borderRadius:10,background:`${C.err||'#E53935'}22`,border:'none',color:C.cream,fontSize:20}}>✕</button>
+          </div>
+          <div style={{padding:14}}>
+            {NAV.map(n=>(
+              <div key={n.id} style={{marginBottom:4}}>
+                <button onClick={()=>n.kids?setMobSub(mobSub===n.id?null:n.id):(window.location=n.href)} style={{width:'100%',textAlign:'left',padding:'13px 14px',borderRadius:10,background:'transparent',border:'none',color:C.cream,fontSize:15.5,fontWeight:700,display:'flex',alignItems:'center',gap:8}}>
+                  {n.label}{n.isNew&&<span style={{padding:'1px 6px',borderRadius:5,background:C.gold,color:'#2a1a08',fontSize:8.5,fontWeight:700}}>MỚI</span>}<span style={{marginLeft:'auto',color:C.gold}}>{n.kids?(mobSub===n.id?'−':'+'):'›'}</span>
+                </button>
+                {n.kids&&mobSub===n.id&&<div style={{paddingLeft:12}}>{n.kids.map((k,i)=>(<a key={i} href={k.h} style={{display:'block',padding:'11px 14px',borderRadius:9,fontSize:14,color:`${C.cream}cc`,fontWeight:600}}>{k.l}</a>))}</div>}
+              </div>
+            ))}
+            <div style={{display:'flex',gap:10,marginTop:14}}>
+              <a href={ZALO} style={{flex:1,textAlign:'center',padding:'13px',borderRadius:10,background:`${C.green}22`,border:`1px solid ${C.green}50`,color:C.green,fontSize:14,fontWeight:700}}>💬 Tư vấn</a>
+              <a href="#cta" style={{flex:1,textAlign:'center',padding:'13px',borderRadius:10,background:`linear-gradient(135deg, ${C.gold}, ${C.goldDk})`,color:'#2a1a08',fontSize:14,fontWeight:700}}>🎓 Đăng ký</a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* HERO */}
+      <section style={{background:`radial-gradient(ellipse at 30% 0%, rgba(76,175,80,0.25) 0%, transparent 55%), linear-gradient(160deg, #0f1f12, #16301a)`,padding:'60px 20px 70px',textAlign:'center'}}>
+        <div style={{maxWidth:840,margin:'0 auto'}}>
+          <span style={{display:'inline-block',padding:'6px 16px',borderRadius:20,background:`${C.gold}22`,border:`1px solid ${C.gold}55`,color:C.gold,fontSize:13,fontWeight:700,marginBottom:20}}>⭐ 17 NĂM TIÊN PHONG ĐÀO TẠO PHA CHẾ</span>
+          <h1 style={{fontSize:'clamp(30px,6vw,52px)',fontWeight:700,color:C.cream,lineHeight:1.15,marginBottom:16}}>Học Pha Chế · <span style={{color:C.green}}>Mở Quán</span> Thành Công</h1>
+          <p style={{fontSize:'clamp(15px,2.4vw,18px)',color:`${C.cream}cc`,lineHeight:1.6,marginBottom:28,maxWidth:620,marginLeft:'auto',marginRight:'auto'}}>Trường dạy pha chế Passion Link — đào tạo bí quyết pha chế ngon, tự tin mở quán. Khoá học · nguyên liệu · máy móc · tư vấn trọn gói.</p>
+          <div style={{display:'flex',gap:13,justifyContent:'center',flexWrap:'wrap',marginBottom:34}}>
+            <a href="/cac-khoa-hoc-day-pha-che.html" style={{padding:'14px 28px',borderRadius:12,background:`linear-gradient(135deg, ${C.green}, ${C.greenDk})`,color:'#fff',fontSize:16,fontWeight:700,boxShadow:`0 6px 22px ${C.green}55`}}>📋 Xem tất cả khoá học</a>
+            <a href="#cta" style={{padding:'14px 28px',borderRadius:12,background:'transparent',border:`2px solid ${C.gold}`,color:C.gold,fontSize:16,fontWeight:700}}>🎓 Đăng ký cọc 500k</a>
+          </div>
+          <div style={{display:'flex',gap:'14px 30px',justifyContent:'center',flexWrap:'wrap'}}>
+            {[['🏢','4 chi nhánh toàn quốc'],['👥','3000+ chủ quán thành công'],['📺','VTV1 · VTV9'],['⭐','4.9/5 đánh giá']].map(([i,t])=>(
+              <span key={t} style={{display:'flex',alignItems:'center',gap:7,color:`${C.cream}dd`,fontSize:13.5,fontWeight:600}}><span style={{fontSize:17}}>{i}</span>{t}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ⭐ KHU DỊCH VỤ & SẢN PHẨM — chuyên mục (sáng, nổi bật) */}
+      <section style={{background:C.cream,padding:'56px 20px'}}>
+        <div style={{maxWidth:1240,margin:'0 auto'}}>
+          <div style={{textAlign:'center',marginBottom:38}}>
+            <span style={{color:C.green,fontWeight:700,fontSize:14,letterSpacing:1}}>TẤT CẢ TRONG MỘT</span>
+            <h2 style={{fontSize:'clamp(26px,4.5vw,38px)',fontWeight:700,color:C.ink,margin:'8px 0 10px'}}>Dịch vụ & Sản phẩm Passion Link</h2>
+            <p style={{fontSize:15.5,color:C.inkS,maxWidth:560,margin:'0 auto'}}>Từ đào tạo, nguyên liệu, máy móc đến tư vấn mở quán — chọn dịch vụ bạn cần.</p>
+          </div>
+          <div className="hub-grid">
+            {HUB.map((x,i)=>(
+              <a key={i} href={x.h} style={{background:'#fff',borderRadius:18,padding:'22px 20px',boxShadow:'0 4px 20px rgba(0,0,0,0.06)',border:'1px solid rgba(0,0,0,0.05)',display:'flex',flexDirection:'column',transition:'transform .15s, box-shadow .15s'}} onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-4px)';e.currentTarget.style.boxShadow=`0 12px 30px ${x.c}30`}} onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='0 4px 20px rgba(0,0,0,0.06)'}}>
+                <div style={{width:56,height:56,borderRadius:15,background:`${x.c}1a`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,marginBottom:15}}>{x.ic}</div>
+                <h3 style={{fontSize:17,fontWeight:700,color:C.ink,marginBottom:7}}>{x.t}</h3>
+                <p style={{fontSize:13.5,color:C.inkS,lineHeight:1.55,flex:1,marginBottom:14}}>{x.d}</p>
+                <span style={{color:x.c,fontWeight:700,fontSize:14}}>Xem chi tiết →</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3 GÓI KHOÁ (tối) */}
+      <section style={{background:`linear-gradient(180deg, #16301a, #0f1f12)`,padding:'56px 20px'}}>
+        <div style={{maxWidth:1080,margin:'0 auto'}}>
+          <div style={{textAlign:'center',marginBottom:36}}>
+            <h2 style={{fontSize:'clamp(26px,4.5vw,36px)',fontWeight:700,color:C.cream}}>3 gói khoá học tổng hợp</h2>
+            <p style={{fontSize:15,color:`${C.cream}bb`,marginTop:8}}>Lộ trình từ cơ bản đến xây thương hiệu</p>
+          </div>
+          <div className="plan-grid">
+            {PLANS.map((p,i)=>(
+              <a key={i} href={p.h} style={{position:'relative',background:p.popular?`linear-gradient(160deg, ${C.green}22, rgba(18,32,18,0.8))`:'rgba(18,32,18,0.7)',borderRadius:18,padding:'26px 22px',border:`1.5px solid ${p.popular?C.green:p.premium?C.gold:'rgba(76,175,80,0.25)'}`,display:'flex',flexDirection:'column',boxShadow:p.popular?`0 8px 30px ${C.green}25`:'none'}}>
+                {p.popular&&<span style={{position:'absolute',top:-11,left:'50%',transform:'translateX(-50%)',padding:'3px 14px',borderRadius:10,background:C.green,color:'#fff',fontSize:11,fontWeight:700}}>PHỔ BIẾN NHẤT</span>}
+                {p.premium&&<span style={{position:'absolute',top:-11,left:'50%',transform:'translateX(-50%)',padding:'3px 14px',borderRadius:10,background:`linear-gradient(135deg, ${C.gold}, ${C.goldDk})`,color:'#2a1a08',fontSize:11,fontWeight:700}}>PREMIUM</span>}
+                <div style={{fontSize:34,marginBottom:10}}>{p.ic}</div>
+                <h3 style={{fontSize:19,fontWeight:700,color:C.cream,marginBottom:6}}>{p.n}</h3>
+                <p style={{fontSize:13.5,color:`${C.cream}aa`,marginBottom:16,flex:1}}>{p.d}</p>
+                <div style={{fontSize:26,fontWeight:700,color:p.premium?C.gold:C.green,marginBottom:16}}>{p.p}</div>
+                <span style={{padding:'12px',borderRadius:11,textAlign:'center',background:p.popular||p.premium?`linear-gradient(135deg, ${p.premium?C.gold:C.green}, ${p.premium?C.goldDk:C.greenDk})`:`${C.green}1a`,color:p.popular||p.premium?(p.premium?'#2a1a08':'#fff'):C.green,fontWeight:700,fontSize:14.5,border:p.popular||p.premium?'none':`1px solid ${C.green}50`}}>Xem khoá học →</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA cọc */}
+      <section id="cta" style={{background:`radial-gradient(ellipse at 50% 100%, rgba(212,163,115,0.2) 0%, transparent 60%), #0f1f12`,padding:'52px 20px',textAlign:'center'}}>
+        <h2 style={{fontSize:'clamp(24px,4vw,34px)',fontWeight:700,color:C.cream,marginBottom:12}}>🎓 Đăng ký cọc giữ chỗ — <span style={{color:C.gold}}>500k hoàn 100%</span></h2>
+        <p style={{fontSize:15,color:`${C.cream}bb`,marginBottom:24,maxWidth:520,margin:'0 auto 24px'}}>Để lại thông tin, đội ngũ Passion Link tư vấn lộ trình + xếp lịch học phù hợp.</p>
+        <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+          <a href={ZALO} style={{padding:'15px 30px',borderRadius:12,background:`linear-gradient(135deg, ${C.gold}, ${C.goldDk})`,color:'#2a1a08',fontSize:16,fontWeight:700}}>💬 Đăng ký qua Zalo</a>
+          <a href="tel:0977300098" style={{padding:'15px 30px',borderRadius:12,border:`2px solid ${C.green}`,color:C.green,fontSize:16,fontWeight:700}}>📞 0977 300 098</a>
+        </div>
+      </section>
+
+      {/* FOOTER — giữ đủ link */}
+      <footer style={{background:'#0a160c',padding:'42px 20px 26px',borderTop:`1px solid ${C.green}22`}}>
+        <div style={{maxWidth:1180,margin:'0 auto',display:'grid',gridTemplateColumns:'1.5fr 1fr 1fr 1fr',gap:28}} className="hub-grid-footer">
+          <div>
+            <div style={{display:'flex',alignItems:'center',gap:9,marginBottom:12}}><div style={{width:34,height:34,borderRadius:9,background:`linear-gradient(135deg, ${C.green}, ${C.greenDeep})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:17}}>☕</div><span style={{fontWeight:700,fontSize:16,color:C.cream}}>Passion Link</span></div>
+            <p style={{fontSize:12.5,color:`${C.cream}99`,lineHeight:1.6,marginBottom:12}}>Đào tạo bí quyết pha chế ngon, tự tin mở quán! 17 năm tiên phong, 4 chi nhánh toàn quốc.</p>
+            <div style={{display:'flex',gap:9}}>{['📘','▶️','💬'].map((s,i)=><span key={i} style={{width:34,height:34,borderRadius:9,background:`${C.green}1a`,border:`1px solid ${C.green}33`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:15}}>{s}</span>)}</div>
+          </div>
+          {[['Khoá học',[['Tất cả khoá học','/cac-khoa-hoc-day-pha-che.html'],['Học online','/hoc-pha-che-online.html'],['Lịch khai giảng','/lich-khai-giang/'],['Giảng viên','/doi-ngu-giang-vien/']]],
+            ['Dịch vụ & SP',[['Nguyên liệu','https://nguyenlieuantoan.com'],['Máy pha chế','/may-pha-che.html'],['Tư vấn mở quán','/mo-quan.html'],['Dịch vụ','/dich-vu.html']]],
+            ['Về chúng tôi',[['Giới thiệu','/ve-chung-toi.html'],['Bí quyết hay','/day-pha-che-tra-sua-ngon.html'],['Tin tức','/tin-tuc/'],['Hệ thống chi nhánh','/he-thong-chi-nhanh.html']]]].map(([title,links])=>(
+            <div key={title}>
+              <div style={{fontSize:13,fontWeight:700,color:C.gold,marginBottom:12}}>{title}</div>
+              {links.map(([l,h])=><a key={l} href={h} style={{display:'block',fontSize:13,color:`${C.cream}bb`,padding:'5px 0',fontWeight:600}}>{l}</a>)}
+            </div>
+          ))}
+        </div>
+        <div style={{maxWidth:1180,margin:'24px auto 0',paddingTop:18,borderTop:`1px solid ${C.green}22`,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>
+          <span style={{fontSize:11.5,color:`${C.cream}77`}}>© 2026 Passion Link · CTY TNHH VUA AN TOÀN · MST 0313334177</span>
+          <span style={{fontSize:11.5,color:`${C.cream}77`}}>Hotline: 0977 300 098 · 4 CN: HCM · Hà Nội · Đà Nẵng · Cần Thơ</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
