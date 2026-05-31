@@ -167,3 +167,4 @@
 [30/5] [C16] 4da5ed8 Đợt A fix DoD 9 màn Quản trị: bỏ silent mock fallback (approval) + PermissionGate (service-tokens/roles/trash/...) + bug 2× dialog (CSDL) + gõ đủ dấu TV (Phiếu duyệt) + search/validate/empty-state. Web build PASS 450 pages. Chưa browser test. Đợt B (soft delete + breadcrumb C6) sau.
 
 [30/5] [C2] c75fe58 — Fix auto-refresh access token khi 401: api.ts + api-b2b.ts gọi /auth/refresh + retry 1 lần thay vì logout ngay. Chống loop (isRefreshing+refreshPromise+__isRetry). credentials:include. Build apps/web PASS. Toàn hệ (kế toán C4 + QA C8 + mọi form dài) hưởng. Push n8n/005. TASK-LOG-20260530.
+[30/5] [C4] 5a19e0b+0dbbd92+e4e06d6 W20 fix DoD: 3 P0 (mã tạm ứng PG sequence + bỏ Math.random KPI COA + wire B03 thật) + đăng ký 9 bảng tài chính trash-purge-registry isFinancial:true (TT99) + wire cashbook reasons master data. Build web LOCAL PASS. ~90% DoD.
