@@ -163,3 +163,7 @@
 [30/5] [C1] 61ccce1 — fix P0 GAP-NL-1: SP chưa gán kho hiện MỌI chi nhánh POS (products.service thêm OR NOT EXISTS link). Verify DB: 3082/3190 SP chưa gán → HCM 0→3082. Khách 0 bản ghi KHÁC gốc (ACL actor, data đúng 14756 gán CN). PROPOSE-GAP-BAN-HANG: thêm GAP checkout Math.random mã + Lưu nháp fake. Build PASS.
 
 [30/5] [C8] Retest 3 nghi vấn DONE — (1) POS 500 VẪN LỖI lần 4 (fax fix không đủ, cần C1 grep pm2); (2) GAP-NL-1 CONFIRMED: 3190 SP tồn tại DB nhưng không gán branch → HCM=0; (3) Customers KHÁC GAP-NL-1: Tất Cả=0 thật (không phải lọc sai). Report: docs/QA/retest-20260530.md
+[30/5] [C16] Audit 15 màn Quản trị DoD 10đ → PROPOSE-GAP-QUAN-TRI-C16. Điểm 3-9/10 (TB ~5.6). P0: silent mock fallback (approval) + thiếu PermissionGate (Service Tokens) + bug 2× dialog (CSDL) + text mất dấu (Phiếu duyệt). Đề xuất Đợt A wiring (4 worker, không cần mockup) + breadcrumb giao C6. Chờ CEO duyệt.
+[30/5] [C16] 4da5ed8 Đợt A fix DoD 9 màn Quản trị: bỏ silent mock fallback (approval) + PermissionGate (service-tokens/roles/trash/...) + bug 2× dialog (CSDL) + gõ đủ dấu TV (Phiếu duyệt) + search/validate/empty-state. Web build PASS 450 pages. Chưa browser test. Đợt B (soft delete + breadcrumb C6) sau.
+
+[30/5] [C2] c75fe58 — Fix auto-refresh access token khi 401: api.ts + api-b2b.ts gọi /auth/refresh + retry 1 lần thay vì logout ngay. Chống loop (isRefreshing+refreshPromise+__isRetry). credentials:include. Build apps/web PASS. Toàn hệ (kế toán C4 + QA C8 + mọi form dài) hưởng. Push n8n/005. TASK-LOG-20260530.
