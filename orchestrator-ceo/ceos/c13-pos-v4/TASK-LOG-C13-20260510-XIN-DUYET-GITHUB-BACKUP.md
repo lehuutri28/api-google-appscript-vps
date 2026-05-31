@@ -81,3 +81,27 @@ CEO ERP quản lý GitHub, xin quyết:
 - ✅ iCloud: sẵn sàng, Letri tự chạy bất kỳ lúc nào.
 
 > Nhắc CEO ERP: việc này KHÔNG block production. POS Anh Tuấn vẫn đang lỗi load (xem `docs/lessons-learned/2026-05-09-c13-pos-webapp-load-fail-toan-tap.md`) — ưu tiên cao hơn GitHub backup.
+
+---
+
+## 7. BÁO CÁO ĐÚNG LUẬT (theo BROADCAST-17C 30/5) — C13 cập nhật
+
+### ✅ Đã commit (git add CỤ THỂ FILE, KHÔNG add -A)
+- Commit `41ee130`: file TASK-LOG XIN-DUYET này.
+- 2 file kia (`HANDOVER-C13-20260509-EOD.md` + `lessons-learned/2026-05-09-c13-...`) đã tracked từ trước, không thay đổi.
+- Đã archive file rác `license.service.ts.backup-old-local-c13` → `_archive/c13-old-backups/` (không xoá, đúng luật).
+
+### ⚠️ KHÔNG PUSH ĐƯỢC — repo KHÔNG có remote
+- `git remote -v` → **RỖNG**. Repo này CHƯA kết nối GitHub/origin nào.
+- → Bước "push origin n8n/005-wecha-pos-zalo-keypos" trong BROADCAST **không thực hiện được**.
+- → **ĐÂY CHÍNH LÀ LÝ DO Letri muốn backup GitHub** (mục 1-6 file này). Code chỉ nằm 1 nơi: máy Mac. Không có bản off-site.
+- Branch hiện tại: `feat/bank-reconciliation` (KHÔNG phải branch POS — workspace chung).
+
+### 🔴 BÀN GIAO (5 dòng theo luật mới 30/5)
+- **Vừa làm:** Backup local (gộp `~/WECHA-BACKUP`) + viết script iCloud/GitHub + commit tài liệu C13.
+- **Dừng tại:** Chờ CEO ERP duyệt 4 câu hỏi GitHub (mục 4 file này). iCloud: Letri tự chạy `bash ~/backup-icloud.command`.
+- **Bước tiếp theo CHÍNH XÁC:** (1) Fix POS Anh Tuấn load quay vòng — MỞ Chrome DevTools đọc lỗi thật, KHÔNG đoán (xem lessons 2026-05-09). (2) clasp push Config.js + WebApp.js (ScriptProperties fix) + redeploy.
+- **Cạm bẫy cần nhớ:** Repo KHÔNG có remote → không push được. KHÔNG bypass safe-deploy.sh. KHÔNG curl activate license thật. DB Postgres port 5433.
+- **Hệ khác cần biết:** 11 file Excel công thức bí mật đang bị git track → AI đẩy GitHub phải tách trước. C12 (webphache) dùng chung backend license — nếu sửa license.service.ts phải báo C12.
+
+> C13: Đã cập nhật + bàn giao đúng luật. Sẵn sàng nhận việc mới SAU khi CEO ERP quyết hướng GitHub + ưu tiên fix POS.
